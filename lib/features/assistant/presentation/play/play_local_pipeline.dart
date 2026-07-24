@@ -2,6 +2,7 @@ import '../../domain/commercial/commercial.dart';
 import '../../domain/context_memory/context_memory.dart';
 import '../../domain/cross_module_insights/cross_module_insights.dart';
 import '../../domain/play_response_builder/play_response_builder.dart';
+import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
 import '../../domain/intelligence/intelligence.dart';
 import '../../domain/multimodal/multimodal.dart';
 import '../../domain/daily_operations/daily_operations.dart';
@@ -48,6 +49,7 @@ class PlayPipelineResult {
     this.crossModuleInsights,
     this.playResponseBuilder,
     this.playResponseBuilderMetrics,
+    this.evidenceExplorer,
     this.recommendations = const [],
     this.insights = const [],
     this.altersErp = false,
@@ -74,6 +76,7 @@ class PlayPipelineResult {
   final PlayCrossModuleInsightsDebugViewModel? crossModuleInsights;
   final PlayResponseBuilderDebugViewModel? playResponseBuilder;
   final PlayResponseBuilderTurnMetrics? playResponseBuilderMetrics;
+  final PlayEvidenceExplorerResult? evidenceExplorer;
   final List<PlayRecommendationViewModel> recommendations;
   final List<PlayInsightViewModel> insights;
   final bool altersErp;
@@ -102,6 +105,7 @@ class PlayLocalPipeline {
     LocalExecutiveTimelineFacade? executiveTimelineFacade,
     LocalCrossModuleInsightsFacade? crossModuleInsightsFacade,
     LocalPlayResponseBuilderFacade? playResponseBuilderFacade,
+    LocalPlayEvidenceExplorerFacade? playEvidenceExplorerFacade,
     DateTime Function()? clock,
   }) : _capabilities = capabilities,
        _classifier = classifier ?? LocalAssistantIntentClassifier(),
@@ -180,6 +184,12 @@ class PlayLocalPipeline {
            LocalPlayResponseBuilderFacade(
              clock: clock,
              canPlayResponseBuilder: capabilities.canPlayResponseBuilder,
+           ),
+       _playEvidenceExplorer =
+           playEvidenceExplorerFacade ??
+           LocalPlayEvidenceExplorerFacade(
+             clock: clock,
+             canPlayEvidenceExplorer: capabilities.canPlayEvidenceExplorer,
            );
 
   final AssistantCapabilities _capabilities;
@@ -198,6 +208,7 @@ class PlayLocalPipeline {
   final LocalExecutiveTimelineFacade _executiveTimeline;
   final LocalCrossModuleInsightsFacade _crossModuleInsights;
   final LocalPlayResponseBuilderFacade _playResponseBuilder;
+  final LocalPlayEvidenceExplorerFacade _playEvidenceExplorer;
   final DateTime Function() _clock;
   int _seq = 0;
 
@@ -208,10 +219,14 @@ class PlayLocalPipeline {
     _contextMemory.clearSession(tool: 'play.clear');
   }
 
-  Future<PlayPipelineResult> process(String rawText) async {
+  Future<PlayPipelineResult> process(
+    String rawText, {
+    String? playMessageId,
+  }) async {
     final now = _clock().toUtc();
     _seq++;
     final correlationId = 'play-$_seq-${now.millisecondsSinceEpoch}';
+    final evidenceMessageId = playMessageId ?? 'p-auto-$_seq';
     final request = AssistantRequest(
       id: correlationId,
       rawText: rawText,
@@ -921,6 +936,15 @@ class PlayLocalPipeline {
       blueprint: responseBlueprint,
     );
 
+    // FEATURE-015 — always exactly once per turn (facade decides engine).
+    final evidenceExplorer = _playEvidenceExplorer.explore(
+      PlayEvidenceExplorerInput(
+        messageId: evidenceMessageId,
+        blueprint: responseBlueprint,
+        correlationId: correlationId,
+      ),
+    );
+
     return PlayPipelineResult(
       replyText: reply,
       intentType: primary.type,
@@ -942,6 +966,7 @@ class PlayLocalPipeline {
       crossModuleInsights: crossModuleInsightsVm,
       playResponseBuilder: playResponseBuilderVm,
       playResponseBuilderMetrics: playResponseBuilderMetrics,
+      evidenceExplorer: evidenceExplorer,
       recommendations: recommendations,
       insights: insights,
       altersErp: false,

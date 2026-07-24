@@ -436,8 +436,11 @@ class _SlowPipeline extends PlayLocalPipeline {
     : super(capabilities: capabilities);
 
   @override
-  Future<PlayPipelineResult> process(String rawText) async {
+  Future<PlayPipelineResult> process(
+    String rawText, {
+    String? playMessageId,
+  }) async {
     await Future<void>.delayed(const Duration(milliseconds: 20));
-    return super.process(rawText);
+    return super.process(rawText, playMessageId: playMessageId);
   }
 }

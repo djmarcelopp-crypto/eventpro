@@ -177,7 +177,10 @@ class _FailingPipeline extends PlayLocalPipeline {
   _FailingPipeline(AssistantCapabilities caps) : super(capabilities: caps);
 
   @override
-  Future<PlayPipelineResult> process(String rawText) async {
+  Future<PlayPipelineResult> process(
+    String rawText, {
+    String? playMessageId,
+  }) async {
     throw StateError('simulated');
   }
 }

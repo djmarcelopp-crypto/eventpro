@@ -57,7 +57,7 @@ Request
 - `localToolFramework()` — ferramentas mock (sem side effects)
 
 
-## PLAY Intelligence Foundation (FEATURE-001…014)
+## PLAY Intelligence Foundation (FEATURE-001…015)
 
 - Commercial Copilot (FEATURE-001)
 - Multimodal Intelligence (FEATURE-002)
@@ -72,7 +72,8 @@ Request
 - Executive Timeline (FEATURE-012)
 - Cross Module Insights (FEATURE-013)
 - PLAY Response Builder (FEATURE-014)
+- PLAY Evidence Explorer (FEATURE-015)
 
 Documentação canônica em `docs/assistant/` (arquivos `*_copilot.md`, `play_*.md`,
 `event_*.md`, `context_memory.md`, `executive_timeline.md`, `cross_module_insights.md`,
-`play_response_builder.md`).
+`play_response_builder.md`, `play_evidence_explorer.md`).

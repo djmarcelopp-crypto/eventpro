@@ -172,3 +172,4 @@ Fluxo consolidado da onda PLAY. Ver documentação canônica por feature:
 - [executive_timeline.md](executive_timeline.md)
 - [cross_module_insights.md](cross_module_insights.md)
 - [play_response_builder.md](play_response_builder.md)
+- [play_evidence_explorer.md](play_evidence_explorer.md)

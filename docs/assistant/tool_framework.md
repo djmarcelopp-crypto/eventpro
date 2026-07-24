@@ -56,4 +56,4 @@ Opt-in: `canUseToolFramework` / `localToolFramework()`.
 - `schemaVersion` 12
 - Sem migrations / HTTP / SDKs
 
-> PLAY Intelligence Foundation (FEATURE-001…014) reusa tools existentes — **catálogo 225**.
+> PLAY Intelligence Foundation (FEATURE-001…015) reusa tools existentes — **catálogo 225**.

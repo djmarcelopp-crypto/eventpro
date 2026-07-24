@@ -13,6 +13,7 @@ import '../../domain/multimodal/multimodal.dart';
 import '../../domain/play_orchestrator/play_orchestrator.dart';
 import '../../domain/proposal/proposal.dart';
 import '../../domain/recommendations/recommendations.dart';
+import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
 import 'play_conversation_types.dart';
 
 /// FEATURE-003 — presentation models (do not mutate domain types).
@@ -29,6 +30,7 @@ class PlayMessageViewModel {
     this.confidenceLabel,
     this.limitation,
     this.correlationId,
+    this.evidenceExplorer,
   });
 
   final String id;
@@ -42,7 +44,13 @@ class PlayMessageViewModel {
   final String? limitation;
   final String? correlationId;
 
+  /// FEATURE-015 — evidence bundle for this PLAY message only (never shared).
+  final PlayEvidenceExplorerResult? evidenceExplorer;
+
   bool get isUser => role == PlayMessageRole.user;
+
+  bool get hasEvidencePanel =>
+      evidenceExplorer != null && evidenceExplorer!.hasPanelContent;
 }
 
 class PlayConversationViewModel {
@@ -995,4 +1003,58 @@ String translateConfidence(double score) {
   if (score >= 0.75) return 'Alta confiança';
   if (score >= 0.45) return 'Média confiança';
   return 'Baixa confiança';
+}
+
+class PlayEvidenceExplorerDebugViewModel {
+  const PlayEvidenceExplorerDebugViewModel({
+    required this.enabled,
+    this.statusLabel,
+    this.messageId,
+    this.bundleId,
+    this.groupCount = 0,
+    this.itemCount = 0,
+    this.linkIntentCount = 0,
+    this.unavailableSourceCount = 0,
+    this.duplicateEvidenceCollapsed = 0,
+    this.empty = true,
+  });
+
+  final bool enabled;
+  final String? statusLabel;
+  final String? messageId;
+  final String? bundleId;
+  final int groupCount;
+  final int itemCount;
+  final int linkIntentCount;
+  final int unavailableSourceCount;
+  final int duplicateEvidenceCollapsed;
+  final bool empty;
+
+  factory PlayEvidenceExplorerDebugViewModel.fromResult(
+    PlayEvidenceExplorerResult? result, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayEvidenceExplorerDebugViewModel(enabled: false);
+    }
+    if (result == null) {
+      return const PlayEvidenceExplorerDebugViewModel(
+        enabled: true,
+        empty: true,
+      );
+    }
+    final b = result.bundle;
+    return PlayEvidenceExplorerDebugViewModel(
+      enabled: true,
+      statusLabel: result.status.labelPt,
+      messageId: b?.messageId,
+      bundleId: b?.id,
+      groupCount: b?.groups.length ?? 0,
+      itemCount: b?.itemCount ?? 0,
+      linkIntentCount: b?.linkIntentCount ?? 0,
+      unavailableSourceCount: b?.unavailableSourceCount ?? 0,
+      duplicateEvidenceCollapsed: b?.duplicateEvidenceCollapsed ?? 0,
+      empty: b == null || b.empty,
+    );
+  }
 }

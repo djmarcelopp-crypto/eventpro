@@ -28,7 +28,7 @@ Nunca consulta banco diretamente.
 ## Pipeline
 
 … → Planner → Orchestrator → Executive Timeline → **Cross Module Insights**
-→ PLAY Response Builder (FEATURE-014, post-process) → apresentação PLAY
+→ PLAY Response Builder (FEATURE-014, post-process) → Evidence Explorer (FEATURE-015, post-process) → apresentação PLAY
 
 Executa **somente** quando o Planner inclui `crossModuleInsights`.
 

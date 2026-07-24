@@ -50,6 +50,16 @@ class PlayUiObservation {
     required this.limitedResponses,
     required this.emptyBlueprints,
     required this.compositionFallbacks,
+    required this.evidenceBundlesBuilt,
+    required this.evidenceGroupsBuilt,
+    required this.evidenceItemsBuilt,
+    required this.duplicateEvidenceCollapsed,
+    required this.linkIntentsEmitted,
+    required this.sourceLinksResolved,
+    required this.unavailableSources,
+    required this.evidenceFallbacks,
+    required this.evidencePanelsViewed,
+    required this.evidenceItemsExpanded,
     this.durationMs,
   });
 
@@ -114,6 +124,24 @@ class PlayUiObservation {
   final int limitedResponses;
   final int emptyBlueprints;
   final int compositionFallbacks;
+
+  /// FEATURE-015 — construction metrics (from facade; not interaction).
+  final int evidenceBundlesBuilt;
+  final int evidenceGroupsBuilt;
+  final int evidenceItemsBuilt;
+  final int duplicateEvidenceCollapsed;
+
+  /// FEATURE-015 — construction (facade): intents emitted, not routes.
+  final int linkIntentsEmitted;
+
+  /// FEATURE-015 — presentation: valid routes resolved (idempotent).
+  final int sourceLinksResolved;
+  final int unavailableSources;
+  final int evidenceFallbacks;
+
+  /// FEATURE-015 — interaction metrics (UI only).
+  final int evidencePanelsViewed;
+  final int evidenceItemsExpanded;
   final int? durationMs;
 
   Map<String, Object?> toDeterministicMap() => {
@@ -165,6 +193,16 @@ class PlayUiObservation {
     'limitedResponses': limitedResponses,
     'emptyBlueprints': emptyBlueprints,
     'compositionFallbacks': compositionFallbacks,
+    'evidenceBundlesBuilt': evidenceBundlesBuilt,
+    'evidenceGroupsBuilt': evidenceGroupsBuilt,
+    'evidenceItemsBuilt': evidenceItemsBuilt,
+    'duplicateEvidenceCollapsed': duplicateEvidenceCollapsed,
+    'linkIntentsEmitted': linkIntentsEmitted,
+    'sourceLinksResolved': sourceLinksResolved,
+    'unavailableSources': unavailableSources,
+    'evidenceFallbacks': evidenceFallbacks,
+    'evidencePanelsViewed': evidencePanelsViewed,
+    'evidenceItemsExpanded': evidenceItemsExpanded,
     'duration': durationMs,
     'logsMessageContent': false,
     'timestamp': timestamp.toUtc().toIso8601String(),

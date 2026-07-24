@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 
+import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
 import '../../services/assistant_capabilities.dart';
 import 'play_conversation_types.dart';
+import 'play_evidence_route_resolver.dart';
 import 'play_local_pipeline.dart';
 import 'play_ui_observability.dart';
 import 'play_view_models.dart';
@@ -97,6 +99,19 @@ class PlayConversationController extends ChangeNotifier {
   int _limitedResponses = 0;
   int _emptyBlueprints = 0;
   int _compositionFallbacks = 0;
+  int _evidenceBundlesBuilt = 0;
+  int _evidenceGroupsBuilt = 0;
+  int _evidenceItemsBuilt = 0;
+  int _duplicateEvidenceCollapsed = 0;
+  int _linkIntentsEmitted = 0;
+  int _sourceLinksResolved = 0;
+  int _unavailableSources = 0;
+  int _evidenceFallbacks = 0;
+  int _evidencePanelsViewed = 0;
+  int _evidenceItemsExpanded = 0;
+  final Set<String> _resolvedEvidenceLinkKeys = <String>{};
+  final PlayEvidenceRouteResolver _evidenceRouteResolver =
+      const PlayEvidenceRouteResolver();
   int _recsViewed = 0;
 
   static const emptyGreeting =
@@ -176,12 +191,16 @@ class PlayConversationController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await _pipeline.process(text);
-      if (!_sending) return; // disposed mid-flight
       _msgSeq++;
+      final playMessageId = 'p-$_msgSeq';
+      final result = await _pipeline.process(
+        text,
+        playMessageId: playMessageId,
+      );
+      if (!_sending) return; // disposed mid-flight
       _messages.add(
         PlayMessageViewModel(
-          id: 'p-$_msgSeq',
+          id: playMessageId,
           role: PlayMessageRole.play,
           text: result.replyText,
           createdAt: _clock().toUtc(),
@@ -190,6 +209,7 @@ class PlayConversationController extends ChangeNotifier {
           confidenceLabel: result.confidenceLabel,
           limitation: result.limitation,
           correlationId: result.correlationId,
+          evidenceExplorer: result.evidenceExplorer,
         ),
       );
       if (result.operational != null) operational = result.operational;
@@ -275,6 +295,16 @@ class PlayConversationController extends ChangeNotifier {
       if (result.playResponseBuilder != null) {
         playResponseBuilder = result.playResponseBuilder;
       }
+      if (result.evidenceExplorer != null) {
+        final o = result.evidenceExplorer!.observation;
+        _evidenceBundlesBuilt = o.evidenceBundlesBuilt;
+        _evidenceGroupsBuilt = o.evidenceGroupsBuilt;
+        _evidenceItemsBuilt = o.evidenceItemsBuilt;
+        _duplicateEvidenceCollapsed = o.duplicateEvidenceCollapsed;
+        _linkIntentsEmitted = o.linkIntentsEmitted;
+        _unavailableSources = o.unavailableSources;
+        _evidenceFallbacks = o.evidenceFallbacks;
+      }
       if (result.recommendations.isNotEmpty) {
         recommendations = result.recommendations;
         _recsViewed++;
@@ -314,6 +344,7 @@ class PlayConversationController extends ChangeNotifier {
 
   void clearConversation() {
     _messages.clear();
+    _resolvedEvidenceLinkKeys.clear();
     operational = null;
     commercial = null;
     multimodal = null;
@@ -337,6 +368,34 @@ class PlayConversationController extends ChangeNotifier {
     _emptyStatesShown++;
     _record();
     notifyListeners();
+  }
+
+  void markEvidencePanelViewed() {
+    _evidencePanelsViewed++;
+    _record();
+  }
+
+  void markEvidenceItemExpanded() {
+    _evidenceItemsExpanded++;
+    _record();
+  }
+
+  /// Presentation-only: counts a valid route once per occurrence
+  /// (`messageId + evidenceItemId + kind + entityId`). Rebuild-safe.
+  String? resolveEvidenceLink({
+    required String messageId,
+    required String evidenceItemId,
+    PlayEvidenceLinkIntent? intent,
+  }) {
+    final route = _evidenceRouteResolver.resolve(intent);
+    if (route == null || intent == null) return null;
+    final key =
+        '$messageId\u0000$evidenceItemId\u0000${intent.kind.name}\u0000${intent.entityId}';
+    if (_resolvedEvidenceLinkKeys.add(key)) {
+      _sourceLinksResolved++;
+      _record();
+    }
+    return route;
   }
 
   void markPanelOpened(String panel) {
@@ -425,6 +484,16 @@ class PlayConversationController extends ChangeNotifier {
         limitedResponses: _limitedResponses,
         emptyBlueprints: _emptyBlueprints,
         compositionFallbacks: _compositionFallbacks,
+        evidenceBundlesBuilt: _evidenceBundlesBuilt,
+        evidenceGroupsBuilt: _evidenceGroupsBuilt,
+        evidenceItemsBuilt: _evidenceItemsBuilt,
+        duplicateEvidenceCollapsed: _duplicateEvidenceCollapsed,
+        linkIntentsEmitted: _linkIntentsEmitted,
+        sourceLinksResolved: _sourceLinksResolved,
+        unavailableSources: _unavailableSources,
+        evidenceFallbacks: _evidenceFallbacks,
+        evidencePanelsViewed: _evidencePanelsViewed,
+        evidenceItemsExpanded: _evidenceItemsExpanded,
       ),
     );
   }

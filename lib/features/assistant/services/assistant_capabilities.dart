@@ -80,6 +80,8 @@ class AssistantCapabilities {
     this.canCrossModuleInsightsDebug = false,
     this.canPlayResponseBuilder = false,
     this.canPlayResponseBuilderDebug = false,
+    this.canPlayEvidenceExplorer = false,
+    this.canPlayEvidenceExplorerDebug = false,
   });
 
   /// Trust/environment level. ERP mode is reserved for a future approved adapter.
@@ -194,6 +196,12 @@ class AssistantCapabilities {
   final bool canPlayResponseBuilder;
   /// PLAY Response Builder debug panel.
   final bool canPlayResponseBuilderDebug;
+
+  /// PLAY Evidence Explorer (FEATURE-015).
+  final bool canPlayEvidenceExplorer;
+
+  /// PLAY Evidence Explorer debug panel.
+  final bool canPlayEvidenceExplorerDebug;
 
   /// Default: planning on for core intents, no read/write executors.
   factory AssistantCapabilities.localDefaults() =>
@@ -422,6 +430,8 @@ class AssistantCapabilities {
     canCrossModuleInsightsDebug: demoFriendly,
     canPlayResponseBuilder: enableCognitivePanels,
     canPlayResponseBuilderDebug: demoFriendly,
+    canPlayEvidenceExplorer: enableCognitivePanels,
+    canPlayEvidenceExplorerDebug: demoFriendly,
   );
 
   /// Operational Recommendations (INT-033) — support for PLAY; cap remains false.
@@ -482,6 +492,10 @@ class AssistantCapabilities {
 
   /// PLAY Response Builder (FEATURE-014) — cap remains false.
   factory AssistantCapabilities.localPlayResponseBuilder() =>
+      const AssistantCapabilities();
+
+  /// PLAY Evidence Explorer (FEATURE-015) — exploration only; cap remains false.
+  factory AssistantCapabilities.localPlayEvidenceExplorer() =>
       const AssistantCapabilities();
 
 
@@ -576,6 +590,8 @@ class AssistantCapabilities {
     bool? canCrossModuleInsightsDebug,
     bool? canPlayResponseBuilder,
     bool? canPlayResponseBuilderDebug,
+    bool? canPlayEvidenceExplorer,
+    bool? canPlayEvidenceExplorerDebug,
   }) {
     return AssistantCapabilities(
       integrationMode: integrationMode ?? this.integrationMode,
@@ -674,6 +690,8 @@ class AssistantCapabilities {
       canCrossModuleInsightsDebug: canCrossModuleInsightsDebug ?? this.canCrossModuleInsightsDebug,
       canPlayResponseBuilder: canPlayResponseBuilder ?? this.canPlayResponseBuilder,
       canPlayResponseBuilderDebug: canPlayResponseBuilderDebug ?? this.canPlayResponseBuilderDebug,
+      canPlayEvidenceExplorer: canPlayEvidenceExplorer ?? this.canPlayEvidenceExplorer,
+      canPlayEvidenceExplorerDebug: canPlayEvidenceExplorerDebug ?? this.canPlayEvidenceExplorerDebug,
     );
   }
 
@@ -748,7 +766,9 @@ class AssistantCapabilities {
             other.canCrossModuleInsights == canCrossModuleInsights &&
             other.canCrossModuleInsightsDebug == canCrossModuleInsightsDebug &&
             other.canPlayResponseBuilder == canPlayResponseBuilder &&
-            other.canPlayResponseBuilderDebug == canPlayResponseBuilderDebug;
+            other.canPlayResponseBuilderDebug == canPlayResponseBuilderDebug &&
+            other.canPlayEvidenceExplorer == canPlayEvidenceExplorer &&
+            other.canPlayEvidenceExplorerDebug == canPlayEvidenceExplorerDebug;
   }
 
   @override
@@ -819,5 +839,7 @@ class AssistantCapabilities {
         canCrossModuleInsightsDebug,
         canPlayResponseBuilder,
         canPlayResponseBuilderDebug,
+        canPlayEvidenceExplorer,
+        canPlayEvidenceExplorerDebug,
       ]);
 }

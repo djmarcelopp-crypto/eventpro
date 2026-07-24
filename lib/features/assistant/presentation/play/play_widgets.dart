@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/multimodal/multimodal_input_type.dart';
+import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
+import 'play_evidence_route_resolver.dart';
 import '../../services/assistant_capabilities.dart';
 import '../assistant_shell/widgets/assistant_shell_shared.dart';
 import 'play_conversation_controller.dart';
@@ -83,9 +86,23 @@ class PlaySectionCard extends StatelessWidget {
 }
 
 class PlayMessageBubble extends StatelessWidget {
-  const PlayMessageBubble({super.key, required this.message});
+  const PlayMessageBubble({
+    super.key,
+    required this.message,
+    this.onEvidencePanelViewed,
+    this.onEvidenceItemExpanded,
+    this.resolveEvidenceLink,
+  });
 
   final PlayMessageViewModel message;
+  final VoidCallback? onEvidencePanelViewed;
+  final VoidCallback? onEvidenceItemExpanded;
+  final String? Function({
+    required String messageId,
+    required String evidenceItemId,
+    PlayEvidenceLinkIntent? intent,
+  })?
+  resolveEvidenceLink;
 
   @override
   Widget build(BuildContext context) {
@@ -128,10 +145,252 @@ class PlayMessageBubble extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (message.hasEvidencePanel) ...[
+                  const SizedBox(height: 8),
+                  PlayEvidenceExplorerPanel(
+                    result: message.evidenceExplorer!,
+                    onPanelViewed: onEvidencePanelViewed,
+                    onItemExpanded: onEvidenceItemExpanded,
+                    resolveLink: resolveEvidenceLink,
+                  ),
+                ],
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// FEATURE-015 — expandable evidence panel bound to one PLAY message.
+class PlayEvidenceExplorerPanel extends StatefulWidget {
+  const PlayEvidenceExplorerPanel({
+    super.key,
+    required this.result,
+    this.onPanelViewed,
+    this.onItemExpanded,
+    this.resolveLink,
+    this.routeResolver = const PlayEvidenceRouteResolver(),
+  });
+
+  final PlayEvidenceExplorerResult result;
+  final VoidCallback? onPanelViewed;
+  final VoidCallback? onItemExpanded;
+
+  /// Presentation resolve hook (counts valid routes when provided).
+  final String? Function({
+    required String messageId,
+    required String evidenceItemId,
+    PlayEvidenceLinkIntent? intent,
+  })?
+  resolveLink;
+  final PlayEvidenceRouteResolver routeResolver;
+
+  @override
+  State<PlayEvidenceExplorerPanel> createState() =>
+      _PlayEvidenceExplorerPanelState();
+}
+
+class _PlayEvidenceExplorerPanelState extends State<PlayEvidenceExplorerPanel> {
+  bool _expanded = false;
+  final Set<String> _expandedItems = {};
+
+  @override
+  Widget build(BuildContext context) {
+    final bundle = widget.result.bundle;
+    final count = bundle?.itemCount ?? 0;
+    final chipLabel = 'Ver evidências ($count)';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          button: true,
+          label: chipLabel,
+          child: ActionChip(
+            label: Text(chipLabel),
+            onPressed: () {
+              setState(() => _expanded = !_expanded);
+              if (_expanded) widget.onPanelViewed?.call();
+            },
+          ),
+        ),
+        if (_expanded && bundle != null) ...[
+          const SizedBox(height: 8),
+          for (final group in bundle.groups) ...[
+            Text(
+              group.title,
+              style: AppTextStyles.titleSmall,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 4),
+            for (final item in group.items)
+              _PlayEvidenceItemTile(
+                item: item,
+                expanded: _expandedItems.contains(item.id),
+                route: widget.resolveLink != null
+                    ? widget.resolveLink!(
+                        messageId: bundle.messageId,
+                        evidenceItemId: item.id,
+                        intent: item.link.intent,
+                      )
+                    : widget.routeResolver.resolve(item.link.intent),
+                onToggle: () {
+                  setState(() {
+                    if (_expandedItems.contains(item.id)) {
+                      _expandedItems.remove(item.id);
+                    } else {
+                      _expandedItems.add(item.id);
+                      widget.onItemExpanded?.call();
+                    }
+                  });
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+class _PlayEvidenceItemTile extends StatelessWidget {
+  const _PlayEvidenceItemTile({
+    required this.item,
+    required this.expanded,
+    required this.route,
+    required this.onToggle,
+  });
+
+  final PlayEvidenceItem item;
+  final bool expanded;
+  final String? route;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final unavailable =
+        item.evidenceAvailability == PlayEvidenceAvailability.unavailable;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (item.classification.badgeLabelPt != null)
+                Chip(
+                  label: Text(item.classification.badgeLabelPt!),
+                  visualDensity: VisualDensity.compact,
+                ),
+              if (unavailable)
+                Chip(
+                  label: const Text('Origem indisponível'),
+                  visualDensity: VisualDensity.compact,
+                ),
+              Semantics(
+                button: true,
+                label: expanded ? 'Recolher evidência' : 'Expandir evidência',
+                child: TextButton(
+                  onPressed: onToggle,
+                  child: Text(expanded ? 'Recolher' : 'Detalhes'),
+                ),
+              ),
+            ],
+          ),
+          Text(
+            item.description,
+            style: AppTextStyles.bodyMedium,
+            maxLines: expanded ? 12 : 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (expanded) ...[
+            const SizedBox(height: 4),
+            Text(
+              item.source.label,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.secondaryText,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (route != null)
+              TextButton(
+                onPressed: () => context.go(route!),
+                child: const Text('Abrir origem'),
+              )
+            else
+              Text(
+                'Sem navegação',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.secondaryText,
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class PlayEvidenceExplorerDebugPanel extends StatelessWidget {
+  const PlayEvidenceExplorerDebugPanel({super.key, required this.model});
+
+  final PlayEvidenceExplorerDebugViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canPlayEvidenceExplorerDebug',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.empty && model.statusLabel == null) {
+      return const PlaySectionCard(
+        title: 'PLAY Evidence Explorer Debug',
+        child: Text(
+          'Nenhum bundle de evidências disponível.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'PLAY Evidence Explorer Debug',
+      trailing: PlayStatusBadge(label: '${model.itemCount} itens'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (model.statusLabel != null) ...[
+            const Text('Status', style: AppTextStyles.titleSmall),
+            Text(model.statusLabel!),
+            const SizedBox(height: 8),
+          ],
+          if (model.messageId != null) ...[
+            const Text('Mensagem', style: AppTextStyles.titleSmall),
+            Text(
+              model.messageId!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (model.bundleId != null) ...[
+            const Text('Bundle', style: AppTextStyles.titleSmall),
+            Text(model.bundleId!, maxLines: 2, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 8),
+          ],
+          Text('Grupos: ${model.groupCount}'),
+          Text('Itens: ${model.itemCount}'),
+          Text('Links: ${model.linkIntentCount}'),
+          Text('Indisponíveis: ${model.unavailableSourceCount}'),
+          Text('Duplicatas colapsadas: ${model.duplicateEvidenceCollapsed}'),
+        ],
       ),
     );
   }
@@ -1277,7 +1536,15 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final m in msgs) PlayMessageBubble(message: m),
+                      for (final m in msgs)
+                        PlayMessageBubble(
+                          message: m,
+                          onEvidencePanelViewed:
+                              _controller.markEvidencePanelViewed,
+                          onEvidenceItemExpanded:
+                              _controller.markEvidenceItemExpanded,
+                          resolveEvidenceLink: _controller.resolveEvidenceLink,
+                        ),
                     ],
                   ),
                 ),
@@ -1373,6 +1640,16 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
             _controller.playResponseBuilder != null)
           PlayResponseBuilderDebugPanel(
             model: _controller.playResponseBuilder!,
+          ),
+        const SizedBox(height: 8),
+        if (widget.capabilities.canPlayEvidenceExplorerDebug)
+          PlayEvidenceExplorerDebugPanel(
+            model: PlayEvidenceExplorerDebugViewModel.fromResult(
+              _controller.messages.isEmpty
+                  ? null
+                  : _controller.messages.last.evidenceExplorer,
+              enabled: true,
+            ),
           ),
         const SizedBox(height: 8),
         if (_controller.recommendations.isNotEmpty)

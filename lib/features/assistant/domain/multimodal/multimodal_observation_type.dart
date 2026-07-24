@@ -1,0 +1,46 @@
+/// FEATURE-002 — observation kinds extracted from provided text/metadata only.
+enum MultimodalObservationType {
+  object,
+  equipment,
+  structure,
+  environment,
+  access,
+  dimension,
+  capacity,
+  safety,
+  electrical,
+  lighting,
+  audio,
+  video,
+  stage,
+  weatherCondition,
+  clientRequest,
+  eventRequirement,
+  scheduleInformation,
+  locationInformation,
+  unknown,
+}
+
+extension MultimodalObservationTypeLabel on MultimodalObservationType {
+  String get labelPt => switch (this) {
+    MultimodalObservationType.object => 'OBJECT',
+    MultimodalObservationType.equipment => 'EQUIPMENT',
+    MultimodalObservationType.structure => 'STRUCTURE',
+    MultimodalObservationType.environment => 'ENVIRONMENT',
+    MultimodalObservationType.access => 'ACCESS',
+    MultimodalObservationType.dimension => 'DIMENSION',
+    MultimodalObservationType.capacity => 'CAPACITY',
+    MultimodalObservationType.safety => 'SAFETY',
+    MultimodalObservationType.electrical => 'ELECTRICAL',
+    MultimodalObservationType.lighting => 'LIGHTING',
+    MultimodalObservationType.audio => 'AUDIO',
+    MultimodalObservationType.video => 'VIDEO',
+    MultimodalObservationType.stage => 'STAGE',
+    MultimodalObservationType.weatherCondition => 'WEATHER_CONDITION',
+    MultimodalObservationType.clientRequest => 'CLIENT_REQUEST',
+    MultimodalObservationType.eventRequirement => 'EVENT_REQUIREMENT',
+    MultimodalObservationType.scheduleInformation => 'SCHEDULE_INFORMATION',
+    MultimodalObservationType.locationInformation => 'LOCATION_INFORMATION',
+    MultimodalObservationType.unknown => 'UNKNOWN',
+  };
+}

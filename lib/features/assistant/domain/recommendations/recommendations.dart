@@ -1,0 +1,9 @@
+export 'recommendation.dart';
+export 'recommendation_engine.dart';
+export 'recommendation_facade.dart';
+export 'recommendation_manager.dart';
+export 'recommendation_observation.dart';
+export 'recommendation_priority.dart';
+export 'recommendation_reason.dart';
+export 'recommendation_summary.dart';
+export 'recommendation_type.dart';

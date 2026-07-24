@@ -45,10 +45,12 @@ import '../../features/settings/settings_screen.dart';
 import '../splash_screen.dart';
 import '../../core/navigation/app_shell.dart';
 import '../../features/dashboard/dashboard_screen.dart';
+import '../../features/assistant/presentation/play/play_page.dart';
 
 abstract class AppRoutes {
   static const splash = '/';
   static const dashboard = '/dashboard';
+  static const assistant = '/assistant';
   static const clients = '/clients';
   static const catalog = '/catalog';
   static const quotes = '/quotes';
@@ -146,6 +148,10 @@ abstract class AppRouter {
         GoRoute(
           path: AppRoutes.dashboard,
           builder: (context, state) => const DashboardScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.assistant,
+          builder: (context, state) => const PlayPage(),
         ),
         GoRoute(
           path: AppRoutes.catalog,

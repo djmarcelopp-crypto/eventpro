@@ -1,0 +1,443 @@
+import 'package:eventpro/app/router/app_router.dart';
+import 'package:eventpro/core/navigation/app_shell_destination.dart';
+import 'package:eventpro/features/assistant/presentation/play/play.dart';
+import 'package:eventpro/features/assistant/services/assistant_capabilities.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+void main() {
+  group('FEATURE-003 PLAY widgets', () {
+    final now = DateTime.utc(2026, 7, 23, 3);
+    DateTime clock() => now;
+
+    final caps = AssistantCapabilities.localPlayUi();
+
+    testWidgets('1 empty state visible', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: PlayWorkspacePanel(capabilities: caps)),
+        ),
+      );
+      expect(find.textContaining('eu sou o PLAY'), findsOneWidget);
+    });
+
+    testWidgets('2 message field present', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: PlayWorkspacePanel(capabilities: caps)),
+        ),
+      );
+      expect(find.byType(TextField), findsOneWidget);
+    });
+
+    testWidgets('3 send by button', (tester) async {
+      final controller = PlayConversationController(
+        capabilities: caps,
+        clock: clock,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlayWorkspacePanel(
+              capabilities: caps,
+              controller: controller,
+            ),
+          ),
+        ),
+      );
+      await tester.enterText(
+        find.byType(TextField),
+        'Consultar estado operacional',
+      );
+      await tester.tap(find.byIcon(Icons.send));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
+      expect(controller.messages, isNotEmpty);
+      controller.dispose();
+    });
+
+    testWidgets('4 user message bubble', (tester) async {
+      final controller = PlayConversationController(
+        capabilities: caps,
+        clock: clock,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlayWorkspacePanel(
+              capabilities: caps,
+              controller: controller,
+            ),
+          ),
+        ),
+      );
+      await controller.send('Consultar estado operacional');
+      await tester.pumpAndSettle();
+      expect(find.text('Consultar estado operacional'), findsWidgets);
+      controller.dispose();
+    });
+
+    testWidgets('5 PLAY reply rendered', (tester) async {
+      final controller = PlayConversationController(
+        capabilities: caps,
+        clock: clock,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlayWorkspacePanel(
+              capabilities: caps,
+              controller: controller,
+            ),
+          ),
+        ),
+      );
+      await controller.send('Mostre a situação comercial do evento.');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Nenhuma ação automática'), findsWidgets);
+      controller.dispose();
+    });
+
+    testWidgets('6 loading indicator while sending', (tester) async {
+      final controller = PlayConversationController(
+        capabilities: caps,
+        pipeline: _SlowPipeline(caps),
+        clock: clock,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlayWorkspacePanel(
+              capabilities: caps,
+              controller: controller,
+            ),
+          ),
+        ),
+      );
+      final future = controller.send('Consultar estado operacional');
+      await tester.pump();
+      expect(find.textContaining('processando'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsWidgets);
+      await tester.pump(const Duration(milliseconds: 30));
+      await future;
+      await tester.pumpAndSettle();
+      controller.dispose();
+    });
+
+    testWidgets('7 error view', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: PlayErrorView(message: 'falhou')),
+        ),
+      );
+      expect(find.text('falhou'), findsOneWidget);
+    });
+
+    testWidgets('8 operational panel', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlayOperationalOverview(
+              model: const PlayOperationalStateViewModel(
+                enabled: true,
+                overallStatus: 'HEALTHY',
+                workflowHealth: 'HEALTHY',
+                sessionHealth: 'HEALTHY',
+                riskLevel: 'HEALTHY',
+                pendingActions: 0,
+                criticalItems: 0,
+                nextSuggestedStep: 'Continuar',
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.textContaining('Operational Intelligence'), findsOneWidget);
+    });
+
+    testWidgets('9 commercial panel', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlayCommercialPanel(
+              model: const PlayCommercialSummaryViewModel(
+                enabled: true,
+                overallSituation: 'Estável',
+                client: 'Acme',
+                event: 'Gala',
+                pending: 1,
+                risks: 0,
+                opportunities: 1,
+                nextAction: 'Ligar',
+                nextContact: 'Acme',
+                opportunityLevel: 'MEDIUM',
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.textContaining('Commercial Copilot'), findsOneWidget);
+      expect(find.textContaining('Acme'), findsWidgets);
+    });
+
+    testWidgets('10 recommendations card', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlayRecommendationCard(
+              model: const PlayRecommendationViewModel(
+                title: 'Seguir plano',
+                typeLabel: 'NEXT_STEP',
+                priorityLabel: 'HIGH',
+                reason: 'workflow',
+                confidenceLabel: 'Alta confiança',
+                statusLabel: 'PENDENTE',
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Seguir plano'), findsOneWidget);
+    });
+
+    testWidgets('11 insights card', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlayInsightCard(
+              model: const PlayInsightViewModel(
+                title: 'Workflow consistente.',
+                typeLabel: 'CONSISTENCY',
+                severityLabel: 'INFO',
+                description: 'ok',
+                sourcesLabel: 'WORKFLOW',
+                confidenceLabel: 'Alta confiança',
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.textContaining('Workflow consistente'), findsOneWidget);
+    });
+
+    testWidgets('12 multimodal card shows limitation copy', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlayMultimodalAnalysisCard(
+              model: const PlayMultimodalSummaryViewModel(
+                enabled: true,
+                empty: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.textContaining('não interpreta mídia real'), findsOneWidget);
+    });
+
+    testWidgets('13 capability disabled guard', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlayOperationalOverview(
+              model: const PlayOperationalStateViewModel(enabled: false),
+            ),
+          ),
+        ),
+      );
+      expect(find.textContaining('canOperationalIntelligence'), findsOneWidget);
+    });
+
+    testWidgets('14 no overflow at medium width', (tester) async {
+      tester.view.physicalSize = const Size(900, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 900,
+              height: 800,
+              child: PlayWorkspacePanel(capabilities: caps),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('15 no overflow at minimum width', (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 400,
+              height: 800,
+              child: PlayWorkspacePanel(capabilities: caps),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('integration commercial path', (tester) async {
+      final controller = PlayConversationController(
+        capabilities: caps,
+        clock: clock,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlayWorkspacePanel(
+              capabilities: caps,
+              controller: controller,
+            ),
+          ),
+        ),
+      );
+      await controller.send('Mostre a situação comercial do evento.');
+      await tester.pumpAndSettle();
+      expect(
+        controller.messages.last.text,
+        contains('Nenhuma ação automática'),
+      );
+      expect(
+        controller.messages.last.text.toLowerCase(),
+        isNot(contains('erp alterado')),
+      );
+      controller.dispose();
+    });
+
+    testWidgets('integration multimodal textual path', (tester) async {
+      final controller = PlayConversationController(
+        capabilities: caps,
+        clock: clock,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlayWorkspacePanel(
+              capabilities: caps,
+              controller: controller,
+            ),
+          ),
+        ),
+      );
+      await controller.send(
+        'Analise esta descrição de foto: acesso estreito e sem medidas do palco.',
+      );
+      await tester.pumpAndSettle();
+      expect(
+        controller.messages.last.text.contains('mídia real') ||
+            controller.multimodal != null,
+        isTrue,
+      );
+      expect(
+        controller.messages.last.text,
+        contains('Nenhuma ação automática'),
+      );
+      controller.dispose();
+    });
+
+    testWidgets('PlayPage renders PLAY title and subtitle', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: PlayPage()));
+      expect(find.text('PLAY'), findsWidgets);
+      expect(
+        find.text('Assistente inteligente do EventPRO'),
+        findsOneWidget,
+      );
+      expect(find.byType(PlayWorkspacePanel), findsOneWidget);
+    });
+
+    test('official route is /assistant', () {
+      expect(AppRoutes.assistant, '/assistant');
+    });
+
+    test('PLAY destination is present in appShellDestinations', () {
+      expect(
+        appShellDestinations.any((d) => d.label == 'PLAY'),
+        isTrue,
+      );
+      final play = appShellDestinations.firstWhere((d) => d.label == 'PLAY');
+      expect(play.route, AppRoutes.assistant);
+      expect(play.matchPrefixes, contains(AppRoutes.assistant));
+    });
+
+    test('appShellSelectedIndex(/assistant) selects PLAY', () {
+      final playIndex = appShellDestinations.indexWhere(
+        (d) => d.label == 'PLAY',
+      );
+      expect(playIndex, greaterThanOrEqualTo(0));
+      expect(appShellSelectedIndex(AppRoutes.assistant), playIndex);
+      expect(appShellSelectedIndex('/assistant'), playIndex);
+    });
+
+    testWidgets('workspace opens via public PlayPage', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: PlayPage()));
+      expect(find.byType(PlayWorkspacePanel), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.textContaining('eu sou o PLAY'), findsOneWidget);
+    });
+
+    testWidgets('PlayPage no overflow desktop width', (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: SizedBox(width: 1200, height: 900, child: PlayPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('PlayPage no overflow narrow width', (tester) async {
+      tester.view.physicalSize = const Size(390, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: SizedBox(width: 390, height: 800, child: PlayPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('GoRoute /assistant hosts PlayPage', (tester) async {
+      final router = GoRouter(
+        initialLocation: AppRoutes.assistant,
+        routes: [
+          GoRoute(
+            path: AppRoutes.assistant,
+            builder: (context, state) => const PlayPage(),
+          ),
+        ],
+      );
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      expect(find.byType(PlayPage), findsOneWidget);
+      expect(find.text('PLAY'), findsWidgets);
+      expect(find.byType(PlayWorkspacePanel), findsOneWidget);
+    });
+  });
+}
+
+class _SlowPipeline extends PlayLocalPipeline {
+  _SlowPipeline(AssistantCapabilities capabilities)
+    : super(capabilities: capabilities);
+
+  @override
+  Future<PlayPipelineResult> process(String rawText) async {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    return super.process(rawText);
+  }
+}

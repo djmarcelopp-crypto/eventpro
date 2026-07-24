@@ -76,6 +76,8 @@ class LocalAssistantWriteIntentFactory {
       case AssistantIntentType.checkSchedule:
       case AssistantIntentType.checkAvailability:
       case AssistantIntentType.searchClient:
+      case AssistantIntentType.consultativeCommercialContext:
+      case AssistantIntentType.consultativeMultimodalAnalysis:
       case AssistantIntentType.unknown:
         return null;
     }

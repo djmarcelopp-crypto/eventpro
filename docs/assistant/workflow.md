@@ -153,3 +153,22 @@ workflow; apenas alimenta hints estruturados.
 - TX/Read nas recipes atuais são stubs de reconhecimento (extensíveis)
 - Business ops atuais são stubs locais (sem ERP)
 - Sem alteração de `schemaVersion` (continua **12**)
+
+
+## PLAY Intelligence Foundation (FEATURE-001…014)
+
+Fluxo consolidado da onda PLAY. Ver documentação canônica por feature:
+
+- [commercial_copilot.md](commercial_copilot.md)
+- [multimodal_intelligence.md](multimodal_intelligence.md)
+- [play_ui_integration.md](play_ui_integration.md)
+- [proposal_copilot.md](proposal_copilot.md)
+- [event_lifecycle.md](event_lifecycle.md)
+- [daily_operations.md](daily_operations.md)
+- [event_preparation.md](event_preparation.md)
+- [event_brain.md](event_brain.md)
+- [play_orchestrator.md](play_orchestrator.md)
+- [context_memory.md](context_memory.md)
+- [executive_timeline.md](executive_timeline.md)
+- [cross_module_insights.md](cross_module_insights.md)
+- [play_response_builder.md](play_response_builder.md)

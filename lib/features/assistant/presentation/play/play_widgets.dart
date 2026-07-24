@@ -1,0 +1,1409 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../domain/multimodal/multimodal_input_type.dart';
+import '../../services/assistant_capabilities.dart';
+import '../assistant_shell/widgets/assistant_shell_shared.dart';
+import 'play_conversation_controller.dart';
+import 'play_conversation_types.dart';
+import 'play_view_models.dart';
+
+/// FEATURE-003 — reusable PLAY UI widgets.
+
+class PlayStatusBadge extends StatelessWidget {
+  const PlayStatusBadge({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    Color color = AppColors.primary;
+    if (label.contains('CRITICAL') || label.contains('ERROR')) {
+      color = Colors.redAccent;
+    } else if (label.contains('WARNING') || label.contains('ATTENTION')) {
+      color = Colors.orangeAccent;
+    } else if (label.contains('HEALTHY') || label.contains('OK')) {
+      color = Colors.greenAccent;
+    }
+    return Chip(
+      label: Text(label, style: AppTextStyles.bodyMedium),
+      backgroundColor: color.withValues(alpha: 0.2),
+      side: BorderSide(color: color),
+    );
+  }
+}
+
+class PlayConfidenceBadge extends StatelessWidget {
+  const PlayConfidenceBadge({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: label,
+      child: Chip(label: Text(label, style: AppTextStyles.bodyMedium)),
+    );
+  }
+}
+
+class PlaySectionCard extends StatelessWidget {
+  const PlaySectionCard({
+    super.key,
+    required this.title,
+    required this.child,
+    this.trailing,
+  });
+
+  final String title;
+  final Widget child;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(title, style: AppTextStyles.titleSmall)),
+              ?trailing,
+            ],
+          ),
+          const SizedBox(height: 8),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class PlayMessageBubble extends StatelessWidget {
+  const PlayMessageBubble({super.key, required this.message});
+
+  final PlayMessageViewModel message;
+
+  @override
+  Widget build(BuildContext context) {
+    final align = message.isUser ? Alignment.centerRight : Alignment.centerLeft;
+    final bg = switch (message.role) {
+      PlayMessageRole.user => AppColors.primary.withValues(alpha: 0.15),
+      PlayMessageRole.error => Colors.red.withValues(alpha: 0.12),
+      PlayMessageRole.system => AppColors.surfaceVariant,
+      PlayMessageRole.confirmation => Colors.amber.withValues(alpha: 0.12),
+      PlayMessageRole.play => AppColors.surfaceVariant,
+    };
+    return Align(
+      alignment: align,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.all(12),
+        constraints: const BoxConstraints(maxWidth: 560),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Semantics(
+          label: '${message.role.labelPt}: ${message.text}',
+          child: SelectionArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(message.text, style: AppTextStyles.bodyMedium),
+                if (message.confidenceLabel != null) ...[
+                  const SizedBox(height: 6),
+                  PlayConfidenceBadge(label: message.confidenceLabel!),
+                ],
+                if (message.limitation != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Limitação: ${message.limitation}',
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.secondaryText,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class PlayComposer extends StatelessWidget {
+  const PlayComposer({
+    super.key,
+    required this.controller,
+    required this.onSend,
+    this.enabled = true,
+  });
+
+  final TextEditingController controller;
+  final VoidCallback onSend;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    return CallbackShortcuts(
+      bindings: {const SingleActivator(LogicalKeyboardKey.enter): onSend},
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: controller,
+              enabled: enabled,
+              minLines: 1,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                hintText: 'Digite uma mensagem para o PLAY…',
+                border: OutlineInputBorder(),
+              ),
+              textInputAction: TextInputAction.send,
+              onSubmitted: enabled ? (_) => onSend() : null,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Tooltip(
+            message: enabled ? 'Enviar' : 'Envio desabilitado',
+            child: IconButton(
+              onPressed: enabled ? onSend : null,
+              icon: Icon(
+                Icons.send,
+                color: enabled ? AppColors.primary : AppColors.secondaryText,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class PlayEmptyState extends StatelessWidget {
+  const PlayEmptyState({super.key, required this.onSuggestion});
+
+  final ValueChanged<String> onSuggestion;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      PlayConversationController.emptyGreeting,
+                      style: AppTextStyles.bodyMedium,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        for (final s in PlayConversationController.suggestions)
+                          ActionChip(
+                            label: Text(s),
+                            onPressed: () => onSuggestion(s),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class PlayLoadingIndicator extends StatelessWidget {
+  const PlayLoadingIndicator({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          SizedBox(width: 8),
+          Text('PLAY processando…', style: AppTextStyles.bodyMedium),
+        ],
+      ),
+    );
+  }
+}
+
+class PlayErrorView extends StatelessWidget {
+  const PlayErrorView({super.key, required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Text(
+        message,
+        style: AppTextStyles.bodyMedium.copyWith(color: Colors.redAccent),
+      ),
+    );
+  }
+}
+
+class PlayOperationalOverview extends StatelessWidget {
+  const PlayOperationalOverview({super.key, required this.model});
+
+  final PlayOperationalStateViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canOperationalIntelligence',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.empty) {
+      return const PlaySectionCard(
+        title: 'Operational Intelligence',
+        child: Text(
+          'Nenhum snapshot operacional ainda. Envie uma mensagem consultiva.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'Operational Intelligence',
+      trailing: PlayStatusBadge(label: model.overallStatus ?? '—'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (model.headline != null) Text(model.headline!),
+          Text('Workflow: ${model.workflowHealth}'),
+          Text('Sessão: ${model.sessionHealth}'),
+          Text('Risco: ${model.riskLevel}'),
+          Text('Pendências: ${model.pendingActions}'),
+          Text('Críticos: ${model.criticalItems}'),
+          Text('Próximo passo: ${model.nextSuggestedStep}'),
+          if (model.confidenceLabel != null)
+            PlayConfidenceBadge(label: model.confidenceLabel!),
+        ],
+      ),
+    );
+  }
+}
+
+class PlayCommercialPanel extends StatelessWidget {
+  const PlayCommercialPanel({super.key, required this.model});
+
+  final PlayCommercialSummaryViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canCommercialCopilot',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.empty) {
+      return const PlaySectionCard(
+        title: 'Commercial Copilot',
+        child: Text(
+          'Nenhum resumo comercial ainda.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'Commercial Copilot',
+      trailing: PlayStatusBadge(label: model.opportunityLevel ?? '—'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(model.overallSituation ?? ''),
+          Text('Cliente: ${model.client}'),
+          Text('Evento: ${model.event}'),
+          Text(
+            'Pendências: ${model.pending} · Riscos: ${model.risks} · '
+            'Oportunidades: ${model.opportunities}',
+          ),
+          Text('Próxima ação: ${model.nextAction}'),
+          Text('Próximo contato: ${model.nextContact}'),
+          if (model.riskDetails.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Riscos', style: AppTextStyles.titleSmall),
+            for (final r in model.riskDetails) PlayCommercialRiskCard(text: r),
+          ],
+          if (model.opportunityDetails.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Oportunidades', style: AppTextStyles.titleSmall),
+            for (final o in model.opportunityDetails)
+              PlayCommercialOpportunityCard(text: o),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class PlayCommercialRiskCard extends StatelessWidget {
+  const PlayCommercialRiskCard({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      dense: true,
+      leading: const Icon(Icons.warning_amber_outlined),
+      title: Text(text, style: AppTextStyles.bodyMedium),
+    );
+  }
+}
+
+class PlayCommercialOpportunityCard extends StatelessWidget {
+  const PlayCommercialOpportunityCard({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      dense: true,
+      leading: const Icon(Icons.lightbulb_outline),
+      title: Text(text, style: AppTextStyles.bodyMedium),
+    );
+  }
+}
+
+class PlayRecommendationCard extends StatelessWidget {
+  const PlayRecommendationCard({super.key, required this.model});
+
+  final PlayRecommendationViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      title: Text(model.title),
+      subtitle: Text(
+        '${model.typeLabel} · ${model.priorityLabel} · ${model.statusLabel}\n'
+        '${model.reason} · ${model.confidenceLabel}',
+      ),
+      isThreeLine: true,
+    );
+  }
+}
+
+class PlayInsightCard extends StatelessWidget {
+  const PlayInsightCard({super.key, required this.model});
+
+  final PlayInsightViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      title: Text(model.title),
+      subtitle: Text(
+        '${model.typeLabel} · ${model.severityLabel}\n'
+        '${model.description}\n'
+        'Fontes: ${model.sourcesLabel} · ${model.confidenceLabel}',
+      ),
+      isThreeLine: true,
+    );
+  }
+}
+
+class PlayMultimodalAnalysisCard extends StatelessWidget {
+  const PlayMultimodalAnalysisCard({super.key, required this.model});
+
+  final PlayMultimodalSummaryViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canMultimodalIntelligence',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.empty) {
+      return const PlaySectionCard(
+        title: 'Multimodal (textual)',
+        child: Text(
+          'O provider local ainda não interpreta mídia real. '
+          'Use uma descrição ou transcrição textual.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'Multimodal (textual)',
+      trailing: PlayStatusBadge(label: model.overallStatus ?? '—'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'O provider local ainda não interpreta mídia real. '
+            'Use uma descrição ou transcrição textual.',
+            style: AppTextStyles.bodyMedium,
+          ),
+          Text('Observações: ${model.observationCount}'),
+          Text('Requisitos: ${model.requirementCount} (não confirmados)'),
+          Text('Riscos: ${model.riskCount}'),
+          if (model.mainFindings.isNotEmpty)
+            Text('Achados: ${model.mainFindings.join('; ')}'),
+          if (model.pendingConfirmations.isNotEmpty)
+            Text(
+              'Confirmações pendentes: ${model.pendingConfirmations.length}',
+            ),
+          if (model.limitations.isNotEmpty)
+            Text('Limitações: ${model.limitations.first}'),
+          if (model.confidenceLabel != null)
+            PlayConfidenceBadge(label: model.confidenceLabel!),
+        ],
+      ),
+    );
+  }
+}
+
+class PlayProposalPanel extends StatelessWidget {
+  const PlayProposalPanel({super.key, required this.model});
+
+  final PlayProposalSummaryViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canProposalCopilot',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.empty) {
+      return const PlaySectionCard(
+        title: 'Proposal Copilot',
+        child: Text(
+          'Nenhum resumo de proposta ainda. Pergunte sobre pendências, '
+          'riscos ou se está pronto para montar a proposta.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'Proposal Copilot',
+      trailing: PlayStatusBadge(
+        label: 'Readiness ${model.readinessScore ?? 0}',
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(model.headline ?? ''),
+          Text('Estágio: ${model.stageLabel}'),
+          Text('Cliente: ${model.client ?? '—'}'),
+          Text('Evento: ${model.event ?? '—'}'),
+          Text(
+            model.readyForProposal
+                ? 'Pronto para montar proposta (manual).'
+                : 'Ainda não pronto para proposta completa.',
+          ),
+          if (model.nextFocus != null) Text('Foco: ${model.nextFocus}'),
+          const SizedBox(height: 8),
+          const Text('Checklist', style: AppTextStyles.titleSmall),
+          for (final c in model.checklist) Text('· $c'),
+          if (model.pending.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Pendências', style: AppTextStyles.titleSmall),
+            for (final p in model.pending) Text('· $p'),
+          ],
+          if (model.risks.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Riscos', style: AppTextStyles.titleSmall),
+            for (final r in model.risks) Text('· $r'),
+          ],
+          if (model.opportunities.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Oportunidades', style: AppTextStyles.titleSmall),
+            for (final o in model.opportunities) Text('· $o'),
+          ],
+          if (model.suggestions.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Perguntas sugeridas', style: AppTextStyles.titleSmall),
+            for (final s in model.suggestions) Text('· $s'),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class PlayLifecyclePanel extends StatelessWidget {
+  const PlayLifecyclePanel({super.key, required this.model});
+
+  final PlayLifecycleSummaryViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canEventLifecycle',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.empty) {
+      return const PlaySectionCard(
+        title: 'Lifecycle',
+        child: Text(
+          'Nenhum ciclo de vida ainda. Pergunte “Como está meu evento?” '
+          'ou “Qual o próximo passo?”.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'Lifecycle',
+      trailing: PlayStatusBadge(label: model.healthLabel ?? '—'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Fase atual: ${model.currentPhase}'),
+          Text(model.headline ?? ''),
+          const SizedBox(height: 8),
+          Text('Progresso geral: ${model.overallProgress}%'),
+          LinearProgressIndicator(
+            value: ((model.overallProgress ?? 0).clamp(0, 100)) / 100,
+          ),
+          Text(
+            'Planning ${model.planningPercent}% · '
+            'Checklist ${model.checklistPercent}% · '
+            'Commercial ${model.commercialPercent}% · '
+            'Operational ${model.operationalPercent}% · '
+            'Proposal ${model.proposalPercent}%',
+          ),
+          const SizedBox(height: 8),
+          const Text('Timeline', style: AppTextStyles.titleSmall),
+          for (final t in model.timeline) Text(t),
+          const SizedBox(height: 8),
+          const Text('Saúde', style: AppTextStyles.titleSmall),
+          Text('Health: ${model.healthLabel}'),
+          Text('Progress: ${model.overallProgress}%'),
+          if (model.blockers.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Bloqueios', style: AppTextStyles.titleSmall),
+            for (final b in model.blockers) Text('· $b'),
+          ],
+          if (model.criticalRisks.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Critical Risks', style: AppTextStyles.titleSmall),
+            for (final r in model.criticalRisks) Text('· $r'),
+          ],
+          if (model.pendingItems.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Pending Items', style: AppTextStyles.titleSmall),
+            for (final p in model.pendingItems) Text('· $p'),
+          ],
+          if (model.dependencies.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Dependências', style: AppTextStyles.titleSmall),
+            for (final d in model.dependencies) Text('· $d'),
+          ],
+          if (model.milestones.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Marcos', style: AppTextStyles.titleSmall),
+            for (final m in model.milestones) Text('· $m'),
+          ],
+          if (model.nextAction != null) ...[
+            const SizedBox(height: 8),
+            const Text('Próxima ação', style: AppTextStyles.titleSmall),
+            Text(model.nextAction!),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class PlayDailyOperationsPanel extends StatelessWidget {
+  const PlayDailyOperationsPanel({super.key, required this.model});
+
+  final PlayDailyOperationsViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canDailyOperations',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.empty) {
+      return const PlaySectionCard(
+        title: 'Hoje',
+        child: Text(
+          'Nenhum resumo do dia ainda. Pergunte “Como está meu dia?” '
+          'ou “O que precisa da minha atenção?”.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'Hoje',
+      trailing: PlayStatusBadge(label: model.dateLabel ?? '—'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Resumo Executivo', style: AppTextStyles.titleSmall),
+          Text(model.executiveSummary ?? ''),
+          if (model.priorities.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Prioridades', style: AppTextStyles.titleSmall),
+            for (final p in model.priorities) Text('· $p'),
+          ],
+          if (model.eventsToday.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Eventos', style: AppTextStyles.titleSmall),
+            for (final e in model.eventsToday) Text('· $e'),
+          ],
+          if (model.alerts.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Alertas', style: AppTextStyles.titleSmall),
+            for (final a in model.alerts) Text('· $a'),
+          ],
+          if (model.nextSteps.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Próximas ações', style: AppTextStyles.titleSmall),
+            for (final n in model.nextSteps) Text('· $n'),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class PlayPreparationPanel extends StatelessWidget {
+  const PlayPreparationPanel({super.key, required this.model});
+
+  final PlayPreparationViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canEventPreparation',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.empty) {
+      return const PlaySectionCard(
+        title: 'Preparação',
+        child: Text(
+          'Nenhum Ready Check ainda. Pergunte “Meu evento está pronto?” '
+          'ou “Posso iniciar a montagem?”.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'Preparação',
+      trailing: PlayStatusBadge(
+        label:
+            '${model.readinessPercent ?? 0}% · ${model.readinessLabel ?? '—'}',
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Readiness', style: AppTextStyles.titleSmall),
+          Text(model.summary ?? ''),
+          if (model.checklist.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Checklist', style: AppTextStyles.titleSmall),
+            for (final c in model.checklist) Text('· $c'),
+          ],
+          if (model.categories.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Categorias', style: AppTextStyles.titleSmall),
+            for (final c in model.categories) Text('· $c'),
+          ],
+          if (model.issues.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Problemas', style: AppTextStyles.titleSmall),
+            for (final i in model.issues) Text('· $i'),
+          ],
+          if (model.recommendations.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Recomendações', style: AppTextStyles.titleSmall),
+            for (final r in model.recommendations) Text('· $r'),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class PlayEventBrainPanel extends StatelessWidget {
+  const PlayEventBrainPanel({super.key, required this.model});
+
+  final PlayEventBrainViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canEventBrain',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.empty) {
+      return const PlaySectionCard(
+        title: 'Executive',
+        child: Text(
+          'Nenhuma visão executiva ainda. Pergunte “Qual é a situação geral?” '
+          'ou “Qual decisão devo tomar agora?”.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'Executive',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Resumo Executivo', style: AppTextStyles.titleSmall),
+          Text(model.summary ?? ''),
+          if (model.priorities.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Prioridades', style: AppTextStyles.titleSmall),
+            for (final p in model.priorities) Text('· $p'),
+          ],
+          if (model.risks.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Riscos', style: AppTextStyles.titleSmall),
+            for (final r in model.risks) Text('· $r'),
+          ],
+          if (model.conflicts.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Conflitos', style: AppTextStyles.titleSmall),
+            for (final c in model.conflicts) Text('· $c'),
+          ],
+          if (model.opportunities.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Oportunidades', style: AppTextStyles.titleSmall),
+            for (final o in model.opportunities) Text('· $o'),
+          ],
+          if (model.recommendations.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Recomendações', style: AppTextStyles.titleSmall),
+            for (final r in model.recommendations) Text('· $r'),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class PlayOrchestratorDebugPanel extends StatelessWidget {
+  const PlayOrchestratorDebugPanel({super.key, required this.model});
+
+  final PlayOrchestratorDebugViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canPlayOrchestratorDebug',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.empty) {
+      return const PlaySectionCard(
+        title: 'Orchestrator Debug',
+        child: Text(
+          'Nenhum plano de sessão ainda. Envie uma mensagem no PLAY.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'Orchestrator Debug',
+      trailing: PlayStatusBadge(label: '${model.totalDurationMs ?? 0}ms'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Plano', style: AppTextStyles.titleSmall),
+          Text('${model.planKind}: ${model.planReason ?? ''}'),
+          if (model.modules.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Módulos consultados', style: AppTextStyles.titleSmall),
+            Text(model.modules.join(' → ')),
+          ],
+          if (model.results.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Resultados', style: AppTextStyles.titleSmall),
+            for (final r in model.results) Text('· $r'),
+          ],
+          if (model.contextSummaryLines.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Contexto', style: AppTextStyles.titleSmall),
+            for (final c in model.contextSummaryLines) Text('· $c'),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class PlayContextMemoryDebugPanel extends StatelessWidget {
+  const PlayContextMemoryDebugPanel({super.key, required this.model});
+
+  final PlayContextMemoryDebugViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canContextMemoryDebug',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.empty) {
+      return const PlaySectionCard(
+        title: 'Context Memory Debug',
+        child: Text(
+          'Nenhum contexto de sessão ainda. Envie uma mensagem no PLAY.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'Context Memory Debug',
+      trailing: PlayStatusBadge(label: model.resolutionStatus ?? 'ativo'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Contexto ativo', style: AppTextStyles.titleSmall),
+          Text(model.mainSubject ?? 'Sem assunto principal'),
+          if (model.entities.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Entidades', style: AppTextStyles.titleSmall),
+            for (final e in model.entities) Text('· $e'),
+          ],
+          if (model.recentIntents.isNotEmpty ||
+              model.recentModules.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Histórico', style: AppTextStyles.titleSmall),
+            if (model.recentIntents.isNotEmpty)
+              Text('Intents: ${model.recentIntents.join(', ')}'),
+            if (model.recentModules.isNotEmpty)
+              Text('Módulos: ${model.recentModules.join(', ')}'),
+          ],
+          if (model.resolutionReason != null &&
+              model.resolutionReason!.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text('Resolução: ${model.resolutionReason}'),
+          ],
+          if (model.enrichedPhrase != null) ...[
+            const SizedBox(height: 4),
+            Text('Enriquecido: ${model.enrichedPhrase}'),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class PlayExecutiveTimelineDebugPanel extends StatelessWidget {
+  const PlayExecutiveTimelineDebugPanel({super.key, required this.model});
+
+  final PlayExecutiveTimelineDebugViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canExecutiveTimelineDebug',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.empty) {
+      return const PlaySectionCard(
+        title: 'Executive Timeline Debug',
+        child: Text(
+          'Timeline vazia — nenhum fato conhecido dos módulos.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'Executive Timeline Debug',
+      trailing: PlayStatusBadge(label: '${model.entryCount} entradas'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Ordenação', style: AppTextStyles.titleSmall),
+          Text(model.sortOrderLabel),
+          if (model.sources.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Origem', style: AppTextStyles.titleSmall),
+            Text(model.sources.join(' · ')),
+          ],
+          if (model.sectionLabels.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Timeline', style: AppTextStyles.titleSmall),
+            Text('Seções: ${model.sectionLabels.join(', ')}'),
+          ],
+          if (model.entryLines.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Entradas', style: AppTextStyles.titleSmall),
+            for (final line in model.entryLines) Text('· $line'),
+          ],
+          const SizedBox(height: 8),
+          Text(
+            'Tempo: gerado=${model.generated} · ordenado=${model.sorted} · '
+            'merged=${model.merged}',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class PlayCrossModuleInsightsDebugPanel extends StatelessWidget {
+  const PlayCrossModuleInsightsDebugPanel({super.key, required this.model});
+
+  final PlayCrossModuleInsightsDebugViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canCrossModuleInsightsDebug',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.empty) {
+      return const PlaySectionCard(
+        title: 'Cross Module Insights Debug',
+        child: Text(
+          'Nenhuma relação entre módulos detectada.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'Cross Module Insights Debug',
+      trailing: PlayStatusBadge(label: '${model.insightCount} insights'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (model.severities.isNotEmpty) ...[
+            const Text('Severidade', style: AppTextStyles.titleSmall),
+            Text(model.severities.join(' · ')),
+            const SizedBox(height: 8),
+          ],
+          if (model.relationships.isNotEmpty) ...[
+            const Text('Relações', style: AppTextStyles.titleSmall),
+            Text(model.relationships.join(' · ')),
+            const SizedBox(height: 8),
+          ],
+          if (model.sources.isNotEmpty) ...[
+            const Text('Origens', style: AppTextStyles.titleSmall),
+            Text(model.sources.join(' · ')),
+            const SizedBox(height: 8),
+          ],
+          if (model.insightLines.isNotEmpty) ...[
+            const Text('Insights', style: AppTextStyles.titleSmall),
+            for (final line in model.insightLines) Text('· $line'),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class PlayResponseBuilderDebugPanel extends StatelessWidget {
+  const PlayResponseBuilderDebugPanel({super.key, required this.model});
+
+  final PlayResponseBuilderDebugViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canPlayResponseBuilderDebug',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.empty && model.statusLabel == null) {
+      return const PlaySectionCard(
+        title: 'PLAY Response Builder Debug',
+        child: Text(
+          'Nenhuma composição de resposta disponível.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'PLAY Response Builder Debug',
+      trailing: PlayStatusBadge(label: '${model.sectionCount} seções'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (model.statusLabel != null) ...[
+            const Text('Status', style: AppTextStyles.titleSmall),
+            Text(model.statusLabel!),
+            const SizedBox(height: 8),
+          ],
+          if (model.blueprintId != null) ...[
+            const Text('Blueprint', style: AppTextStyles.titleSmall),
+            Text(
+              model.blueprintId!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (model.sectionLabels.isNotEmpty) ...[
+            const Text('Seções', style: AppTextStyles.titleSmall),
+            Text(model.sectionLabels.join(' · ')),
+            const SizedBox(height: 8),
+          ],
+          if (model.limitationCodes.isNotEmpty) ...[
+            const Text('Limitações', style: AppTextStyles.titleSmall),
+            Text(model.limitationCodes.join(' · ')),
+            const SizedBox(height: 8),
+          ],
+          if (model.itemLines.isNotEmpty) ...[
+            const Text('Itens', style: AppTextStyles.titleSmall),
+            for (final line in model.itemLines.take(8)) Text('· $line'),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Main PLAY workspace: conversation + side panels.
+class PlayWorkspacePanel extends StatefulWidget {
+  const PlayWorkspacePanel({
+    super.key,
+    required this.capabilities,
+    this.controller,
+  });
+
+  final AssistantCapabilities capabilities;
+  final PlayConversationController? controller;
+
+  @override
+  State<PlayWorkspacePanel> createState() => _PlayWorkspacePanelState();
+}
+
+class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
+  late final PlayConversationController _controller;
+  late final TextEditingController _composer;
+  final _scroll = ScrollController();
+  MultimodalInputType _mediaTypeHint = MultimodalInputType.photo;
+
+  @override
+  void initState() {
+    super.initState();
+    _composer = TextEditingController();
+    _controller =
+        widget.controller ??
+        PlayConversationController(capabilities: widget.capabilities);
+    _controller.addListener(_onChanged);
+  }
+
+  void _onChanged() {
+    if (!mounted) return;
+    setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onChanged);
+    if (widget.controller == null) {
+      _controller.dispose();
+    }
+    _composer.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    var text = _composer.text;
+    if (widget.capabilities.canMultimodalIntelligence) {
+      final folded = text.toLowerCase();
+      final looksMultimodal =
+          folded.contains('foto') ||
+          folded.contains('áudio') ||
+          folded.contains('audio') ||
+          folded.contains('imagem') ||
+          folded.contains('transcri') ||
+          folded.contains('anexo') ||
+          folded.contains('descrição') ||
+          folded.contains('descricao');
+      if (looksMultimodal && !folded.contains('tipo:')) {
+        text = '[tipo:${_mediaTypeHint.name}] $text';
+      }
+    }
+    _composer.clear();
+    await _controller.send(text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = width >= 1024;
+    final medium = width >= 800 && width < 1024;
+    final conversation = _buildConversation();
+    final panels = _buildPanels();
+
+    if (wide) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(flex: 3, child: conversation),
+          const SizedBox(width: 12),
+          Expanded(flex: 2, child: SingleChildScrollView(child: panels)),
+        ],
+      );
+    }
+    if (medium) {
+      return DefaultTabController(
+        length: 2,
+        child: Column(
+          children: [
+            const TabBar(
+              tabs: [
+                Tab(text: 'Conversa'),
+                Tab(text: 'Painéis'),
+              ],
+            ),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  conversation,
+                  SingleChildScrollView(child: panels),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return Column(
+      children: [
+        Expanded(flex: 3, child: conversation),
+        const Divider(height: 1),
+        Expanded(flex: 2, child: SingleChildScrollView(child: panels)),
+      ],
+    );
+  }
+
+  Widget _buildConversation() {
+    final msgs = _controller.messages;
+    final sending = _controller.isSending;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'PLAY — Assistente inteligente do EventPRO',
+                style: AppTextStyles.titleSmall,
+              ),
+            ),
+            Tooltip(
+              message: 'Limpar conversa',
+              child: IconButton(
+                onPressed: _controller.clearConversation,
+                icon: const Icon(Icons.delete_outline),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Expanded(
+          child: msgs.isEmpty && !sending
+              ? PlayEmptyState(
+                  onSuggestion: (s) {
+                    _composer.text = s;
+                    _send();
+                  },
+                )
+              : SingleChildScrollView(
+                  controller: _scroll,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final m in msgs) PlayMessageBubble(message: m),
+                    ],
+                  ),
+                ),
+        ),
+        if (sending) const PlayLoadingIndicator(),
+        if (_controller.errorMessage != null)
+          PlayErrorView(message: _controller.errorMessage!),
+        if (widget.capabilities.canMultimodalIntelligence)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Entrada multimodal textual',
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.secondaryText,
+                    ),
+                  ),
+                ),
+                Tooltip(
+                  message: 'Tipo de mídia textual',
+                  child: DropdownButton<MultimodalInputType>(
+                    value: _mediaTypeHint,
+                    items: [
+                      for (final t in MultimodalInputType.values)
+                        if (t != MultimodalInputType.unknown &&
+                            t != MultimodalInputType.documentReference)
+                          DropdownMenuItem(value: t, child: Text(t.labelPt)),
+                    ],
+                    onChanged: sending
+                        ? null
+                        : (v) {
+                            if (v == null) return;
+                            setState(() => _mediaTypeHint = v);
+                          },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        PlayComposer(controller: _composer, onSend: _send, enabled: !sending),
+      ],
+    );
+  }
+
+  Widget _buildPanels() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_controller.operational != null)
+          PlayOperationalOverview(model: _controller.operational!),
+        const SizedBox(height: 8),
+        if (_controller.commercial != null)
+          PlayCommercialPanel(model: _controller.commercial!),
+        const SizedBox(height: 8),
+        if (_controller.proposal != null)
+          PlayProposalPanel(model: _controller.proposal!),
+        const SizedBox(height: 8),
+        if (_controller.lifecycle != null)
+          PlayLifecyclePanel(model: _controller.lifecycle!),
+        const SizedBox(height: 8),
+        if (_controller.daily != null)
+          PlayDailyOperationsPanel(model: _controller.daily!),
+        const SizedBox(height: 8),
+        if (_controller.preparation != null)
+          PlayPreparationPanel(model: _controller.preparation!),
+        const SizedBox(height: 8),
+        if (_controller.brain != null)
+          PlayEventBrainPanel(model: _controller.brain!),
+        const SizedBox(height: 8),
+        if (widget.capabilities.canPlayOrchestratorDebug &&
+            _controller.orchestrator != null)
+          PlayOrchestratorDebugPanel(model: _controller.orchestrator!),
+        const SizedBox(height: 8),
+        if (widget.capabilities.canContextMemoryDebug &&
+            _controller.contextMemory != null)
+          PlayContextMemoryDebugPanel(model: _controller.contextMemory!),
+        const SizedBox(height: 8),
+        if (widget.capabilities.canExecutiveTimelineDebug &&
+            _controller.executiveTimeline != null)
+          PlayExecutiveTimelineDebugPanel(
+            model: _controller.executiveTimeline!,
+          ),
+        const SizedBox(height: 8),
+        if (widget.capabilities.canCrossModuleInsightsDebug &&
+            _controller.crossModuleInsights != null)
+          PlayCrossModuleInsightsDebugPanel(
+            model: _controller.crossModuleInsights!,
+          ),
+        const SizedBox(height: 8),
+        if (widget.capabilities.canPlayResponseBuilderDebug &&
+            _controller.playResponseBuilder != null)
+          PlayResponseBuilderDebugPanel(
+            model: _controller.playResponseBuilder!,
+          ),
+        const SizedBox(height: 8),
+        if (_controller.recommendations.isNotEmpty)
+          PlaySectionCard(
+            title: 'Recommendations',
+            child: Column(
+              children: [
+                for (final r in _controller.recommendations)
+                  PlayRecommendationCard(model: r),
+              ],
+            ),
+          ),
+        if (_controller.insights.isNotEmpty)
+          PlaySectionCard(
+            title: 'Insights',
+            child: Column(
+              children: [
+                for (final i in _controller.insights) PlayInsightCard(model: i),
+              ],
+            ),
+          ),
+        const SizedBox(height: 8),
+        PlayMultimodalAnalysisCard(
+          model:
+              _controller.multimodal ??
+              PlayMultimodalSummaryViewModel(
+                enabled: widget.capabilities.canMultimodalIntelligence,
+                empty: true,
+              ),
+        ),
+      ],
+    );
+  }
+}

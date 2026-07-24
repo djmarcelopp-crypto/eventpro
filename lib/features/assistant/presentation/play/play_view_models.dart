@@ -1,0 +1,998 @@
+import '../../domain/commercial/commercial.dart';
+import '../../domain/context_memory/context_memory.dart';
+import '../../domain/cross_module_insights/cross_module_insights.dart';
+import '../../domain/play_response_builder/play_response_builder.dart';
+import '../../domain/executive_timeline/executive_timeline.dart';
+import '../../domain/insights/insights.dart';
+import '../../domain/intelligence/intelligence.dart';
+import '../../domain/daily_operations/daily_operations.dart';
+import '../../domain/event_brain/event_brain.dart';
+import '../../domain/event_preparation/event_preparation.dart';
+import '../../domain/lifecycle/lifecycle.dart';
+import '../../domain/multimodal/multimodal.dart';
+import '../../domain/play_orchestrator/play_orchestrator.dart';
+import '../../domain/proposal/proposal.dart';
+import '../../domain/recommendations/recommendations.dart';
+import 'play_conversation_types.dart';
+
+/// FEATURE-003 — presentation models (do not mutate domain types).
+
+class PlayMessageViewModel {
+  const PlayMessageViewModel({
+    required this.id,
+    required this.role,
+    required this.text,
+    required this.createdAt,
+    this.statusLabel = 'ok',
+    this.originLabel,
+    this.toolLabel,
+    this.confidenceLabel,
+    this.limitation,
+    this.correlationId,
+  });
+
+  final String id;
+  final PlayMessageRole role;
+  final String text;
+  final DateTime createdAt;
+  final String statusLabel;
+  final String? originLabel;
+  final String? toolLabel;
+  final String? confidenceLabel;
+  final String? limitation;
+  final String? correlationId;
+
+  bool get isUser => role == PlayMessageRole.user;
+}
+
+class PlayConversationViewModel {
+  const PlayConversationViewModel({
+    required this.messages,
+    required this.status,
+    this.errorMessage,
+    this.suggestions = const [],
+  });
+
+  final List<PlayMessageViewModel> messages;
+  final PlayConversationUiStatus status;
+  final String? errorMessage;
+  final List<String> suggestions;
+}
+
+class PlayOperationalStateViewModel {
+  const PlayOperationalStateViewModel({
+    required this.enabled,
+    this.overallStatus,
+    this.workflowHealth,
+    this.sessionHealth,
+    this.riskLevel,
+    this.pendingActions,
+    this.criticalItems,
+    this.nextSuggestedStep,
+    this.confidenceLabel,
+    this.generatedAtLabel,
+    this.headline,
+    this.empty = false,
+  });
+
+  final bool enabled;
+  final String? overallStatus;
+  final String? workflowHealth;
+  final String? sessionHealth;
+  final String? riskLevel;
+  final int? pendingActions;
+  final int? criticalItems;
+  final String? nextSuggestedStep;
+  final String? confidenceLabel;
+  final String? generatedAtLabel;
+  final String? headline;
+  final bool empty;
+
+  factory PlayOperationalStateViewModel.fromDomain(
+    OperationalIntelligence? intelligence, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayOperationalStateViewModel(enabled: false, empty: true);
+    }
+    if (intelligence == null) {
+      return const PlayOperationalStateViewModel(enabled: true, empty: true);
+    }
+    final s = intelligence.state;
+    return PlayOperationalStateViewModel(
+      enabled: true,
+      overallStatus: s.overallStatus.labelPt,
+      workflowHealth: s.workflowHealth.labelPt,
+      sessionHealth: s.sessionHealth.labelPt,
+      riskLevel: s.riskLevel.labelPt,
+      pendingActions: s.pendingActions,
+      criticalItems: s.criticalItems,
+      nextSuggestedStep: s.nextSuggestedStep,
+      confidenceLabel: translateConfidence(s.confidence),
+      generatedAtLabel: s.generatedAt.toUtc().toIso8601String(),
+      headline: s.headline,
+    );
+  }
+}
+
+class PlayCommercialSummaryViewModel {
+  const PlayCommercialSummaryViewModel({
+    required this.enabled,
+    this.overallSituation,
+    this.client,
+    this.event,
+    this.pending,
+    this.risks,
+    this.opportunities,
+    this.nextAction,
+    this.nextContact,
+    this.opportunityLevel,
+    this.signals = const [],
+    this.riskDetails = const [],
+    this.opportunityDetails = const [],
+    this.empty = false,
+  });
+
+  final bool enabled;
+  final String? overallSituation;
+  final String? client;
+  final String? event;
+  final int? pending;
+  final int? risks;
+  final int? opportunities;
+  final String? nextAction;
+  final String? nextContact;
+  final String? opportunityLevel;
+  final List<String> signals;
+  final List<String> riskDetails;
+  final List<String> opportunityDetails;
+  final bool empty;
+
+  factory PlayCommercialSummaryViewModel.fromSnapshot(
+    CommercialSnapshot? snapshot, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayCommercialSummaryViewModel(enabled: false, empty: true);
+    }
+    if (snapshot == null) {
+      return const PlayCommercialSummaryViewModel(enabled: true, empty: true);
+    }
+    final s = snapshot.summary;
+    return PlayCommercialSummaryViewModel(
+      enabled: true,
+      overallSituation: s.overallSituation,
+      client: s.clientLabel,
+      event: s.eventLabel,
+      pending: s.pendingCount,
+      risks: s.riskCount,
+      opportunities: s.opportunityCount,
+      nextAction: s.nextAction,
+      nextContact: s.nextContact,
+      opportunityLevel: s.opportunityLevel.labelPt,
+      signals: snapshot.signals.map((x) => x.description).toList(),
+      riskDetails: snapshot.risks.map((x) => x.description).toList(),
+      opportunityDetails: snapshot.opportunities
+          .map((x) => '${x.type.labelPt}: ${x.recommendation}')
+          .toList(),
+    );
+  }
+}
+
+class PlayMultimodalSummaryViewModel {
+  const PlayMultimodalSummaryViewModel({
+    required this.enabled,
+    this.overallStatus,
+    this.observationCount,
+    this.requirementCount,
+    this.riskCount,
+    this.pendingConfirmations = const [],
+    this.limitations = const [],
+    this.mainFindings = const [],
+    this.nextStep,
+    this.confidenceLabel,
+    this.empty = false,
+  });
+
+  final bool enabled;
+  final String? overallStatus;
+  final int? observationCount;
+  final int? requirementCount;
+  final int? riskCount;
+  final List<String> pendingConfirmations;
+  final List<String> limitations;
+  final List<String> mainFindings;
+  final String? nextStep;
+  final String? confidenceLabel;
+  final bool empty;
+
+  factory PlayMultimodalSummaryViewModel.fromSnapshot(
+    MultimodalSnapshot? snapshot, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayMultimodalSummaryViewModel(enabled: false, empty: true);
+    }
+    if (snapshot == null) {
+      return const PlayMultimodalSummaryViewModel(enabled: true, empty: true);
+    }
+    final s = snapshot.summary;
+    return PlayMultimodalSummaryViewModel(
+      enabled: true,
+      overallStatus: s.overallStatus,
+      observationCount: s.observationCount,
+      requirementCount: s.requirementCount,
+      riskCount: s.riskCount,
+      pendingConfirmations: snapshot.pendingConfirmations,
+      limitations: snapshot.limitations,
+      mainFindings: s.mainFindings,
+      nextStep: s.nextSuggestedStep,
+      confidenceLabel: translateConfidence(s.confidence.score),
+    );
+  }
+}
+
+class PlayRecommendationViewModel {
+  const PlayRecommendationViewModel({
+    required this.title,
+    required this.typeLabel,
+    required this.priorityLabel,
+    required this.reason,
+    required this.confidenceLabel,
+    required this.statusLabel,
+    this.recommendationId,
+  });
+
+  final String title;
+  final String typeLabel;
+  final String priorityLabel;
+  final String reason;
+  final String confidenceLabel;
+  final String statusLabel;
+  final String? recommendationId;
+
+  factory PlayRecommendationViewModel.fromDomain(Recommendation r) {
+    return PlayRecommendationViewModel(
+      title: r.title,
+      typeLabel: r.type.labelPt,
+      priorityLabel: r.priority.labelPt,
+      reason: r.reason.origin,
+      confidenceLabel: translateConfidence(r.reason.confidence),
+      statusLabel: r.dismissed
+          ? 'DESCARTADA'
+          : (r.accepted ? 'ACEITA' : 'PENDENTE'),
+      recommendationId: r.recommendationId,
+    );
+  }
+}
+
+class PlayInsightViewModel {
+  const PlayInsightViewModel({
+    required this.title,
+    required this.typeLabel,
+    required this.severityLabel,
+    required this.description,
+    required this.sourcesLabel,
+    required this.confidenceLabel,
+    this.insightId,
+  });
+
+  final String title;
+  final String typeLabel;
+  final String severityLabel;
+  final String description;
+  final String sourcesLabel;
+  final String confidenceLabel;
+  final String? insightId;
+
+  factory PlayInsightViewModel.fromDomain(Insight i) {
+    return PlayInsightViewModel(
+      title: i.title,
+      typeLabel: i.type.labelPt,
+      severityLabel: i.severity.labelPt,
+      description: i.description,
+      sourcesLabel: i.sources.map((s) => s.kind.labelPt).join(', '),
+      confidenceLabel: translateConfidence(i.confidence),
+      insightId: i.insightId,
+    );
+  }
+}
+
+class PlayProposalSummaryViewModel {
+  const PlayProposalSummaryViewModel({
+    required this.enabled,
+    this.readinessScore,
+    this.stageLabel,
+    this.headline,
+    this.client,
+    this.event,
+    this.readyForProposal = false,
+    this.checklist = const [],
+    this.pending = const [],
+    this.risks = const [],
+    this.opportunities = const [],
+    this.suggestions = const [],
+    this.nextFocus,
+    this.empty = false,
+  });
+
+  final bool enabled;
+  final int? readinessScore;
+  final String? stageLabel;
+  final String? headline;
+  final String? client;
+  final String? event;
+  final bool readyForProposal;
+  final List<String> checklist;
+  final List<String> pending;
+  final List<String> risks;
+  final List<String> opportunities;
+  final List<String> suggestions;
+  final String? nextFocus;
+  final bool empty;
+
+  factory PlayProposalSummaryViewModel.fromSnapshot(
+    ProposalSnapshot? snapshot, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayProposalSummaryViewModel(enabled: false, empty: true);
+    }
+    if (snapshot == null) {
+      return const PlayProposalSummaryViewModel(enabled: true, empty: true);
+    }
+    final s = snapshot.summary;
+    return PlayProposalSummaryViewModel(
+      enabled: true,
+      readinessScore: snapshot.readiness.score,
+      stageLabel: snapshot.context.stage.labelPt,
+      headline: s.headline,
+      client: s.client,
+      event: s.event,
+      readyForProposal: s.readyForProposal,
+      checklist: snapshot.checklist.items
+          .map((i) => '${i.status.labelPt} · ${i.label}')
+          .toList(),
+      pending: snapshot.pendingItems.map((p) => p.message).toList(),
+      risks: snapshot.risks
+          .map((r) => '${r.type.titlePt}: ${r.reason}')
+          .toList(),
+      opportunities: snapshot.opportunities
+          .map((o) => '${o.type.titlePt}: ${o.justification}')
+          .toList(),
+      suggestions: snapshot.suggestions.map((q) => q.question).toList(),
+      nextFocus: s.nextFocus,
+    );
+  }
+}
+
+class PlayLifecycleSummaryViewModel {
+  const PlayLifecycleSummaryViewModel({
+    required this.enabled,
+    this.currentPhase,
+    this.healthLabel,
+    this.overallProgress,
+    this.planningPercent,
+    this.checklistPercent,
+    this.commercialPercent,
+    this.operationalPercent,
+    this.proposalPercent,
+    this.headline,
+    this.nextAction,
+    this.timeline = const [],
+    this.blockers = const [],
+    this.dependencies = const [],
+    this.milestones = const [],
+    this.criticalRisks = const [],
+    this.pendingItems = const [],
+    this.empty = false,
+  });
+
+  final bool enabled;
+  final String? currentPhase;
+  final String? healthLabel;
+  final int? overallProgress;
+  final int? planningPercent;
+  final int? checklistPercent;
+  final int? commercialPercent;
+  final int? operationalPercent;
+  final int? proposalPercent;
+  final String? headline;
+  final String? nextAction;
+  final List<String> timeline;
+  final List<String> blockers;
+  final List<String> dependencies;
+  final List<String> milestones;
+  final List<String> criticalRisks;
+  final List<String> pendingItems;
+  final bool empty;
+
+  factory PlayLifecycleSummaryViewModel.fromSnapshot(
+    LifecycleSnapshot? snapshot, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayLifecycleSummaryViewModel(enabled: false, empty: true);
+    }
+    if (snapshot == null) {
+      return const PlayLifecycleSummaryViewModel(enabled: true, empty: true);
+    }
+    return PlayLifecycleSummaryViewModel(
+      enabled: true,
+      currentPhase: snapshot.lifecycle.currentPhase.titlePt,
+      healthLabel: snapshot.health.level.labelPt,
+      overallProgress: snapshot.progress.overallPercent,
+      planningPercent: snapshot.progress.planningPercent,
+      checklistPercent: snapshot.progress.checklistPercent,
+      commercialPercent: snapshot.progress.commercialPercent,
+      operationalPercent: snapshot.progress.operationalPercent,
+      proposalPercent: snapshot.progress.proposalPercent,
+      headline: snapshot.summary.headline,
+      nextAction: snapshot.nextAction.label,
+      timeline: snapshot.timeline.items
+          .map(
+            (i) =>
+                '${i.isCurrent ? '●' : '○'} ${i.title} (${i.status.labelPt})',
+          )
+          .toList(),
+      blockers: snapshot.blockers
+          .map((b) => '${b.title}: ${b.reason}')
+          .toList(),
+      dependencies: snapshot.dependencies
+          .map((d) => '${d.from} → ${d.to}: ${d.reason}')
+          .toList(),
+      milestones: snapshot.milestones
+          .map((m) => '${m.status.labelPt} · ${m.title}')
+          .toList(),
+      criticalRisks: snapshot.risks
+          .where((r) => r.severity == 'WARNING' || r.severity == 'CRITICAL')
+          .map((r) => '${r.title}: ${r.reason}')
+          .toList(),
+      pendingItems: snapshot.pendingItems,
+    );
+  }
+}
+
+class PlayDailyOperationsViewModel {
+  const PlayDailyOperationsViewModel({
+    required this.enabled,
+    this.dateLabel,
+    this.executiveSummary,
+    this.priorities = const [],
+    this.eventsToday = const [],
+    this.eventsThisWeek = const [],
+    this.alerts = const [],
+    this.nextSteps = const [],
+    this.blockers = const [],
+    this.risks = const [],
+    this.empty = false,
+  });
+
+  final bool enabled;
+  final String? dateLabel;
+  final String? executiveSummary;
+  final List<String> priorities;
+  final List<String> eventsToday;
+  final List<String> eventsThisWeek;
+  final List<String> alerts;
+  final List<String> nextSteps;
+  final List<String> blockers;
+  final List<String> risks;
+  final bool empty;
+
+  factory PlayDailyOperationsViewModel.fromSnapshot(
+    DailyOperationSnapshot? snapshot, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayDailyOperationsViewModel(enabled: false, empty: true);
+    }
+    if (snapshot == null) {
+      return const PlayDailyOperationsViewModel(enabled: true, empty: true);
+    }
+    return PlayDailyOperationsViewModel(
+      enabled: true,
+      dateLabel: snapshot.date.toUtc().toIso8601String().substring(0, 10),
+      executiveSummary: snapshot.executiveSummary.text,
+      priorities: snapshot.priorities
+          .map((p) => '${p.level.labelPt} · ${p.title}: ${p.justification}')
+          .toList(),
+      eventsToday: snapshot.eventsToday
+          .map((e) => '${e.title}${e.needsAttention ? ' (atenção)' : ''}')
+          .toList(),
+      eventsThisWeek: snapshot.eventsThisWeek.map((e) => e.title).toList(),
+      alerts: snapshot.alerts.map((a) => '${a.title}: ${a.reason}').toList(),
+      nextSteps: snapshot.nextSteps.map((n) => n.label).toList(),
+      blockers: snapshot.blockers,
+      risks: snapshot.risks,
+    );
+  }
+}
+
+class PlayPreparationViewModel {
+  const PlayPreparationViewModel({
+    required this.enabled,
+    this.eventLabel,
+    this.readinessPercent,
+    this.readinessLabel,
+    this.summary,
+    this.checklist = const [],
+    this.categories = const [],
+    this.issues = const [],
+    this.recommendations = const [],
+    this.empty = false,
+  });
+
+  final bool enabled;
+  final String? eventLabel;
+  final int? readinessPercent;
+  final String? readinessLabel;
+  final String? summary;
+  final List<String> checklist;
+  final List<String> categories;
+  final List<String> issues;
+  final List<String> recommendations;
+  final bool empty;
+
+  factory PlayPreparationViewModel.fromSnapshot(
+    PreparationSnapshot? snapshot, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayPreparationViewModel(enabled: false, empty: true);
+    }
+    if (snapshot == null) {
+      return const PlayPreparationViewModel(enabled: true, empty: true);
+    }
+    return PlayPreparationViewModel(
+      enabled: true,
+      eventLabel: snapshot.eventLabel,
+      readinessPercent: snapshot.readiness.scorePercent,
+      readinessLabel: snapshot.readiness.label,
+      summary: snapshot.summary.text,
+      checklist: snapshot.checklist.items
+          .map((i) => '${i.status.labelPt} · ${i.title}: ${i.reason}')
+          .toList(),
+      categories: snapshot.checklist.items
+          .map((i) => '${i.category.labelPt}: ${i.status.labelPt}')
+          .toList(),
+      issues: snapshot.issues.map((i) => '${i.title}: ${i.reason}').toList(),
+      recommendations: snapshot.recommendations
+          .map((r) => '${r.priority}. ${r.label}')
+          .toList(),
+    );
+  }
+}
+
+class PlayEventBrainViewModel {
+  const PlayEventBrainViewModel({
+    required this.enabled,
+    this.summary,
+    this.priorities = const [],
+    this.risks = const [],
+    this.conflicts = const [],
+    this.opportunities = const [],
+    this.recommendations = const [],
+    this.empty = false,
+  });
+
+  final bool enabled;
+  final String? summary;
+  final List<String> priorities;
+  final List<String> risks;
+  final List<String> conflicts;
+  final List<String> opportunities;
+  final List<String> recommendations;
+  final bool empty;
+
+  factory PlayEventBrainViewModel.fromSnapshot(
+    EventBrainSnapshot? snapshot, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayEventBrainViewModel(enabled: false, empty: true);
+    }
+    if (snapshot == null) {
+      return const PlayEventBrainViewModel(enabled: true, empty: true);
+    }
+    return PlayEventBrainViewModel(
+      enabled: true,
+      summary: snapshot.summary.text,
+      priorities: snapshot.priorities
+          .map(
+            (p) =>
+                '${p.impact.labelPt} · ${p.title} (${p.origin}): ${p.justification}',
+          )
+          .toList(),
+      risks: snapshot.risks
+          .map(
+            (r) =>
+                '${r.category}: ${r.title} [${r.origins.join(", ")}] — ${r.reason}',
+          )
+          .toList(),
+      conflicts: snapshot.conflicts
+          .map(
+            (c) =>
+                '${c.title}: ${c.leftOrigin}=${c.leftClaim} vs '
+                '${c.rightOrigin}=${c.rightClaim}',
+          )
+          .toList(),
+      opportunities: snapshot.opportunities
+          .map((o) => '${o.title} (${o.origin}): ${o.reason}')
+          .toList(),
+      recommendations: snapshot.recommendations
+          .map((r) => '${r.priority}. ${r.label}')
+          .toList(),
+    );
+  }
+}
+
+class PlayOrchestratorDebugViewModel {
+  const PlayOrchestratorDebugViewModel({
+    required this.enabled,
+    this.sessionId,
+    this.planKind,
+    this.planReason,
+    this.modules = const [],
+    this.results = const [],
+    this.totalDurationMs,
+    this.contextSummaryLines = const [],
+    this.empty = false,
+  });
+
+  final bool enabled;
+  final String? sessionId;
+  final String? planKind;
+  final String? planReason;
+  final List<String> modules;
+  final List<String> results;
+  final int? totalDurationMs;
+  final List<String> contextSummaryLines;
+  final bool empty;
+
+  factory PlayOrchestratorDebugViewModel.fromHandoff(
+    PlayOrchestratorHandoff? handoff, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayOrchestratorDebugViewModel(enabled: false, empty: true);
+    }
+    if (handoff == null) {
+      return const PlayOrchestratorDebugViewModel(enabled: true, empty: true);
+    }
+    return PlayOrchestratorDebugViewModel(
+      enabled: true,
+      sessionId: handoff.session.id,
+      planKind: handoff.plan.kind.labelPt,
+      planReason: handoff.plan.reason,
+      modules: handoff.plan.moduleIds,
+      results: handoff.execution.results
+          .map(
+            (r) =>
+                '${r.module.labelPt}: ${r.ok ? "ok" : "fail"} (${r.durationMs}ms)',
+          )
+          .toList(),
+      totalDurationMs: handoff.execution.totalDurationMs,
+      contextSummaryLines: [
+        ...handoff.context.summaries.take(3),
+        if (handoff.context.modulesConsulted.isNotEmpty)
+          'Módulos: ${handoff.context.modulesConsulted.join(", ")}',
+      ],
+    );
+  }
+}
+
+class PlayContextMemoryDebugViewModel {
+  const PlayContextMemoryDebugViewModel({
+    required this.enabled,
+    this.sessionId,
+    this.mainSubject,
+    this.entities = const [],
+    this.recentIntents = const [],
+    this.recentModules = const [],
+    this.resolutionStatus,
+    this.resolutionReason,
+    this.enrichedPhrase,
+    this.contextCreated = false,
+    this.contextResolved = false,
+    this.contextExpired = false,
+    this.contextCleared = false,
+    this.observation,
+    this.empty = false,
+  });
+
+  final bool enabled;
+  final String? sessionId;
+  final String? mainSubject;
+  final List<String> entities;
+  final List<String> recentIntents;
+  final List<String> recentModules;
+  final String? resolutionStatus;
+  final String? resolutionReason;
+  final String? enrichedPhrase;
+  final bool contextCreated;
+  final bool contextResolved;
+  final bool contextExpired;
+  final bool contextCleared;
+  final ContextObservation? observation;
+  final bool empty;
+
+  factory PlayContextMemoryDebugViewModel.fromHandoff(
+    ContextMemoryHandoff? handoff, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayContextMemoryDebugViewModel(enabled: false, empty: true);
+    }
+    if (handoff == null) {
+      return const PlayContextMemoryDebugViewModel(enabled: true, empty: true);
+    }
+    final session = handoff.conversation.session;
+    return PlayContextMemoryDebugViewModel(
+      enabled: true,
+      sessionId: session.sessionId,
+      mainSubject: session.mainSubject,
+      entities: [
+        for (final e in handoff.conversation.entities)
+          '${e.kind.labelPt}: ${e.label}',
+      ],
+      recentIntents: handoff.conversation.history.recentIntents,
+      recentModules: handoff.conversation.history.recentModules,
+      resolutionStatus: handoff.resolution.status.labelPt,
+      resolutionReason: handoff.resolution.reason,
+      enrichedPhrase: handoff.resolution.enrichedPhrase,
+      contextCreated: handoff.contextCreated,
+      contextResolved: handoff.contextResolved,
+      contextExpired: handoff.contextExpired,
+      contextCleared: handoff.contextCleared,
+      observation: handoff.observation,
+      empty: !session.active && handoff.conversation.entities.isEmpty,
+    );
+  }
+}
+
+class PlayExecutiveTimelineDebugViewModel {
+  const PlayExecutiveTimelineDebugViewModel({
+    required this.enabled,
+    this.timelineId,
+    this.entryLines = const [],
+    this.sources = const [],
+    this.sectionLabels = const [],
+    this.entryCount = 0,
+    this.sortOrderLabel = 'data → hora → prioridade → origem',
+    this.generated = false,
+    this.sorted = false,
+    this.merged = false,
+    this.viewed = false,
+    this.empty = false,
+  });
+
+  final bool enabled;
+  final String? timelineId;
+  final List<String> entryLines;
+  final List<String> sources;
+  final List<String> sectionLabels;
+  final int entryCount;
+  final String sortOrderLabel;
+  final bool generated;
+  final bool sorted;
+  final bool merged;
+  final bool viewed;
+  final bool empty;
+
+  factory PlayExecutiveTimelineDebugViewModel.fromHandoff(
+    ExecutiveTimelineHandoff? handoff, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayExecutiveTimelineDebugViewModel(
+        enabled: false,
+        empty: true,
+      );
+    }
+    if (handoff == null) {
+      return const PlayExecutiveTimelineDebugViewModel(
+        enabled: true,
+        empty: true,
+      );
+    }
+    final tl = handoff.timeline;
+    return PlayExecutiveTimelineDebugViewModel(
+      enabled: true,
+      timelineId: tl.id,
+      entryLines: [
+        for (final e in tl.entries.take(12))
+          '${e.moment.timeKey} · ${e.source.labelPt} · ${e.priority.labelPt} · ${e.title}',
+      ],
+      sources: [for (final s in tl.sourcesUsed) s.labelPt],
+      sectionLabels: [for (final s in tl.sections) s.label],
+      entryCount: tl.entries.length,
+      generated: handoff.generated,
+      sorted: handoff.sorted,
+      merged: handoff.merged,
+      viewed: handoff.viewed,
+      empty: tl.empty,
+    );
+  }
+}
+
+class PlayCrossModuleInsightsDebugViewModel {
+  const PlayCrossModuleInsightsDebugViewModel({
+    required this.enabled,
+    this.insightLines = const [],
+    this.relationships = const [],
+    this.sources = const [],
+    this.severities = const [],
+    this.insightCount = 0,
+    this.groupCount = 0,
+    this.generated = false,
+    this.grouped = false,
+    this.ranked = false,
+    this.viewed = false,
+    this.empty = false,
+  });
+
+  final bool enabled;
+  final List<String> insightLines;
+  final List<String> relationships;
+  final List<String> sources;
+  final List<String> severities;
+  final int insightCount;
+  final int groupCount;
+  final bool generated;
+  final bool grouped;
+  final bool ranked;
+  final bool viewed;
+  final bool empty;
+
+  factory PlayCrossModuleInsightsDebugViewModel.fromHandoff(
+    CrossModuleInsightsHandoff? handoff, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayCrossModuleInsightsDebugViewModel(
+        enabled: false,
+        empty: true,
+      );
+    }
+    if (handoff == null) {
+      return const PlayCrossModuleInsightsDebugViewModel(
+        enabled: true,
+        empty: true,
+      );
+    }
+    final pack = handoff.insights;
+    return PlayCrossModuleInsightsDebugViewModel(
+      enabled: true,
+      insightLines: [
+        for (final i in pack.insights.take(12))
+          '${i.severity.labelPt} · ${i.relationship.labelPt} · ${i.title}',
+      ],
+      relationships: [for (final g in pack.groups) g.label],
+      sources: [for (final s in pack.sourcesUsed) s.labelPt],
+      severities: {for (final i in pack.insights) i.severity.labelPt}.toList(),
+      insightCount: pack.insights.length,
+      groupCount: pack.groups.length,
+      generated: handoff.generated,
+      grouped: handoff.grouped,
+      ranked: handoff.ranked,
+      viewed: handoff.viewed,
+      empty: pack.empty,
+    );
+  }
+}
+
+class PlayResponseBuilderDebugViewModel {
+  const PlayResponseBuilderDebugViewModel({
+    required this.enabled,
+    this.statusLabel,
+    this.blueprintId,
+    this.sectionLabels = const [],
+    this.itemLines = const [],
+    this.limitationCodes = const [],
+    this.sectionCount = 0,
+    this.itemCount = 0,
+    this.evidenceRefCount = 0,
+    this.duplicateItemsCollapsed = 0,
+    this.responsesComposed = 0,
+    this.sectionsComposed = 0,
+    this.itemsComposed = 0,
+    this.evidenceRefsLinked = 0,
+    this.limitedResponses = 0,
+    this.emptyBlueprints = 0,
+    this.compositionFallbacks = 0,
+    this.composed = false,
+    this.capabilityDisabled = false,
+    this.insufficientContext = false,
+    this.internalFallback = false,
+    this.empty = false,
+  });
+
+  final bool enabled;
+  final String? statusLabel;
+  final String? blueprintId;
+  final List<String> sectionLabels;
+  final List<String> itemLines;
+  final List<String> limitationCodes;
+  final int sectionCount;
+  final int itemCount;
+  final int evidenceRefCount;
+  final int duplicateItemsCollapsed;
+  final int responsesComposed;
+  final int sectionsComposed;
+  final int itemsComposed;
+  final int evidenceRefsLinked;
+  final int limitedResponses;
+  final int emptyBlueprints;
+  final int compositionFallbacks;
+  final bool composed;
+  final bool capabilityDisabled;
+  final bool insufficientContext;
+  final bool internalFallback;
+  final bool empty;
+
+  factory PlayResponseBuilderDebugViewModel.fromHandoff(
+    PlayResponseBuilderHandoff? handoff, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      // Capability off: never materialize blueprint/debug content.
+      return const PlayResponseBuilderDebugViewModel(
+        enabled: false,
+        empty: true,
+      );
+    }
+    if (handoff == null) {
+      return const PlayResponseBuilderDebugViewModel(
+        enabled: true,
+        empty: true,
+      );
+    }
+    final result = handoff.result;
+    final bp = result.blueprint;
+    final obs = handoff.observation;
+    final status = result.status;
+    return PlayResponseBuilderDebugViewModel(
+      enabled: true,
+      statusLabel: status.labelPt,
+      blueprintId: bp?.id,
+      sectionLabels: [
+        for (final s in bp?.sections ?? const <PlayResponseSection>[])
+          s.kind.labelPt,
+      ],
+      itemLines: [
+        for (final s in bp?.sections ?? const <PlayResponseSection>[])
+          for (final i in s.items.take(4)) '${s.kind.labelPt} · ${i.content}',
+      ],
+      limitationCodes: [
+        for (final l in bp?.limitations ?? const <PlayResponseLimitation>[])
+          l.code,
+      ],
+      sectionCount: bp?.sections.length ?? 0,
+      itemCount: bp?.itemCount ?? 0,
+      evidenceRefCount: bp?.evidenceRefCount ?? 0,
+      duplicateItemsCollapsed: result.duplicateItemsCollapsed,
+      responsesComposed: obs.responsesComposed,
+      sectionsComposed: obs.sectionsComposed,
+      itemsComposed: obs.itemsComposed,
+      evidenceRefsLinked: obs.evidenceRefsLinked,
+      limitedResponses: obs.limitedResponses,
+      emptyBlueprints: obs.emptyBlueprints,
+      compositionFallbacks: obs.compositionFallbacks,
+      composed: status == PlayResponseCompositionStatus.composed,
+      capabilityDisabled:
+          status == PlayResponseCompositionStatus.capabilityDisabled,
+      insufficientContext:
+          status == PlayResponseCompositionStatus.insufficientContext,
+      internalFallback:
+          status == PlayResponseCompositionStatus.internalFallback,
+      empty: bp == null || bp.empty,
+    );
+  }
+}
+
+String translateConfidence(double score) {
+  if (score >= 0.75) return 'Alta confiança';
+  if (score >= 0.45) return 'Média confiança';
+  return 'Baixa confiança';
+}

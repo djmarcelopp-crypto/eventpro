@@ -55,3 +55,24 @@ Request
 - `localVisionEngine()` — fatos visuais estruturados (mock)
 - `localVoiceEngine()` — fatos de áudio estruturados (mock)
 - `localToolFramework()` — ferramentas mock (sem side effects)
+
+
+## PLAY Intelligence Foundation (FEATURE-001…014)
+
+- Commercial Copilot (FEATURE-001)
+- Multimodal Intelligence (FEATURE-002)
+- PLAY UI Integration (FEATURE-003)
+- Proposal Copilot (FEATURE-004)
+- Event Lifecycle (FEATURE-005)
+- Daily Operations (FEATURE-006)
+- Event Preparation (FEATURE-008)
+- Event Brain (FEATURE-009)
+- PLAY Session Orchestrator (FEATURE-010)
+- Context Memory Layer (FEATURE-011)
+- Executive Timeline (FEATURE-012)
+- Cross Module Insights (FEATURE-013)
+- PLAY Response Builder (FEATURE-014)
+
+Documentação canônica em `docs/assistant/` (arquivos `*_copilot.md`, `play_*.md`,
+`event_*.md`, `context_memory.md`, `executive_timeline.md`, `cross_module_insights.md`,
+`play_response_builder.md`).

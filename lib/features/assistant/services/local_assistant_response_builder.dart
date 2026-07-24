@@ -178,6 +178,9 @@ class LocalAssistantResponseBuilder implements AssistantResponseBuilder {
     return parts.join(' ');
   }
 
+  /// Public alias consumed by PLAY pipeline (FEATURE-003+).
+  static String labelForIntent(AssistantIntentType type) => _label(type);
+
   static String _label(AssistantIntentType type) {
     return switch (type) {
       AssistantIntentType.createEvent => 'criação de evento',
@@ -186,6 +189,10 @@ class LocalAssistantResponseBuilder implements AssistantResponseBuilder {
       AssistantIntentType.checkAvailability => 'consulta de disponibilidade',
       AssistantIntentType.searchClient => 'busca de cliente',
       AssistantIntentType.updateEvent => 'atualização de evento',
+      AssistantIntentType.consultativeCommercialContext =>
+        'contexto comercial consultivo',
+      AssistantIntentType.consultativeMultimodalAnalysis =>
+        'análise multimodal consultiva',
       AssistantIntentType.unknown => 'intenção não identificada',
     };
   }

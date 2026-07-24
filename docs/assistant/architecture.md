@@ -140,3 +140,42 @@ AI-028 adiciona Tool Framework opt-in (capacidades mock; Business Reasoning deci
 ## Dependência
 
 Módulos ERP dependem dos contratos do assistente (ports), nunca o inverso para DAOs concretos.
+
+
+## PLAY Intelligence Foundation (FEATURE-001…014)
+
+Camada cognitiva local do PLAY (somente leitura / composição), pós Tool Framework (AI-028):
+
+```
+Classifier → Tools(mock) → module facades
+  → [opt] Session Orchestrator (FEATURE-010)
+  → [opt] Context Memory (FEATURE-011)
+  → [opt] Executive Timeline (FEATURE-012)
+  → [opt] Cross Module Insights (FEATURE-013)
+  → [opt] PLAY Response Builder (FEATURE-014) — post-handoff; not a PlayModuleId
+  → apresentação PLAY (FEATURE-003)
+```
+
+| Feature | Papel |
+|---------|-------|
+| FEATURE-001 | Commercial Copilot |
+| FEATURE-002 | Multimodal Intelligence (textual) |
+| FEATURE-003 | PLAY UI Integration |
+| FEATURE-004 | Proposal Copilot |
+| FEATURE-005 | Event Lifecycle |
+| FEATURE-006 | Daily Operations |
+| FEATURE-008 | Event Preparation |
+| FEATURE-009 | Event Brain |
+| FEATURE-010 | Session Orchestrator |
+| FEATURE-011 | Context Memory |
+| FEATURE-012 | Executive Timeline |
+| FEATURE-013 | Cross Module Insights |
+| FEATURE-014 | PLAY Response Builder |
+
+Factories: `localPlayUi()`, `localCommercialCopilot()`, `localMultimodalIntelligence()`,
+`localProposalCopilot()`, `localEventLifecycle()`, `localDailyOperations()`,
+`localEventPreparation()`, `localEventBrain()`, `localPlayOrchestrator()`,
+`localContextMemory()`, `localExecutiveTimeline()`, `localCrossModuleInsights()`,
+`localPlayResponseBuilder()`.
+
+Catálogo permanece **225**. Schema **12**. Sem HTTP/SDK/IA externa. Sem FEATURE-015.

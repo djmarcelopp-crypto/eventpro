@@ -2,7 +2,6 @@ import 'assistant_conversation.dart';
 import 'assistant_conversation_id.dart';
 import 'assistant_conversation_snapshot.dart';
 import 'assistant_conversation_summary.dart';
-import 'assistant_conversation_turn.dart';
 
 /// Built execution context for one turn (Context Engine AI-021).
 ///

@@ -47,7 +47,10 @@ void main() {
             .value,
         'findQuote',
       );
-      expect(registry.defaultTools(), hasLength(7));
+      expect(
+        registry.defaultTools(),
+        hasLength(LocalMockToolExecutor.catalog.length),
+      );
       registry.unregister(const AssistantToolId('findSupplier'));
       expect(registry.find(const AssistantToolId('findSupplier')), isNull);
     });

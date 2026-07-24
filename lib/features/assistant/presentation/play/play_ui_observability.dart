@@ -1,0 +1,194 @@
+/// FEATURE-003 — UI observability counters (never logs message content).
+class PlayUiObservation {
+  const PlayUiObservation({
+    required this.timestamp,
+    required this.screenOpened,
+    required this.messagesSent,
+    required this.responsesReceived,
+    required this.errorsShown,
+    required this.emptyStatesShown,
+    required this.operationalPanelOpened,
+    required this.commercialPanelOpened,
+    required this.multimodalPanelOpened,
+    required this.proposalPanelOpened,
+    required this.lifecyclePanelOpened,
+    required this.dailyPanelOpened,
+    required this.preparationOpened,
+    required this.readinessViewed,
+    required this.issuesViewed,
+    required this.preparationRecommendationsViewed,
+    required this.executiveOpened,
+    required this.summaryViewed,
+    required this.prioritiesViewed,
+    required this.risksViewed,
+    required this.conflictsViewed,
+    required this.opportunitiesViewed,
+    required this.executiveRecommendationsViewed,
+    required this.sessionStarted,
+    required this.planBuilt,
+    required this.modulesExecuted,
+    required this.contextMerged,
+    required this.sessionCompleted,
+    required this.contextCreated,
+    required this.contextResolved,
+    required this.contextExpired,
+    required this.contextCleared,
+    required this.timelineGenerated,
+    required this.timelineSorted,
+    required this.timelineMerged,
+    required this.timelineViewed,
+    required this.insightsGenerated,
+    required this.insightsGrouped,
+    required this.insightsRanked,
+    required this.insightsViewed,
+    required this.recommendationsViewed,
+    required this.responsesComposed,
+    required this.sectionsComposed,
+    required this.itemsComposed,
+    required this.evidenceRefsLinked,
+    required this.duplicateItemsCollapsed,
+    required this.limitedResponses,
+    required this.emptyBlueprints,
+    required this.compositionFallbacks,
+    this.durationMs,
+  });
+
+  final DateTime timestamp;
+  final int screenOpened;
+  final int messagesSent;
+  final int responsesReceived;
+  final int errorsShown;
+  final int emptyStatesShown;
+  final int operationalPanelOpened;
+  final int commercialPanelOpened;
+  final int multimodalPanelOpened;
+  final int proposalPanelOpened;
+  final int lifecyclePanelOpened;
+  final int dailyPanelOpened;
+  final int preparationOpened;
+  final int readinessViewed;
+  final int issuesViewed;
+  final int preparationRecommendationsViewed;
+  final int executiveOpened;
+  final int summaryViewed;
+  final int prioritiesViewed;
+  final int risksViewed;
+  final int conflictsViewed;
+  final int opportunitiesViewed;
+  final int executiveRecommendationsViewed;
+
+  /// FEATURE-010 — PSO-008 counters (integrated PLAY path).
+  final int sessionStarted;
+  final int planBuilt;
+  final int modulesExecuted;
+  final int contextMerged;
+  final int sessionCompleted;
+
+  /// FEATURE-011 — CML-007 counters (integrated PLAY path).
+  final int contextCreated;
+  final int contextResolved;
+  final int contextExpired;
+  final int contextCleared;
+
+  /// FEATURE-012 — ETL-007 counters (integrated PLAY path).
+  final int timelineGenerated;
+  final int timelineSorted;
+  final int timelineMerged;
+  final int timelineViewed;
+
+  /// FEATURE-013 — CMI-008 counters (integrated PLAY path).
+  final int insightsGenerated;
+  final int insightsGrouped;
+  final int insightsRanked;
+
+  /// Commercial insights (FEATURE-003) + Cross Module Insights viewed.
+  final int insightsViewed;
+  final int recommendationsViewed;
+
+  /// FEATURE-014 — PRB counters (integrated PLAY path).
+  final int responsesComposed;
+  final int sectionsComposed;
+  final int itemsComposed;
+  final int evidenceRefsLinked;
+  final int duplicateItemsCollapsed;
+  final int limitedResponses;
+  final int emptyBlueprints;
+  final int compositionFallbacks;
+  final int? durationMs;
+
+  Map<String, Object?> toDeterministicMap() => {
+    'screenOpened': screenOpened,
+    'messagesSent': messagesSent,
+    'responsesReceived': responsesReceived,
+    'errorsShown': errorsShown,
+    'emptyStatesShown': emptyStatesShown,
+    'operationalPanelOpened': operationalPanelOpened,
+    'commercialPanelOpened': commercialPanelOpened,
+    'multimodalPanelOpened': multimodalPanelOpened,
+    'proposalPanelOpened': proposalPanelOpened,
+    'lifecyclePanelOpened': lifecyclePanelOpened,
+    'dailyPanelOpened': dailyPanelOpened,
+    'preparationOpened': preparationOpened,
+    'readinessViewed': readinessViewed,
+    'issuesViewed': issuesViewed,
+    'recommendationsViewed': preparationRecommendationsViewed,
+    'executiveOpened': executiveOpened,
+    'summaryViewed': summaryViewed,
+    'prioritiesViewed': prioritiesViewed,
+    'risksViewed': risksViewed,
+    'conflictsViewed': conflictsViewed,
+    'opportunitiesViewed': opportunitiesViewed,
+    'executiveRecommendationsViewed': executiveRecommendationsViewed,
+    'sessionStarted': sessionStarted,
+    'planBuilt': planBuilt,
+    'modulesExecuted': modulesExecuted,
+    'contextMerged': contextMerged,
+    'sessionCompleted': sessionCompleted,
+    'contextCreated': contextCreated,
+    'contextResolved': contextResolved,
+    'contextExpired': contextExpired,
+    'contextCleared': contextCleared,
+    'timelineGenerated': timelineGenerated,
+    'timelineSorted': timelineSorted,
+    'timelineMerged': timelineMerged,
+    'timelineViewed': timelineViewed,
+    'insightsGenerated': insightsGenerated,
+    'insightsGrouped': insightsGrouped,
+    'insightsRanked': insightsRanked,
+    'insightsViewed': insightsViewed,
+    'recommendationsViewedPanel': recommendationsViewed,
+    'responsesComposed': responsesComposed,
+    'sectionsComposed': sectionsComposed,
+    'itemsComposed': itemsComposed,
+    'evidenceRefsLinked': evidenceRefsLinked,
+    'duplicateItemsCollapsed': duplicateItemsCollapsed,
+    'limitedResponses': limitedResponses,
+    'emptyBlueprints': emptyBlueprints,
+    'compositionFallbacks': compositionFallbacks,
+    'duration': durationMs,
+    'logsMessageContent': false,
+    'timestamp': timestamp.toUtc().toIso8601String(),
+  };
+}
+
+abstract class PlayUiObserver {
+  void record(PlayUiObservation observation);
+}
+
+class NoopPlayUiObserver implements PlayUiObserver {
+  const NoopPlayUiObserver();
+
+  @override
+  void record(PlayUiObservation observation) {}
+}
+
+class CollectingPlayUiObserver implements PlayUiObserver {
+  CollectingPlayUiObserver();
+
+  final List<PlayUiObservation> records = [];
+
+  @override
+  void record(PlayUiObservation observation) {
+    records.add(observation);
+  }
+}

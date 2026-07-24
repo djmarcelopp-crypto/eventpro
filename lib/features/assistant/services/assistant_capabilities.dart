@@ -60,6 +60,26 @@ class AssistantCapabilities {
     this.canUseVisionEngine = false,
     this.canUseVoiceEngine = false,
     this.canUseToolFramework = false,
+    this.canOperationalRecommendations = false,
+    this.canOperationalInsights = false,
+    this.canOperationalIntelligence = false,
+    this.canCommercialCopilot = false,
+    this.canMultimodalIntelligence = false,
+    this.canProposalCopilot = false,
+    this.canEventLifecycle = false,
+    this.canDailyOperations = false,
+    this.canEventPreparation = false,
+    this.canEventBrain = false,
+    this.canPlayOrchestrator = false,
+    this.canPlayOrchestratorDebug = false,
+    this.canContextMemory = false,
+    this.canContextMemoryDebug = false,
+    this.canExecutiveTimeline = false,
+    this.canExecutiveTimelineDebug = false,
+    this.canCrossModuleInsights = false,
+    this.canCrossModuleInsightsDebug = false,
+    this.canPlayResponseBuilder = false,
+    this.canPlayResponseBuilderDebug = false,
   });
 
   /// Trust/environment level. ERP mode is reserved for a future approved adapter.
@@ -132,6 +152,48 @@ class AssistantCapabilities {
 
   /// Opt-in Tool Calling Framework (AI-028) — mock tools only, no real side effects.
   final bool canUseToolFramework;
+
+  // --- PLAY Intelligence Foundation (FEATURE-001…014 + INT-033/034/035) ---
+  /// Operational Recommendations (INT-033) — used by PLAY panels.
+  final bool canOperationalRecommendations;
+  /// Operational Insights (INT-034) — used by PLAY panels.
+  final bool canOperationalInsights;
+  /// Operational Intelligence (INT-035) — used by PLAY pipeline.
+  final bool canOperationalIntelligence;
+  /// Commercial Copilot (FEATURE-001).
+  final bool canCommercialCopilot;
+  /// Multimodal Intelligence (FEATURE-002).
+  final bool canMultimodalIntelligence;
+  /// Proposal Copilot (FEATURE-004).
+  final bool canProposalCopilot;
+  /// Event Lifecycle Copilot (FEATURE-005).
+  final bool canEventLifecycle;
+  /// Daily Operations Copilot (FEATURE-006).
+  final bool canDailyOperations;
+  /// Event Preparation Copilot (FEATURE-008).
+  final bool canEventPreparation;
+  /// Event Brain (FEATURE-009).
+  final bool canEventBrain;
+  /// PLAY Session Orchestrator (FEATURE-010).
+  final bool canPlayOrchestrator;
+  /// PLAY Orchestrator debug panel.
+  final bool canPlayOrchestratorDebug;
+  /// Context Memory (FEATURE-011).
+  final bool canContextMemory;
+  /// Context Memory debug panel.
+  final bool canContextMemoryDebug;
+  /// Executive Timeline (FEATURE-012).
+  final bool canExecutiveTimeline;
+  /// Executive Timeline debug panel.
+  final bool canExecutiveTimelineDebug;
+  /// Cross Module Insights (FEATURE-013).
+  final bool canCrossModuleInsights;
+  /// Cross Module Insights debug panel.
+  final bool canCrossModuleInsightsDebug;
+  /// PLAY Response Builder (FEATURE-014).
+  final bool canPlayResponseBuilder;
+  /// PLAY Response Builder debug panel.
+  final bool canPlayResponseBuilderDebug;
 
   /// Default: planning on for core intents, no read/write executors.
   factory AssistantCapabilities.localDefaults() =>
@@ -332,6 +394,97 @@ class AssistantCapabilities {
         canUseToolFramework: true,
       );
 
+  /// FEATURE-003 PLAY UI — conversation + cognitive panels for local UI/tests.
+  ///
+  /// Individual cognitive caps default false on the constructor; this factory
+  /// enables them only for the PLAY entry route/tests.
+  factory AssistantCapabilities.localPlayUi({
+    bool enableCognitivePanels = true,
+    bool demoFriendly = false,
+  }) => AssistantCapabilities(
+    canOperationalIntelligence: enableCognitivePanels,
+    canOperationalRecommendations: enableCognitivePanels,
+    canOperationalInsights: enableCognitivePanels,
+    canCommercialCopilot: enableCognitivePanels,
+    canMultimodalIntelligence: enableCognitivePanels,
+    canProposalCopilot: enableCognitivePanels,
+    canEventLifecycle: enableCognitivePanels,
+    canDailyOperations: enableCognitivePanels,
+    canEventPreparation: enableCognitivePanels,
+    canEventBrain: enableCognitivePanels,
+    canPlayOrchestrator: enableCognitivePanels,
+    canPlayOrchestratorDebug: demoFriendly,
+    canContextMemory: enableCognitivePanels,
+    canContextMemoryDebug: demoFriendly,
+    canExecutiveTimeline: enableCognitivePanels,
+    canExecutiveTimelineDebug: demoFriendly,
+    canCrossModuleInsights: enableCognitivePanels,
+    canCrossModuleInsightsDebug: demoFriendly,
+    canPlayResponseBuilder: enableCognitivePanels,
+    canPlayResponseBuilderDebug: demoFriendly,
+  );
+
+  /// Operational Recommendations (INT-033) — support for PLAY; cap remains false.
+  factory AssistantCapabilities.localOperationalRecommendations() =>
+      const AssistantCapabilities();
+
+  /// Operational Insights (INT-034) — support for PLAY; cap remains false.
+  factory AssistantCapabilities.localOperationalInsights() =>
+      const AssistantCapabilities();
+
+  /// Operational Intelligence (INT-035) — support for PLAY; cap remains false.
+  factory AssistantCapabilities.localOperationalIntelligence() =>
+      const AssistantCapabilities();
+
+  /// Commercial Copilot (FEATURE-001) — cap remains false.
+  factory AssistantCapabilities.localCommercialCopilot() =>
+      const AssistantCapabilities();
+
+  /// Multimodal Intelligence (FEATURE-002) — cap remains false.
+  factory AssistantCapabilities.localMultimodalIntelligence() =>
+      const AssistantCapabilities();
+
+  /// Proposal Copilot (FEATURE-004) — cap remains false.
+  factory AssistantCapabilities.localProposalCopilot() =>
+      const AssistantCapabilities();
+
+  /// Event Lifecycle Copilot (FEATURE-005) — cap remains false.
+  factory AssistantCapabilities.localEventLifecycle() =>
+      const AssistantCapabilities();
+
+  /// Daily Operations Copilot (FEATURE-006) — cap remains false.
+  factory AssistantCapabilities.localDailyOperations() =>
+      const AssistantCapabilities();
+
+  /// Event Preparation Copilot (FEATURE-008) — cap remains false.
+  factory AssistantCapabilities.localEventPreparation() =>
+      const AssistantCapabilities();
+
+  /// Event Brain (FEATURE-009) — cap remains false.
+  factory AssistantCapabilities.localEventBrain() =>
+      const AssistantCapabilities();
+
+  /// PLAY Session Orchestrator (FEATURE-010) — cap remains false.
+  factory AssistantCapabilities.localPlayOrchestrator() =>
+      const AssistantCapabilities();
+
+  /// Context Memory (FEATURE-011) — cap remains false.
+  factory AssistantCapabilities.localContextMemory() =>
+      const AssistantCapabilities();
+
+  /// Executive Timeline (FEATURE-012) — cap remains false.
+  factory AssistantCapabilities.localExecutiveTimeline() =>
+      const AssistantCapabilities();
+
+  /// Cross Module Insights (FEATURE-013) — cap remains false.
+  factory AssistantCapabilities.localCrossModuleInsights() =>
+      const AssistantCapabilities();
+
+  /// PLAY Response Builder (FEATURE-014) — cap remains false.
+  factory AssistantCapabilities.localPlayResponseBuilder() =>
+      const AssistantCapabilities();
+
+
   bool get anyExecutionEnabled =>
       canExecuteCreateEvent ||
       canExecuteCreateQuote ||
@@ -403,6 +556,26 @@ class AssistantCapabilities {
     bool? canUseVisionEngine,
     bool? canUseVoiceEngine,
     bool? canUseToolFramework,
+    bool? canOperationalRecommendations,
+    bool? canOperationalInsights,
+    bool? canOperationalIntelligence,
+    bool? canCommercialCopilot,
+    bool? canMultimodalIntelligence,
+    bool? canProposalCopilot,
+    bool? canEventLifecycle,
+    bool? canDailyOperations,
+    bool? canEventPreparation,
+    bool? canEventBrain,
+    bool? canPlayOrchestrator,
+    bool? canPlayOrchestratorDebug,
+    bool? canContextMemory,
+    bool? canContextMemoryDebug,
+    bool? canExecutiveTimeline,
+    bool? canExecutiveTimelineDebug,
+    bool? canCrossModuleInsights,
+    bool? canCrossModuleInsightsDebug,
+    bool? canPlayResponseBuilder,
+    bool? canPlayResponseBuilderDebug,
   }) {
     return AssistantCapabilities(
       integrationMode: integrationMode ?? this.integrationMode,
@@ -481,6 +654,26 @@ class AssistantCapabilities {
       canUseVoiceEngine: canUseVoiceEngine ?? this.canUseVoiceEngine,
       canUseToolFramework:
           canUseToolFramework ?? this.canUseToolFramework,
+      canOperationalRecommendations: canOperationalRecommendations ?? this.canOperationalRecommendations,
+      canOperationalInsights: canOperationalInsights ?? this.canOperationalInsights,
+      canOperationalIntelligence: canOperationalIntelligence ?? this.canOperationalIntelligence,
+      canCommercialCopilot: canCommercialCopilot ?? this.canCommercialCopilot,
+      canMultimodalIntelligence: canMultimodalIntelligence ?? this.canMultimodalIntelligence,
+      canProposalCopilot: canProposalCopilot ?? this.canProposalCopilot,
+      canEventLifecycle: canEventLifecycle ?? this.canEventLifecycle,
+      canDailyOperations: canDailyOperations ?? this.canDailyOperations,
+      canEventPreparation: canEventPreparation ?? this.canEventPreparation,
+      canEventBrain: canEventBrain ?? this.canEventBrain,
+      canPlayOrchestrator: canPlayOrchestrator ?? this.canPlayOrchestrator,
+      canPlayOrchestratorDebug: canPlayOrchestratorDebug ?? this.canPlayOrchestratorDebug,
+      canContextMemory: canContextMemory ?? this.canContextMemory,
+      canContextMemoryDebug: canContextMemoryDebug ?? this.canContextMemoryDebug,
+      canExecutiveTimeline: canExecutiveTimeline ?? this.canExecutiveTimeline,
+      canExecutiveTimelineDebug: canExecutiveTimelineDebug ?? this.canExecutiveTimelineDebug,
+      canCrossModuleInsights: canCrossModuleInsights ?? this.canCrossModuleInsights,
+      canCrossModuleInsightsDebug: canCrossModuleInsightsDebug ?? this.canCrossModuleInsightsDebug,
+      canPlayResponseBuilder: canPlayResponseBuilder ?? this.canPlayResponseBuilder,
+      canPlayResponseBuilderDebug: canPlayResponseBuilderDebug ?? this.canPlayResponseBuilderDebug,
     );
   }
 
@@ -535,7 +728,27 @@ class AssistantCapabilities {
             other.canUseModelProvider == canUseModelProvider &&
             other.canUseVisionEngine == canUseVisionEngine &&
             other.canUseVoiceEngine == canUseVoiceEngine &&
-            other.canUseToolFramework == canUseToolFramework;
+            other.canUseToolFramework == canUseToolFramework &&
+            other.canOperationalRecommendations == canOperationalRecommendations &&
+            other.canOperationalInsights == canOperationalInsights &&
+            other.canOperationalIntelligence == canOperationalIntelligence &&
+            other.canCommercialCopilot == canCommercialCopilot &&
+            other.canMultimodalIntelligence == canMultimodalIntelligence &&
+            other.canProposalCopilot == canProposalCopilot &&
+            other.canEventLifecycle == canEventLifecycle &&
+            other.canDailyOperations == canDailyOperations &&
+            other.canEventPreparation == canEventPreparation &&
+            other.canEventBrain == canEventBrain &&
+            other.canPlayOrchestrator == canPlayOrchestrator &&
+            other.canPlayOrchestratorDebug == canPlayOrchestratorDebug &&
+            other.canContextMemory == canContextMemory &&
+            other.canContextMemoryDebug == canContextMemoryDebug &&
+            other.canExecutiveTimeline == canExecutiveTimeline &&
+            other.canExecutiveTimelineDebug == canExecutiveTimelineDebug &&
+            other.canCrossModuleInsights == canCrossModuleInsights &&
+            other.canCrossModuleInsightsDebug == canCrossModuleInsightsDebug &&
+            other.canPlayResponseBuilder == canPlayResponseBuilder &&
+            other.canPlayResponseBuilderDebug == canPlayResponseBuilderDebug;
   }
 
   @override
@@ -586,5 +799,25 @@ class AssistantCapabilities {
         canUseVisionEngine,
         canUseVoiceEngine,
         canUseToolFramework,
+        canOperationalRecommendations,
+        canOperationalInsights,
+        canOperationalIntelligence,
+        canCommercialCopilot,
+        canMultimodalIntelligence,
+        canProposalCopilot,
+        canEventLifecycle,
+        canDailyOperations,
+        canEventPreparation,
+        canEventBrain,
+        canPlayOrchestrator,
+        canPlayOrchestratorDebug,
+        canContextMemory,
+        canContextMemoryDebug,
+        canExecutiveTimeline,
+        canExecutiveTimelineDebug,
+        canCrossModuleInsights,
+        canCrossModuleInsightsDebug,
+        canPlayResponseBuilder,
+        canPlayResponseBuilderDebug,
       ]);
 }

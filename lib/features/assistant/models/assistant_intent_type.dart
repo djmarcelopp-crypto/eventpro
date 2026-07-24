@@ -8,5 +8,12 @@ enum AssistantIntentType {
   checkAvailability,
   searchClient,
   updateEvent,
+
+  /// Commercial Copilot (FEATURE-001) — consultative commercial context.
+  consultativeCommercialContext,
+
+  /// Multimodal Intelligence (FEATURE-002) — consultative multimodal analysis.
+  consultativeMultimodalAnalysis,
+
   unknown,
 }

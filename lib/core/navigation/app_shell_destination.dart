@@ -25,6 +25,12 @@ const List<AppShellDestination> appShellDestinations = [
     matchPrefixes: [AppRoutes.dashboard],
   ),
   AppShellDestination(
+    label: 'PLAY',
+    icon: Icons.auto_awesome_outlined,
+    route: AppRoutes.assistant,
+    matchPrefixes: [AppRoutes.assistant],
+  ),
+  AppShellDestination(
     label: 'Clientes',
     icon: Icons.people_outline,
     route: AppRoutes.clients,

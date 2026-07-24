@@ -55,3 +55,5 @@ Opt-in: `canUseToolFramework` / `localToolFramework()`.
 - AI-014…AI-027 preservados
 - `schemaVersion` 12
 - Sem migrations / HTTP / SDKs
+
+> PLAY Intelligence Foundation (FEATURE-001…014) reusa tools existentes — **catálogo 225**.

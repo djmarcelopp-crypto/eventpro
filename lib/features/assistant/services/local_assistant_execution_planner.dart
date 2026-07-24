@@ -99,7 +99,10 @@ class LocalAssistantExecutionPlanner implements AssistantExecutionPlanner {
       AssistantIntentType.checkSchedule => _buildScheduleFlow(),
       AssistantIntentType.searchClient => _buildSearchClientFlow(response),
       AssistantIntentType.updateEvent => _buildUpdateEventFlow(response),
-      AssistantIntentType.unknown => const [],
+      AssistantIntentType.consultativeCommercialContext ||
+      AssistantIntentType.consultativeMultimodalAnalysis ||
+      AssistantIntentType.unknown =>
+        const [],
     };
   }
 

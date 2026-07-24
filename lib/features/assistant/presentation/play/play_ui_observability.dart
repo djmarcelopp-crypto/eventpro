@@ -69,6 +69,14 @@ class PlayUiObservation {
     required this.decisionBriefFallbacks,
     required this.decisionBriefsViewed,
     required this.decisionBriefItemsExpanded,
+    required this.guidedFollowUpSetsBuilt,
+    required this.guidedFollowUpsBuilt,
+    required this.guidedFollowUpDuplicatesCollapsed,
+    required this.guidedFollowUpLimitedSets,
+    required this.guidedFollowUpEmptySets,
+    required this.guidedFollowUpFallbacks,
+    required this.guidedFollowUpsViewed,
+    required this.guidedFollowUpsSelected,
     this.durationMs,
   });
 
@@ -164,6 +172,14 @@ class PlayUiObservation {
   /// FEATURE-016 — interaction metrics (UI only).
   final int decisionBriefsViewed;
   final int decisionBriefItemsExpanded;
+  final int guidedFollowUpSetsBuilt;
+  final int guidedFollowUpsBuilt;
+  final int guidedFollowUpDuplicatesCollapsed;
+  final int guidedFollowUpLimitedSets;
+  final int guidedFollowUpEmptySets;
+  final int guidedFollowUpFallbacks;
+  final int guidedFollowUpsViewed;
+  final int guidedFollowUpsSelected;
   final int? durationMs;
 
   Map<String, Object?> toDeterministicMap() => {
@@ -234,6 +250,14 @@ class PlayUiObservation {
     'decisionBriefFallbacks': decisionBriefFallbacks,
     'decisionBriefsViewed': decisionBriefsViewed,
     'decisionBriefItemsExpanded': decisionBriefItemsExpanded,
+    'guidedFollowUpSetsBuilt': guidedFollowUpSetsBuilt,
+    'guidedFollowUpsBuilt': guidedFollowUpsBuilt,
+    'guidedFollowUpDuplicatesCollapsed': guidedFollowUpDuplicatesCollapsed,
+    'guidedFollowUpLimitedSets': guidedFollowUpLimitedSets,
+    'guidedFollowUpEmptySets': guidedFollowUpEmptySets,
+    'guidedFollowUpFallbacks': guidedFollowUpFallbacks,
+    'guidedFollowUpsViewed': guidedFollowUpsViewed,
+    'guidedFollowUpsSelected': guidedFollowUpsSelected,
     'duration': durationMs,
     'logsMessageContent': false,
     'timestamp': timestamp.toUtc().toIso8601String(),

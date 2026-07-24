@@ -4,6 +4,7 @@ import '../../domain/cross_module_insights/cross_module_insights.dart';
 import '../../domain/play_response_builder/play_response_builder.dart';
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
 import '../../domain/play_decision_brief/play_decision_brief.dart';
+import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/intelligence/intelligence.dart';
 import '../../domain/multimodal/multimodal.dart';
 import '../../domain/daily_operations/daily_operations.dart';
@@ -52,6 +53,7 @@ class PlayPipelineResult {
     this.playResponseBuilderMetrics,
     this.evidenceExplorer,
     this.decisionBrief,
+    this.guidedFollowUps,
     this.recommendations = const [],
     this.insights = const [],
     this.altersErp = false,
@@ -80,6 +82,7 @@ class PlayPipelineResult {
   final PlayResponseBuilderTurnMetrics? playResponseBuilderMetrics;
   final PlayEvidenceExplorerResult? evidenceExplorer;
   final PlayDecisionBriefResult? decisionBrief;
+  final PlayGuidedFollowUpsResult? guidedFollowUps;
   final List<PlayRecommendationViewModel> recommendations;
   final List<PlayInsightViewModel> insights;
   final bool altersErp;
@@ -110,6 +113,7 @@ class PlayLocalPipeline {
     LocalPlayResponseBuilderFacade? playResponseBuilderFacade,
     LocalPlayEvidenceExplorerFacade? playEvidenceExplorerFacade,
     LocalPlayDecisionBriefFacade? playDecisionBriefFacade,
+    LocalPlayGuidedFollowUpsFacade? playGuidedFollowUpsFacade,
     DateTime Function()? clock,
   }) : _capabilities = capabilities,
        _classifier = classifier ?? LocalAssistantIntentClassifier(),
@@ -200,6 +204,12 @@ class PlayLocalPipeline {
            LocalPlayDecisionBriefFacade(
              clock: clock,
              canPlayDecisionBrief: capabilities.canPlayDecisionBrief,
+           ),
+       _playGuidedFollowUps =
+           playGuidedFollowUpsFacade ??
+           LocalPlayGuidedFollowUpsFacade(
+             clock: clock,
+             canPlayGuidedFollowUps: capabilities.canPlayGuidedFollowUps,
            );
 
   final AssistantCapabilities _capabilities;
@@ -220,6 +230,7 @@ class PlayLocalPipeline {
   final LocalPlayResponseBuilderFacade _playResponseBuilder;
   final LocalPlayEvidenceExplorerFacade _playEvidenceExplorer;
   final LocalPlayDecisionBriefFacade _playDecisionBrief;
+  final LocalPlayGuidedFollowUpsFacade _playGuidedFollowUps;
   final DateTime Function() _clock;
   int _seq = 0;
 
@@ -966,6 +977,17 @@ class PlayLocalPipeline {
       ),
     );
 
+    // FEATURE-017 — always exactly once per turn (facade decides engine).
+    final guidedFollowUps = _playGuidedFollowUps.compose(
+      PlayGuidedFollowUpsInput(
+        messageId: evidenceMessageId,
+        blueprint: responseBlueprint,
+        evidenceResult: evidenceExplorer,
+        decisionBriefResult: decisionBrief,
+        correlationId: correlationId,
+      ),
+    );
+
     return PlayPipelineResult(
       replyText: reply,
       intentType: primary.type,
@@ -989,6 +1011,7 @@ class PlayLocalPipeline {
       playResponseBuilderMetrics: playResponseBuilderMetrics,
       evidenceExplorer: evidenceExplorer,
       decisionBrief: decisionBrief,
+      guidedFollowUps: guidedFollowUps,
       recommendations: recommendations,
       insights: insights,
       altersErp: false,

@@ -15,6 +15,7 @@ import '../../domain/proposal/proposal.dart';
 import '../../domain/recommendations/recommendations.dart';
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
 import '../../domain/play_decision_brief/play_decision_brief.dart';
+import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import 'play_conversation_types.dart';
 
 /// FEATURE-003 — presentation models (do not mutate domain types).
@@ -33,6 +34,7 @@ class PlayMessageViewModel {
     this.correlationId,
     this.evidenceExplorer,
     this.decisionBrief,
+    this.guidedFollowUps,
   });
 
   final String id;
@@ -52,6 +54,9 @@ class PlayMessageViewModel {
   /// FEATURE-016 — decision brief for this PLAY message only (never shared).
   final PlayDecisionBriefResult? decisionBrief;
 
+  /// FEATURE-017 — guided follow-ups for this PLAY message only (never shared).
+  final PlayGuidedFollowUpsResult? guidedFollowUps;
+
   bool get isUser => role == PlayMessageRole.user;
 
   bool get hasEvidencePanel =>
@@ -59,6 +64,9 @@ class PlayMessageViewModel {
 
   bool get hasDecisionBriefPanel =>
       decisionBrief != null && decisionBrief!.hasPanelContent;
+
+  bool get hasGuidedFollowUpsChips =>
+      guidedFollowUps != null && guidedFollowUps!.hasChips;
 }
 
 class PlayConversationViewModel {
@@ -1115,6 +1123,63 @@ class PlayDecisionBriefDebugViewModel {
       evidenceRefCount: b?.evidenceRefCount ?? 0,
       overallCoverage: b?.overallCoverage.name,
       empty: b == null || b.empty,
+    );
+  }
+}
+
+/// FEATURE-017 — typed chip selection (catalog text only; no free copy).
+class PlayGuidedFollowUpSelection {
+  const PlayGuidedFollowUpSelection({
+    required this.messageId,
+    required this.followUpId,
+    required this.text,
+  });
+
+  final String messageId;
+  final String followUpId;
+
+  /// Always catalog copy from the selected follow-up.
+  final String text;
+}
+
+class PlayGuidedFollowUpsDebugViewModel {
+  const PlayGuidedFollowUpsDebugViewModel({
+    required this.enabled,
+    this.statusLabel,
+    this.itemCount = 0,
+    this.duplicatesCollapsed = 0,
+    this.limited = false,
+    this.empty = true,
+  });
+
+  final bool enabled;
+  final String? statusLabel;
+  final int itemCount;
+  final int duplicatesCollapsed;
+  final bool limited;
+  final bool empty;
+
+  factory PlayGuidedFollowUpsDebugViewModel.fromResult(
+    PlayGuidedFollowUpsResult? result, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayGuidedFollowUpsDebugViewModel(enabled: false);
+    }
+    if (result == null) {
+      return const PlayGuidedFollowUpsDebugViewModel(
+        enabled: true,
+        empty: true,
+      );
+    }
+    final set = result.followUps;
+    return PlayGuidedFollowUpsDebugViewModel(
+      enabled: true,
+      statusLabel: result.status.labelPt,
+      itemCount: set?.items.length ?? 0,
+      duplicatesCollapsed: set?.duplicatesCollapsed ?? 0,
+      limited: set?.limited ?? false,
+      empty: set == null || set.empty,
     );
   }
 }

@@ -84,6 +84,8 @@ class AssistantCapabilities {
     this.canPlayEvidenceExplorerDebug = false,
     this.canPlayDecisionBrief = false,
     this.canPlayDecisionBriefDebug = false,
+    this.canPlayGuidedFollowUps = false,
+    this.canPlayGuidedFollowUpsDebug = false,
   });
 
   /// Trust/environment level. ERP mode is reserved for a future approved adapter.
@@ -210,6 +212,12 @@ class AssistantCapabilities {
 
   /// PLAY Decision Brief debug panel.
   final bool canPlayDecisionBriefDebug;
+
+  /// FEATURE-017 — Guided Follow-ups chips (read-only; fill composer only).
+  final bool canPlayGuidedFollowUps;
+
+  /// FEATURE-017 — debug panel for Guided Follow-ups.
+  final bool canPlayGuidedFollowUpsDebug;
 
   /// Default: planning on for core intents, no read/write executors.
   factory AssistantCapabilities.localDefaults() =>
@@ -442,6 +450,8 @@ class AssistantCapabilities {
     canPlayEvidenceExplorerDebug: demoFriendly,
     canPlayDecisionBrief: enableCognitivePanels,
     canPlayDecisionBriefDebug: demoFriendly,
+    canPlayGuidedFollowUps: enableCognitivePanels,
+    canPlayGuidedFollowUpsDebug: demoFriendly,
   );
 
   /// Operational Recommendations (INT-033) — support for PLAY; cap remains false.
@@ -512,6 +522,9 @@ class AssistantCapabilities {
   factory AssistantCapabilities.localPlayDecisionBrief() =>
       const AssistantCapabilities();
 
+  /// PLAY Guided Follow-ups (FEATURE-017) — exploration only; cap remains false.
+  factory AssistantCapabilities.localPlayGuidedFollowUps() =>
+      const AssistantCapabilities();
 
   bool get anyExecutionEnabled =>
       canExecuteCreateEvent ||
@@ -608,6 +621,8 @@ class AssistantCapabilities {
     bool? canPlayEvidenceExplorerDebug,
     bool? canPlayDecisionBrief,
     bool? canPlayDecisionBriefDebug,
+    bool? canPlayGuidedFollowUps,
+    bool? canPlayGuidedFollowUpsDebug,
   }) {
     return AssistantCapabilities(
       integrationMode: integrationMode ?? this.integrationMode,
@@ -710,6 +725,9 @@ class AssistantCapabilities {
       canPlayEvidenceExplorerDebug: canPlayEvidenceExplorerDebug ?? this.canPlayEvidenceExplorerDebug,
       canPlayDecisionBrief: canPlayDecisionBrief ?? this.canPlayDecisionBrief,
       canPlayDecisionBriefDebug: canPlayDecisionBriefDebug ?? this.canPlayDecisionBriefDebug,
+      canPlayGuidedFollowUps: canPlayGuidedFollowUps ?? this.canPlayGuidedFollowUps,
+      canPlayGuidedFollowUpsDebug:
+          canPlayGuidedFollowUpsDebug ?? this.canPlayGuidedFollowUpsDebug,
     );
   }
 
@@ -788,7 +806,9 @@ class AssistantCapabilities {
             other.canPlayEvidenceExplorer == canPlayEvidenceExplorer &&
             other.canPlayEvidenceExplorerDebug == canPlayEvidenceExplorerDebug &&
             other.canPlayDecisionBrief == canPlayDecisionBrief &&
-            other.canPlayDecisionBriefDebug == canPlayDecisionBriefDebug;
+            other.canPlayDecisionBriefDebug == canPlayDecisionBriefDebug &&
+            other.canPlayGuidedFollowUps == canPlayGuidedFollowUps &&
+            other.canPlayGuidedFollowUpsDebug == canPlayGuidedFollowUpsDebug;
   }
 
   @override
@@ -863,5 +883,7 @@ class AssistantCapabilities {
         canPlayEvidenceExplorerDebug,
         canPlayDecisionBrief,
         canPlayDecisionBriefDebug,
+        canPlayGuidedFollowUps,
+        canPlayGuidedFollowUpsDebug,
       ]);
 }

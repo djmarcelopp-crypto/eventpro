@@ -118,7 +118,18 @@ class PlayConversationController extends ChangeNotifier {
   int _decisionBriefFallbacks = 0;
   int _decisionBriefsViewed = 0;
   int _decisionBriefItemsExpanded = 0;
+  int _guidedFollowUpSetsBuilt = 0;
+  int _guidedFollowUpsBuilt = 0;
+  int _guidedFollowUpDuplicatesCollapsed = 0;
+  int _guidedFollowUpLimitedSets = 0;
+  int _guidedFollowUpEmptySets = 0;
+  int _guidedFollowUpFallbacks = 0;
+  int _guidedFollowUpsViewed = 0;
+  int _guidedFollowUpsSelected = 0;
+  String? _lastGuidedFollowUpSelectedMessageId;
+  String? _lastGuidedFollowUpSelectedId;
   final Set<String> _resolvedEvidenceLinkKeys = <String>{};
+  final Set<String> _guidedFollowUpsViewedKeys = <String>{};
   final PlayEvidenceRouteResolver _evidenceRouteResolver =
       const PlayEvidenceRouteResolver();
   int _recsViewed = 0;
@@ -159,6 +170,11 @@ class PlayConversationController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isSending => _sending;
   List<PlayMessageViewModel> get messages => List.unmodifiable(_messages);
+  int get guidedFollowUpsViewedCount => _guidedFollowUpsViewed;
+  int get guidedFollowUpsSelectedCount => _guidedFollowUpsSelected;
+  String? get lastGuidedFollowUpSelectedMessageId =>
+      _lastGuidedFollowUpSelectedMessageId;
+  String? get lastGuidedFollowUpSelectedId => _lastGuidedFollowUpSelectedId;
 
   PlayConversationViewModel get conversationViewModel =>
       PlayConversationViewModel(
@@ -220,6 +236,7 @@ class PlayConversationController extends ChangeNotifier {
           correlationId: result.correlationId,
           evidenceExplorer: result.evidenceExplorer,
           decisionBrief: result.decisionBrief,
+          guidedFollowUps: result.guidedFollowUps,
         ),
       );
       if (result.operational != null) operational = result.operational;
@@ -325,6 +342,15 @@ class PlayConversationController extends ChangeNotifier {
         _decisionBriefPartial = o.decisionBriefPartial;
         _decisionBriefFallbacks = o.decisionBriefFallbacks;
       }
+      if (result.guidedFollowUps != null) {
+        final o = result.guidedFollowUps!.observation;
+        _guidedFollowUpSetsBuilt = o.guidedFollowUpSetsBuilt;
+        _guidedFollowUpsBuilt = o.guidedFollowUpsBuilt;
+        _guidedFollowUpDuplicatesCollapsed = o.guidedFollowUpDuplicatesCollapsed;
+        _guidedFollowUpLimitedSets = o.guidedFollowUpLimitedSets;
+        _guidedFollowUpEmptySets = o.guidedFollowUpEmptySets;
+        _guidedFollowUpFallbacks = o.guidedFollowUpFallbacks;
+      }
       if (result.recommendations.isNotEmpty) {
         recommendations = result.recommendations;
         _recsViewed++;
@@ -365,6 +391,9 @@ class PlayConversationController extends ChangeNotifier {
   void clearConversation() {
     _messages.clear();
     _resolvedEvidenceLinkKeys.clear();
+    _guidedFollowUpsViewedKeys.clear();
+    _lastGuidedFollowUpSelectedMessageId = null;
+    _lastGuidedFollowUpSelectedId = null;
     operational = null;
     commercial = null;
     multimodal = null;
@@ -407,6 +436,25 @@ class PlayConversationController extends ChangeNotifier {
 
   void markDecisionBriefItemExpanded() {
     _decisionBriefItemsExpanded++;
+    _record();
+  }
+
+  /// FEATURE-017 — idempotent by messageId; call only when chips are mounted
+  /// (`hasChips == true`). Never call for empty sets.
+  void markGuidedFollowUpsViewed(String messageId) {
+    if (!_guidedFollowUpsViewedKeys.add(messageId)) return;
+    _guidedFollowUpsViewed++;
+    _record();
+  }
+
+  /// FEATURE-017 — interaction only; never owns composer / FocusNode / send.
+  void markGuidedFollowUpSelected({
+    required String messageId,
+    required String followUpId,
+  }) {
+    _lastGuidedFollowUpSelectedMessageId = messageId;
+    _lastGuidedFollowUpSelectedId = followUpId;
+    _guidedFollowUpsSelected++;
     _record();
   }
 
@@ -533,6 +581,14 @@ class PlayConversationController extends ChangeNotifier {
         decisionBriefFallbacks: _decisionBriefFallbacks,
         decisionBriefsViewed: _decisionBriefsViewed,
         decisionBriefItemsExpanded: _decisionBriefItemsExpanded,
+        guidedFollowUpSetsBuilt: _guidedFollowUpSetsBuilt,
+        guidedFollowUpsBuilt: _guidedFollowUpsBuilt,
+        guidedFollowUpDuplicatesCollapsed: _guidedFollowUpDuplicatesCollapsed,
+        guidedFollowUpLimitedSets: _guidedFollowUpLimitedSets,
+        guidedFollowUpEmptySets: _guidedFollowUpEmptySets,
+        guidedFollowUpFallbacks: _guidedFollowUpFallbacks,
+        guidedFollowUpsViewed: _guidedFollowUpsViewed,
+        guidedFollowUpsSelected: _guidedFollowUpsSelected,
       ),
     );
   }

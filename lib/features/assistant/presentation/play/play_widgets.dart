@@ -8,6 +8,7 @@ import '../../../../core/widgets/app_card.dart';
 import '../../domain/multimodal/multimodal_input_type.dart';
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
 import '../../domain/play_decision_brief/play_decision_brief.dart';
+import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import 'play_evidence_route_resolver.dart';
 import '../../services/assistant_capabilities.dart';
 import '../assistant_shell/widgets/assistant_shell_shared.dart';
@@ -95,6 +96,9 @@ class PlayMessageBubble extends StatelessWidget {
     this.resolveEvidenceLink,
     this.onDecisionBriefViewed,
     this.onDecisionBriefItemExpanded,
+    this.onGuidedFollowUpsViewed,
+    this.onGuidedFollowUpSelected,
+    this.guidedFollowUpsEnabled = true,
   });
 
   final PlayMessageViewModel message;
@@ -108,6 +112,9 @@ class PlayMessageBubble extends StatelessWidget {
   resolveEvidenceLink;
   final VoidCallback? onDecisionBriefViewed;
   final VoidCallback? onDecisionBriefItemExpanded;
+  final ValueChanged<String>? onGuidedFollowUpsViewed;
+  final ValueChanged<PlayGuidedFollowUpSelection>? onGuidedFollowUpSelected;
+  final bool guidedFollowUpsEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -165,6 +172,16 @@ class PlayMessageBubble extends StatelessWidget {
                     result: message.decisionBrief!,
                     onPanelViewed: onDecisionBriefViewed,
                     onItemExpanded: onDecisionBriefItemExpanded,
+                  ),
+                ],
+                if (message.hasGuidedFollowUpsChips) ...[
+                  const SizedBox(height: 8),
+                  PlayGuidedFollowUpsChips(
+                    messageId: message.id,
+                    result: message.guidedFollowUps!,
+                    enabled: guidedFollowUpsEnabled,
+                    onViewed: onGuidedFollowUpsViewed,
+                    onSelected: onGuidedFollowUpSelected,
                   ),
                 ],
               ],
@@ -590,6 +607,160 @@ class PlayDecisionBriefDebugPanel extends StatelessWidget {
   }
 }
 
+/// FEATURE-017 — catalog chips bound to one PLAY message (fill composer only).
+class PlayGuidedFollowUpsChips extends StatefulWidget {
+  const PlayGuidedFollowUpsChips({
+    super.key,
+    required this.messageId,
+    required this.result,
+    this.enabled = true,
+    this.onViewed,
+    this.onSelected,
+  });
+
+  final String messageId;
+  final PlayGuidedFollowUpsResult result;
+  final bool enabled;
+  final ValueChanged<String>? onViewed;
+  final ValueChanged<PlayGuidedFollowUpSelection>? onSelected;
+
+  @override
+  State<PlayGuidedFollowUpsChips> createState() =>
+      _PlayGuidedFollowUpsChipsState();
+}
+
+class _PlayGuidedFollowUpsChipsState extends State<PlayGuidedFollowUpsChips> {
+  String? _viewReportedMessageId;
+
+  /// Fail-closed alignment: set + every item must match [widget.messageId].
+  /// Never silently rewrite IDs.
+  bool get _isAligned {
+    if (!widget.result.hasChips) return false;
+    final set = widget.result.followUps;
+    if (set == null) return false;
+    if (set.messageId != widget.messageId) return false;
+    for (final item in set.items) {
+      if (item.messageId != widget.messageId) return false;
+    }
+    return true;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleViewedIfNeeded();
+  }
+
+  @override
+  void didUpdateWidget(covariant PlayGuidedFollowUpsChips oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final messageChanged = oldWidget.messageId != widget.messageId;
+    final chipsAppeared =
+        !oldWidget.result.hasChips && widget.result.hasChips;
+    if (messageChanged || chipsAppeared) {
+      if (messageChanged) {
+        _viewReportedMessageId = null;
+      }
+      _scheduleViewedIfNeeded();
+    }
+  }
+
+  void _scheduleViewedIfNeeded() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (!_isAligned) return;
+      if (_viewReportedMessageId == widget.messageId) return;
+      _viewReportedMessageId = widget.messageId;
+      widget.onViewed?.call(widget.messageId);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_isAligned) return const SizedBox.shrink();
+    final set = widget.result.followUps!;
+    return Semantics(
+      label: 'Perguntas guiadas',
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final item in set.items)
+            Semantics(
+              button: true,
+              enabled: widget.enabled,
+              label: item.text,
+              child: ActionChip(
+                key: ValueKey(item.id),
+                label: Text(
+                  item.text,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onPressed: widget.enabled
+                    ? () {
+                        // Re-check fail-closed at selection time.
+                        if (!_isAligned ||
+                            item.messageId != widget.messageId) {
+                          return;
+                        }
+                        widget.onSelected?.call(
+                          PlayGuidedFollowUpSelection(
+                            messageId: widget.messageId,
+                            followUpId: item.id,
+                            text: item.text,
+                          ),
+                        );
+                      }
+                    : null,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class PlayGuidedFollowUpsDebugPanel extends StatelessWidget {
+  const PlayGuidedFollowUpsDebugPanel({super.key, required this.model});
+
+  final PlayGuidedFollowUpsDebugViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canPlayGuidedFollowUpsDebug',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.empty && model.statusLabel == null) {
+      return const PlaySectionCard(
+        title: 'PLAY Guided Follow-ups Debug',
+        child: Text(
+          'Nenhum follow-up guiado disponível.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'PLAY Guided Follow-ups Debug',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (model.statusLabel != null) Text('Status: ${model.statusLabel}'),
+          Text('Itens: ${model.itemCount}'),
+          Text('Duplicatas colapsadas: ${model.duplicatesCollapsed}'),
+          Text('Limitado: ${model.limited}'),
+          Text('Vazio: ${model.empty}'),
+        ],
+      ),
+    );
+  }
+}
+
+
 class PlayEvidenceExplorerDebugPanel extends StatelessWidget {
   const PlayEvidenceExplorerDebugPanel({super.key, required this.model});
 
@@ -654,10 +825,12 @@ class PlayComposer extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onSend,
+    this.focusNode,
     this.enabled = true,
   });
 
   final TextEditingController controller;
+  final FocusNode? focusNode;
   final VoidCallback onSend;
   final bool enabled;
 
@@ -670,6 +843,7 @@ class PlayComposer extends StatelessWidget {
           Expanded(
             child: TextField(
               controller: controller,
+              focusNode: focusNode,
               enabled: enabled,
               minLines: 1,
               maxLines: 4,
@@ -1647,6 +1821,7 @@ class PlayWorkspacePanel extends StatefulWidget {
 class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
   late final PlayConversationController _controller;
   late final TextEditingController _composer;
+  late final FocusNode _composerFocus;
   final _scroll = ScrollController();
   MultimodalInputType _mediaTypeHint = MultimodalInputType.photo;
 
@@ -1654,6 +1829,7 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
   void initState() {
     super.initState();
     _composer = TextEditingController();
+    _composerFocus = FocusNode();
     _controller =
         widget.controller ??
         PlayConversationController(capabilities: widget.capabilities);
@@ -1677,8 +1853,21 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
       _controller.dispose();
     }
     _composer.dispose();
+    _composerFocus.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  /// FEATURE-017 — fill composer only; never auto-send.
+  void _fillComposerFromFollowUp(PlayGuidedFollowUpSelection selection) {
+    final text = selection.text;
+    _composer.text = text;
+    _composer.selection = TextSelection.collapsed(offset: text.length);
+    _composerFocus.requestFocus();
+    _controller.markGuidedFollowUpSelected(
+      messageId: selection.messageId,
+      followUpId: selection.followUpId,
+    );
   }
 
   Future<void> _send() async {
@@ -1802,6 +1991,10 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
                               _controller.markDecisionBriefViewed,
                           onDecisionBriefItemExpanded:
                               _controller.markDecisionBriefItemExpanded,
+                          onGuidedFollowUpsViewed:
+                              _controller.markGuidedFollowUpsViewed,
+                          onGuidedFollowUpSelected: _fillComposerFromFollowUp,
+                          guidedFollowUpsEnabled: !sending,
                         ),
                     ],
                   ),
@@ -1844,7 +2037,12 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
               ],
             ),
           ),
-        PlayComposer(controller: _composer, onSend: _send, enabled: !sending),
+        PlayComposer(
+          controller: _composer,
+          focusNode: _composerFocus,
+          onSend: _send,
+          enabled: !sending,
+        ),
       ],
     );
   }
@@ -1916,6 +2114,16 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
               _controller.messages.isEmpty
                   ? null
                   : _controller.messages.last.decisionBrief,
+              enabled: true,
+            ),
+          ),
+        const SizedBox(height: 8),
+        if (widget.capabilities.canPlayGuidedFollowUpsDebug)
+          PlayGuidedFollowUpsDebugPanel(
+            model: PlayGuidedFollowUpsDebugViewModel.fromResult(
+              _controller.messages.isEmpty
+                  ? null
+                  : _controller.messages.last.guidedFollowUps,
               enabled: true,
             ),
           ),

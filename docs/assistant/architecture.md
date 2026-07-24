@@ -155,6 +155,7 @@ Classifier → Tools(mock) → module facades
   → [opt] PLAY Response Builder (FEATURE-014) — post-handoff; not a PlayModuleId
   → [opt] PLAY Evidence Explorer (FEATURE-015) — post-blueprint; not a PlayModuleId
   → [opt] PLAY Decision Brief (FEATURE-016) — post-evidence; not a PlayModuleId
+  → [opt] PLAY Guided Follow-ups (FEATURE-017) — post-brief; not a PlayModuleId
   → apresentação PLAY (FEATURE-003)
 ```
 
@@ -175,11 +176,12 @@ Classifier → Tools(mock) → module facades
 | FEATURE-014 | PLAY Response Builder |
 | FEATURE-015 | PLAY Evidence Explorer |
 | FEATURE-016 | PLAY Decision Brief |
+| FEATURE-017 | PLAY Guided Follow-ups |
 
 Factories: `localPlayUi()`, `localCommercialCopilot()`, `localMultimodalIntelligence()`,
 `localProposalCopilot()`, `localEventLifecycle()`, `localDailyOperations()`,
 `localEventPreparation()`, `localEventBrain()`, `localPlayOrchestrator()`,
 `localContextMemory()`, `localExecutiveTimeline()`, `localCrossModuleInsights()`,
-`localPlayResponseBuilder()`, `localPlayEvidenceExplorer()`, `localPlayDecisionBrief()`.
+`localPlayResponseBuilder()`, `localPlayEvidenceExplorer()`, `localPlayDecisionBrief()`, `localPlayGuidedFollowUps()`.
 
-Catálogo permanece **225**. Schema **12**. Sem HTTP/SDK/IA externa. Sem FEATURE-017.
+Catálogo permanece **225**. Schema **12**. Sem HTTP/SDK/IA externa. Sem FEATURE-018.

@@ -19,6 +19,7 @@ fatos, **sem** reconsultar módulos, **sem** alterar `replyText` / blueprint / e
 … → PLAY Response Builder (FEATURE-014)
   → Evidence Explorer (FEATURE-015, 1×/turno)
   → Decision Brief (FEATURE-016, 1×/turno; fora do Planner)
+  → Guided Follow-ups (FEATURE-017, 1×/turno; chips; fill composer)
   → apresentação PLAY → UI (chip por mensagem)
 ```
 
@@ -64,3 +65,5 @@ consumo de `planModuleIds`.
 
 - `assistant_play_decision_brief_test.dart`
 - `play_decision_brief_widget_test.dart`
+
+Consumida por FEATURE-017 (Guided Follow-ups) quando o brief é legível; ver `play_guided_follow_ups.md`.

@@ -9,6 +9,7 @@ import '../../domain/multimodal/multimodal_input_type.dart';
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
 import '../../domain/play_decision_brief/play_decision_brief.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
+import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import 'play_evidence_route_resolver.dart';
 import '../../services/assistant_capabilities.dart';
 import '../assistant_shell/widgets/assistant_shell_shared.dart';
@@ -144,6 +145,10 @@ class PlayMessageBubble extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(message.text, style: AppTextStyles.bodyMedium),
+                if (message.hasFollowUpContinuationMarker) ...[
+                  const SizedBox(height: 6),
+                  const PlayFollowUpContinuationMarker(),
+                ],
                 if (message.confidenceLabel != null) ...[
                   const SizedBox(height: 6),
                   PlayConfidenceBadge(label: message.confidenceLabel!),
@@ -366,7 +371,6 @@ class _PlayEvidenceItemTile extends StatelessWidget {
     );
   }
 }
-
 
 /// FEATURE-016 — expandable Decision Brief panel bound to one PLAY message.
 class PlayDecisionBriefPanel extends StatefulWidget {
@@ -655,8 +659,7 @@ class _PlayGuidedFollowUpsChipsState extends State<PlayGuidedFollowUpsChips> {
   void didUpdateWidget(covariant PlayGuidedFollowUpsChips oldWidget) {
     super.didUpdateWidget(oldWidget);
     final messageChanged = oldWidget.messageId != widget.messageId;
-    final chipsAppeared =
-        !oldWidget.result.hasChips && widget.result.hasChips;
+    final chipsAppeared = !oldWidget.result.hasChips && widget.result.hasChips;
     if (messageChanged || chipsAppeared) {
       if (messageChanged) {
         _viewReportedMessageId = null;
@@ -700,8 +703,7 @@ class _PlayGuidedFollowUpsChipsState extends State<PlayGuidedFollowUpsChips> {
                 onPressed: widget.enabled
                     ? () {
                         // Re-check fail-closed at selection time.
-                        if (!_isAligned ||
-                            item.messageId != widget.messageId) {
+                        if (!_isAligned || item.messageId != widget.messageId) {
                           return;
                         }
                         widget.onSelected?.call(
@@ -715,6 +717,133 @@ class _PlayGuidedFollowUpsChipsState extends State<PlayGuidedFollowUpsChips> {
                     : null,
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// FEATURE-018 — discrete marker on messages with attached continuity.
+class PlayFollowUpContinuationMarker extends StatelessWidget {
+  const PlayFollowUpContinuationMarker({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Continuação de pergunta guiada',
+      child: Text(
+        'Continuação de pergunta guiada',
+        style: AppTextStyles.bodyMedium.copyWith(
+          color: AppColors.secondaryText,
+          fontStyle: FontStyle.italic,
+        ),
+      ),
+    );
+  }
+}
+
+/// FEATURE-018 — continuity banner above composer (armed / inFlight / restored).
+class PlayFollowUpContinuityBanner extends StatelessWidget {
+  const PlayFollowUpContinuityBanner({
+    super.key,
+    required this.anchor,
+    required this.phase,
+    required this.onCancel,
+    this.cancelEnabled = true,
+  });
+
+  final PlayFollowUpAnchor anchor;
+  final PlayFollowUpAnchorPhase phase;
+  final VoidCallback onCancel;
+  final bool cancelEnabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final inFlight = phase == PlayFollowUpAnchorPhase.inFlight;
+    final title = inFlight
+        ? 'Continuando pergunta guiada…'
+        : phase == PlayFollowUpAnchorPhase.restoredAfterFailure
+        ? 'Associação restaurada após falha'
+        : 'Pergunta guiada associada';
+    return Semantics(
+      label: title,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceVariant,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AppTextStyles.titleSmall),
+                  const SizedBox(height: 2),
+                  Text(
+                    anchor.text,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.secondaryText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Tooltip(
+              message: 'Remover associação',
+              child: TextButton(
+                onPressed: cancelEnabled ? onCancel : null,
+                child: const Text('Remover associação'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class PlayFollowUpContinuityDebugPanel extends StatelessWidget {
+  const PlayFollowUpContinuityDebugPanel({super.key, required this.model});
+
+  final PlayFollowUpContinuityDebugViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canPlayFollowUpContinuityDebug',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.empty && model.statusLabel == null) {
+      return const PlaySectionCard(
+        title: 'PLAY Follow-up Continuity Debug',
+        child: Text(
+          'Nenhuma continuidade de follow-up.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'PLAY Follow-up Continuity Debug',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (model.statusLabel != null) Text('Status: ${model.statusLabel}'),
+          Text('Armado: ${model.armed}'),
+          if (model.kindLabel != null) Text('Kind: ${model.kindLabel}'),
+          Text('Triggers: ${model.triggerCount}'),
+          Text('Attached: ${model.attached}'),
+          Text('Stale: ${model.stale}'),
+          Text('Mismatched: ${model.mismatched}'),
+          Text('Fallbacks: ${model.fallbacks}'),
         ],
       ),
     );
@@ -759,7 +888,6 @@ class PlayGuidedFollowUpsDebugPanel extends StatelessWidget {
     );
   }
 }
-
 
 class PlayEvidenceExplorerDebugPanel extends StatelessWidget {
   const PlayEvidenceExplorerDebugPanel({super.key, required this.model});
@@ -1859,6 +1987,7 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
   }
 
   /// FEATURE-017 — fill composer only; never auto-send.
+  /// FEATURE-018 — arm continuity when capability is on (lookup in messages).
   void _fillComposerFromFollowUp(PlayGuidedFollowUpSelection selection) {
     final text = selection.text;
     _composer.text = text;
@@ -1866,6 +1995,10 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
     _composerFocus.requestFocus();
     _controller.markGuidedFollowUpSelected(
       messageId: selection.messageId,
+      followUpId: selection.followUpId,
+    );
+    _controller.armFollowUpAnchor(
+      sourceMessageId: selection.messageId,
       followUpId: selection.followUpId,
     );
   }
@@ -2037,6 +2170,15 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
               ],
             ),
           ),
+        if (widget.capabilities.canPlayFollowUpContinuity &&
+            _controller.continuityBannerAnchor != null &&
+            _controller.followUpAnchorPhase != PlayFollowUpAnchorPhase.none)
+          PlayFollowUpContinuityBanner(
+            anchor: _controller.continuityBannerAnchor!,
+            phase: _controller.followUpAnchorPhase,
+            cancelEnabled: !sending,
+            onCancel: _controller.cancelFollowUpAnchor,
+          ),
         PlayComposer(
           controller: _composer,
           focusNode: _composerFocus,
@@ -2125,6 +2267,16 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
                   ? null
                   : _controller.messages.last.guidedFollowUps,
               enabled: true,
+            ),
+          ),
+        const SizedBox(height: 8),
+        if (widget.capabilities.canPlayFollowUpContinuityDebug)
+          PlayFollowUpContinuityDebugPanel(
+            model: PlayFollowUpContinuityDebugViewModel.fromResult(
+              null,
+              enabled: true,
+              pendingAnchor: _controller.continuityBannerAnchor,
+              phase: _controller.followUpAnchorPhase,
             ),
           ),
         const SizedBox(height: 8),

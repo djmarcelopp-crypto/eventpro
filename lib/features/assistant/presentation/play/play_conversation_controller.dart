@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
+import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
+import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../services/assistant_capabilities.dart';
 import 'play_conversation_types.dart';
 import 'play_evidence_route_resolver.dart';
@@ -128,6 +130,28 @@ class PlayConversationController extends ChangeNotifier {
   int _guidedFollowUpsSelected = 0;
   String? _lastGuidedFollowUpSelectedMessageId;
   String? _lastGuidedFollowUpSelectedId;
+  PlayFollowUpAnchor? _pendingAnchor;
+  PlayFollowUpAnchor? _inFlightAnchor;
+  int _anchorGeneration = 0;
+  bool _restoredAfterFailure = false;
+
+  /// Monotonic send-flight identity (separate from [anchorGeneration]).
+  int _flightSeq = 0;
+
+  /// Active send flight; null when idle / cleared / disposed.
+  int? _activeFlightId;
+  int _followUpContinuitiesAttached = 0;
+  int _followUpContinuityNoPending = 0;
+  int _followUpContinuityStale = 0;
+  int _followUpContinuityMismatched = 0;
+  int _followUpContinuityFallbacks = 0;
+  int _followUpAnchorsArmed = 0;
+  int _followUpAnchorsReplaced = 0;
+  int _followUpAnchorsCancelled = 0;
+  int _followUpAnchorsConsumed = 0;
+  int _followUpAnchorsRestored = 0;
+  int _followUpAnchorsStaleDiscarded = 0;
+  int _followUpAnchorsMismatchDiscarded = 0;
   final Set<String> _resolvedEvidenceLinkKeys = <String>{};
   final Set<String> _guidedFollowUpsViewedKeys = <String>{};
   final PlayEvidenceRouteResolver _evidenceRouteResolver =
@@ -176,6 +200,32 @@ class PlayConversationController extends ChangeNotifier {
       _lastGuidedFollowUpSelectedMessageId;
   String? get lastGuidedFollowUpSelectedId => _lastGuidedFollowUpSelectedId;
 
+  PlayFollowUpAnchor? get pendingFollowUpAnchor => _pendingAnchor;
+  PlayFollowUpAnchor? get inFlightFollowUpAnchor => _inFlightAnchor;
+  int get anchorGeneration => _anchorGeneration;
+  bool get followUpRestoredAfterFailure => _restoredAfterFailure;
+  int get followUpAnchorsArmedCount => _followUpAnchorsArmed;
+  int get followUpAnchorsReplacedCount => _followUpAnchorsReplaced;
+  int get followUpAnchorsCancelledCount => _followUpAnchorsCancelled;
+  int get followUpAnchorsConsumedCount => _followUpAnchorsConsumed;
+  int get followUpAnchorsRestoredCount => _followUpAnchorsRestored;
+  int get followUpAnchorsStaleDiscardedCount => _followUpAnchorsStaleDiscarded;
+  int get followUpAnchorsMismatchDiscardedCount =>
+      _followUpAnchorsMismatchDiscarded;
+
+  PlayFollowUpAnchorPhase get followUpAnchorPhase {
+    if (_inFlightAnchor != null) return PlayFollowUpAnchorPhase.inFlight;
+    if (_pendingAnchor != null && _restoredAfterFailure) {
+      return PlayFollowUpAnchorPhase.restoredAfterFailure;
+    }
+    if (_pendingAnchor != null) return PlayFollowUpAnchorPhase.armed;
+    return PlayFollowUpAnchorPhase.none;
+  }
+
+  /// Banner source: in-flight first, else pending.
+  PlayFollowUpAnchor? get continuityBannerAnchor =>
+      _inFlightAnchor ?? _pendingAnchor;
+
   PlayConversationViewModel get conversationViewModel =>
       PlayConversationViewModel(
         messages: messages,
@@ -201,10 +251,12 @@ class PlayConversationController extends ChangeNotifier {
     _status = PlayConversationUiStatus.sending;
     _errorMessage = null;
     _msgSeq++;
+    final userMessageId = 'u-$_msgSeq';
     final now = _clock().toUtc();
+    final userIndex = _messages.length;
     _messages.add(
       PlayMessageViewModel(
-        id: 'u-$_msgSeq',
+        id: userMessageId,
         role: PlayMessageRole.user,
         text: text,
         createdAt: now,
@@ -212,6 +264,18 @@ class PlayConversationController extends ChangeNotifier {
       ),
     );
     _messagesSent++;
+
+    // Capture flight snapshot (R2): move pending → inFlight.
+    final flightAnchor = _pendingAnchor;
+    final flightGen = _anchorGeneration;
+    final originState = flightAnchor == null
+        ? null
+        : _computeOriginState(flightAnchor);
+    final flightId = ++_flightSeq;
+    _activeFlightId = flightId;
+    _inFlightAnchor = flightAnchor;
+    _pendingAnchor = null;
+    _restoredAfterFailure = false;
     _record();
     notifyListeners();
 
@@ -221,8 +285,43 @@ class PlayConversationController extends ChangeNotifier {
       final result = await _pipeline.process(
         text,
         playMessageId: playMessageId,
+        userMessageId: userMessageId,
+        followUpAnchor: flightAnchor,
+        originState: originState,
       );
-      if (!_sending) return; // disposed mid-flight
+      // Stale flight (clear / newer send / dispose) — zero mutations.
+      if (_activeFlightId != flightId) return;
+
+      final continuityResult = result.followUpContinuation;
+      PlayFollowUpContinuation? attachedContinuation;
+
+      if (continuityResult != null) {
+        final o = continuityResult.observation;
+        _followUpContinuitiesAttached = o.followUpContinuitiesAttached;
+        _followUpContinuityNoPending = o.followUpContinuityNoPending;
+        _followUpContinuityStale = o.followUpContinuityStale;
+        _followUpContinuityMismatched = o.followUpContinuityMismatched;
+        _followUpContinuityFallbacks = o.followUpContinuityFallbacks;
+        attachedContinuation = _concludeFlight(
+          status: continuityResult.status,
+          continuation: continuityResult.continuation,
+          flightAnchor: flightAnchor,
+          flightGen: flightGen,
+        );
+      } else {
+        _inFlightAnchor = null;
+      }
+
+      if (_activeFlightId != flightId) return;
+
+      if (attachedContinuation != null &&
+          userIndex < _messages.length &&
+          _messages[userIndex].id == userMessageId) {
+        _messages[userIndex] = _messages[userIndex].copyWith(
+          followUpContinuation: attachedContinuation,
+        );
+      }
+
       _messages.add(
         PlayMessageViewModel(
           id: playMessageId,
@@ -237,6 +336,7 @@ class PlayConversationController extends ChangeNotifier {
           evidenceExplorer: result.evidenceExplorer,
           decisionBrief: result.decisionBrief,
           guidedFollowUps: result.guidedFollowUps,
+          followUpContinuation: attachedContinuation,
         ),
       );
       if (result.operational != null) operational = result.operational;
@@ -346,7 +446,8 @@ class PlayConversationController extends ChangeNotifier {
         final o = result.guidedFollowUps!.observation;
         _guidedFollowUpSetsBuilt = o.guidedFollowUpSetsBuilt;
         _guidedFollowUpsBuilt = o.guidedFollowUpsBuilt;
-        _guidedFollowUpDuplicatesCollapsed = o.guidedFollowUpDuplicatesCollapsed;
+        _guidedFollowUpDuplicatesCollapsed =
+            o.guidedFollowUpDuplicatesCollapsed;
         _guidedFollowUpLimitedSets = o.guidedFollowUpLimitedSets;
         _guidedFollowUpEmptySets = o.guidedFollowUpEmptySets;
         _guidedFollowUpFallbacks = o.guidedFollowUpFallbacks;
@@ -362,12 +463,21 @@ class PlayConversationController extends ChangeNotifier {
       _responsesReceived++;
       _status = PlayConversationUiStatus.loaded;
       _sending = false;
+      if (_activeFlightId == flightId) _activeFlightId = null;
       _record();
       notifyListeners();
     } catch (e) {
+      // Stale flight — zero mutations (no status/error/messages/metrics/notify).
+      if (_activeFlightId != flightId) return;
       _sending = false;
+      _activeFlightId = null;
       _status = PlayConversationUiStatus.error;
       _errorMessage = 'Não foi possível processar a mensagem. Tente novamente.';
+      // Pipeline threw before/without 018 facade — restore by R2 rules.
+      _restoreFlightAfterFailure(
+        flightAnchor: flightAnchor,
+        flightGen: flightGen,
+      );
       _msgSeq++;
       _messages.add(
         PlayMessageViewModel(
@@ -394,6 +504,12 @@ class PlayConversationController extends ChangeNotifier {
     _guidedFollowUpsViewedKeys.clear();
     _lastGuidedFollowUpSelectedMessageId = null;
     _lastGuidedFollowUpSelectedId = null;
+    // FEATURE-018 — invalidate in-flight send (flight token); no restore / attach.
+    _pendingAnchor = null;
+    _inFlightAnchor = null;
+    _activeFlightId = null;
+    _restoredAfterFailure = false;
+    _anchorGeneration++;
     operational = null;
     commercial = null;
     multimodal = null;
@@ -456,6 +572,59 @@ class PlayConversationController extends ChangeNotifier {
     _lastGuidedFollowUpSelectedId = followUpId;
     _guidedFollowUpsSelected++;
     _record();
+  }
+
+  /// FEATURE-018 — validate item in messages and arm/replace pending anchor.
+  /// Safe during inFlight: updates pending only; leaves inFlight untouched.
+  /// Cap off: no-op (017 may still fill composer).
+  bool armFollowUpAnchor({
+    required String sourceMessageId,
+    required String followUpId,
+  }) {
+    if (!_capabilities.canPlayFollowUpContinuity) return false;
+    final item = _lookupGuidedFollowUp(
+      sourceMessageId: sourceMessageId,
+      followUpId: followUpId,
+    );
+    if (item == null) return false;
+    String? sourceCorrelationId;
+    for (final m in _messages) {
+      if (m.id == sourceMessageId) {
+        sourceCorrelationId = m.correlationId;
+        break;
+      }
+    }
+    final anchor = PlayFollowUpAnchor.fromGuidedFollowUp(
+      followUpId: item.id,
+      sourceMessageId: item.messageId,
+      kind: item.kind,
+      triggers: item.triggers,
+      sourceCorrelationId: sourceCorrelationId,
+    );
+    final replacing = _pendingAnchor != null || _inFlightAnchor != null;
+    _pendingAnchor = anchor;
+    _restoredAfterFailure = false;
+    _anchorGeneration++;
+    if (replacing) {
+      _followUpAnchorsReplaced++;
+    } else {
+      _followUpAnchorsArmed++;
+    }
+    _record();
+    notifyListeners();
+    return true;
+  }
+
+  /// FEATURE-018 — remove pending association; does not clear composer.
+  /// During inFlight: clears pending only, bumps generation (blocks restore).
+  void cancelFollowUpAnchor() {
+    if (_pendingAnchor == null && _inFlightAnchor == null) return;
+    _pendingAnchor = null;
+    _restoredAfterFailure = false;
+    _anchorGeneration++;
+    _followUpAnchorsCancelled++;
+    _record();
+    notifyListeners();
   }
 
   /// Presentation-only: counts a valid route once per occurrence
@@ -589,13 +758,151 @@ class PlayConversationController extends ChangeNotifier {
         guidedFollowUpFallbacks: _guidedFollowUpFallbacks,
         guidedFollowUpsViewed: _guidedFollowUpsViewed,
         guidedFollowUpsSelected: _guidedFollowUpsSelected,
+        followUpContinuitiesAttached: _followUpContinuitiesAttached,
+        followUpContinuityNoPending: _followUpContinuityNoPending,
+        followUpContinuityStale: _followUpContinuityStale,
+        followUpContinuityMismatched: _followUpContinuityMismatched,
+        followUpContinuityFallbacks: _followUpContinuityFallbacks,
+        followUpAnchorsArmed: _followUpAnchorsArmed,
+        followUpAnchorsReplaced: _followUpAnchorsReplaced,
+        followUpAnchorsCancelled: _followUpAnchorsCancelled,
+        followUpAnchorsConsumed: _followUpAnchorsConsumed,
+        followUpAnchorsRestored: _followUpAnchorsRestored,
+        followUpAnchorsStaleDiscarded: _followUpAnchorsStaleDiscarded,
+        followUpAnchorsMismatchDiscarded: _followUpAnchorsMismatchDiscarded,
       ),
     );
+  }
+
+  PlayGuidedFollowUp? _lookupGuidedFollowUp({
+    required String sourceMessageId,
+    required String followUpId,
+  }) {
+    PlayMessageViewModel? origin;
+    for (final m in _messages) {
+      if (m.id == sourceMessageId) {
+        origin = m;
+        break;
+      }
+    }
+    if (origin == null || origin.role != PlayMessageRole.play) return null;
+    final result = origin.guidedFollowUps;
+    if (result == null || !result.hasChips) return null;
+    final items = result.followUps!.items;
+    PlayGuidedFollowUp? found;
+    var count = 0;
+    for (final item in items) {
+      if (item.id == followUpId) {
+        count++;
+        found = item;
+      }
+    }
+    if (count != 1 || found == null) return null;
+    if (found.messageId != sourceMessageId) return null;
+    return found;
+  }
+
+  PlayFollowUpOriginState _computeOriginState(PlayFollowUpAnchor anchor) {
+    PlayMessageViewModel? origin;
+    for (final m in _messages) {
+      if (m.id == anchor.sourceMessageId) {
+        origin = m;
+        break;
+      }
+    }
+    if (origin == null || origin.role != PlayMessageRole.play) {
+      return PlayFollowUpOriginState.stale;
+    }
+    final result = origin.guidedFollowUps;
+    if (result == null || !result.hasChips) {
+      return PlayFollowUpOriginState.stale;
+    }
+    final items = result.followUps!.items;
+    PlayGuidedFollowUp? found;
+    var count = 0;
+    for (final item in items) {
+      if (item.id == anchor.followUpId) {
+        count++;
+        found = item;
+      }
+    }
+    if (count != 1 || found == null) {
+      return PlayFollowUpOriginState.mismatched;
+    }
+    if (found.messageId != anchor.sourceMessageId) {
+      return PlayFollowUpOriginState.mismatched;
+    }
+    if (found.kind != anchor.kind) {
+      return PlayFollowUpOriginState.mismatched;
+    }
+    if (found.triggers.length != anchor.triggers.length) {
+      return PlayFollowUpOriginState.mismatched;
+    }
+    for (var i = 0; i < found.triggers.length; i++) {
+      if (found.triggers[i] != anchor.triggers[i]) {
+        return PlayFollowUpOriginState.mismatched;
+      }
+    }
+    return PlayFollowUpOriginState.available;
+  }
+
+  PlayFollowUpContinuation? _concludeFlight({
+    required PlayFollowUpContinuationStatus status,
+    required PlayFollowUpContinuation? continuation,
+    required PlayFollowUpAnchor? flightAnchor,
+    required int flightGen,
+  }) {
+    switch (status) {
+      case PlayFollowUpContinuationStatus.attached:
+        if (continuation == null) {
+          _inFlightAnchor = null;
+          return null;
+        }
+        _inFlightAnchor = null;
+        _followUpAnchorsConsumed++;
+        return continuation;
+      case PlayFollowUpContinuationStatus.noPendingAnchor:
+        _inFlightAnchor = null;
+        return null;
+      case PlayFollowUpContinuationStatus.staleAnchor:
+        _inFlightAnchor = null;
+        if (flightAnchor != null) _followUpAnchorsStaleDiscarded++;
+        return null;
+      case PlayFollowUpContinuationStatus.mismatchedAnchor:
+        _inFlightAnchor = null;
+        if (flightAnchor != null) _followUpAnchorsMismatchDiscarded++;
+        return null;
+      case PlayFollowUpContinuationStatus.capabilityDisabled:
+        _inFlightAnchor = null;
+        // Fail-closed discard when a captured anchor was present.
+        return null;
+      case PlayFollowUpContinuationStatus.internalFallback:
+        _restoreFlightAfterFailure(
+          flightAnchor: flightAnchor,
+          flightGen: flightGen,
+        );
+        return null;
+    }
+  }
+
+  void _restoreFlightAfterFailure({
+    required PlayFollowUpAnchor? flightAnchor,
+    required int flightGen,
+  }) {
+    _inFlightAnchor = null;
+    if (flightAnchor == null) return;
+    // Preserve a newer pending armed during inFlight.
+    if (_pendingAnchor != null) return;
+    if (_anchorGeneration != flightGen) return;
+    _pendingAnchor = flightAnchor;
+    _restoredAfterFailure = true;
+    _followUpAnchorsRestored++;
   }
 
   @override
   void dispose() {
     _sending = false;
+    _activeFlightId = null;
     super.dispose();
   }
 }

@@ -86,6 +86,8 @@ class AssistantCapabilities {
     this.canPlayDecisionBriefDebug = false,
     this.canPlayGuidedFollowUps = false,
     this.canPlayGuidedFollowUpsDebug = false,
+    this.canPlayFollowUpContinuity = false,
+    this.canPlayFollowUpContinuityDebug = false,
   });
 
   /// Trust/environment level. ERP mode is reserved for a future approved adapter.
@@ -162,42 +164,61 @@ class AssistantCapabilities {
   // --- PLAY Intelligence Foundation (FEATURE-001…014 + INT-033/034/035) ---
   /// Operational Recommendations (INT-033) — used by PLAY panels.
   final bool canOperationalRecommendations;
+
   /// Operational Insights (INT-034) — used by PLAY panels.
   final bool canOperationalInsights;
+
   /// Operational Intelligence (INT-035) — used by PLAY pipeline.
   final bool canOperationalIntelligence;
+
   /// Commercial Copilot (FEATURE-001).
   final bool canCommercialCopilot;
+
   /// Multimodal Intelligence (FEATURE-002).
   final bool canMultimodalIntelligence;
+
   /// Proposal Copilot (FEATURE-004).
   final bool canProposalCopilot;
+
   /// Event Lifecycle Copilot (FEATURE-005).
   final bool canEventLifecycle;
+
   /// Daily Operations Copilot (FEATURE-006).
   final bool canDailyOperations;
+
   /// Event Preparation Copilot (FEATURE-008).
   final bool canEventPreparation;
+
   /// Event Brain (FEATURE-009).
   final bool canEventBrain;
+
   /// PLAY Session Orchestrator (FEATURE-010).
   final bool canPlayOrchestrator;
+
   /// PLAY Orchestrator debug panel.
   final bool canPlayOrchestratorDebug;
+
   /// Context Memory (FEATURE-011).
   final bool canContextMemory;
+
   /// Context Memory debug panel.
   final bool canContextMemoryDebug;
+
   /// Executive Timeline (FEATURE-012).
   final bool canExecutiveTimeline;
+
   /// Executive Timeline debug panel.
   final bool canExecutiveTimelineDebug;
+
   /// Cross Module Insights (FEATURE-013).
   final bool canCrossModuleInsights;
+
   /// Cross Module Insights debug panel.
   final bool canCrossModuleInsightsDebug;
+
   /// PLAY Response Builder (FEATURE-014).
   final bool canPlayResponseBuilder;
+
   /// PLAY Response Builder debug panel.
   final bool canPlayResponseBuilderDebug;
 
@@ -218,6 +239,12 @@ class AssistantCapabilities {
 
   /// FEATURE-017 — debug panel for Guided Follow-ups.
   final bool canPlayGuidedFollowUpsDebug;
+
+  /// FEATURE-018 — Follow-up Continuity (ephemeral causal bridge).
+  final bool canPlayFollowUpContinuity;
+
+  /// FEATURE-018 — debug panel for Follow-up Continuity.
+  final bool canPlayFollowUpContinuityDebug;
 
   /// Default: planning on for core intents, no read/write executors.
   factory AssistantCapabilities.localDefaults() =>
@@ -315,25 +342,24 @@ class AssistantCapabilities {
       );
 
   /// Workflow engine (AI-016) composing existing pipelines.
-  factory AssistantCapabilities.localWorkflow() =>
-      const AssistantCapabilities(
-        integrationMode: AssistantIntegrationMode.erp,
-        canPlanStructuredQuoteRead: true,
-        canExecuteStructuredQuoteRead: true,
-        canPlanQuoteInsights: true,
-        canExecuteQuoteInsights: true,
-        canPlanSmartActions: true,
-        canExecuteSmartActions: true,
-        canPlanSafeConfirmation: true,
-        canExecuteSafeConfirmation: true,
-        canPlanTransactionExecution: true,
-        canExecuteTransactionExecution: true,
-        canExecuteCreateQuote: true,
-        canPlanAuditTrail: true,
-        canExecuteAuditTrail: true,
-        canPlanWorkflow: true,
-        canExecuteWorkflow: true,
-      );
+  factory AssistantCapabilities.localWorkflow() => const AssistantCapabilities(
+    integrationMode: AssistantIntegrationMode.erp,
+    canPlanStructuredQuoteRead: true,
+    canExecuteStructuredQuoteRead: true,
+    canPlanQuoteInsights: true,
+    canExecuteQuoteInsights: true,
+    canPlanSmartActions: true,
+    canExecuteSmartActions: true,
+    canPlanSafeConfirmation: true,
+    canExecuteSafeConfirmation: true,
+    canPlanTransactionExecution: true,
+    canExecuteTransactionExecution: true,
+    canExecuteCreateQuote: true,
+    canPlanAuditTrail: true,
+    canExecuteAuditTrail: true,
+    canPlanWorkflow: true,
+    canExecuteWorkflow: true,
+  );
 
   /// Business workflow integration (AI-017) over AI-016 stubs.
   factory AssistantCapabilities.localBusinessWorkflow() =>
@@ -360,15 +386,11 @@ class AssistantCapabilities {
 
   /// Multimodal input engine (AI-020) — normalize text before interpretation.
   factory AssistantCapabilities.localMultimodalInput() =>
-      const AssistantCapabilities(
-        canUseMultimodalInput: true,
-      );
+      const AssistantCapabilities(canUseMultimodalInput: true);
 
   /// Context Engine (AI-021) — conversational memory + execution context.
   factory AssistantCapabilities.localContextEngine() =>
-      const AssistantCapabilities(
-        canUseContextEngine: true,
-      );
+      const AssistantCapabilities(canUseContextEngine: true);
 
   /// Gateway Intelligence (AI-022) — entity discovery via local composition.
   factory AssistantCapabilities.localGatewayIntelligence() =>
@@ -396,27 +418,19 @@ class AssistantCapabilities {
 
   /// Model Provider abstraction (AI-025) — local mock only, no vendor SDKs.
   factory AssistantCapabilities.localModelProvider() =>
-      const AssistantCapabilities(
-        canUseModelProvider: true,
-      );
+      const AssistantCapabilities(canUseModelProvider: true);
 
   /// Vision Engine (AI-026) — structured visual facts via local mock.
   factory AssistantCapabilities.localVisionEngine() =>
-      const AssistantCapabilities(
-        canUseVisionEngine: true,
-      );
+      const AssistantCapabilities(canUseVisionEngine: true);
 
   /// Voice Engine (AI-027) — structured audio facts via local mock.
   factory AssistantCapabilities.localVoiceEngine() =>
-      const AssistantCapabilities(
-        canUseVoiceEngine: true,
-      );
+      const AssistantCapabilities(canUseVoiceEngine: true);
 
   /// Tool Calling Framework (AI-028) — registry/router/mock executor only.
   factory AssistantCapabilities.localToolFramework() =>
-      const AssistantCapabilities(
-        canUseToolFramework: true,
-      );
+      const AssistantCapabilities(canUseToolFramework: true);
 
   /// FEATURE-003 PLAY UI — conversation + cognitive panels for local UI/tests.
   ///
@@ -452,6 +466,8 @@ class AssistantCapabilities {
     canPlayDecisionBriefDebug: demoFriendly,
     canPlayGuidedFollowUps: enableCognitivePanels,
     canPlayGuidedFollowUpsDebug: demoFriendly,
+    canPlayFollowUpContinuity: enableCognitivePanels,
+    canPlayFollowUpContinuityDebug: demoFriendly,
   );
 
   /// Operational Recommendations (INT-033) — support for PLAY; cap remains false.
@@ -524,6 +540,10 @@ class AssistantCapabilities {
 
   /// PLAY Guided Follow-ups (FEATURE-017) — exploration only; cap remains false.
   factory AssistantCapabilities.localPlayGuidedFollowUps() =>
+      const AssistantCapabilities();
+
+  /// PLAY Follow-up Continuity (FEATURE-018) — exploration only; cap remains false.
+  factory AssistantCapabilities.localPlayFollowUpContinuity() =>
       const AssistantCapabilities();
 
   bool get anyExecutionEnabled =>
@@ -623,6 +643,8 @@ class AssistantCapabilities {
     bool? canPlayDecisionBriefDebug,
     bool? canPlayGuidedFollowUps,
     bool? canPlayGuidedFollowUpsDebug,
+    bool? canPlayFollowUpContinuity,
+    bool? canPlayFollowUpContinuityDebug,
   }) {
     return AssistantCapabilities(
       integrationMode: integrationMode ?? this.integrationMode,
@@ -638,14 +660,12 @@ class AssistantCapabilities {
       canPlanSearchTeam: canPlanSearchTeam ?? this.canPlanSearchTeam,
       canPlanStructuredQuoteRead:
           canPlanStructuredQuoteRead ?? this.canPlanStructuredQuoteRead,
-      canPlanQuoteInsights:
-          canPlanQuoteInsights ?? this.canPlanQuoteInsights,
-      canPlanSmartActions:
-          canPlanSmartActions ?? this.canPlanSmartActions,
+      canPlanQuoteInsights: canPlanQuoteInsights ?? this.canPlanQuoteInsights,
+      canPlanSmartActions: canPlanSmartActions ?? this.canPlanSmartActions,
       canPlanSafeConfirmation:
           canPlanSafeConfirmation ?? this.canPlanSafeConfirmation,
-      canPlanTransactionExecution: canPlanTransactionExecution ??
-          this.canPlanTransactionExecution,
+      canPlanTransactionExecution:
+          canPlanTransactionExecution ?? this.canPlanTransactionExecution,
       canPlanAuditTrail: canPlanAuditTrail ?? this.canPlanAuditTrail,
       canPlanWorkflow: canPlanWorkflow ?? this.canPlanWorkflow,
       canPlanBusinessWorkflow:
@@ -665,18 +685,17 @@ class AssistantCapabilities {
       canExecuteSearchInventory:
           canExecuteSearchInventory ?? this.canExecuteSearchInventory,
       canExecuteSearchTeam: canExecuteSearchTeam ?? this.canExecuteSearchTeam,
-      canExecuteStructuredQuoteRead: canExecuteStructuredQuoteRead ??
-          this.canExecuteStructuredQuoteRead,
+      canExecuteStructuredQuoteRead:
+          canExecuteStructuredQuoteRead ?? this.canExecuteStructuredQuoteRead,
       canExecuteQuoteInsights:
           canExecuteQuoteInsights ?? this.canExecuteQuoteInsights,
       canExecuteSmartActions:
           canExecuteSmartActions ?? this.canExecuteSmartActions,
       canExecuteSafeConfirmation:
           canExecuteSafeConfirmation ?? this.canExecuteSafeConfirmation,
-      canExecuteTransactionExecution: canExecuteTransactionExecution ??
-          this.canExecuteTransactionExecution,
-      canExecuteAuditTrail:
-          canExecuteAuditTrail ?? this.canExecuteAuditTrail,
+      canExecuteTransactionExecution:
+          canExecuteTransactionExecution ?? this.canExecuteTransactionExecution,
+      canExecuteAuditTrail: canExecuteAuditTrail ?? this.canExecuteAuditTrail,
       canExecuteWorkflow: canExecuteWorkflow ?? this.canExecuteWorkflow,
       canExecuteBusinessWorkflow:
           canExecuteBusinessWorkflow ?? this.canExecuteBusinessWorkflow,
@@ -686,48 +705,63 @@ class AssistantCapabilities {
       canUseLLM: canUseLLM ?? this.canUseLLM,
       canUseMultimodalInput:
           canUseMultimodalInput ?? this.canUseMultimodalInput,
-      canUseContextEngine:
-          canUseContextEngine ?? this.canUseContextEngine,
+      canUseContextEngine: canUseContextEngine ?? this.canUseContextEngine,
       canUseGatewayIntelligence:
           canUseGatewayIntelligence ?? this.canUseGatewayIntelligence,
       canUseBusinessReasoning:
           canUseBusinessReasoning ?? this.canUseBusinessReasoning,
       canUsePersistentMemory:
           canUsePersistentMemory ?? this.canUsePersistentMemory,
-      canUseModelProvider:
-          canUseModelProvider ?? this.canUseModelProvider,
-      canUseVisionEngine:
-          canUseVisionEngine ?? this.canUseVisionEngine,
+      canUseModelProvider: canUseModelProvider ?? this.canUseModelProvider,
+      canUseVisionEngine: canUseVisionEngine ?? this.canUseVisionEngine,
       canUseVoiceEngine: canUseVoiceEngine ?? this.canUseVoiceEngine,
-      canUseToolFramework:
-          canUseToolFramework ?? this.canUseToolFramework,
-      canOperationalRecommendations: canOperationalRecommendations ?? this.canOperationalRecommendations,
-      canOperationalInsights: canOperationalInsights ?? this.canOperationalInsights,
-      canOperationalIntelligence: canOperationalIntelligence ?? this.canOperationalIntelligence,
+      canUseToolFramework: canUseToolFramework ?? this.canUseToolFramework,
+      canOperationalRecommendations:
+          canOperationalRecommendations ?? this.canOperationalRecommendations,
+      canOperationalInsights:
+          canOperationalInsights ?? this.canOperationalInsights,
+      canOperationalIntelligence:
+          canOperationalIntelligence ?? this.canOperationalIntelligence,
       canCommercialCopilot: canCommercialCopilot ?? this.canCommercialCopilot,
-      canMultimodalIntelligence: canMultimodalIntelligence ?? this.canMultimodalIntelligence,
+      canMultimodalIntelligence:
+          canMultimodalIntelligence ?? this.canMultimodalIntelligence,
       canProposalCopilot: canProposalCopilot ?? this.canProposalCopilot,
       canEventLifecycle: canEventLifecycle ?? this.canEventLifecycle,
       canDailyOperations: canDailyOperations ?? this.canDailyOperations,
       canEventPreparation: canEventPreparation ?? this.canEventPreparation,
       canEventBrain: canEventBrain ?? this.canEventBrain,
       canPlayOrchestrator: canPlayOrchestrator ?? this.canPlayOrchestrator,
-      canPlayOrchestratorDebug: canPlayOrchestratorDebug ?? this.canPlayOrchestratorDebug,
+      canPlayOrchestratorDebug:
+          canPlayOrchestratorDebug ?? this.canPlayOrchestratorDebug,
       canContextMemory: canContextMemory ?? this.canContextMemory,
-      canContextMemoryDebug: canContextMemoryDebug ?? this.canContextMemoryDebug,
+      canContextMemoryDebug:
+          canContextMemoryDebug ?? this.canContextMemoryDebug,
       canExecutiveTimeline: canExecutiveTimeline ?? this.canExecutiveTimeline,
-      canExecutiveTimelineDebug: canExecutiveTimelineDebug ?? this.canExecutiveTimelineDebug,
-      canCrossModuleInsights: canCrossModuleInsights ?? this.canCrossModuleInsights,
-      canCrossModuleInsightsDebug: canCrossModuleInsightsDebug ?? this.canCrossModuleInsightsDebug,
-      canPlayResponseBuilder: canPlayResponseBuilder ?? this.canPlayResponseBuilder,
-      canPlayResponseBuilderDebug: canPlayResponseBuilderDebug ?? this.canPlayResponseBuilderDebug,
-      canPlayEvidenceExplorer: canPlayEvidenceExplorer ?? this.canPlayEvidenceExplorer,
-      canPlayEvidenceExplorerDebug: canPlayEvidenceExplorerDebug ?? this.canPlayEvidenceExplorerDebug,
+      canExecutiveTimelineDebug:
+          canExecutiveTimelineDebug ?? this.canExecutiveTimelineDebug,
+      canCrossModuleInsights:
+          canCrossModuleInsights ?? this.canCrossModuleInsights,
+      canCrossModuleInsightsDebug:
+          canCrossModuleInsightsDebug ?? this.canCrossModuleInsightsDebug,
+      canPlayResponseBuilder:
+          canPlayResponseBuilder ?? this.canPlayResponseBuilder,
+      canPlayResponseBuilderDebug:
+          canPlayResponseBuilderDebug ?? this.canPlayResponseBuilderDebug,
+      canPlayEvidenceExplorer:
+          canPlayEvidenceExplorer ?? this.canPlayEvidenceExplorer,
+      canPlayEvidenceExplorerDebug:
+          canPlayEvidenceExplorerDebug ?? this.canPlayEvidenceExplorerDebug,
       canPlayDecisionBrief: canPlayDecisionBrief ?? this.canPlayDecisionBrief,
-      canPlayDecisionBriefDebug: canPlayDecisionBriefDebug ?? this.canPlayDecisionBriefDebug,
-      canPlayGuidedFollowUps: canPlayGuidedFollowUps ?? this.canPlayGuidedFollowUps,
+      canPlayDecisionBriefDebug:
+          canPlayDecisionBriefDebug ?? this.canPlayDecisionBriefDebug,
+      canPlayGuidedFollowUps:
+          canPlayGuidedFollowUps ?? this.canPlayGuidedFollowUps,
       canPlayGuidedFollowUpsDebug:
           canPlayGuidedFollowUpsDebug ?? this.canPlayGuidedFollowUpsDebug,
+      canPlayFollowUpContinuity:
+          canPlayFollowUpContinuity ?? this.canPlayFollowUpContinuity,
+      canPlayFollowUpContinuityDebug:
+          canPlayFollowUpContinuityDebug ?? this.canPlayFollowUpContinuityDebug,
     );
   }
 
@@ -783,7 +817,8 @@ class AssistantCapabilities {
             other.canUseVisionEngine == canUseVisionEngine &&
             other.canUseVoiceEngine == canUseVoiceEngine &&
             other.canUseToolFramework == canUseToolFramework &&
-            other.canOperationalRecommendations == canOperationalRecommendations &&
+            other.canOperationalRecommendations ==
+                canOperationalRecommendations &&
             other.canOperationalInsights == canOperationalInsights &&
             other.canOperationalIntelligence == canOperationalIntelligence &&
             other.canCommercialCopilot == canCommercialCopilot &&
@@ -804,86 +839,92 @@ class AssistantCapabilities {
             other.canPlayResponseBuilder == canPlayResponseBuilder &&
             other.canPlayResponseBuilderDebug == canPlayResponseBuilderDebug &&
             other.canPlayEvidenceExplorer == canPlayEvidenceExplorer &&
-            other.canPlayEvidenceExplorerDebug == canPlayEvidenceExplorerDebug &&
+            other.canPlayEvidenceExplorerDebug ==
+                canPlayEvidenceExplorerDebug &&
             other.canPlayDecisionBrief == canPlayDecisionBrief &&
             other.canPlayDecisionBriefDebug == canPlayDecisionBriefDebug &&
             other.canPlayGuidedFollowUps == canPlayGuidedFollowUps &&
-            other.canPlayGuidedFollowUpsDebug == canPlayGuidedFollowUpsDebug;
+            other.canPlayGuidedFollowUpsDebug == canPlayGuidedFollowUpsDebug &&
+            other.canPlayFollowUpContinuity == canPlayFollowUpContinuity &&
+            other.canPlayFollowUpContinuityDebug ==
+                canPlayFollowUpContinuityDebug;
   }
 
   @override
   int get hashCode => Object.hashAll([
-        integrationMode,
-        canPlanCreateEvent,
-        canPlanCreateQuote,
-        canPlanCheckSchedule,
-        canPlanCheckAvailability,
-        canPlanSearchClient,
-        canPlanLookupQuote,
-        canPlanSearchInventory,
-        canPlanSearchTeam,
-        canPlanStructuredQuoteRead,
-        canPlanQuoteInsights,
-        canPlanSmartActions,
-        canPlanSafeConfirmation,
-        canPlanTransactionExecution,
-        canPlanAuditTrail,
-        canPlanWorkflow,
-        canPlanBusinessWorkflow,
-        canExecuteCreateEvent,
-        canExecuteCreateQuote,
-        canExecuteScheduleRead,
-        canExecuteAvailabilityRead,
-        canExecuteClientSearch,
-        canExecuteLookupQuote,
-        canExecuteSearchInventory,
-        canExecuteSearchTeam,
-        canExecuteStructuredQuoteRead,
-        canExecuteQuoteInsights,
-        canExecuteSmartActions,
-        canExecuteSafeConfirmation,
-        canExecuteTransactionExecution,
-        canExecuteAuditTrail,
-        canExecuteWorkflow,
-        canExecuteBusinessWorkflow,
-        canUseOCR,
-        canUseSpeech,
-        canUseVision,
-        canUseLLM,
-        canUseMultimodalInput,
-        canUseContextEngine,
-        canUseGatewayIntelligence,
-        canUseBusinessReasoning,
-        canUsePersistentMemory,
-        canUseModelProvider,
-        canUseVisionEngine,
-        canUseVoiceEngine,
-        canUseToolFramework,
-        canOperationalRecommendations,
-        canOperationalInsights,
-        canOperationalIntelligence,
-        canCommercialCopilot,
-        canMultimodalIntelligence,
-        canProposalCopilot,
-        canEventLifecycle,
-        canDailyOperations,
-        canEventPreparation,
-        canEventBrain,
-        canPlayOrchestrator,
-        canPlayOrchestratorDebug,
-        canContextMemory,
-        canContextMemoryDebug,
-        canExecutiveTimeline,
-        canExecutiveTimelineDebug,
-        canCrossModuleInsights,
-        canCrossModuleInsightsDebug,
-        canPlayResponseBuilder,
-        canPlayResponseBuilderDebug,
-        canPlayEvidenceExplorer,
-        canPlayEvidenceExplorerDebug,
-        canPlayDecisionBrief,
-        canPlayDecisionBriefDebug,
-        canPlayGuidedFollowUps,
-        canPlayGuidedFollowUpsDebug,
-      ]);
+    integrationMode,
+    canPlanCreateEvent,
+    canPlanCreateQuote,
+    canPlanCheckSchedule,
+    canPlanCheckAvailability,
+    canPlanSearchClient,
+    canPlanLookupQuote,
+    canPlanSearchInventory,
+    canPlanSearchTeam,
+    canPlanStructuredQuoteRead,
+    canPlanQuoteInsights,
+    canPlanSmartActions,
+    canPlanSafeConfirmation,
+    canPlanTransactionExecution,
+    canPlanAuditTrail,
+    canPlanWorkflow,
+    canPlanBusinessWorkflow,
+    canExecuteCreateEvent,
+    canExecuteCreateQuote,
+    canExecuteScheduleRead,
+    canExecuteAvailabilityRead,
+    canExecuteClientSearch,
+    canExecuteLookupQuote,
+    canExecuteSearchInventory,
+    canExecuteSearchTeam,
+    canExecuteStructuredQuoteRead,
+    canExecuteQuoteInsights,
+    canExecuteSmartActions,
+    canExecuteSafeConfirmation,
+    canExecuteTransactionExecution,
+    canExecuteAuditTrail,
+    canExecuteWorkflow,
+    canExecuteBusinessWorkflow,
+    canUseOCR,
+    canUseSpeech,
+    canUseVision,
+    canUseLLM,
+    canUseMultimodalInput,
+    canUseContextEngine,
+    canUseGatewayIntelligence,
+    canUseBusinessReasoning,
+    canUsePersistentMemory,
+    canUseModelProvider,
+    canUseVisionEngine,
+    canUseVoiceEngine,
+    canUseToolFramework,
+    canOperationalRecommendations,
+    canOperationalInsights,
+    canOperationalIntelligence,
+    canCommercialCopilot,
+    canMultimodalIntelligence,
+    canProposalCopilot,
+    canEventLifecycle,
+    canDailyOperations,
+    canEventPreparation,
+    canEventBrain,
+    canPlayOrchestrator,
+    canPlayOrchestratorDebug,
+    canContextMemory,
+    canContextMemoryDebug,
+    canExecutiveTimeline,
+    canExecutiveTimelineDebug,
+    canCrossModuleInsights,
+    canCrossModuleInsightsDebug,
+    canPlayResponseBuilder,
+    canPlayResponseBuilderDebug,
+    canPlayEvidenceExplorer,
+    canPlayEvidenceExplorerDebug,
+    canPlayDecisionBrief,
+    canPlayDecisionBriefDebug,
+    canPlayGuidedFollowUps,
+    canPlayGuidedFollowUpsDebug,
+    canPlayFollowUpContinuity,
+    canPlayFollowUpContinuityDebug,
+  ]);
 }

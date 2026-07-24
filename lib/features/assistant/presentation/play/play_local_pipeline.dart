@@ -5,6 +5,7 @@ import '../../domain/play_response_builder/play_response_builder.dart';
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
 import '../../domain/play_decision_brief/play_decision_brief.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
+import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import '../../domain/intelligence/intelligence.dart';
 import '../../domain/multimodal/multimodal.dart';
 import '../../domain/daily_operations/daily_operations.dart';
@@ -54,6 +55,7 @@ class PlayPipelineResult {
     this.evidenceExplorer,
     this.decisionBrief,
     this.guidedFollowUps,
+    this.followUpContinuation,
     this.recommendations = const [],
     this.insights = const [],
     this.altersErp = false,
@@ -83,6 +85,7 @@ class PlayPipelineResult {
   final PlayEvidenceExplorerResult? evidenceExplorer;
   final PlayDecisionBriefResult? decisionBrief;
   final PlayGuidedFollowUpsResult? guidedFollowUps;
+  final PlayFollowUpContinuationResult? followUpContinuation;
   final List<PlayRecommendationViewModel> recommendations;
   final List<PlayInsightViewModel> insights;
   final bool altersErp;
@@ -114,6 +117,7 @@ class PlayLocalPipeline {
     LocalPlayEvidenceExplorerFacade? playEvidenceExplorerFacade,
     LocalPlayDecisionBriefFacade? playDecisionBriefFacade,
     LocalPlayGuidedFollowUpsFacade? playGuidedFollowUpsFacade,
+    LocalPlayFollowUpContinuityFacade? playFollowUpContinuityFacade,
     DateTime Function()? clock,
   }) : _capabilities = capabilities,
        _classifier = classifier ?? LocalAssistantIntentClassifier(),
@@ -210,6 +214,12 @@ class PlayLocalPipeline {
            LocalPlayGuidedFollowUpsFacade(
              clock: clock,
              canPlayGuidedFollowUps: capabilities.canPlayGuidedFollowUps,
+           ),
+       _playFollowUpContinuity =
+           playFollowUpContinuityFacade ??
+           LocalPlayFollowUpContinuityFacade(
+             clock: clock,
+             canPlayFollowUpContinuity: capabilities.canPlayFollowUpContinuity,
            );
 
   final AssistantCapabilities _capabilities;
@@ -231,11 +241,13 @@ class PlayLocalPipeline {
   final LocalPlayEvidenceExplorerFacade _playEvidenceExplorer;
   final LocalPlayDecisionBriefFacade _playDecisionBrief;
   final LocalPlayGuidedFollowUpsFacade _playGuidedFollowUps;
+  final LocalPlayFollowUpContinuityFacade _playFollowUpContinuity;
   final DateTime Function() _clock;
   int _seq = 0;
 
   LocalContextMemoryFacade get contextMemory => _contextMemory;
   LocalExecutiveTimelineFacade get executiveTimeline => _executiveTimeline;
+  AssistantCapabilities get capabilities => _capabilities;
 
   void clearContextMemory() {
     _contextMemory.clearSession(tool: 'play.clear');
@@ -244,6 +256,9 @@ class PlayLocalPipeline {
   Future<PlayPipelineResult> process(
     String rawText, {
     String? playMessageId,
+    String? userMessageId,
+    PlayFollowUpAnchor? followUpAnchor,
+    PlayFollowUpOriginState? originState,
   }) async {
     final now = _clock().toUtc();
     _seq++;
@@ -988,6 +1003,17 @@ class PlayLocalPipeline {
       ),
     );
 
+    // FEATURE-018 — always exactly once per normal turn that reaches this stage.
+    final followUpContinuation = _playFollowUpContinuity.compose(
+      PlayFollowUpContinuationInput(
+        followUpAnchor: followUpAnchor,
+        originState: originState,
+        userMessageId: userMessageId,
+        playMessageId: evidenceMessageId,
+        correlationId: correlationId,
+      ),
+    );
+
     return PlayPipelineResult(
       replyText: reply,
       intentType: primary.type,
@@ -1012,6 +1038,7 @@ class PlayLocalPipeline {
       evidenceExplorer: evidenceExplorer,
       decisionBrief: decisionBrief,
       guidedFollowUps: guidedFollowUps,
+      followUpContinuation: followUpContinuation,
       recommendations: recommendations,
       insights: insights,
       altersErp: false,

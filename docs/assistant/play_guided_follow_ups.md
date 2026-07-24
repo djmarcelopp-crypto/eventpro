@@ -70,3 +70,10 @@ para gatilho, copy ou prioridade; geração livre de perguntas.
 
 - `assistant_play_guided_follow_ups_test.dart`
 - `play_guided_follow_ups_widget_test.dart`
+
+## Relação com FEATURE-018
+
+Após seleção do chip, se `canPlayFollowUpContinuity` estiver on, o controller
+**arma** uma âncora efêmera (`armFollowUpAnchor`) além de preencher o composer.
+O envio continua **manual**. A facade 018 roda **somente** no fim do pipeline
+do envio seguinte — nunca na seleção do chip.

@@ -56,8 +56,12 @@ Opt-in: `canUseToolFramework` / `localToolFramework()`.
 - `schemaVersion` 12
 - Sem migrations / HTTP / SDKs
 
-> PLAY Intelligence Foundation (FEATURE-001…017) reusa tools existentes — **catálogo 225**.
+> PLAY Intelligence Foundation (FEATURE-001…018) reusa tools existentes — **catálogo 225**.
 
 ## PLAY Guided Follow-ups (FEATURE-017)
 
 Não adiciona tools ao catálogo (permanece **225**). Fora do Planner / `PlayModuleId`. Não executa tools; apenas sugere perguntas de catálogo.
+
+## PLAY Follow-up Continuity (FEATURE-018)
+
+Não adiciona tools ao catálogo (permanece **225**). Fora do Planner / `PlayModuleId`. Não executa tools; apenas anexa causalidade tipada efêmera ao envio.

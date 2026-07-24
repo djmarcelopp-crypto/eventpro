@@ -1,5 +1,6 @@
 import 'package:eventpro/app/router/app_router.dart';
 import 'package:eventpro/core/navigation/app_shell_destination.dart';
+import 'package:eventpro/features/assistant/domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import 'package:eventpro/features/assistant/presentation/play/play.dart';
 import 'package:eventpro/features/assistant/services/assistant_capabilities.dart';
 import 'package:flutter/material.dart';
@@ -349,10 +350,7 @@ void main() {
     testWidgets('PlayPage renders PLAY title and subtitle', (tester) async {
       await tester.pumpWidget(const MaterialApp(home: PlayPage()));
       expect(find.text('PLAY'), findsWidgets);
-      expect(
-        find.text('Assistente inteligente do EventPRO'),
-        findsOneWidget,
-      );
+      expect(find.text('Assistente inteligente do EventPRO'), findsOneWidget);
       expect(find.byType(PlayWorkspacePanel), findsOneWidget);
     });
 
@@ -361,10 +359,7 @@ void main() {
     });
 
     test('PLAY destination is present in appShellDestinations', () {
-      expect(
-        appShellDestinations.any((d) => d.label == 'PLAY'),
-        isTrue,
-      );
+      expect(appShellDestinations.any((d) => d.label == 'PLAY'), isTrue);
       final play = appShellDestinations.firstWhere((d) => d.label == 'PLAY');
       expect(play.route, AppRoutes.assistant);
       expect(play.matchPrefixes, contains(AppRoutes.assistant));
@@ -439,8 +434,17 @@ class _SlowPipeline extends PlayLocalPipeline {
   Future<PlayPipelineResult> process(
     String rawText, {
     String? playMessageId,
+    String? userMessageId,
+    PlayFollowUpAnchor? followUpAnchor,
+    PlayFollowUpOriginState? originState,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 20));
-    return super.process(rawText, playMessageId: playMessageId);
+    return super.process(
+      rawText,
+      playMessageId: playMessageId,
+      userMessageId: userMessageId,
+      followUpAnchor: followUpAnchor,
+      originState: originState,
+    );
   }
 }

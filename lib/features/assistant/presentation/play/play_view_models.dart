@@ -16,6 +16,7 @@ import '../../domain/recommendations/recommendations.dart';
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
 import '../../domain/play_decision_brief/play_decision_brief.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
+import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import 'play_conversation_types.dart';
 
 /// FEATURE-003 — presentation models (do not mutate domain types).
@@ -35,6 +36,7 @@ class PlayMessageViewModel {
     this.evidenceExplorer,
     this.decisionBrief,
     this.guidedFollowUps,
+    this.followUpContinuation,
   });
 
   final String id;
@@ -57,6 +59,9 @@ class PlayMessageViewModel {
   /// FEATURE-017 — guided follow-ups for this PLAY message only (never shared).
   final PlayGuidedFollowUpsResult? guidedFollowUps;
 
+  /// FEATURE-018 — causal continuity for this message (attached only).
+  final PlayFollowUpContinuation? followUpContinuation;
+
   bool get isUser => role == PlayMessageRole.user;
 
   bool get hasEvidencePanel =>
@@ -67,6 +72,42 @@ class PlayMessageViewModel {
 
   bool get hasGuidedFollowUpsChips =>
       guidedFollowUps != null && guidedFollowUps!.hasChips;
+
+  bool get hasFollowUpContinuationMarker =>
+      followUpContinuation != null &&
+      followUpContinuation!.status == PlayFollowUpContinuationStatus.attached;
+
+  PlayMessageViewModel copyWith({
+    String? id,
+    PlayMessageRole? role,
+    String? text,
+    DateTime? createdAt,
+    String? statusLabel,
+    String? originLabel,
+    String? toolLabel,
+    String? confidenceLabel,
+    String? limitation,
+    String? correlationId,
+    PlayEvidenceExplorerResult? evidenceExplorer,
+    PlayDecisionBriefResult? decisionBrief,
+    PlayGuidedFollowUpsResult? guidedFollowUps,
+    PlayFollowUpContinuation? followUpContinuation,
+  }) => PlayMessageViewModel(
+    id: id ?? this.id,
+    role: role ?? this.role,
+    text: text ?? this.text,
+    createdAt: createdAt ?? this.createdAt,
+    statusLabel: statusLabel ?? this.statusLabel,
+    originLabel: originLabel ?? this.originLabel,
+    toolLabel: toolLabel ?? this.toolLabel,
+    confidenceLabel: confidenceLabel ?? this.confidenceLabel,
+    limitation: limitation ?? this.limitation,
+    correlationId: correlationId ?? this.correlationId,
+    evidenceExplorer: evidenceExplorer ?? this.evidenceExplorer,
+    decisionBrief: decisionBrief ?? this.decisionBrief,
+    guidedFollowUps: guidedFollowUps ?? this.guidedFollowUps,
+    followUpContinuation: followUpContinuation ?? this.followUpContinuation,
+  );
 }
 
 class PlayConversationViewModel {
@@ -1075,7 +1116,6 @@ class PlayEvidenceExplorerDebugViewModel {
   }
 }
 
-
 class PlayDecisionBriefDebugViewModel {
   const PlayDecisionBriefDebugViewModel({
     required this.enabled,
@@ -1107,10 +1147,7 @@ class PlayDecisionBriefDebugViewModel {
       return const PlayDecisionBriefDebugViewModel(enabled: false);
     }
     if (result == null) {
-      return const PlayDecisionBriefDebugViewModel(
-        enabled: true,
-        empty: true,
-      );
+      return const PlayDecisionBriefDebugViewModel(enabled: true, empty: true);
     }
     final b = result.brief;
     return PlayDecisionBriefDebugViewModel(
@@ -1180,6 +1217,60 @@ class PlayGuidedFollowUpsDebugViewModel {
       duplicatesCollapsed: set?.duplicatesCollapsed ?? 0,
       limited: set?.limited ?? false,
       empty: set == null || set.empty,
+    );
+  }
+}
+
+class PlayFollowUpContinuityDebugViewModel {
+  const PlayFollowUpContinuityDebugViewModel({
+    required this.enabled,
+    this.statusLabel,
+    this.armed = false,
+    this.kindLabel,
+    this.triggerCount = 0,
+    this.attached = 0,
+    this.stale = 0,
+    this.mismatched = 0,
+    this.fallbacks = 0,
+    this.empty = true,
+  });
+
+  final bool enabled;
+  final String? statusLabel;
+  final bool armed;
+  final String? kindLabel;
+  final int triggerCount;
+  final int attached;
+  final int stale;
+  final int mismatched;
+  final int fallbacks;
+  final bool empty;
+
+  factory PlayFollowUpContinuityDebugViewModel.fromResult(
+    PlayFollowUpContinuationResult? result, {
+    required bool enabled,
+    PlayFollowUpAnchor? pendingAnchor,
+    PlayFollowUpAnchorPhase phase = PlayFollowUpAnchorPhase.none,
+  }) {
+    if (!enabled) {
+      return const PlayFollowUpContinuityDebugViewModel(enabled: false);
+    }
+    final o = result?.observation;
+    final anchor = pendingAnchor;
+    return PlayFollowUpContinuityDebugViewModel(
+      enabled: true,
+      statusLabel: result?.status.labelPt ?? phase.labelPt,
+      armed:
+          phase == PlayFollowUpAnchorPhase.armed ||
+          phase == PlayFollowUpAnchorPhase.restoredAfterFailure ||
+          phase == PlayFollowUpAnchorPhase.inFlight,
+      kindLabel: anchor?.kind.name,
+      triggerCount: anchor?.triggers.length ?? 0,
+      attached: o?.followUpContinuitiesAttached ?? 0,
+      stale: o?.followUpContinuityStale ?? 0,
+      mismatched: o?.followUpContinuityMismatched ?? 0,
+      fallbacks: o?.followUpContinuityFallbacks ?? 0,
+      empty: result == null && anchor == null,
     );
   }
 }

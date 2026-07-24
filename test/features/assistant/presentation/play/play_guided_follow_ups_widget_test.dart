@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:eventpro/features/assistant/domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import 'package:eventpro/features/assistant/domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import 'package:eventpro/features/assistant/models/assistant_intent_type.dart';
 import 'package:eventpro/features/assistant/presentation/play/play_conversation_controller.dart';
@@ -17,19 +18,18 @@ PlayGuidedFollowUp _item({
   PlayGuidedFollowUpKind kind = PlayGuidedFollowUpKind.provideEventContext,
   String code = 'insufficient_context',
   int priorityRank = 1,
-}) =>
-    PlayGuidedFollowUp(
-      messageId: messageId,
-      kind: kind,
-      triggers: [
-        PlayGuidedFollowUpTrigger(
-          source: PlayGuidedFollowUpTriggerSource.limitation,
-          code: code,
-          priorityRank: priorityRank,
-        ),
-      ],
+}) => PlayGuidedFollowUp(
+  messageId: messageId,
+  kind: kind,
+  triggers: [
+    PlayGuidedFollowUpTrigger(
+      source: PlayGuidedFollowUpTriggerSource.limitation,
+      code: code,
       priorityRank: priorityRank,
-    );
+    ),
+  ],
+  priorityRank: priorityRank,
+);
 
 PlayGuidedFollowUpsResult _availableResult({
   required String messageId,
@@ -113,6 +113,9 @@ class _StubFollowUpsPipeline extends PlayLocalPipeline {
   Future<PlayPipelineResult> process(
     String rawText, {
     String? playMessageId,
+    String? userMessageId,
+    PlayFollowUpAnchor? followUpAnchor,
+    PlayFollowUpOriginState? originState,
   }) async {
     processCalls++;
     if (holdSend) {
@@ -200,7 +203,8 @@ void main() {
           .where((m) => m.text == 'Resposta PLAY de teste')
           .toList();
       expect(playMessages, hasLength(1));
-      final followUp = playMessages.single.guidedFollowUps!.followUps!.items.single;
+      final followUp =
+          playMessages.single.guidedFollowUps!.followUps!.items.single;
       final beforeProcessCalls = pipeline.processCalls;
       final beforeMsgCount = controller.messages.length;
 
@@ -214,7 +218,10 @@ void main() {
       expect(controller.messages.length, beforeMsgCount);
       expect(pipeline.processCalls, beforeProcessCalls);
       expect(controller.guidedFollowUpsSelectedCount, 1);
-      expect(controller.lastGuidedFollowUpSelectedMessageId, playMessages.single.id);
+      expect(
+        controller.lastGuidedFollowUpSelectedMessageId,
+        playMessages.single.id,
+      );
       expect(controller.lastGuidedFollowUpSelectedId, followUp.id);
 
       // Edit then manual send → only then a new turn.
@@ -457,7 +464,9 @@ void main() {
       await pipeline.process('Resumo do evento', playMessageId: 'p-1');
       expect(counting.composeCalls, 1);
       await tester.pumpWidget(
-        _host(PlayWorkspacePanel(capabilities: AssistantCapabilities.localPlayUi())),
+        _host(
+          PlayWorkspacePanel(capabilities: AssistantCapabilities.localPlayUi()),
+        ),
       );
       expect(
         find.text(PlayConversationController.emptyGreeting),
@@ -470,8 +479,9 @@ void main() {
         'lib/features/assistant/presentation/play/play_conversation_controller.dart',
       ).readAsStringSync();
       expect(
-        RegExp(r'final\s+(?:\w+\s+)?(?:TextEditingController|FocusNode)\b')
-            .hasMatch(source),
+        RegExp(
+          r'final\s+(?:\w+\s+)?(?:TextEditingController|FocusNode)\b',
+        ).hasMatch(source),
         isFalse,
       );
       expect(source.contains('markGuidedFollowUpSelected({'), isTrue);
@@ -536,7 +546,9 @@ void main() {
       expect(selected, 0);
     });
 
-    testWidgets('79 aligned chips still render view and select', (tester) async {
+    testWidgets('79 aligned chips still render view and select', (
+      tester,
+    ) async {
       var viewed = 0;
       PlayGuidedFollowUpSelection? selection;
       final result = _availableResult(messageId: 'p-1');

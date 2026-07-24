@@ -77,6 +77,18 @@ class PlayUiObservation {
     required this.guidedFollowUpFallbacks,
     required this.guidedFollowUpsViewed,
     required this.guidedFollowUpsSelected,
+    required this.followUpContinuitiesAttached,
+    required this.followUpContinuityNoPending,
+    required this.followUpContinuityStale,
+    required this.followUpContinuityMismatched,
+    required this.followUpContinuityFallbacks,
+    required this.followUpAnchorsArmed,
+    required this.followUpAnchorsReplaced,
+    required this.followUpAnchorsCancelled,
+    required this.followUpAnchorsConsumed,
+    required this.followUpAnchorsRestored,
+    required this.followUpAnchorsStaleDiscarded,
+    required this.followUpAnchorsMismatchDiscarded,
     this.durationMs,
   });
 
@@ -180,6 +192,18 @@ class PlayUiObservation {
   final int guidedFollowUpFallbacks;
   final int guidedFollowUpsViewed;
   final int guidedFollowUpsSelected;
+  final int followUpContinuitiesAttached;
+  final int followUpContinuityNoPending;
+  final int followUpContinuityStale;
+  final int followUpContinuityMismatched;
+  final int followUpContinuityFallbacks;
+  final int followUpAnchorsArmed;
+  final int followUpAnchorsReplaced;
+  final int followUpAnchorsCancelled;
+  final int followUpAnchorsConsumed;
+  final int followUpAnchorsRestored;
+  final int followUpAnchorsStaleDiscarded;
+  final int followUpAnchorsMismatchDiscarded;
   final int? durationMs;
 
   Map<String, Object?> toDeterministicMap() => {
@@ -258,6 +282,18 @@ class PlayUiObservation {
     'guidedFollowUpFallbacks': guidedFollowUpFallbacks,
     'guidedFollowUpsViewed': guidedFollowUpsViewed,
     'guidedFollowUpsSelected': guidedFollowUpsSelected,
+    'followUpContinuitiesAttached': followUpContinuitiesAttached,
+    'followUpContinuityNoPending': followUpContinuityNoPending,
+    'followUpContinuityStale': followUpContinuityStale,
+    'followUpContinuityMismatched': followUpContinuityMismatched,
+    'followUpContinuityFallbacks': followUpContinuityFallbacks,
+    'followUpAnchorsArmed': followUpAnchorsArmed,
+    'followUpAnchorsReplaced': followUpAnchorsReplaced,
+    'followUpAnchorsCancelled': followUpAnchorsCancelled,
+    'followUpAnchorsConsumed': followUpAnchorsConsumed,
+    'followUpAnchorsRestored': followUpAnchorsRestored,
+    'followUpAnchorsStaleDiscarded': followUpAnchorsStaleDiscarded,
+    'followUpAnchorsMismatchDiscarded': followUpAnchorsMismatchDiscarded,
     'duration': durationMs,
     'logsMessageContent': false,
     'timestamp': timestamp.toUtc().toIso8601String(),

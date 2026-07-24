@@ -1,3 +1,4 @@
+import 'package:eventpro/features/assistant/domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import 'package:eventpro/features/assistant/presentation/play/play.dart';
 import 'package:eventpro/features/assistant/services/assistant_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -180,6 +181,9 @@ class _FailingPipeline extends PlayLocalPipeline {
   Future<PlayPipelineResult> process(
     String rawText, {
     String? playMessageId,
+    String? userMessageId,
+    PlayFollowUpAnchor? followUpAnchor,
+    PlayFollowUpOriginState? originState,
   }) async {
     throw StateError('simulated');
   }

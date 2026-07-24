@@ -155,7 +155,7 @@ workflow; apenas alimenta hints estruturados.
 - Sem alteração de `schemaVersion` (continua **12**)
 
 
-## PLAY Intelligence Foundation (FEATURE-001…014)
+## PLAY Intelligence Foundation (FEATURE-001…018)
 
 Fluxo consolidado da onda PLAY. Ver documentação canônica por feature:
 
@@ -175,3 +175,6 @@ Fluxo consolidado da onda PLAY. Ver documentação canônica por feature:
 - [play_evidence_explorer.md](play_evidence_explorer.md)
 - [play_decision_brief.md](play_decision_brief.md)
 - [play_guided_follow_ups.md](play_guided_follow_ups.md)
+
+
+FEATURE-018 (Follow-up Continuity) anexa causalidade tipada efêmera após Guided Follow-ups; fora do Planner; sem tools novas (catálogo 225).

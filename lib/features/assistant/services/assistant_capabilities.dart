@@ -82,6 +82,8 @@ class AssistantCapabilities {
     this.canPlayResponseBuilderDebug = false,
     this.canPlayEvidenceExplorer = false,
     this.canPlayEvidenceExplorerDebug = false,
+    this.canPlayDecisionBrief = false,
+    this.canPlayDecisionBriefDebug = false,
   });
 
   /// Trust/environment level. ERP mode is reserved for a future approved adapter.
@@ -202,6 +204,12 @@ class AssistantCapabilities {
 
   /// PLAY Evidence Explorer debug panel.
   final bool canPlayEvidenceExplorerDebug;
+
+  /// PLAY Decision Brief (FEATURE-016).
+  final bool canPlayDecisionBrief;
+
+  /// PLAY Decision Brief debug panel.
+  final bool canPlayDecisionBriefDebug;
 
   /// Default: planning on for core intents, no read/write executors.
   factory AssistantCapabilities.localDefaults() =>
@@ -432,6 +440,8 @@ class AssistantCapabilities {
     canPlayResponseBuilderDebug: demoFriendly,
     canPlayEvidenceExplorer: enableCognitivePanels,
     canPlayEvidenceExplorerDebug: demoFriendly,
+    canPlayDecisionBrief: enableCognitivePanels,
+    canPlayDecisionBriefDebug: demoFriendly,
   );
 
   /// Operational Recommendations (INT-033) — support for PLAY; cap remains false.
@@ -496,6 +506,10 @@ class AssistantCapabilities {
 
   /// PLAY Evidence Explorer (FEATURE-015) — exploration only; cap remains false.
   factory AssistantCapabilities.localPlayEvidenceExplorer() =>
+      const AssistantCapabilities();
+
+  /// PLAY Decision Brief (FEATURE-016) — exploration only; cap remains false.
+  factory AssistantCapabilities.localPlayDecisionBrief() =>
       const AssistantCapabilities();
 
 
@@ -592,6 +606,8 @@ class AssistantCapabilities {
     bool? canPlayResponseBuilderDebug,
     bool? canPlayEvidenceExplorer,
     bool? canPlayEvidenceExplorerDebug,
+    bool? canPlayDecisionBrief,
+    bool? canPlayDecisionBriefDebug,
   }) {
     return AssistantCapabilities(
       integrationMode: integrationMode ?? this.integrationMode,
@@ -692,6 +708,8 @@ class AssistantCapabilities {
       canPlayResponseBuilderDebug: canPlayResponseBuilderDebug ?? this.canPlayResponseBuilderDebug,
       canPlayEvidenceExplorer: canPlayEvidenceExplorer ?? this.canPlayEvidenceExplorer,
       canPlayEvidenceExplorerDebug: canPlayEvidenceExplorerDebug ?? this.canPlayEvidenceExplorerDebug,
+      canPlayDecisionBrief: canPlayDecisionBrief ?? this.canPlayDecisionBrief,
+      canPlayDecisionBriefDebug: canPlayDecisionBriefDebug ?? this.canPlayDecisionBriefDebug,
     );
   }
 
@@ -768,7 +786,9 @@ class AssistantCapabilities {
             other.canPlayResponseBuilder == canPlayResponseBuilder &&
             other.canPlayResponseBuilderDebug == canPlayResponseBuilderDebug &&
             other.canPlayEvidenceExplorer == canPlayEvidenceExplorer &&
-            other.canPlayEvidenceExplorerDebug == canPlayEvidenceExplorerDebug;
+            other.canPlayEvidenceExplorerDebug == canPlayEvidenceExplorerDebug &&
+            other.canPlayDecisionBrief == canPlayDecisionBrief &&
+            other.canPlayDecisionBriefDebug == canPlayDecisionBriefDebug;
   }
 
   @override
@@ -841,5 +861,7 @@ class AssistantCapabilities {
         canPlayResponseBuilderDebug,
         canPlayEvidenceExplorer,
         canPlayEvidenceExplorerDebug,
+        canPlayDecisionBrief,
+        canPlayDecisionBriefDebug,
       ]);
 }

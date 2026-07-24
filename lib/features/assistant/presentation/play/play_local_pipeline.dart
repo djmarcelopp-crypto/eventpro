@@ -3,6 +3,7 @@ import '../../domain/context_memory/context_memory.dart';
 import '../../domain/cross_module_insights/cross_module_insights.dart';
 import '../../domain/play_response_builder/play_response_builder.dart';
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
+import '../../domain/play_decision_brief/play_decision_brief.dart';
 import '../../domain/intelligence/intelligence.dart';
 import '../../domain/multimodal/multimodal.dart';
 import '../../domain/daily_operations/daily_operations.dart';
@@ -50,6 +51,7 @@ class PlayPipelineResult {
     this.playResponseBuilder,
     this.playResponseBuilderMetrics,
     this.evidenceExplorer,
+    this.decisionBrief,
     this.recommendations = const [],
     this.insights = const [],
     this.altersErp = false,
@@ -77,6 +79,7 @@ class PlayPipelineResult {
   final PlayResponseBuilderDebugViewModel? playResponseBuilder;
   final PlayResponseBuilderTurnMetrics? playResponseBuilderMetrics;
   final PlayEvidenceExplorerResult? evidenceExplorer;
+  final PlayDecisionBriefResult? decisionBrief;
   final List<PlayRecommendationViewModel> recommendations;
   final List<PlayInsightViewModel> insights;
   final bool altersErp;
@@ -106,6 +109,7 @@ class PlayLocalPipeline {
     LocalCrossModuleInsightsFacade? crossModuleInsightsFacade,
     LocalPlayResponseBuilderFacade? playResponseBuilderFacade,
     LocalPlayEvidenceExplorerFacade? playEvidenceExplorerFacade,
+    LocalPlayDecisionBriefFacade? playDecisionBriefFacade,
     DateTime Function()? clock,
   }) : _capabilities = capabilities,
        _classifier = classifier ?? LocalAssistantIntentClassifier(),
@@ -190,6 +194,12 @@ class PlayLocalPipeline {
            LocalPlayEvidenceExplorerFacade(
              clock: clock,
              canPlayEvidenceExplorer: capabilities.canPlayEvidenceExplorer,
+           ),
+       _playDecisionBrief =
+           playDecisionBriefFacade ??
+           LocalPlayDecisionBriefFacade(
+             clock: clock,
+             canPlayDecisionBrief: capabilities.canPlayDecisionBrief,
            );
 
   final AssistantCapabilities _capabilities;
@@ -209,6 +219,7 @@ class PlayLocalPipeline {
   final LocalCrossModuleInsightsFacade _crossModuleInsights;
   final LocalPlayResponseBuilderFacade _playResponseBuilder;
   final LocalPlayEvidenceExplorerFacade _playEvidenceExplorer;
+  final LocalPlayDecisionBriefFacade _playDecisionBrief;
   final DateTime Function() _clock;
   int _seq = 0;
 
@@ -945,6 +956,16 @@ class PlayLocalPipeline {
       ),
     );
 
+    // FEATURE-016 — always exactly once per turn (facade decides engine).
+    final decisionBrief = _playDecisionBrief.compose(
+      PlayDecisionBriefInput(
+        messageId: evidenceMessageId,
+        blueprint: responseBlueprint,
+        evidenceResult: evidenceExplorer,
+        correlationId: correlationId,
+      ),
+    );
+
     return PlayPipelineResult(
       replyText: reply,
       intentType: primary.type,
@@ -967,6 +988,7 @@ class PlayLocalPipeline {
       playResponseBuilder: playResponseBuilderVm,
       playResponseBuilderMetrics: playResponseBuilderMetrics,
       evidenceExplorer: evidenceExplorer,
+      decisionBrief: decisionBrief,
       recommendations: recommendations,
       insights: insights,
       altersErp: false,

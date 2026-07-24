@@ -14,6 +14,7 @@ import '../../domain/play_orchestrator/play_orchestrator.dart';
 import '../../domain/proposal/proposal.dart';
 import '../../domain/recommendations/recommendations.dart';
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
+import '../../domain/play_decision_brief/play_decision_brief.dart';
 import 'play_conversation_types.dart';
 
 /// FEATURE-003 — presentation models (do not mutate domain types).
@@ -31,6 +32,7 @@ class PlayMessageViewModel {
     this.limitation,
     this.correlationId,
     this.evidenceExplorer,
+    this.decisionBrief,
   });
 
   final String id;
@@ -47,10 +49,16 @@ class PlayMessageViewModel {
   /// FEATURE-015 — evidence bundle for this PLAY message only (never shared).
   final PlayEvidenceExplorerResult? evidenceExplorer;
 
+  /// FEATURE-016 — decision brief for this PLAY message only (never shared).
+  final PlayDecisionBriefResult? decisionBrief;
+
   bool get isUser => role == PlayMessageRole.user;
 
   bool get hasEvidencePanel =>
       evidenceExplorer != null && evidenceExplorer!.hasPanelContent;
+
+  bool get hasDecisionBriefPanel =>
+      decisionBrief != null && decisionBrief!.hasPanelContent;
 }
 
 class PlayConversationViewModel {
@@ -1054,6 +1062,58 @@ class PlayEvidenceExplorerDebugViewModel {
       linkIntentCount: b?.linkIntentCount ?? 0,
       unavailableSourceCount: b?.unavailableSourceCount ?? 0,
       duplicateEvidenceCollapsed: b?.duplicateEvidenceCollapsed ?? 0,
+      empty: b == null || b.empty,
+    );
+  }
+}
+
+
+class PlayDecisionBriefDebugViewModel {
+  const PlayDecisionBriefDebugViewModel({
+    required this.enabled,
+    this.statusLabel,
+    this.messageId,
+    this.briefId,
+    this.sectionCount = 0,
+    this.itemCount = 0,
+    this.evidenceRefCount = 0,
+    this.overallCoverage,
+    this.empty = true,
+  });
+
+  final bool enabled;
+  final String? statusLabel;
+  final String? messageId;
+  final String? briefId;
+  final int sectionCount;
+  final int itemCount;
+  final int evidenceRefCount;
+  final String? overallCoverage;
+  final bool empty;
+
+  factory PlayDecisionBriefDebugViewModel.fromResult(
+    PlayDecisionBriefResult? result, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayDecisionBriefDebugViewModel(enabled: false);
+    }
+    if (result == null) {
+      return const PlayDecisionBriefDebugViewModel(
+        enabled: true,
+        empty: true,
+      );
+    }
+    final b = result.brief;
+    return PlayDecisionBriefDebugViewModel(
+      enabled: true,
+      statusLabel: result.status.labelPt,
+      messageId: b?.messageId,
+      briefId: b?.id,
+      sectionCount: b?.sections.length ?? 0,
+      itemCount: b?.itemCount ?? 0,
+      evidenceRefCount: b?.evidenceRefCount ?? 0,
+      overallCoverage: b?.overallCoverage.name,
       empty: b == null || b.empty,
     );
   }

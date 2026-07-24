@@ -7,6 +7,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/multimodal/multimodal_input_type.dart';
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
+import '../../domain/play_decision_brief/play_decision_brief.dart';
 import 'play_evidence_route_resolver.dart';
 import '../../services/assistant_capabilities.dart';
 import '../assistant_shell/widgets/assistant_shell_shared.dart';
@@ -92,6 +93,8 @@ class PlayMessageBubble extends StatelessWidget {
     this.onEvidencePanelViewed,
     this.onEvidenceItemExpanded,
     this.resolveEvidenceLink,
+    this.onDecisionBriefViewed,
+    this.onDecisionBriefItemExpanded,
   });
 
   final PlayMessageViewModel message;
@@ -103,6 +106,8 @@ class PlayMessageBubble extends StatelessWidget {
     PlayEvidenceLinkIntent? intent,
   })?
   resolveEvidenceLink;
+  final VoidCallback? onDecisionBriefViewed;
+  final VoidCallback? onDecisionBriefItemExpanded;
 
   @override
   Widget build(BuildContext context) {
@@ -152,6 +157,14 @@ class PlayMessageBubble extends StatelessWidget {
                     onPanelViewed: onEvidencePanelViewed,
                     onItemExpanded: onEvidenceItemExpanded,
                     resolveLink: resolveEvidenceLink,
+                  ),
+                ],
+                if (message.hasDecisionBriefPanel) ...[
+                  const SizedBox(height: 8),
+                  PlayDecisionBriefPanel(
+                    result: message.decisionBrief!,
+                    onPanelViewed: onDecisionBriefViewed,
+                    onItemExpanded: onDecisionBriefItemExpanded,
                   ),
                 ],
               ],
@@ -331,6 +344,246 @@ class _PlayEvidenceItemTile extends StatelessWidget {
                 ),
               ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+
+/// FEATURE-016 — expandable Decision Brief panel bound to one PLAY message.
+class PlayDecisionBriefPanel extends StatefulWidget {
+  const PlayDecisionBriefPanel({
+    super.key,
+    required this.result,
+    this.onPanelViewed,
+    this.onItemExpanded,
+  });
+
+  final PlayDecisionBriefResult result;
+  final VoidCallback? onPanelViewed;
+  final VoidCallback? onItemExpanded;
+
+  @override
+  State<PlayDecisionBriefPanel> createState() => _PlayDecisionBriefPanelState();
+}
+
+class _PlayDecisionBriefPanelState extends State<PlayDecisionBriefPanel> {
+  bool _expanded = false;
+  final Set<String> _expandedItems = {};
+
+  @override
+  Widget build(BuildContext context) {
+    final brief = widget.result.brief;
+    final count = brief?.itemCount ?? 0;
+    final chipLabel = 'Ver brief decisório ($count)';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          button: true,
+          label: chipLabel,
+          child: ActionChip(
+            label: Text(chipLabel),
+            onPressed: () {
+              setState(() => _expanded = !_expanded);
+              if (_expanded) widget.onPanelViewed?.call();
+            },
+          ),
+        ),
+        if (_expanded && brief != null) ...[
+          const SizedBox(height: 8),
+          for (final section in brief.sections) ...[
+            Text(
+              section.title,
+              style: AppTextStyles.titleSmall,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 4),
+            if (section.kind == PlayDecisionBriefSectionKind.evidenceCoverage)
+              _PlayDecisionBriefCoverageTile(summary: brief.coverageSummary)
+            else
+              for (final item in section.items)
+                _PlayDecisionBriefItemTile(
+                  item: item,
+                  expanded: _expandedItems.contains(item.id),
+                  onToggle: () {
+                    setState(() {
+                      if (_expandedItems.contains(item.id)) {
+                        _expandedItems.remove(item.id);
+                      } else {
+                        _expandedItems.add(item.id);
+                        widget.onItemExpanded?.call();
+                      }
+                    });
+                  },
+                ),
+            const SizedBox(height: 8),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+class _PlayDecisionBriefCoverageTile extends StatelessWidget {
+  const _PlayDecisionBriefCoverageTile({required this.summary});
+
+  final PlayDecisionBriefCoverageSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            summary.overall.labelPt,
+            style: AppTextStyles.bodyMedium,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Text(
+            'Evidências: ${summary.evidenceItemCount} · '
+            'Disponíveis: ${summary.availableCount} · '
+            'Indisponíveis: ${summary.unavailableCount} · '
+            'Não classificadas: ${summary.unclassifiedCount}',
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.secondaryText,
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlayDecisionBriefItemTile extends StatelessWidget {
+  const _PlayDecisionBriefItemTile({
+    required this.item,
+    required this.expanded,
+    required this.onToggle,
+  });
+
+  final PlayDecisionBriefItem item;
+  final bool expanded;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            button: true,
+            label: item.title,
+            child: InkWell(
+              onTap: onToggle,
+              child: Row(
+                children: [
+                  Icon(
+                    expanded ? Icons.expand_less : Icons.expand_more,
+                    size: 18,
+                    color: AppColors.secondaryText,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      item.title,
+                      style: AppTextStyles.bodyMedium,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (expanded) ...[
+            Padding(
+              padding: const EdgeInsets.only(left: 22, top: 2),
+              child: Text(
+                item.coverage.labelPt,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.secondaryText,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (item.evidenceRefs.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: 22, top: 2),
+                child: Text(
+                  'Refs: ${item.evidenceRefs.length}',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.secondaryText,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class PlayDecisionBriefDebugPanel extends StatelessWidget {
+  const PlayDecisionBriefDebugPanel({super.key, required this.model});
+
+  final PlayDecisionBriefDebugViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canPlayDecisionBriefDebug',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.empty && model.statusLabel == null) {
+      return const PlaySectionCard(
+        title: 'PLAY Decision Brief Debug',
+        child: Text(
+          'Nenhum brief decisório disponível.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'PLAY Decision Brief Debug',
+      trailing: PlayStatusBadge(label: '${model.itemCount} itens'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (model.statusLabel != null) ...[
+            const Text('Status', style: AppTextStyles.titleSmall),
+            Text(model.statusLabel!),
+            const SizedBox(height: 8),
+          ],
+          if (model.messageId != null) ...[
+            const Text('Mensagem', style: AppTextStyles.titleSmall),
+            Text(
+              model.messageId!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 8),
+          ],
+          Text('Seções: ${model.sectionCount}'),
+          Text('Itens semânticos: ${model.itemCount}'),
+          Text('Evidence refs: ${model.evidenceRefCount}'),
+          if (model.overallCoverage != null)
+            Text('Coverage: ${model.overallCoverage}'),
         ],
       ),
     );
@@ -1538,12 +1791,17 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
                     children: [
                       for (final m in msgs)
                         PlayMessageBubble(
+                          key: ValueKey(m.id),
                           message: m,
                           onEvidencePanelViewed:
                               _controller.markEvidencePanelViewed,
                           onEvidenceItemExpanded:
                               _controller.markEvidenceItemExpanded,
                           resolveEvidenceLink: _controller.resolveEvidenceLink,
+                          onDecisionBriefViewed:
+                              _controller.markDecisionBriefViewed,
+                          onDecisionBriefItemExpanded:
+                              _controller.markDecisionBriefItemExpanded,
                         ),
                     ],
                   ),
@@ -1648,6 +1906,16 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
               _controller.messages.isEmpty
                   ? null
                   : _controller.messages.last.evidenceExplorer,
+              enabled: true,
+            ),
+          ),
+        const SizedBox(height: 8),
+        if (widget.capabilities.canPlayDecisionBriefDebug)
+          PlayDecisionBriefDebugPanel(
+            model: PlayDecisionBriefDebugViewModel.fromResult(
+              _controller.messages.isEmpty
+                  ? null
+                  : _controller.messages.last.decisionBrief,
               enabled: true,
             ),
           ),

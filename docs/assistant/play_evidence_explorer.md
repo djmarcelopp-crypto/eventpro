@@ -17,6 +17,7 @@ reconsultar módulos, **sem** alterar `replyText` / blueprint.
 ```
 … → PLAY Response Builder (FEATURE-014)
   → Evidence Explorer (1×/turno; fora do Planner)
+  → Decision Brief (FEATURE-016, post-process)
   → apresentação PLAY → UI (chip por mensagem)
 ```
 

@@ -60,6 +60,15 @@ class PlayUiObservation {
     required this.evidenceFallbacks,
     required this.evidencePanelsViewed,
     required this.evidenceItemsExpanded,
+    required this.decisionBriefsBuilt,
+    required this.decisionBriefSectionsBuilt,
+    required this.decisionBriefItemsBuilt,
+    required this.decisionBriefEvidenceRefsLinked,
+    required this.decisionBriefDuplicatesCollapsed,
+    required this.decisionBriefPartial,
+    required this.decisionBriefFallbacks,
+    required this.decisionBriefsViewed,
+    required this.decisionBriefItemsExpanded,
     this.durationMs,
   });
 
@@ -142,6 +151,19 @@ class PlayUiObservation {
   /// FEATURE-015 — interaction metrics (UI only).
   final int evidencePanelsViewed;
   final int evidenceItemsExpanded;
+
+  /// FEATURE-016 — construction metrics (from facade; not interaction).
+  final int decisionBriefsBuilt;
+  final int decisionBriefSectionsBuilt;
+  final int decisionBriefItemsBuilt;
+  final int decisionBriefEvidenceRefsLinked;
+  final int decisionBriefDuplicatesCollapsed;
+  final int decisionBriefPartial;
+  final int decisionBriefFallbacks;
+
+  /// FEATURE-016 — interaction metrics (UI only).
+  final int decisionBriefsViewed;
+  final int decisionBriefItemsExpanded;
   final int? durationMs;
 
   Map<String, Object?> toDeterministicMap() => {
@@ -203,6 +225,15 @@ class PlayUiObservation {
     'evidenceFallbacks': evidenceFallbacks,
     'evidencePanelsViewed': evidencePanelsViewed,
     'evidenceItemsExpanded': evidenceItemsExpanded,
+    'decisionBriefsBuilt': decisionBriefsBuilt,
+    'decisionBriefSectionsBuilt': decisionBriefSectionsBuilt,
+    'decisionBriefItemsBuilt': decisionBriefItemsBuilt,
+    'decisionBriefEvidenceRefsLinked': decisionBriefEvidenceRefsLinked,
+    'decisionBriefDuplicatesCollapsed': decisionBriefDuplicatesCollapsed,
+    'decisionBriefPartial': decisionBriefPartial,
+    'decisionBriefFallbacks': decisionBriefFallbacks,
+    'decisionBriefsViewed': decisionBriefsViewed,
+    'decisionBriefItemsExpanded': decisionBriefItemsExpanded,
     'duration': durationMs,
     'logsMessageContent': false,
     'timestamp': timestamp.toUtc().toIso8601String(),

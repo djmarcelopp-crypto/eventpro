@@ -73,7 +73,8 @@ Request
 - Cross Module Insights (FEATURE-013)
 - PLAY Response Builder (FEATURE-014)
 - PLAY Evidence Explorer (FEATURE-015)
+- PLAY Decision Brief (FEATURE-016)
 
 Documentação canônica em `docs/assistant/` (arquivos `*_copilot.md`, `play_*.md`,
 `event_*.md`, `context_memory.md`, `executive_timeline.md`, `cross_module_insights.md`,
-`play_response_builder.md`, `play_evidence_explorer.md`).
+`play_response_builder.md`, `play_evidence_explorer.md`, `play_decision_brief.md`).

@@ -109,6 +109,15 @@ class PlayConversationController extends ChangeNotifier {
   int _evidenceFallbacks = 0;
   int _evidencePanelsViewed = 0;
   int _evidenceItemsExpanded = 0;
+  int _decisionBriefsBuilt = 0;
+  int _decisionBriefSectionsBuilt = 0;
+  int _decisionBriefItemsBuilt = 0;
+  int _decisionBriefEvidenceRefsLinked = 0;
+  int _decisionBriefDuplicatesCollapsed = 0;
+  int _decisionBriefPartial = 0;
+  int _decisionBriefFallbacks = 0;
+  int _decisionBriefsViewed = 0;
+  int _decisionBriefItemsExpanded = 0;
   final Set<String> _resolvedEvidenceLinkKeys = <String>{};
   final PlayEvidenceRouteResolver _evidenceRouteResolver =
       const PlayEvidenceRouteResolver();
@@ -210,6 +219,7 @@ class PlayConversationController extends ChangeNotifier {
           limitation: result.limitation,
           correlationId: result.correlationId,
           evidenceExplorer: result.evidenceExplorer,
+          decisionBrief: result.decisionBrief,
         ),
       );
       if (result.operational != null) operational = result.operational;
@@ -305,6 +315,16 @@ class PlayConversationController extends ChangeNotifier {
         _unavailableSources = o.unavailableSources;
         _evidenceFallbacks = o.evidenceFallbacks;
       }
+      if (result.decisionBrief != null) {
+        final o = result.decisionBrief!.observation;
+        _decisionBriefsBuilt = o.decisionBriefsBuilt;
+        _decisionBriefSectionsBuilt = o.decisionBriefSectionsBuilt;
+        _decisionBriefItemsBuilt = o.decisionBriefItemsBuilt;
+        _decisionBriefEvidenceRefsLinked = o.decisionBriefEvidenceRefsLinked;
+        _decisionBriefDuplicatesCollapsed = o.decisionBriefDuplicatesCollapsed;
+        _decisionBriefPartial = o.decisionBriefPartial;
+        _decisionBriefFallbacks = o.decisionBriefFallbacks;
+      }
       if (result.recommendations.isNotEmpty) {
         recommendations = result.recommendations;
         _recsViewed++;
@@ -377,6 +397,16 @@ class PlayConversationController extends ChangeNotifier {
 
   void markEvidenceItemExpanded() {
     _evidenceItemsExpanded++;
+    _record();
+  }
+
+  void markDecisionBriefViewed() {
+    _decisionBriefsViewed++;
+    _record();
+  }
+
+  void markDecisionBriefItemExpanded() {
+    _decisionBriefItemsExpanded++;
     _record();
   }
 
@@ -494,6 +524,15 @@ class PlayConversationController extends ChangeNotifier {
         evidenceFallbacks: _evidenceFallbacks,
         evidencePanelsViewed: _evidencePanelsViewed,
         evidenceItemsExpanded: _evidenceItemsExpanded,
+        decisionBriefsBuilt: _decisionBriefsBuilt,
+        decisionBriefSectionsBuilt: _decisionBriefSectionsBuilt,
+        decisionBriefItemsBuilt: _decisionBriefItemsBuilt,
+        decisionBriefEvidenceRefsLinked: _decisionBriefEvidenceRefsLinked,
+        decisionBriefDuplicatesCollapsed: _decisionBriefDuplicatesCollapsed,
+        decisionBriefPartial: _decisionBriefPartial,
+        decisionBriefFallbacks: _decisionBriefFallbacks,
+        decisionBriefsViewed: _decisionBriefsViewed,
+        decisionBriefItemsExpanded: _decisionBriefItemsExpanded,
       ),
     );
   }

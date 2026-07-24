@@ -142,7 +142,7 @@ AI-028 adiciona Tool Framework opt-in (capacidades mock; Business Reasoning deci
 Módulos ERP dependem dos contratos do assistente (ports), nunca o inverso para DAOs concretos.
 
 
-## PLAY Intelligence Foundation (FEATURE-001…014)
+## PLAY Intelligence Foundation (FEATURE-001…016)
 
 Camada cognitiva local do PLAY (somente leitura / composição), pós Tool Framework (AI-028):
 
@@ -154,6 +154,7 @@ Classifier → Tools(mock) → module facades
   → [opt] Cross Module Insights (FEATURE-013)
   → [opt] PLAY Response Builder (FEATURE-014) — post-handoff; not a PlayModuleId
   → [opt] PLAY Evidence Explorer (FEATURE-015) — post-blueprint; not a PlayModuleId
+  → [opt] PLAY Decision Brief (FEATURE-016) — post-evidence; not a PlayModuleId
   → apresentação PLAY (FEATURE-003)
 ```
 
@@ -173,11 +174,12 @@ Classifier → Tools(mock) → module facades
 | FEATURE-013 | Cross Module Insights |
 | FEATURE-014 | PLAY Response Builder |
 | FEATURE-015 | PLAY Evidence Explorer |
+| FEATURE-016 | PLAY Decision Brief |
 
 Factories: `localPlayUi()`, `localCommercialCopilot()`, `localMultimodalIntelligence()`,
 `localProposalCopilot()`, `localEventLifecycle()`, `localDailyOperations()`,
 `localEventPreparation()`, `localEventBrain()`, `localPlayOrchestrator()`,
 `localContextMemory()`, `localExecutiveTimeline()`, `localCrossModuleInsights()`,
-`localPlayResponseBuilder()`, `localPlayEvidenceExplorer()`.
+`localPlayResponseBuilder()`, `localPlayEvidenceExplorer()`, `localPlayDecisionBrief()`.
 
-Catálogo permanece **225**. Schema **12**. Sem HTTP/SDK/IA externa. Sem FEATURE-016.
+Catálogo permanece **225**. Schema **12**. Sem HTTP/SDK/IA externa. Sem FEATURE-017.

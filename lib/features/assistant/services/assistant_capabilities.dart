@@ -88,6 +88,8 @@ class AssistantCapabilities {
     this.canPlayGuidedFollowUpsDebug = false,
     this.canPlayFollowUpContinuity = false,
     this.canPlayFollowUpContinuityDebug = false,
+    this.canPlayEvidenceLinkCoverage = false,
+    this.canPlayEvidenceLinkCoverageDebug = false,
   });
 
   /// Trust/environment level. ERP mode is reserved for a future approved adapter.
@@ -245,6 +247,12 @@ class AssistantCapabilities {
 
   /// FEATURE-018 — debug panel for Follow-up Continuity.
   final bool canPlayFollowUpContinuityDebug;
+
+  /// FEATURE-019 — Evidence Link Coverage (tool references → safe source links).
+  final bool canPlayEvidenceLinkCoverage;
+
+  /// FEATURE-019 — debug panel for Evidence Link Coverage.
+  final bool canPlayEvidenceLinkCoverageDebug;
 
   /// Default: planning on for core intents, no read/write executors.
   factory AssistantCapabilities.localDefaults() =>
@@ -468,6 +476,8 @@ class AssistantCapabilities {
     canPlayGuidedFollowUpsDebug: demoFriendly,
     canPlayFollowUpContinuity: enableCognitivePanels,
     canPlayFollowUpContinuityDebug: demoFriendly,
+    canPlayEvidenceLinkCoverage: enableCognitivePanels,
+    canPlayEvidenceLinkCoverageDebug: demoFriendly,
   );
 
   /// Operational Recommendations (INT-033) — support for PLAY; cap remains false.
@@ -544,6 +554,10 @@ class AssistantCapabilities {
 
   /// PLAY Follow-up Continuity (FEATURE-018) — exploration only; cap remains false.
   factory AssistantCapabilities.localPlayFollowUpContinuity() =>
+      const AssistantCapabilities();
+
+  /// PLAY Evidence Link Coverage (FEATURE-019) — exploration only; cap remains false.
+  factory AssistantCapabilities.localPlayEvidenceLinkCoverage() =>
       const AssistantCapabilities();
 
   bool get anyExecutionEnabled =>
@@ -645,6 +659,8 @@ class AssistantCapabilities {
     bool? canPlayGuidedFollowUpsDebug,
     bool? canPlayFollowUpContinuity,
     bool? canPlayFollowUpContinuityDebug,
+    bool? canPlayEvidenceLinkCoverage,
+    bool? canPlayEvidenceLinkCoverageDebug,
   }) {
     return AssistantCapabilities(
       integrationMode: integrationMode ?? this.integrationMode,
@@ -762,6 +778,11 @@ class AssistantCapabilities {
           canPlayFollowUpContinuity ?? this.canPlayFollowUpContinuity,
       canPlayFollowUpContinuityDebug:
           canPlayFollowUpContinuityDebug ?? this.canPlayFollowUpContinuityDebug,
+      canPlayEvidenceLinkCoverage:
+          canPlayEvidenceLinkCoverage ?? this.canPlayEvidenceLinkCoverage,
+      canPlayEvidenceLinkCoverageDebug:
+          canPlayEvidenceLinkCoverageDebug ??
+          this.canPlayEvidenceLinkCoverageDebug,
     );
   }
 
@@ -847,7 +868,10 @@ class AssistantCapabilities {
             other.canPlayGuidedFollowUpsDebug == canPlayGuidedFollowUpsDebug &&
             other.canPlayFollowUpContinuity == canPlayFollowUpContinuity &&
             other.canPlayFollowUpContinuityDebug ==
-                canPlayFollowUpContinuityDebug;
+                canPlayFollowUpContinuityDebug &&
+            other.canPlayEvidenceLinkCoverage == canPlayEvidenceLinkCoverage &&
+            other.canPlayEvidenceLinkCoverageDebug ==
+                canPlayEvidenceLinkCoverageDebug;
   }
 
   @override
@@ -926,5 +950,7 @@ class AssistantCapabilities {
     canPlayGuidedFollowUpsDebug,
     canPlayFollowUpContinuity,
     canPlayFollowUpContinuityDebug,
+    canPlayEvidenceLinkCoverage,
+    canPlayEvidenceLinkCoverageDebug,
   ]);
 }

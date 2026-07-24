@@ -65,3 +65,7 @@ Não adiciona tools ao catálogo (permanece **225**). Fora do Planner / `PlayMod
 ## PLAY Follow-up Continuity (FEATURE-018)
 
 Não adiciona tools ao catálogo (permanece **225**). Fora do Planner / `PlayModuleId`. Não executa tools; apenas anexa causalidade tipada efêmera ao envio.
+
+## PLAY Evidence Link Coverage (FEATURE-019)
+
+Não adiciona tools ao catálogo (permanece **225**). Fora do Planner / `PlayModuleId`. Consome somente `AssistantToolResult.references` já emitidas; não cria tools nem altera o executor.

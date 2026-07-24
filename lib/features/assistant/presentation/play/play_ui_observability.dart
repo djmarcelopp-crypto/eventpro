@@ -89,6 +89,17 @@ class PlayUiObservation {
     required this.followUpAnchorsRestored,
     required this.followUpAnchorsStaleDiscarded,
     required this.followUpAnchorsMismatchDiscarded,
+    required this.linkCoverageBundlesBuilt,
+    required this.toolReferencesSeen,
+    required this.toolReferencesAccepted,
+    required this.toolReferencesRejected,
+    required this.duplicateLinksCollapsed,
+    required this.exactEvidenceAssociations,
+    required this.consultedSourceLinks,
+    required this.linkCoverageEmpty,
+    required this.linkCoverageFallbacks,
+    required this.linkCoveragePanelsViewed,
+    required this.linkCoverageSourcesOpened,
     this.durationMs,
   });
 
@@ -204,6 +215,19 @@ class PlayUiObservation {
   final int followUpAnchorsRestored;
   final int followUpAnchorsStaleDiscarded;
   final int followUpAnchorsMismatchDiscarded;
+
+  /// FEATURE-019 — Evidence Link Coverage construction + interaction.
+  final int linkCoverageBundlesBuilt;
+  final int toolReferencesSeen;
+  final int toolReferencesAccepted;
+  final int toolReferencesRejected;
+  final int duplicateLinksCollapsed;
+  final int exactEvidenceAssociations;
+  final int consultedSourceLinks;
+  final int linkCoverageEmpty;
+  final int linkCoverageFallbacks;
+  final int linkCoveragePanelsViewed;
+  final int linkCoverageSourcesOpened;
   final int? durationMs;
 
   Map<String, Object?> toDeterministicMap() => {
@@ -294,6 +318,17 @@ class PlayUiObservation {
     'followUpAnchorsRestored': followUpAnchorsRestored,
     'followUpAnchorsStaleDiscarded': followUpAnchorsStaleDiscarded,
     'followUpAnchorsMismatchDiscarded': followUpAnchorsMismatchDiscarded,
+    'linkCoverageBundlesBuilt': linkCoverageBundlesBuilt,
+    'toolReferencesSeen': toolReferencesSeen,
+    'toolReferencesAccepted': toolReferencesAccepted,
+    'toolReferencesRejected': toolReferencesRejected,
+    'duplicateLinksCollapsed': duplicateLinksCollapsed,
+    'exactEvidenceAssociations': exactEvidenceAssociations,
+    'consultedSourceLinks': consultedSourceLinks,
+    'linkCoverageEmpty': linkCoverageEmpty,
+    'linkCoverageFallbacks': linkCoverageFallbacks,
+    'linkCoveragePanelsViewed': linkCoveragePanelsViewed,
+    'linkCoverageSourcesOpened': linkCoverageSourcesOpened,
     'duration': durationMs,
     'logsMessageContent': false,
     'timestamp': timestamp.toUtc().toIso8601String(),

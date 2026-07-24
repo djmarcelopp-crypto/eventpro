@@ -154,6 +154,7 @@ Classifier → Tools(mock) → module facades
   → [opt] Cross Module Insights (FEATURE-013)
   → [opt] PLAY Response Builder (FEATURE-014) — post-handoff; not a PlayModuleId
   → [opt] PLAY Evidence Explorer (FEATURE-015) — post-blueprint; not a PlayModuleId
+  → [opt] PLAY Evidence Link Coverage (FEATURE-019) — post-015 / pre-016; not a PlayModuleId
   → [opt] PLAY Decision Brief (FEATURE-016) — post-evidence; not a PlayModuleId
   → [opt] PLAY Guided Follow-ups (FEATURE-017) — post-brief; not a PlayModuleId
   → [opt] PLAY Follow-up Continuity (FEATURE-018) — post-017; not a PlayModuleId
@@ -179,11 +180,12 @@ Classifier → Tools(mock) → module facades
 | FEATURE-016 | PLAY Decision Brief |
 | FEATURE-017 | PLAY Guided Follow-ups |
 | FEATURE-018 | PLAY Follow-up Continuity |
+| FEATURE-019 | PLAY Evidence Link Coverage |
 
 Factories: `localPlayUi()`, `localCommercialCopilot()`, `localMultimodalIntelligence()`,
 `localProposalCopilot()`, `localEventLifecycle()`, `localDailyOperations()`,
 `localEventPreparation()`, `localEventBrain()`, `localPlayOrchestrator()`,
 `localContextMemory()`, `localExecutiveTimeline()`, `localCrossModuleInsights()`,
-`localPlayResponseBuilder()`, `localPlayEvidenceExplorer()`, `localPlayDecisionBrief()`, `localPlayGuidedFollowUps()`, `localPlayFollowUpContinuity()`.
+`localPlayResponseBuilder()`, `localPlayEvidenceExplorer()`, `localPlayEvidenceLinkCoverage()`, `localPlayDecisionBrief()`, `localPlayGuidedFollowUps()`, `localPlayFollowUpContinuity()`.
 
-Catálogo permanece **225**. Schema **12**. Sem HTTP/SDK/IA externa. Inclui FEATURE-018 (Follow-up Continuity).
+Catálogo permanece **225**. Schema **12**. Sem HTTP/SDK/IA externa. Inclui FEATURE-019 (Evidence Link Coverage).

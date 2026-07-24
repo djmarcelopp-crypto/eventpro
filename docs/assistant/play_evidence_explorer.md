@@ -17,7 +17,8 @@ reconsultar módulos, **sem** alterar `replyText` / blueprint.
 ```
 … → PLAY Response Builder (FEATURE-014)
   → Evidence Explorer (1×/turno; fora do Planner)
-  → Decision Brief (FEATURE-016, post-process)
+  → Evidence Link Coverage (FEATURE-019; consome 015 + tool references)
+  → Decision Brief (FEATURE-016, post-process; input = só 015)
   → apresentação PLAY → UI (chip por mensagem)
 ```
 
@@ -67,3 +68,13 @@ Contrato: `AppRoutes.contractDetail(id)`. Sem `event`.
 
 - `assistant_play_evidence_explorer_test.dart`
 - `play_evidence_explorer_widget_test.dart`
+
+## Relação com FEATURE-019
+
+FEATURE-019 consome o resultado 015 para associação exact quando o bundle está alinhado.
+O Decision Brief (016) permanece no contrato 015 — não recebe coverage 019.
+
+## Relação com FEATURE-019
+
+FEATURE-019 consome o resultado 015 para associação exact quando o bundle está alinhado.
+O Decision Brief (016) permanece no contrato 015 — não recebe coverage 019.

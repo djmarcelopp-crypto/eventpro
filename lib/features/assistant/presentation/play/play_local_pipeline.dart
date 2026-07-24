@@ -3,6 +3,7 @@ import '../../domain/context_memory/context_memory.dart';
 import '../../domain/cross_module_insights/cross_module_insights.dart';
 import '../../domain/play_response_builder/play_response_builder.dart';
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
+import '../../domain/play_evidence_link_coverage/play_evidence_link_coverage.dart';
 import '../../domain/play_decision_brief/play_decision_brief.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
@@ -53,6 +54,7 @@ class PlayPipelineResult {
     this.playResponseBuilder,
     this.playResponseBuilderMetrics,
     this.evidenceExplorer,
+    this.evidenceLinkCoverage,
     this.decisionBrief,
     this.guidedFollowUps,
     this.followUpContinuation,
@@ -83,6 +85,7 @@ class PlayPipelineResult {
   final PlayResponseBuilderDebugViewModel? playResponseBuilder;
   final PlayResponseBuilderTurnMetrics? playResponseBuilderMetrics;
   final PlayEvidenceExplorerResult? evidenceExplorer;
+  final PlayEvidenceLinkCoverageResult? evidenceLinkCoverage;
   final PlayDecisionBriefResult? decisionBrief;
   final PlayGuidedFollowUpsResult? guidedFollowUps;
   final PlayFollowUpContinuationResult? followUpContinuation;
@@ -115,6 +118,7 @@ class PlayLocalPipeline {
     LocalCrossModuleInsightsFacade? crossModuleInsightsFacade,
     LocalPlayResponseBuilderFacade? playResponseBuilderFacade,
     LocalPlayEvidenceExplorerFacade? playEvidenceExplorerFacade,
+    LocalPlayEvidenceLinkCoverageFacade? playEvidenceLinkCoverageFacade,
     LocalPlayDecisionBriefFacade? playDecisionBriefFacade,
     LocalPlayGuidedFollowUpsFacade? playGuidedFollowUpsFacade,
     LocalPlayFollowUpContinuityFacade? playFollowUpContinuityFacade,
@@ -203,6 +207,13 @@ class PlayLocalPipeline {
              clock: clock,
              canPlayEvidenceExplorer: capabilities.canPlayEvidenceExplorer,
            ),
+       _playEvidenceLinkCoverage =
+           playEvidenceLinkCoverageFacade ??
+           LocalPlayEvidenceLinkCoverageFacade(
+             clock: clock,
+             canPlayEvidenceLinkCoverage:
+                 capabilities.canPlayEvidenceLinkCoverage,
+           ),
        _playDecisionBrief =
            playDecisionBriefFacade ??
            LocalPlayDecisionBriefFacade(
@@ -239,6 +250,7 @@ class PlayLocalPipeline {
   final LocalCrossModuleInsightsFacade _crossModuleInsights;
   final LocalPlayResponseBuilderFacade _playResponseBuilder;
   final LocalPlayEvidenceExplorerFacade _playEvidenceExplorer;
+  final LocalPlayEvidenceLinkCoverageFacade _playEvidenceLinkCoverage;
   final LocalPlayDecisionBriefFacade _playDecisionBrief;
   final LocalPlayGuidedFollowUpsFacade _playGuidedFollowUps;
   final LocalPlayFollowUpContinuityFacade _playFollowUpContinuity;
@@ -982,7 +994,18 @@ class PlayLocalPipeline {
       ),
     );
 
+    // FEATURE-019 — always exactly once after 015 and before 016.
+    final evidenceLinkCoverage = _playEvidenceLinkCoverage.compose(
+      PlayEvidenceLinkCoverageInput(
+        messageId: evidenceMessageId,
+        correlationId: correlationId,
+        references: toolRes.result.references,
+        evidenceResult: evidenceExplorer,
+      ),
+    );
+
     // FEATURE-016 — always exactly once per turn (facade decides engine).
+    // Input remains evidenceExplorer only — never receives FEATURE-019 coverage.
     final decisionBrief = _playDecisionBrief.compose(
       PlayDecisionBriefInput(
         messageId: evidenceMessageId,
@@ -1036,6 +1059,7 @@ class PlayLocalPipeline {
       playResponseBuilder: playResponseBuilderVm,
       playResponseBuilderMetrics: playResponseBuilderMetrics,
       evidenceExplorer: evidenceExplorer,
+      evidenceLinkCoverage: evidenceLinkCoverage,
       decisionBrief: decisionBrief,
       guidedFollowUps: guidedFollowUps,
       followUpContinuation: followUpContinuation,

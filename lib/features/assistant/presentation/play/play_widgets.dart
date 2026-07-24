@@ -7,6 +7,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/multimodal/multimodal_input_type.dart';
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
+import '../../domain/play_evidence_link_coverage/play_evidence_link_coverage.dart';
 import '../../domain/play_decision_brief/play_decision_brief.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
@@ -95,6 +96,8 @@ class PlayMessageBubble extends StatelessWidget {
     this.onEvidencePanelViewed,
     this.onEvidenceItemExpanded,
     this.resolveEvidenceLink,
+    this.onLinkCoveragePanelViewed,
+    this.onLinkCoverageSourceOpened,
     this.onDecisionBriefViewed,
     this.onDecisionBriefItemExpanded,
     this.onGuidedFollowUpsViewed,
@@ -111,6 +114,12 @@ class PlayMessageBubble extends StatelessWidget {
     PlayEvidenceLinkIntent? intent,
   })?
   resolveEvidenceLink;
+  final ValueChanged<String>? onLinkCoveragePanelViewed;
+  final void Function({
+    required String messageId,
+    required String sourceLinkId,
+  })?
+  onLinkCoverageSourceOpened;
   final VoidCallback? onDecisionBriefViewed;
   final VoidCallback? onDecisionBriefItemExpanded;
   final ValueChanged<String>? onGuidedFollowUpsViewed;
@@ -171,6 +180,17 @@ class PlayMessageBubble extends StatelessWidget {
                     resolveLink: resolveEvidenceLink,
                   ),
                 ],
+                if (message.hasEvidenceLinkCoveragePanel) ...[
+                  const SizedBox(height: 8),
+                  PlayEvidenceLinkCoveragePanel(
+                    messageId: message.id,
+                    result: message.evidenceLinkCoverage!,
+                    onPanelViewed: onLinkCoveragePanelViewed == null
+                        ? null
+                        : () => onLinkCoveragePanelViewed!(message.id),
+                    onSourceOpened: onLinkCoverageSourceOpened,
+                  ),
+                ],
                 if (message.hasDecisionBriefPanel) ...[
                   const SizedBox(height: 8),
                   PlayDecisionBriefPanel(
@@ -192,6 +212,162 @@ class PlayMessageBubble extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// FEATURE-019 — expandable source-links panel bound to one PLAY message.
+class PlayEvidenceLinkCoveragePanel extends StatefulWidget {
+  const PlayEvidenceLinkCoveragePanel({
+    super.key,
+    required this.messageId,
+    required this.result,
+    this.onPanelViewed,
+    this.onSourceOpened,
+    this.routeResolver = const PlayEvidenceRouteResolver(),
+  });
+
+  final String messageId;
+  final PlayEvidenceLinkCoverageResult result;
+  final VoidCallback? onPanelViewed;
+
+  /// Called only from Abrir origem onPressed (never during build/expand).
+  final void Function({
+    required String messageId,
+    required String sourceLinkId,
+  })?
+  onSourceOpened;
+  final PlayEvidenceRouteResolver routeResolver;
+
+  @override
+  State<PlayEvidenceLinkCoveragePanel> createState() =>
+      _PlayEvidenceLinkCoveragePanelState();
+}
+
+class _PlayEvidenceLinkCoveragePanelState
+    extends State<PlayEvidenceLinkCoveragePanel> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final coverage = widget.result.coverage;
+    final count = coverage?.associationCount ?? 0;
+    final chipLabel = 'Fontes consultadas ($count)';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          button: true,
+          label: chipLabel,
+          child: ActionChip(
+            label: Text(chipLabel),
+            onPressed: () {
+              setState(() => _expanded = !_expanded);
+              if (_expanded) widget.onPanelViewed?.call();
+            },
+          ),
+        ),
+        if (_expanded && coverage != null) ...[
+          const SizedBox(height: 8),
+          for (final assoc in coverage.associations)
+            _PlayEvidenceLinkCoverageTile(
+              association: assoc,
+              // Pure route peek — no counters during build/expand.
+              route: widget.routeResolver.resolve(assoc.sourceLink.intent),
+              onOpen: widget.onSourceOpened == null
+                  ? null
+                  : () => widget.onSourceOpened!(
+                      messageId: widget.messageId,
+                      sourceLinkId: assoc.sourceLink.id,
+                    ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+class _PlayEvidenceLinkCoverageTile extends StatelessWidget {
+  const _PlayEvidenceLinkCoverageTile({
+    required this.association,
+    required this.route,
+    this.onOpen,
+  });
+
+  final PlayEvidenceLinkAssociation association;
+  final String? route;
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final link = association.sourceLink;
+    final badge = association.associationKind.badgeLabelPt;
+    final isExact =
+        association.associationKind ==
+        PlayEvidenceLinkAssociationKind.exactEvidenceMatch;
+    final semanticsLabel = isExact
+        ? '${link.kindLabelPt}. $badge. Itens: ${association.evidenceItemIds.length}'
+        : '${link.kindLabelPt}. $badge. Não comprova a alegação.';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Semantics(
+        label: semanticsLabel,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  link.kindLabelPt,
+                  style: AppTextStyles.titleSmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Chip(label: Text(badge), visualDensity: VisualDensity.compact),
+              ],
+            ),
+            if (!isExact)
+              Text(
+                'Fonte consultada — não comprova a alegação.',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.secondaryText,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            if (isExact)
+              Text(
+                'Associada a ${association.evidenceItemIds.length} evidência(s).',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.secondaryText,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            Semantics(
+              button: true,
+              label: 'Abrir origem',
+              child: route != null
+                  ? TextButton(
+                      onPressed: () {
+                        onOpen?.call();
+                        context.go(route!);
+                      },
+                      child: const Text('Abrir origem'),
+                    )
+                  : Text(
+                      'Sem navegação',
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.secondaryText,
+                      ),
+                    ),
+            ),
+          ],
         ),
       ),
     );
@@ -883,6 +1059,50 @@ class PlayGuidedFollowUpsDebugPanel extends StatelessWidget {
           Text('Duplicatas colapsadas: ${model.duplicatesCollapsed}'),
           Text('Limitado: ${model.limited}'),
           Text('Vazio: ${model.empty}'),
+        ],
+      ),
+    );
+  }
+}
+
+class PlayEvidenceLinkCoverageDebugPanel extends StatelessWidget {
+  const PlayEvidenceLinkCoverageDebugPanel({super.key, required this.model});
+
+  final PlayEvidenceLinkCoverageDebugViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canPlayEvidenceLinkCoverageDebug',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.empty && model.statusLabel == null) {
+      return const PlaySectionCard(
+        title: 'PLAY Evidence Link Coverage Debug',
+        child: Text(
+          'Nenhuma cobertura de fontes disponível.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'PLAY Evidence Link Coverage Debug',
+      trailing: PlayStatusBadge(label: '${model.associationCount} links'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (model.statusLabel != null) ...[
+            const Text('Status', style: AppTextStyles.titleSmall),
+            Text(model.statusLabel!),
+            const SizedBox(height: 8),
+          ],
+          Text('Aceitas: ${model.accepted} · Rejeitadas: ${model.rejected}'),
+          Text(
+            'Exact: ${model.exactCount} · Consulted: ${model.consultedCount}',
+          ),
         ],
       ),
     );
@@ -2120,6 +2340,10 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
                           onEvidenceItemExpanded:
                               _controller.markEvidenceItemExpanded,
                           resolveEvidenceLink: _controller.resolveEvidenceLink,
+                          onLinkCoveragePanelViewed:
+                              _controller.markLinkCoveragePanelViewed,
+                          onLinkCoverageSourceOpened:
+                              _controller.markLinkCoverageSourceOpened,
                           onDecisionBriefViewed:
                               _controller.markDecisionBriefViewed,
                           onDecisionBriefItemExpanded:
@@ -2246,6 +2470,16 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
               _controller.messages.isEmpty
                   ? null
                   : _controller.messages.last.evidenceExplorer,
+              enabled: true,
+            ),
+          ),
+        const SizedBox(height: 8),
+        if (widget.capabilities.canPlayEvidenceLinkCoverageDebug)
+          PlayEvidenceLinkCoverageDebugPanel(
+            model: PlayEvidenceLinkCoverageDebugViewModel.fromResult(
+              _controller.messages.isEmpty
+                  ? null
+                  : _controller.messages.last.evidenceLinkCoverage,
               enabled: true,
             ),
           ),

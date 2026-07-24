@@ -111,6 +111,17 @@ class PlayConversationController extends ChangeNotifier {
   int _evidenceFallbacks = 0;
   int _evidencePanelsViewed = 0;
   int _evidenceItemsExpanded = 0;
+  int _linkCoverageBundlesBuilt = 0;
+  int _toolReferencesSeen = 0;
+  int _toolReferencesAccepted = 0;
+  int _toolReferencesRejected = 0;
+  int _duplicateLinksCollapsed = 0;
+  int _exactEvidenceAssociations = 0;
+  int _consultedSourceLinks = 0;
+  int _linkCoverageEmpty = 0;
+  int _linkCoverageFallbacks = 0;
+  int _linkCoveragePanelsViewed = 0;
+  int _linkCoverageSourcesOpened = 0;
   int _decisionBriefsBuilt = 0;
   int _decisionBriefSectionsBuilt = 0;
   int _decisionBriefItemsBuilt = 0;
@@ -153,6 +164,8 @@ class PlayConversationController extends ChangeNotifier {
   int _followUpAnchorsStaleDiscarded = 0;
   int _followUpAnchorsMismatchDiscarded = 0;
   final Set<String> _resolvedEvidenceLinkKeys = <String>{};
+  final Set<String> _linkCoverageViewedKeys = <String>{};
+  final Set<(String, String)> _linkCoverageOpenedKeys = <(String, String)>{};
   final Set<String> _guidedFollowUpsViewedKeys = <String>{};
   final PlayEvidenceRouteResolver _evidenceRouteResolver =
       const PlayEvidenceRouteResolver();
@@ -334,6 +347,7 @@ class PlayConversationController extends ChangeNotifier {
           limitation: result.limitation,
           correlationId: result.correlationId,
           evidenceExplorer: result.evidenceExplorer,
+          evidenceLinkCoverage: result.evidenceLinkCoverage,
           decisionBrief: result.decisionBrief,
           guidedFollowUps: result.guidedFollowUps,
           followUpContinuation: attachedContinuation,
@@ -432,6 +446,18 @@ class PlayConversationController extends ChangeNotifier {
         _unavailableSources = o.unavailableSources;
         _evidenceFallbacks = o.evidenceFallbacks;
       }
+      if (result.evidenceLinkCoverage != null) {
+        final o = result.evidenceLinkCoverage!.observation;
+        _linkCoverageBundlesBuilt = o.linkCoverageBundlesBuilt;
+        _toolReferencesSeen = o.toolReferencesSeen;
+        _toolReferencesAccepted = o.toolReferencesAccepted;
+        _toolReferencesRejected = o.toolReferencesRejected;
+        _duplicateLinksCollapsed = o.duplicateLinksCollapsed;
+        _exactEvidenceAssociations = o.exactEvidenceAssociations;
+        _consultedSourceLinks = o.consultedSourceLinks;
+        _linkCoverageEmpty = o.linkCoverageEmpty;
+        _linkCoverageFallbacks = o.linkCoverageFallbacks;
+      }
       if (result.decisionBrief != null) {
         final o = result.decisionBrief!.observation;
         _decisionBriefsBuilt = o.decisionBriefsBuilt;
@@ -501,6 +527,8 @@ class PlayConversationController extends ChangeNotifier {
   void clearConversation() {
     _messages.clear();
     _resolvedEvidenceLinkKeys.clear();
+    _linkCoverageViewedKeys.clear();
+    _linkCoverageOpenedKeys.clear();
     _guidedFollowUpsViewedKeys.clear();
     _lastGuidedFollowUpSelectedMessageId = null;
     _lastGuidedFollowUpSelectedId = null;
@@ -645,6 +673,28 @@ class PlayConversationController extends ChangeNotifier {
     return route;
   }
 
+  /// FEATURE-019 — idempotent by messageId when panel has content.
+  void markLinkCoveragePanelViewed(String messageId) {
+    if (!_linkCoverageViewedKeys.add(messageId)) return;
+    _linkCoveragePanelsViewed++;
+    _record();
+  }
+
+  /// FEATURE-019 — pure route peek (no counters / no side effects).
+  String? peekLinkCoverageRoute(PlayEvidenceLinkIntent? intent) =>
+      _evidenceRouteResolver.resolve(intent);
+
+  /// FEATURE-019 — count opened once per (messageId, sourceLinkId).
+  /// Call only from Abrir origem onPressed after a non-null route exists.
+  void markLinkCoverageSourceOpened({
+    required String messageId,
+    required String sourceLinkId,
+  }) {
+    if (!_linkCoverageOpenedKeys.add((messageId, sourceLinkId))) return;
+    _linkCoverageSourcesOpened++;
+    _record();
+  }
+
   void markPanelOpened(String panel) {
     switch (panel) {
       case 'operational':
@@ -770,6 +820,17 @@ class PlayConversationController extends ChangeNotifier {
         followUpAnchorsRestored: _followUpAnchorsRestored,
         followUpAnchorsStaleDiscarded: _followUpAnchorsStaleDiscarded,
         followUpAnchorsMismatchDiscarded: _followUpAnchorsMismatchDiscarded,
+        linkCoverageBundlesBuilt: _linkCoverageBundlesBuilt,
+        toolReferencesSeen: _toolReferencesSeen,
+        toolReferencesAccepted: _toolReferencesAccepted,
+        toolReferencesRejected: _toolReferencesRejected,
+        duplicateLinksCollapsed: _duplicateLinksCollapsed,
+        exactEvidenceAssociations: _exactEvidenceAssociations,
+        consultedSourceLinks: _consultedSourceLinks,
+        linkCoverageEmpty: _linkCoverageEmpty,
+        linkCoverageFallbacks: _linkCoverageFallbacks,
+        linkCoveragePanelsViewed: _linkCoveragePanelsViewed,
+        linkCoverageSourcesOpened: _linkCoverageSourcesOpened,
       ),
     );
   }

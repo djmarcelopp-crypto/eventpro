@@ -173,8 +173,11 @@ Fluxo consolidado da onda PLAY. Ver documentação canônica por feature:
 - [cross_module_insights.md](cross_module_insights.md)
 - [play_response_builder.md](play_response_builder.md)
 - [play_evidence_explorer.md](play_evidence_explorer.md)
+- [play_evidence_link_coverage.md](play_evidence_link_coverage.md)
 - [play_decision_brief.md](play_decision_brief.md)
 - [play_guided_follow_ups.md](play_guided_follow_ups.md)
 
 
 FEATURE-018 (Follow-up Continuity) anexa causalidade tipada efêmera após Guided Follow-ups; fora do Planner; sem tools novas (catálogo 225).
+
+FEATURE-019 (Evidence Link Coverage) projeta `toolRes.result.references` em links seguros após Evidence Explorer e antes do Decision Brief; fora do Planner; 016 continua recebendo só o resultado 015; sem tools novas (catálogo 225).

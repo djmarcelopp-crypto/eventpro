@@ -14,6 +14,7 @@ import '../../domain/play_orchestrator/play_orchestrator.dart';
 import '../../domain/proposal/proposal.dart';
 import '../../domain/recommendations/recommendations.dart';
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
+import '../../domain/play_evidence_link_coverage/play_evidence_link_coverage.dart';
 import '../../domain/play_decision_brief/play_decision_brief.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
@@ -34,6 +35,7 @@ class PlayMessageViewModel {
     this.limitation,
     this.correlationId,
     this.evidenceExplorer,
+    this.evidenceLinkCoverage,
     this.decisionBrief,
     this.guidedFollowUps,
     this.followUpContinuation,
@@ -53,6 +55,9 @@ class PlayMessageViewModel {
   /// FEATURE-015 — evidence bundle for this PLAY message only (never shared).
   final PlayEvidenceExplorerResult? evidenceExplorer;
 
+  /// FEATURE-019 — tool-reference source links for this PLAY message only.
+  final PlayEvidenceLinkCoverageResult? evidenceLinkCoverage;
+
   /// FEATURE-016 — decision brief for this PLAY message only (never shared).
   final PlayDecisionBriefResult? decisionBrief;
 
@@ -66,6 +71,9 @@ class PlayMessageViewModel {
 
   bool get hasEvidencePanel =>
       evidenceExplorer != null && evidenceExplorer!.hasPanelContent;
+
+  bool get hasEvidenceLinkCoveragePanel =>
+      evidenceLinkCoverage != null && evidenceLinkCoverage!.hasPanelContent;
 
   bool get hasDecisionBriefPanel =>
       decisionBrief != null && decisionBrief!.hasPanelContent;
@@ -89,6 +97,7 @@ class PlayMessageViewModel {
     String? limitation,
     String? correlationId,
     PlayEvidenceExplorerResult? evidenceExplorer,
+    PlayEvidenceLinkCoverageResult? evidenceLinkCoverage,
     PlayDecisionBriefResult? decisionBrief,
     PlayGuidedFollowUpsResult? guidedFollowUps,
     PlayFollowUpContinuation? followUpContinuation,
@@ -104,6 +113,7 @@ class PlayMessageViewModel {
     limitation: limitation ?? this.limitation,
     correlationId: correlationId ?? this.correlationId,
     evidenceExplorer: evidenceExplorer ?? this.evidenceExplorer,
+    evidenceLinkCoverage: evidenceLinkCoverage ?? this.evidenceLinkCoverage,
     decisionBrief: decisionBrief ?? this.decisionBrief,
     guidedFollowUps: guidedFollowUps ?? this.guidedFollowUps,
     followUpContinuation: followUpContinuation ?? this.followUpContinuation,
@@ -1112,6 +1122,55 @@ class PlayEvidenceExplorerDebugViewModel {
       unavailableSourceCount: b?.unavailableSourceCount ?? 0,
       duplicateEvidenceCollapsed: b?.duplicateEvidenceCollapsed ?? 0,
       empty: b == null || b.empty,
+    );
+  }
+}
+
+class PlayEvidenceLinkCoverageDebugViewModel {
+  const PlayEvidenceLinkCoverageDebugViewModel({
+    required this.enabled,
+    this.statusLabel,
+    this.associationCount = 0,
+    this.exactCount = 0,
+    this.consultedCount = 0,
+    this.accepted = 0,
+    this.rejected = 0,
+    this.empty = true,
+  });
+
+  final bool enabled;
+  final String? statusLabel;
+  final int associationCount;
+  final int exactCount;
+  final int consultedCount;
+  final int accepted;
+  final int rejected;
+  final bool empty;
+
+  factory PlayEvidenceLinkCoverageDebugViewModel.fromResult(
+    PlayEvidenceLinkCoverageResult? result, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayEvidenceLinkCoverageDebugViewModel(enabled: false);
+    }
+    if (result == null) {
+      return const PlayEvidenceLinkCoverageDebugViewModel(
+        enabled: true,
+        empty: true,
+      );
+    }
+    final c = result.coverage;
+    final o = result.observation;
+    return PlayEvidenceLinkCoverageDebugViewModel(
+      enabled: true,
+      statusLabel: result.status.labelPt,
+      associationCount: c?.associationCount ?? 0,
+      exactCount: c?.exactCount ?? 0,
+      consultedCount: c?.consultedCount ?? 0,
+      accepted: o.toolReferencesAccepted,
+      rejected: o.toolReferencesRejected,
+      empty: c == null || c.empty,
     );
   }
 }

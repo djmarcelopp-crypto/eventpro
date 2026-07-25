@@ -4,6 +4,7 @@ import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
 import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
+import '../../domain/play_consented_request_envelope/play_consented_request_envelope.dart';
 import '../../services/assistant_capabilities.dart';
 import 'play_conversation_types.dart';
 import 'play_evidence_route_resolver.dart';
@@ -18,12 +19,28 @@ class PlayConversationController extends ChangeNotifier {
     PlayLocalPipeline? pipeline,
     PlayUiObserver? observer,
     DateTime Function()? clock,
+    LocalPlayConsentedRequestFacade? consentedRequestFacade,
+    PlayConsentedRequestPackProjectionAdapter? packProjectionAdapter,
+    PlayConsentedRequestConsentProjectionAdapter? consentProjectionAdapter,
   }) : _capabilities = capabilities,
        _clock = clock ?? DateTime.now,
-       _observer = observer ?? const NoopPlayUiObserver() {
+       _observer = observer ?? const NoopPlayUiObserver(),
+       _packProjectionAdapter =
+           packProjectionAdapter ??
+           const PlayConsentedRequestPackProjectionAdapter(),
+       _consentProjectionAdapter =
+           consentProjectionAdapter ??
+           const PlayConsentedRequestConsentProjectionAdapter() {
     _pipeline =
         pipeline ??
         PlayLocalPipeline(capabilities: capabilities, clock: _clock);
+    _consentedRequestFacade =
+        consentedRequestFacade ??
+        LocalPlayConsentedRequestFacade(
+          canPlayConsentedRequestEnvelope:
+              capabilities.canPlayConsentedRequestEnvelope,
+          clock: _clock,
+        );
     _status = PlayConversationUiStatus.empty;
     _record(screenOpened: 1);
   }
@@ -32,6 +49,9 @@ class PlayConversationController extends ChangeNotifier {
   final DateTime Function() _clock;
   final PlayUiObserver _observer;
   late final PlayLocalPipeline _pipeline;
+  late final LocalPlayConsentedRequestFacade _consentedRequestFacade;
+  final PlayConsentedRequestPackProjectionAdapter _packProjectionAdapter;
+  final PlayConsentedRequestConsentProjectionAdapter _consentProjectionAdapter;
 
   final List<PlayMessageViewModel> _messages = [];
   PlayConversationUiStatus _status = PlayConversationUiStatus.initial;
@@ -161,6 +181,24 @@ class PlayConversationController extends ChangeNotifier {
       <String, PlayAiConsentReceipt>{};
   final Set<String> _aiDisclosureViewedKeys = <String>{};
   bool _aiConsentDisposed = false;
+
+  PlayAiAuthorizationLease? _activeAuthorizationLease;
+  PlayConsentedRequestEnvelope? _activeConsentedEnvelope;
+  String? _preparedConsentedRequestMessageId;
+  bool _preparingConsentedRequest = false;
+
+  LocalPlayConsentedRequestFacade get consentedRequestFacade =>
+      _consentedRequestFacade;
+
+  PlayConsentedRequestObservation get consentedRequestObservation =>
+      _consentedRequestFacade.snapshotObservation();
+
+  PlayAiAuthorizationLease? get activeAuthorizationLease =>
+      _activeAuthorizationLease;
+
+  PlayConsentedRequestEnvelope? get activeConsentedEnvelope =>
+      _activeConsentedEnvelope;
+
   int _decisionBriefsBuilt = 0;
   int _decisionBriefSectionsBuilt = 0;
   int _decisionBriefItemsBuilt = 0;
@@ -958,6 +996,28 @@ class PlayConversationController extends ChangeNotifier {
         aiConsentDenied: _aiConsentDenied,
         aiConsentRevoked: _aiConsentRevoked,
         aiConsentInvalidated: _aiConsentInvalidated,
+        consentedRequestsPrepared:
+            consentedRequestObservation.consentedRequestsPrepared,
+        authorizationLeasesIssued:
+            consentedRequestObservation.authorizationLeasesIssued,
+        requestSegmentsPrepared:
+            consentedRequestObservation.requestSegmentsPrepared,
+        requestScalarsPrepared:
+            consentedRequestObservation.requestScalarsPrepared,
+        requestPreparationPrerequisiteFailures:
+            consentedRequestObservation.requestPreparationPrerequisiteFailures,
+        requestConsentRequired:
+            consentedRequestObservation.requestConsentRequired,
+        requestDestinationIneligible:
+            consentedRequestObservation.requestDestinationIneligible,
+        requestPreparationReused:
+            consentedRequestObservation.requestPreparationReused,
+        requestPreparationFallbacks:
+            consentedRequestObservation.requestPreparationFallbacks,
+        requestPreparationsInvalidated:
+            consentedRequestObservation.requestPreparationsInvalidated,
+        requestPreparationRequested:
+            consentedRequestObservation.requestPreparationRequested,
       ),
     );
   }
@@ -1203,6 +1263,7 @@ class PlayConversationController extends ChangeNotifier {
       consentGeneration: _consentGeneration,
       decision: PlayAiConsentDecision.revoked,
     );
+    _invalidatePreparedConsentedRequest();
     _activeGrantedReceipt = null;
     _decisionHistoryByMessage[messageId] = receipt;
     _patchMessageConsent(
@@ -1246,6 +1307,7 @@ class PlayConversationController extends ChangeNotifier {
 
   /// Creates invalidated receipt, updates history + prior message UI.
   void _invalidateActiveGrantFully() {
+    _invalidatePreparedConsentedRequest();
     final active = _activeGrantedReceipt;
     if (active == null || !active.isGrantedActive) {
       _activeGrantedReceipt = null;
@@ -1333,6 +1395,133 @@ class PlayConversationController extends ChangeNotifier {
               ),
         ),
       );
+      return;
+    }
+  }
+
+  bool get isPreparingConsentedRequest => _preparingConsentedRequest;
+
+  bool get hasPreparedConsentedRequest {
+    final lease = _activeAuthorizationLease;
+    final envelope = _activeConsentedEnvelope;
+    if (lease == null || envelope == null) return false;
+    if (!hasActiveGrantedConsent) return false;
+    final receipt = _activeGrantedReceipt!;
+    return lease.isValidFor(
+      receiptId: receipt.id,
+      messageId: receipt.messageId,
+      packId: receipt.packId,
+      disclosureId: receipt.disclosureId,
+      destinationId: receipt.destinationId,
+      consentGeneration: receipt.consentGeneration,
+      requestPolicyVersion: PlayConsentedRequestPolicy.requestPolicyVersion,
+      instructionCatalogVersion:
+          PlayConsentedRequestPolicy.instructionCatalogVersion,
+      envelope: envelope,
+    );
+  }
+
+  PlayConsentedRequestResult? consentedRequestForMessage(String messageId) =>
+      _playMessageById(messageId)?.consentedRequest;
+
+  /// Explicit UI gesture only — never called from the pipeline.
+  void prepareConsentedAiRequest({required String messageId}) {
+    if (_aiConsentDisposed) return;
+    if (!_capabilities.canPlayConsentedRequestEnvelope) return;
+    if (_sending || _preparingConsentedRequest) return;
+    final current = _currentConsentContext();
+    if (current == null || current.id != messageId) return;
+    if (!hasActiveGrantedConsent) return;
+
+    _preparingConsentedRequest = true;
+    notifyListeners();
+    try {
+      PlayConsentedRequestResult result;
+      try {
+        final packResult = current.groundedContextPack;
+        final packProj = packResult == null
+            ? null
+            : _packProjectionAdapter.project(
+                packResult,
+                playMessageId: messageId,
+                correlationId: current.correlationId,
+              );
+        final disclosure = current.aiConsent?.disclosure;
+        final consentProj = _consentProjectionAdapter.project(
+          receipt: _activeGrantedReceipt,
+          destinationKind: disclosure?.destination.kind,
+          correlationId: disclosure?.correlationId,
+        );
+
+        result = _consentedRequestFacade.prepare(
+          PlayConsentedRequestInput(
+            playMessageId: messageId,
+            activeConsentGeneration: _consentGeneration,
+            packProjection: packProj,
+            consentProjection: consentProj,
+            existingLease: _activeAuthorizationLease,
+            existingEnvelope: _activeConsentedEnvelope,
+            correlationId: current.correlationId,
+          ),
+        );
+      } catch (e) {
+        // Adapters/input must never surface to UI — fallback + retry allowed.
+        result = _consentedRequestFacade.captureFallback(e);
+      }
+
+      switch (result.status) {
+        case PlayConsentedRequestStatus.prepared:
+        case PlayConsentedRequestStatus.alreadyPrepared:
+          _activeAuthorizationLease = result.lease;
+          _activeConsentedEnvelope = result.envelope;
+          _preparedConsentedRequestMessageId = messageId;
+          _patchMessageConsentedRequest(messageId, result);
+        case PlayConsentedRequestStatus.prerequisitesUnavailable:
+          if (_activeAuthorizationLease != null ||
+              _activeConsentedEnvelope != null) {
+            _invalidatePreparedConsentedRequest();
+          }
+        case PlayConsentedRequestStatus.internalFallback:
+          // No partial lease/envelope; surface status for observability/retry.
+          _patchMessageConsentedRequest(messageId, result);
+        case PlayConsentedRequestStatus.consentRequired:
+        case PlayConsentedRequestStatus.destinationIneligible:
+        case PlayConsentedRequestStatus.capabilityDisabled:
+        case PlayConsentedRequestStatus.preparationInvalidated:
+          // Grant kept if still valid; no partial lease/envelope stored.
+          break;
+      }
+      _record();
+    } finally {
+      _preparingConsentedRequest = false;
+      notifyListeners();
+    }
+  }
+
+  void _invalidatePreparedConsentedRequest() {
+    if (_activeAuthorizationLease == null &&
+        _activeConsentedEnvelope == null &&
+        _preparedConsentedRequestMessageId == null) {
+      return;
+    }
+    final msgId = _preparedConsentedRequestMessageId;
+    _activeAuthorizationLease = null;
+    _activeConsentedEnvelope = null;
+    _preparedConsentedRequestMessageId = null;
+    final invalidated = _consentedRequestFacade.markInvalidated();
+    if (msgId != null) {
+      _patchMessageConsentedRequest(msgId, invalidated);
+    }
+  }
+
+  void _patchMessageConsentedRequest(
+    String messageId,
+    PlayConsentedRequestResult result,
+  ) {
+    for (var i = 0; i < _messages.length; i++) {
+      final m = _messages[i];
+      if (m.id != messageId) continue;
+      _messages[i] = m.copyWith(consentedRequest: result);
       return;
     }
   }

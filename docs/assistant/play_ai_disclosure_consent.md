@@ -56,3 +56,7 @@ Sem seleção de provider nesta feature. Sem “lembrar escolha”.
 
 A geração vive apenas no controller e nos receipts de decisão.
 `prepareDisclosure()` não carrega geração — disclosure não autoriza.
+
+## Próxima fronteira
+
+FEATURE-023 — Consented Request Envelope (gesto pós-grant; sem consumo do receipt).

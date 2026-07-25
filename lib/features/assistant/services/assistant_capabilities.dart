@@ -96,6 +96,8 @@ class AssistantCapabilities {
     this.canPlayGroundedContextPackDebug = false,
     this.canPlayAiConsent = false,
     this.canPlayAiConsentDebug = false,
+    this.canPlayConsentedRequestEnvelope = false,
+    this.canPlayConsentedRequestEnvelopeDebug = false,
   });
 
   /// Trust/environment level. ERP mode is reserved for a future approved adapter.
@@ -277,6 +279,12 @@ class AssistantCapabilities {
 
   /// FEATURE-022 — debug panel for AI consent (opaque ids only).
   final bool canPlayAiConsentDebug;
+
+  /// FEATURE-023 — Consented Request Envelope (local; no transmission).
+  final bool canPlayConsentedRequestEnvelope;
+
+  /// FEATURE-023 — debug panel for consented request (opaque ids only).
+  final bool canPlayConsentedRequestEnvelopeDebug;
 
   /// Default: planning on for core intents, no read/write executors.
   factory AssistantCapabilities.localDefaults() =>
@@ -508,6 +516,8 @@ class AssistantCapabilities {
     canPlayGroundedContextPackDebug: demoFriendly,
     canPlayAiConsent: enableCognitivePanels,
     canPlayAiConsentDebug: demoFriendly,
+    canPlayConsentedRequestEnvelope: enableCognitivePanels,
+    canPlayConsentedRequestEnvelopeDebug: demoFriendly,
   );
 
   /// Operational Recommendations (INT-033) — support for PLAY; cap remains false.
@@ -600,6 +610,10 @@ class AssistantCapabilities {
 
   /// PLAY AI Disclosure & Consent (FEATURE-022) — caps remain false.
   factory AssistantCapabilities.localPlayAiConsent() =>
+      const AssistantCapabilities();
+
+  /// PLAY Consented Request Envelope (FEATURE-023) — caps remain false.
+  factory AssistantCapabilities.localPlayConsentedRequestEnvelope() =>
       const AssistantCapabilities();
 
   bool get anyExecutionEnabled =>
@@ -709,6 +723,8 @@ class AssistantCapabilities {
     bool? canPlayGroundedContextPackDebug,
     bool? canPlayAiConsent,
     bool? canPlayAiConsentDebug,
+    bool? canPlayConsentedRequestEnvelope,
+    bool? canPlayConsentedRequestEnvelopeDebug,
   }) {
     return AssistantCapabilities(
       integrationMode: integrationMode ?? this.integrationMode,
@@ -842,6 +858,12 @@ class AssistantCapabilities {
       canPlayAiConsent: canPlayAiConsent ?? this.canPlayAiConsent,
       canPlayAiConsentDebug:
           canPlayAiConsentDebug ?? this.canPlayAiConsentDebug,
+      canPlayConsentedRequestEnvelope:
+          canPlayConsentedRequestEnvelope ??
+          this.canPlayConsentedRequestEnvelope,
+      canPlayConsentedRequestEnvelopeDebug:
+          canPlayConsentedRequestEnvelopeDebug ??
+          this.canPlayConsentedRequestEnvelopeDebug,
     );
   }
 
@@ -937,7 +959,11 @@ class AssistantCapabilities {
             other.canPlayGroundedContextPackDebug ==
                 canPlayGroundedContextPackDebug &&
             other.canPlayAiConsent == canPlayAiConsent &&
-            other.canPlayAiConsentDebug == canPlayAiConsentDebug;
+            other.canPlayAiConsentDebug == canPlayAiConsentDebug &&
+            other.canPlayConsentedRequestEnvelope ==
+                canPlayConsentedRequestEnvelope &&
+            other.canPlayConsentedRequestEnvelopeDebug ==
+                canPlayConsentedRequestEnvelopeDebug;
   }
 
   @override
@@ -1024,5 +1050,7 @@ class AssistantCapabilities {
     canPlayGroundedContextPackDebug,
     canPlayAiConsent,
     canPlayAiConsentDebug,
+    canPlayConsentedRequestEnvelope,
+    canPlayConsentedRequestEnvelopeDebug,
   ]);
 }

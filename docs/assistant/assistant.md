@@ -79,12 +79,18 @@ Request
 - PLAY Evidence Link Coverage (FEATURE-019)
 - PLAY Turn Integrity (FEATURE-020)
 - PLAY Grounded Context Pack (FEATURE-021)
+- PLAY AI Disclosure & Consent (FEATURE-022)
+- PLAY Consented Request Envelope (FEATURE-023)
 
 Documentação canônica em `docs/assistant/` (arquivos `*_copilot.md`, `play_*.md`,
 `event_*.md`, `context_memory.md`, `executive_timeline.md`, `cross_module_insights.md`,
-`play_response_builder.md`, `play_evidence_explorer.md`, `play_decision_brief.md`, `play_guided_follow_ups.md`, `play_follow_up_continuity.md`, `play_evidence_link_coverage.md`, `play_turn_integrity.md`, `play_grounded_context_pack.md`).
+`play_response_builder.md`, `play_evidence_explorer.md`, `play_decision_brief.md`, `play_guided_follow_ups.md`, `play_follow_up_continuity.md`, `play_evidence_link_coverage.md`, `play_turn_integrity.md`, `play_grounded_context_pack.md`, `play_ai_disclosure_consent.md`, `play_consented_request_envelope.md`).
 
 
 ## PLAY AI Disclosure & Consent (FEATURE-022)
 
 Gate local pós-021: disclosure estrutural + consentimento efêmero para um único uso futuro. Sem transmissão/provider. Catálogo 225. Schema 12.
+
+## PLAY Consented Request Envelope (FEATURE-023)
+
+Após grant 022, gesto explícito prepara lease+envelope em memória. Sem pipeline, provider, HTTP/SDK ou consumo de `remainingUses`. Catálogo 225. Schema 12.

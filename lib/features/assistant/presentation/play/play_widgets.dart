@@ -1263,12 +1263,14 @@ class PlayAiConsentTransparencyDialog extends StatelessWidget {
     this.onDeny,
     this.onAuthorizeOnce,
     this.onRevoke,
+    this.onPrepareRequest,
   });
 
   final PlayAiConsentViewModel model;
   final VoidCallback? onDeny;
   final VoidCallback? onAuthorizeOnce;
   final VoidCallback? onRevoke;
+  final VoidCallback? onPrepareRequest;
 
   @override
   Widget build(BuildContext context) {
@@ -1323,6 +1325,13 @@ class PlayAiConsentTransparencyDialog extends StatelessWidget {
                 const SizedBox(height: 8),
                 const Text('Nenhum dado será enviado nesta etapa.'),
                 const Text('A autorização vale para um único uso futuro.'),
+                if (model.showPreparedBanner) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    PlayAiConsentViewModel.preparedBannerLabelPt,
+                    style: AppTextStyles.bodyMedium,
+                  ),
+                ],
               ],
             ),
           ),
@@ -1344,6 +1353,13 @@ class PlayAiConsentTransparencyDialog extends StatelessWidget {
               Navigator.of(context).pop();
             },
             child: const Text('Revogar autorização'),
+          ),
+        if (model.canPrepareRequest)
+          TextButton(
+            onPressed: () {
+              onPrepareRequest?.call();
+            },
+            child: const Text('Preparar solicitação de IA'),
           ),
         if (!model.canRevoke)
           TextButton(
@@ -1400,6 +1416,57 @@ class PlayAiConsentDebugPanel extends StatelessWidget {
           ),
           const Text('causesTransmission: false'),
           const Text('invokesProvider: false'),
+        ],
+      ),
+    );
+  }
+}
+
+class PlayConsentedRequestDebugPanel extends StatelessWidget {
+  const PlayConsentedRequestDebugPanel({super.key, required this.model});
+
+  final PlayConsentedRequestDebugViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canPlayConsentedRequestEnvelopeDebug',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.statusLabel == null && model.leaseId == null) {
+      return const PlaySectionCard(
+        title: 'PLAY Consented Request Debug',
+        child: Text(
+          'Nenhuma solicitação preparada.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'PLAY Consented Request Debug',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Status: ${model.statusLabel ?? '-'}'),
+          Text('leaseId: ${model.leaseId ?? '-'}'),
+          Text('envelopeId: ${model.envelopeId ?? '-'}'),
+          Text('packId: ${model.packId ?? '-'}'),
+          Text('receiptId: ${model.receiptId ?? '-'}'),
+          Text(
+            'requestPolicyVersion: ${model.requestPolicyVersion} · '
+            'instructionCatalogVersion: ${model.instructionCatalogVersion}',
+          ),
+          Text('segmentCount: ${model.segmentCount}'),
+          Text('entryCount: ${model.entryCount}'),
+          Text('totalScalarCount: ${model.totalScalarCount}'),
+          Text('hasLimitations: ${model.hasLimitations}'),
+          const Text('causesTransmission: false'),
+          const Text('invokesProvider: false'),
+          const Text('consumesConsent: false'),
+          const Text('persistsEnvelope: false'),
         ],
       ),
     );
@@ -2612,11 +2679,20 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
         _controller.hasActiveGrantedConsent &&
         _controller.activeGrantedReceipt?.messageId == messageId &&
         _controller.activeGrantedReceipt?.disclosureId == disclosureId;
+    final hasPrepared =
+        _controller.hasPreparedConsentedRequest &&
+        _controller
+                .consentedRequestForMessage(messageId)
+                ?.hasPreparedEnvelope ==
+            true;
     final model = PlayAiConsentViewModel.fromResult(
       result,
       enabled: true,
       isActiveGrantForMessage: isActive,
       isCurrentConsentContext: _controller.isCurrentConsentContext(messageId),
+      hasPreparedRequest: hasPrepared,
+      prepareEnabled: widget.capabilities.canPlayConsentedRequestEnvelope,
+      isBusy: _controller.isSending || _controller.isPreparingConsentedRequest,
     );
     showDialog<void>(
       context: context,
@@ -2626,6 +2702,15 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
         onAuthorizeOnce: () =>
             _controller.grantAiConsentOnce(messageId: messageId),
         onRevoke: () => _controller.revokeAiConsent(messageId: messageId),
+        onPrepareRequest: () {
+          _controller.prepareConsentedAiRequest(messageId: messageId);
+          Navigator.of(ctx).pop();
+          // Re-open to show banner without prepare CTA.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            _openAiConsentDialog(messageId);
+          });
+        },
       ),
     );
   }
@@ -2939,6 +3024,18 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
                   : _controller.messages.last.aiConsent,
               enabled: true,
               generation: _controller.consentGeneration,
+            ),
+          ),
+        const SizedBox(height: 8),
+        if (widget.capabilities.canPlayConsentedRequestEnvelopeDebug)
+          PlayConsentedRequestDebugPanel(
+            model: PlayConsentedRequestDebugViewModel.fromResult(
+              _controller.messages.isEmpty
+                  ? null
+                  : _controller.messages.last.consentedRequest,
+              enabled: true,
+              activeLease: _controller.activeAuthorizationLease,
+              activeEnvelope: _controller.activeConsentedEnvelope,
             ),
           ),
         const SizedBox(height: 8),

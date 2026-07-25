@@ -21,6 +21,7 @@ import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import '../../domain/play_turn_integrity/play_turn_integrity.dart';
 import '../../domain/play_grounded_context_pack/play_grounded_context_pack.dart';
 import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
+import '../../domain/play_consented_request_envelope/play_consented_request_envelope.dart';
 import 'play_conversation_types.dart';
 
 /// FEATURE-003 — presentation models (do not mutate domain types).
@@ -45,6 +46,7 @@ class PlayMessageViewModel {
     this.turnIntegrity,
     this.groundedContextPack,
     this.aiConsent,
+    this.consentedRequest,
   });
 
   final String id;
@@ -81,6 +83,9 @@ class PlayMessageViewModel {
 
   /// FEATURE-022 — AI disclosure & consent (local; no transmission).
   final PlayAiConsentResult? aiConsent;
+
+  /// FEATURE-023 — consented request envelope (local; no transmission).
+  final PlayConsentedRequestResult? consentedRequest;
 
   bool get isUser => role == PlayMessageRole.user;
 
@@ -125,6 +130,8 @@ class PlayMessageViewModel {
     PlayTurnIntegrityResult? turnIntegrity,
     PlayGroundedContextPackResult? groundedContextPack,
     PlayAiConsentResult? aiConsent,
+    Object? consentedRequest = _retainConsentedRequest,
+    bool clearConsentedRequest = false,
   }) => PlayMessageViewModel(
     id: id ?? this.id,
     role: role ?? this.role,
@@ -144,8 +151,15 @@ class PlayMessageViewModel {
     turnIntegrity: turnIntegrity ?? this.turnIntegrity,
     groundedContextPack: groundedContextPack ?? this.groundedContextPack,
     aiConsent: aiConsent ?? this.aiConsent,
+    consentedRequest: clearConsentedRequest
+        ? null
+        : identical(consentedRequest, _retainConsentedRequest)
+        ? this.consentedRequest
+        : consentedRequest as PlayConsentedRequestResult?,
   );
 }
+
+const Object _retainConsentedRequest = Object();
 
 class PlayConversationViewModel {
   const PlayConversationViewModel({
@@ -1483,6 +1497,8 @@ class PlayAiConsentViewModel {
     this.canAuthorize = false,
     this.canDeny = false,
     this.canRevoke = false,
+    this.canPrepareRequest = false,
+    this.showPreparedBanner = false,
     this.providerLabel,
     this.modelLabel,
     this.processorLabel,
@@ -1503,6 +1519,8 @@ class PlayAiConsentViewModel {
   final bool canAuthorize;
   final bool canDeny;
   final bool canRevoke;
+  final bool canPrepareRequest;
+  final bool showPreparedBanner;
   final String? providerLabel;
   final String? modelLabel;
   final String? processorLabel;
@@ -1517,11 +1535,17 @@ class PlayAiConsentViewModel {
   final int remainingUses;
   final String? blockReason;
 
+  static const preparedBannerLabelPt =
+      'Solicitação preparada — ainda não enviada';
+
   factory PlayAiConsentViewModel.fromResult(
     PlayAiConsentResult? result, {
     required bool enabled,
     bool isActiveGrantForMessage = false,
     bool isCurrentConsentContext = false,
+    bool hasPreparedRequest = false,
+    bool prepareEnabled = false,
+    bool isBusy = false,
   }) {
     if (!enabled) {
       return const PlayAiConsentViewModel(enabled: false);
@@ -1535,7 +1559,6 @@ class PlayAiConsentViewModel {
         result.status == PlayAiConsentStatus.disclosureReady ||
         result.status == PlayAiConsentStatus.consentDenied ||
         result.status == PlayAiConsentStatus.consentRevoked;
-    // Historical messages never expose authorize/deny/revoke actions.
     final authorizable =
         isCurrentConsentContext &&
         reauthorizable &&
@@ -1545,6 +1568,13 @@ class PlayAiConsentViewModel {
         isCurrentConsentContext &&
         result.status == PlayAiConsentStatus.consentGranted &&
         isActiveGrantForMessage;
+    final canPrepare =
+        prepareEnabled &&
+        isCurrentConsentContext &&
+        isActiveGrantForMessage &&
+        result.status == PlayAiConsentStatus.consentGranted &&
+        !hasPreparedRequest &&
+        !isBusy;
     String? blockReason;
     if (result.status == PlayAiConsentStatus.destinationRequired) {
       blockReason = 'Destino de IA não configurado.';
@@ -1561,6 +1591,8 @@ class PlayAiConsentViewModel {
       canAuthorize: authorizable,
       canDeny: authorizable,
       canRevoke: canRevoke,
+      canPrepareRequest: canPrepare,
+      showPreparedBanner: hasPreparedRequest && isCurrentConsentContext,
       providerLabel: dest?.providerKey?.labelPt,
       modelLabel: dest?.modelKey?.labelPt,
       processorLabel: dest?.processorKey?.labelPt,
@@ -1624,4 +1656,98 @@ class PlayAiConsentDebugViewModel {
       budgetVersion: result.disclosure?.budgetVersion ?? 1,
     );
   }
+}
+
+/// FEATURE-023 — debug VM (IDs/status/versions/counts; never raw text).
+class PlayConsentedRequestDebugViewModel {
+  const PlayConsentedRequestDebugViewModel({
+    required this.enabled,
+    this.statusLabel,
+    this.leaseId,
+    this.envelopeId,
+    this.packId,
+    this.receiptId,
+    this.requestPolicyVersion = 1,
+    this.instructionCatalogVersion = 1,
+    this.segmentCount = 0,
+    this.entryCount = 0,
+    this.totalScalarCount = 0,
+    this.hasLimitations = false,
+    this.causesTransmission = false,
+    this.invokesProvider = false,
+    this.consumesConsent = false,
+    this.persistsEnvelope = false,
+  });
+
+  final bool enabled;
+  final String? statusLabel;
+  final String? leaseId;
+  final String? envelopeId;
+  final String? packId;
+  final String? receiptId;
+  final int requestPolicyVersion;
+  final int instructionCatalogVersion;
+  final int segmentCount;
+  final int entryCount;
+  final int totalScalarCount;
+  final bool hasLimitations;
+  final bool causesTransmission;
+  final bool invokesProvider;
+  final bool consumesConsent;
+  final bool persistsEnvelope;
+
+  factory PlayConsentedRequestDebugViewModel.fromResult(
+    PlayConsentedRequestResult? result, {
+    required bool enabled,
+    PlayAiAuthorizationLease? activeLease,
+    PlayConsentedRequestEnvelope? activeEnvelope,
+  }) {
+    if (!enabled) {
+      return const PlayConsentedRequestDebugViewModel(enabled: false);
+    }
+    final lease = result?.lease ?? activeLease;
+    final envelope = result?.envelope ?? activeEnvelope;
+    if (result == null && lease == null && envelope == null) {
+      return const PlayConsentedRequestDebugViewModel(enabled: true);
+    }
+    return PlayConsentedRequestDebugViewModel(
+      enabled: true,
+      statusLabel: result?.status.name,
+      leaseId: lease?.id,
+      envelopeId: envelope?.id,
+      packId: lease?.packId,
+      receiptId: lease?.receiptId,
+      requestPolicyVersion:
+          envelope?.requestPolicyVersion ??
+          lease?.requestPolicyVersion ??
+          PlayConsentedRequestPolicy.requestPolicyVersion,
+      instructionCatalogVersion:
+          envelope?.instructionCatalogVersion ??
+          lease?.instructionCatalogVersion ??
+          PlayConsentedRequestPolicy.instructionCatalogVersion,
+      segmentCount: envelope?.segments.length ?? 0,
+      entryCount: envelope?.entryCount ?? 0,
+      totalScalarCount: envelope?.totalScalarCount ?? 0,
+      hasLimitations: envelope?.hasLimitations ?? false,
+    );
+  }
+
+  Map<String, Object?> toDeterministicMap() => {
+    'enabled': enabled,
+    'statusLabel': statusLabel,
+    'leaseId': leaseId,
+    'envelopeId': envelopeId,
+    'packId': packId,
+    'receiptId': receiptId,
+    'requestPolicyVersion': requestPolicyVersion,
+    'instructionCatalogVersion': instructionCatalogVersion,
+    'segmentCount': segmentCount,
+    'entryCount': entryCount,
+    'totalScalarCount': totalScalarCount,
+    'hasLimitations': hasLimitations,
+    'causesTransmission': causesTransmission,
+    'invokesProvider': invokesProvider,
+    'consumesConsent': consumesConsent,
+    'persistsEnvelope': persistsEnvelope,
+  };
 }

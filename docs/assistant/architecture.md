@@ -161,6 +161,7 @@ Classifier → Tools(mock) → module facades
   → [opt] PLAY Turn Integrity (FEATURE-020) — post-018; not a PlayModuleId
   → [opt] PLAY Grounded Context Pack (FEATURE-021) — post-020; not a PlayModuleId
   → [opt] PLAY AI Disclosure & Consent (FEATURE-022) — post-021; not a PlayModuleId
+  → [opt] PLAY Consented Request Envelope (FEATURE-023) — post-022 gesture; not a PlayModuleId
   → apresentação PLAY (FEATURE-003)
 ```
 
@@ -187,11 +188,12 @@ Classifier → Tools(mock) → module facades
 | FEATURE-020 | PLAY Turn Integrity |
 | FEATURE-021 | PLAY Grounded Context Pack |
 | FEATURE-022 | PLAY AI Disclosure & Consent Gate |
+| FEATURE-023 | PLAY Consented Request Envelope |
 
 Factories: `localPlayUi()`, `localCommercialCopilot()`, `localMultimodalIntelligence()`,
 `localProposalCopilot()`, `localEventLifecycle()`, `localDailyOperations()`,
 `localEventPreparation()`, `localEventBrain()`, `localPlayOrchestrator()`,
 `localContextMemory()`, `localExecutiveTimeline()`, `localCrossModuleInsights()`,
-`localPlayResponseBuilder()`, `localPlayEvidenceExplorer()`, `localPlayEvidenceLinkCoverage()`, `localPlayDecisionBrief()`, `localPlayGuidedFollowUps()`, `localPlayFollowUpContinuity()`, `localPlayTurnIntegrity()`, `localPlayGroundedContextPack()`, `localPlayAiConsent()`.
+`localPlayResponseBuilder()`, `localPlayEvidenceExplorer()`, `localPlayEvidenceLinkCoverage()`, `localPlayDecisionBrief()`, `localPlayGuidedFollowUps()`, `localPlayFollowUpContinuity()`, `localPlayTurnIntegrity()`, `localPlayGroundedContextPack()`, `localPlayAiConsent()`, `localPlayConsentedRequestEnvelope()`.
 
-Catálogo permanece **225**. Schema **12**. Sem HTTP/SDK/IA externa. Inclui FEATURE-019–022 (Evidence Link Coverage, Turn Integrity, Grounded Context Pack, AI Disclosure & Consent).
+Catálogo permanece **225**. Schema **12**. Sem HTTP/SDK/IA externa. Inclui FEATURE-019–023 (Evidence Link Coverage, Turn Integrity, Grounded Context Pack, AI Disclosure & Consent, Consented Request Envelope).

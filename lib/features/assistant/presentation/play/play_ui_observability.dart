@@ -122,6 +122,16 @@ class PlayUiObservation {
     required this.groundedContextIntegrityBlocked,
     required this.groundedContextPrerequisitesBlocked,
     required this.groundedContextFallbacks,
+    required this.aiDisclosuresPrepared,
+    required this.aiDisclosurePrerequisiteFailures,
+    required this.aiDestinationRequired,
+    required this.aiDestinationIneligible,
+    required this.aiConsentFallbacks,
+    required this.aiDisclosuresViewed,
+    required this.aiConsentGranted,
+    required this.aiConsentDenied,
+    required this.aiConsentRevoked,
+    required this.aiConsentInvalidated,
     this.durationMs,
   });
 
@@ -278,6 +288,16 @@ class PlayUiObservation {
   final int groundedContextIntegrityBlocked;
   final int groundedContextPrerequisitesBlocked;
   final int groundedContextFallbacks;
+  final int aiDisclosuresPrepared;
+  final int aiDisclosurePrerequisiteFailures;
+  final int aiDestinationRequired;
+  final int aiDestinationIneligible;
+  final int aiConsentFallbacks;
+  final int aiDisclosuresViewed;
+  final int aiConsentGranted;
+  final int aiConsentDenied;
+  final int aiConsentRevoked;
+  final int aiConsentInvalidated;
   final int? durationMs;
 
   Map<String, Object?> toDeterministicMap() => {
@@ -403,6 +423,18 @@ class PlayUiObservation {
     'groundedContextIntegrityBlocked': groundedContextIntegrityBlocked,
     'groundedContextPrerequisitesBlocked': groundedContextPrerequisitesBlocked,
     'groundedContextFallbacks': groundedContextFallbacks,
+    'aiDisclosuresPrepared': aiDisclosuresPrepared,
+    'aiDisclosurePrerequisiteFailures': aiDisclosurePrerequisiteFailures,
+    'aiDestinationRequired': aiDestinationRequired,
+    'aiDestinationIneligible': aiDestinationIneligible,
+    'aiConsentFallbacks': aiConsentFallbacks,
+    'aiDisclosuresViewed': aiDisclosuresViewed,
+    'aiConsentGranted': aiConsentGranted,
+    'aiConsentDenied': aiConsentDenied,
+    'aiConsentRevoked': aiConsentRevoked,
+    'aiConsentInvalidated': aiConsentInvalidated,
+    'causesTransmission': false,
+    'invokesProvider': false,
     'duration': durationMs,
     'logsMessageContent': false,
     'timestamp': timestamp.toUtc().toIso8601String(),

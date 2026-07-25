@@ -105,6 +105,8 @@ class PlayMessageBubble extends StatelessWidget {
     this.onGuidedFollowUpSelected,
     this.guidedFollowUpsEnabled = true,
     this.onTurnIntegrityPanelViewed,
+    this.aiConsentEnabled = false,
+    this.onReviewAiConsent,
   });
 
   final PlayMessageViewModel message;
@@ -128,6 +130,8 @@ class PlayMessageBubble extends StatelessWidget {
   final ValueChanged<PlayGuidedFollowUpSelection>? onGuidedFollowUpSelected;
   final bool guidedFollowUpsEnabled;
   final ValueChanged<String>? onTurnIntegrityPanelViewed;
+  final bool aiConsentEnabled;
+  final void Function(String messageId)? onReviewAiConsent;
 
   @override
   Widget build(BuildContext context) {
@@ -218,6 +222,19 @@ class PlayMessageBubble extends StatelessWidget {
                     messageId: message.id,
                     result: message.turnIntegrity!,
                     onPanelViewed: onTurnIntegrityPanelViewed,
+                  ),
+                ],
+                if (aiConsentEnabled && message.aiConsent != null) ...[
+                  const SizedBox(height: 8),
+                  PlayAiConsentReviewButton(
+                    messageId: message.id,
+                    model: PlayAiConsentViewModel.fromResult(
+                      message.aiConsent,
+                      enabled: true,
+                    ),
+                    onPressed: onReviewAiConsent == null
+                        ? null
+                        : () => onReviewAiConsent!(message.id),
                   ),
                 ],
               ],
@@ -1205,6 +1222,184 @@ class PlayGroundedContextPackDebugPanel extends StatelessWidget {
             'policyVersion: ${model.policyVersion} · '
             'budgetVersion: ${model.budgetVersion}',
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// FEATURE-022 — CTA per PLAY message (functional; not debug-gated).
+class PlayAiConsentReviewButton extends StatelessWidget {
+  const PlayAiConsentReviewButton({
+    super.key,
+    required this.messageId,
+    required this.model,
+    this.onPressed,
+  });
+
+  final String messageId;
+  final PlayAiConsentViewModel model;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) return const SizedBox.shrink();
+    return Semantics(
+      button: true,
+      label: 'Revisar uso de IA',
+      child: TextButton(
+        onPressed: onPressed,
+        child: const Text('Revisar uso de IA'),
+      ),
+    );
+  }
+}
+
+/// FEATURE-022 — transparency dialog (no provider call / no auto-send).
+class PlayAiConsentTransparencyDialog extends StatelessWidget {
+  const PlayAiConsentTransparencyDialog({
+    super.key,
+    required this.model,
+    this.onDeny,
+    this.onAuthorizeOnce,
+    this.onRevoke,
+  });
+
+  final PlayAiConsentViewModel model;
+  final VoidCallback? onDeny;
+  final VoidCallback? onAuthorizeOnce;
+  final VoidCallback? onRevoke;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Como o PLAY usará IA'),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Semantics(
+            label: 'Como o PLAY usará IA',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  model.isExternal
+                      ? 'Processamento: externo'
+                      : 'Processamento: local',
+                  style: AppTextStyles.bodyMedium,
+                ),
+                if (model.providerLabel != null)
+                  Text('Provedor: ${model.providerLabel}'),
+                if (model.modelLabel != null)
+                  Text('Modelo: ${model.modelLabel}'),
+                if (model.processorLabel != null)
+                  Text('Processador: ${model.processorLabel}'),
+                if (model.regionLabel != null)
+                  Text('Região: ${model.regionLabel}'),
+                if (model.retentionLabel != null)
+                  Text('Retenção: ${model.retentionLabel}'),
+                if (model.trainingLabel != null)
+                  Text('Treinamento: ${model.trainingLabel}'),
+                Text(
+                  'Categorias/quantidades: ${model.entryCount} entradas, '
+                  '${model.sourceCount} fontes',
+                ),
+                if (model.blockReason != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    model.blockReason!,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.secondaryText,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                ...model.transparencyLines.map(
+                  (line) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(line, style: AppTextStyles.bodyMedium),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text('Nenhum dado será enviado nesta etapa.'),
+                const Text('A autorização vale para um único uso futuro.'),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        if (model.canDeny)
+          TextButton(
+            onPressed: () {
+              onDeny?.call();
+              Navigator.of(context).pop();
+            },
+            child: const Text('Não autorizar'),
+          ),
+        if (model.canRevoke)
+          TextButton(
+            onPressed: () {
+              onRevoke?.call();
+              Navigator.of(context).pop();
+            },
+            child: const Text('Revogar autorização'),
+          ),
+        if (!model.canRevoke)
+          TextButton(
+            onPressed: model.canAuthorize
+                ? () {
+                    onAuthorizeOnce?.call();
+                    Navigator.of(context).pop();
+                  }
+                : null,
+            child: const Text('Autorizar uma vez'),
+          ),
+      ],
+    );
+  }
+}
+
+class PlayAiConsentDebugPanel extends StatelessWidget {
+  const PlayAiConsentDebugPanel({super.key, required this.model});
+
+  final PlayAiConsentDebugViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canPlayAiConsentDebug',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.statusLabel == null) {
+      return const PlaySectionCard(
+        title: 'PLAY AI Consent Debug',
+        child: Text(
+          'Nenhum disclosure de IA disponível.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'PLAY AI Consent Debug',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Status: ${model.statusLabel}'),
+          Text('disclosureId: ${model.disclosureId ?? '-'}'),
+          Text('destinationId: ${model.destinationId ?? '-'}'),
+          Text('packId: ${model.packId ?? '-'}'),
+          Text('generation: ${model.generation}'),
+          Text('remainingUses: ${model.remainingUses}'),
+          Text(
+            'policyVersion: ${model.policyVersion} · '
+            'budgetVersion: ${model.budgetVersion}',
+          ),
+          const Text('causesTransmission: false'),
+          const Text('invokesProvider: false'),
         ],
       ),
     );
@@ -2396,6 +2591,45 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
 
   /// FEATURE-017 — fill composer only; never auto-send.
   /// FEATURE-018 — arm continuity when capability is on (lookup in messages).
+  void _openAiConsentDialog(String messageId) {
+    PlayMessageViewModel? msg;
+    for (final m in _controller.messages) {
+      if (m.id == messageId) {
+        msg = m;
+        break;
+      }
+    }
+    final result = msg?.aiConsent;
+    if (result == null) return;
+    final disclosureId = result.disclosure?.id;
+    if (disclosureId != null) {
+      _controller.markAiDisclosureViewed(
+        messageId: messageId,
+        disclosureId: disclosureId,
+      );
+    }
+    final isActive =
+        _controller.hasActiveGrantedConsent &&
+        _controller.activeGrantedReceipt?.messageId == messageId &&
+        _controller.activeGrantedReceipt?.disclosureId == disclosureId;
+    final model = PlayAiConsentViewModel.fromResult(
+      result,
+      enabled: true,
+      isActiveGrantForMessage: isActive,
+      isCurrentConsentContext: _controller.isCurrentConsentContext(messageId),
+    );
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => PlayAiConsentTransparencyDialog(
+        model: model,
+        onDeny: () => _controller.denyAiConsent(messageId: messageId),
+        onAuthorizeOnce: () =>
+            _controller.grantAiConsentOnce(messageId: messageId),
+        onRevoke: () => _controller.revokeAiConsent(messageId: messageId),
+      ),
+    );
+  }
+
   void _fillComposerFromFollowUp(PlayGuidedFollowUpSelection selection) {
     final text = selection.text;
     _composer.text = text;
@@ -2542,6 +2776,9 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
                           guidedFollowUpsEnabled: !sending,
                           onTurnIntegrityPanelViewed:
                               _controller.markTurnIntegrityPanelViewed,
+                          aiConsentEnabled:
+                              widget.capabilities.canPlayAiConsent,
+                          onReviewAiConsent: _openAiConsentDialog,
                         ),
                     ],
                   ),
@@ -2691,6 +2928,17 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
                   ? null
                   : _controller.messages.last.groundedContextPack,
               enabled: true,
+            ),
+          ),
+        const SizedBox(height: 8),
+        if (widget.capabilities.canPlayAiConsentDebug)
+          PlayAiConsentDebugPanel(
+            model: PlayAiConsentDebugViewModel.fromResult(
+              _controller.messages.isEmpty
+                  ? null
+                  : _controller.messages.last.aiConsent,
+              enabled: true,
+              generation: _controller.consentGeneration,
             ),
           ),
         const SizedBox(height: 8),

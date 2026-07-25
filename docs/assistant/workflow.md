@@ -187,3 +187,5 @@ FEATURE-019 (Evidence Link Coverage) projeta `toolRes.result.references` em link
 FEATURE-020 (Turn Integrity) valida estruturalmente os artefatos 015–019/016–018 após a continuidade; somente leitura; não repara nem bloqueia reply; fora do Planner; catálogo 225.
 
 FEATURE-021 (Grounded Context Pack) compõe pacote local não confiável após 020; sem transmissão externa; fora do Planner; catálogo 225.
+
+FEATURE-022 (AI Disclosure & Consent) prepara disclosure 1× após 021 com destino injetado; consentimento explícito efêmero; sem provider/transmissão; fora do Planner; catálogo 225.

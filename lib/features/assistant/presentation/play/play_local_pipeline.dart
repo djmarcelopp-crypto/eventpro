@@ -6,6 +6,7 @@ import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
 import '../../domain/play_evidence_link_coverage/play_evidence_link_coverage.dart';
 import '../../domain/play_turn_integrity/play_turn_integrity.dart';
 import '../../domain/play_grounded_context_pack/play_grounded_context_pack.dart';
+import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
 import '../../domain/play_decision_brief/play_decision_brief.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
@@ -62,6 +63,7 @@ class PlayPipelineResult {
     this.followUpContinuation,
     this.turnIntegrity,
     this.groundedContextPack,
+    this.aiConsent,
     this.recommendations = const [],
     this.insights = const [],
     this.altersErp = false,
@@ -95,6 +97,7 @@ class PlayPipelineResult {
   final PlayFollowUpContinuationResult? followUpContinuation;
   final PlayTurnIntegrityResult? turnIntegrity;
   final PlayGroundedContextPackResult? groundedContextPack;
+  final PlayAiConsentResult? aiConsent;
   final List<PlayRecommendationViewModel> recommendations;
   final List<PlayInsightViewModel> insights;
   final bool altersErp;
@@ -130,6 +133,8 @@ class PlayLocalPipeline {
     LocalPlayFollowUpContinuityFacade? playFollowUpContinuityFacade,
     LocalPlayTurnIntegrityFacade? playTurnIntegrityFacade,
     LocalPlayGroundedContextPackFacade? playGroundedContextPackFacade,
+    LocalPlayAiConsentFacade? playAiConsentFacade,
+    this._aiConsentDestination,
     DateTime Function()? clock,
   }) : _capabilities = capabilities,
        _classifier = classifier ?? LocalAssistantIntentClassifier(),
@@ -252,6 +257,12 @@ class PlayLocalPipeline {
              clock: clock,
              canPlayGroundedContextPack:
                  capabilities.canPlayGroundedContextPack,
+           ),
+       _playAiConsent =
+           playAiConsentFacade ??
+           LocalPlayAiConsentFacade(
+             clock: clock,
+             canPlayAiConsent: capabilities.canPlayAiConsent,
            );
 
   final AssistantCapabilities _capabilities;
@@ -277,6 +288,8 @@ class PlayLocalPipeline {
   final LocalPlayFollowUpContinuityFacade _playFollowUpContinuity;
   final LocalPlayTurnIntegrityFacade _playTurnIntegrity;
   final LocalPlayGroundedContextPackFacade _playGroundedContextPack;
+  final LocalPlayAiConsentFacade _playAiConsent;
+  final PlayAiConsentDestination? _aiConsentDestination;
   final DateTime Function() _clock;
   int _seq = 0;
 
@@ -1089,6 +1102,22 @@ class PlayLocalPipeline {
       ),
     );
 
+    // FEATURE-022 — prepareDisclosure exactly once after 021 (no transmission).
+    final projection = const PlayAiConsentPackProjectionAdapter().project(
+      groundedContextPack,
+      playMessageId: evidenceMessageId,
+      correlationId: correlationId,
+    );
+    // Disclosure does not authorize; generation stays on controller decisions.
+    final aiConsent = _playAiConsent.prepareDisclosure(
+      PlayAiConsentPrepareInput(
+        playMessageId: evidenceMessageId,
+        correlationId: correlationId,
+        projection: projection,
+        destination: _aiConsentDestination,
+      ),
+    );
+
     return PlayPipelineResult(
       replyText: reply,
       intentType: primary.type,
@@ -1117,6 +1146,7 @@ class PlayLocalPipeline {
       followUpContinuation: followUpContinuation,
       turnIntegrity: turnIntegrity,
       groundedContextPack: groundedContextPack,
+      aiConsent: aiConsent,
       recommendations: recommendations,
       insights: insights,
       altersErp: false,

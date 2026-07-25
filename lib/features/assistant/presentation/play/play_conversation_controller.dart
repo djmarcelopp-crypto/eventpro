@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
 import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
+import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
 import '../../services/assistant_capabilities.dart';
 import 'play_conversation_types.dart';
 import 'play_evidence_route_resolver.dart';
@@ -144,6 +145,22 @@ class PlayConversationController extends ChangeNotifier {
   int _groundedContextIntegrityBlocked = 0;
   int _groundedContextPrerequisitesBlocked = 0;
   int _groundedContextFallbacks = 0;
+  int _aiDisclosuresPrepared = 0;
+  int _aiDisclosurePrerequisiteFailures = 0;
+  int _aiDestinationRequired = 0;
+  int _aiDestinationIneligible = 0;
+  int _aiConsentFallbacks = 0;
+  int _aiDisclosuresViewed = 0;
+  int _aiConsentGranted = 0;
+  int _aiConsentDenied = 0;
+  int _aiConsentRevoked = 0;
+  int _aiConsentInvalidated = 0;
+  int _consentGeneration = 0;
+  PlayAiConsentReceipt? _activeGrantedReceipt;
+  final Map<String, PlayAiConsentReceipt> _decisionHistoryByMessage =
+      <String, PlayAiConsentReceipt>{};
+  final Set<String> _aiDisclosureViewedKeys = <String>{};
+  bool _aiConsentDisposed = false;
   int _decisionBriefsBuilt = 0;
   int _decisionBriefSectionsBuilt = 0;
   int _decisionBriefItemsBuilt = 0;
@@ -376,6 +393,7 @@ class PlayConversationController extends ChangeNotifier {
           followUpContinuation: attachedContinuation,
           turnIntegrity: result.turnIntegrity,
           groundedContextPack: result.groundedContextPack,
+          aiConsent: result.aiConsent,
         ),
       );
       if (result.operational != null) operational = result.operational;
@@ -530,6 +548,15 @@ class PlayConversationController extends ChangeNotifier {
         _groundedContextPrerequisitesBlocked = o.prerequisitesBlocked;
         _groundedContextFallbacks = o.fallbacks;
       }
+      if (result.aiConsent != null) {
+        final o = result.aiConsent!.observation;
+        _aiDisclosuresPrepared = o.aiDisclosuresPrepared;
+        _aiDisclosurePrerequisiteFailures = o.aiDisclosurePrerequisiteFailures;
+        _aiDestinationRequired = o.aiDestinationRequired;
+        _aiDestinationIneligible = o.aiDestinationIneligible;
+        _aiConsentFallbacks = o.aiConsentFallbacks;
+        _invalidateActiveGrantIfContextChanged(result.aiConsent!);
+      }
       if (result.recommendations.isNotEmpty) {
         recommendations = result.recommendations;
         _recsViewed++;
@@ -577,12 +604,16 @@ class PlayConversationController extends ChangeNotifier {
   }
 
   void clearConversation() {
+    _invalidateActiveGrantFully();
     _messages.clear();
     _resolvedEvidenceLinkKeys.clear();
     _linkCoverageViewedKeys.clear();
     _linkCoverageOpenedKeys.clear();
     _turnIntegrityViewedKeys.clear();
     _guidedFollowUpsViewedKeys.clear();
+    _aiDisclosureViewedKeys.clear();
+    _decisionHistoryByMessage.clear();
+    _consentGeneration++;
     _lastGuidedFollowUpSelectedMessageId = null;
     _lastGuidedFollowUpSelectedId = null;
     // FEATURE-018 — invalidate in-flight send (flight token); no restore / attach.
@@ -917,6 +948,16 @@ class PlayConversationController extends ChangeNotifier {
         groundedContextPrerequisitesBlocked:
             _groundedContextPrerequisitesBlocked,
         groundedContextFallbacks: _groundedContextFallbacks,
+        aiDisclosuresPrepared: _aiDisclosuresPrepared,
+        aiDisclosurePrerequisiteFailures: _aiDisclosurePrerequisiteFailures,
+        aiDestinationRequired: _aiDestinationRequired,
+        aiDestinationIneligible: _aiDestinationIneligible,
+        aiConsentFallbacks: _aiConsentFallbacks,
+        aiDisclosuresViewed: _aiDisclosuresViewed,
+        aiConsentGranted: _aiConsentGranted,
+        aiConsentDenied: _aiConsentDenied,
+        aiConsentRevoked: _aiConsentRevoked,
+        aiConsentInvalidated: _aiConsentInvalidated,
       ),
     );
   }
@@ -1046,10 +1087,264 @@ class PlayConversationController extends ChangeNotifier {
     _followUpAnchorsRestored++;
   }
 
+  int get consentGeneration => _consentGeneration;
+
+  PlayAiConsentReceipt? get activeGrantedReceipt => _activeGrantedReceipt;
+
+  /// Fail-closed: only true when the active receipt is fully valid now.
+  bool get hasActiveGrantedConsent => isActiveGrantValidForCurrent();
+
+  /// Last PLAY message id (consent context), even without disclosure.
+  String? get currentConsentMessageId => _currentConsentContext()?.id;
+
+  bool isCurrentConsentContext(String messageId) =>
+      currentConsentMessageId == messageId;
+
+  /// Idempotent by messageId|disclosureId; only when dialog opens.
+  void markAiDisclosureViewed({
+    required String messageId,
+    required String disclosureId,
+  }) {
+    if (_aiConsentDisposed) return;
+    if (!_capabilities.canPlayAiConsent) return;
+    final msg = _playMessageById(messageId);
+    if (msg == null) return;
+    if (msg.aiConsent?.disclosure?.id != disclosureId) return;
+    final key = '$messageId|$disclosureId';
+    if (!_aiDisclosureViewedKeys.add(key)) return;
+    _aiDisclosuresViewed++;
+    _record();
+    notifyListeners();
+  }
+
+  void denyAiConsent({required String messageId}) {
+    if (_aiConsentDisposed) return;
+    if (!_capabilities.canPlayAiConsent) return;
+    final current = _currentConsentContext();
+    if (current == null || current.id != messageId) return;
+    final prepared = current.aiConsent;
+    if (prepared == null || prepared.disclosure == null) return;
+    if (!_isReauthorizableStatus(prepared.status)) return;
+    if (!prepared.disclosure!.destination.isEligible) return;
+    if (prepared.disclosure!.id.isEmpty) return;
+
+    final disclosure = prepared.disclosure!;
+    final receipt = const LocalPlayAiConsentEngine().buildReceipt(
+      messageId: messageId,
+      correlationId: disclosure.correlationId,
+      disclosure: disclosure,
+      consentGeneration: _consentGeneration,
+      decision: PlayAiConsentDecision.denied,
+    );
+    _decisionHistoryByMessage[messageId] = receipt;
+    _patchMessageConsent(
+      messageId,
+      status: PlayAiConsentStatus.consentDenied,
+      disclosure: disclosure,
+      receipt: receipt,
+    );
+    _aiConsentDenied++;
+    _record();
+    notifyListeners();
+  }
+
+  void grantAiConsentOnce({required String messageId}) {
+    if (_aiConsentDisposed) return;
+    if (!_capabilities.canPlayAiConsent) return;
+    final current = _currentConsentContext();
+    if (current == null || current.id != messageId) return;
+    final prepared = current.aiConsent;
+    if (prepared == null || prepared.disclosure == null) return;
+    if (!_isReauthorizableStatus(prepared.status)) return;
+    final disclosure = prepared.disclosure!;
+    if (!disclosure.destination.isEligible) return;
+
+    _invalidateActiveGrantFully();
+
+    final receipt = const LocalPlayAiConsentEngine().buildReceipt(
+      messageId: messageId,
+      correlationId: disclosure.correlationId,
+      disclosure: disclosure,
+      consentGeneration: _consentGeneration,
+      decision: PlayAiConsentDecision.grantedOnce,
+    );
+    _activeGrantedReceipt = receipt;
+    _decisionHistoryByMessage[messageId] = receipt;
+    _patchMessageConsent(
+      messageId,
+      status: PlayAiConsentStatus.consentGranted,
+      disclosure: disclosure,
+      receipt: receipt,
+    );
+    _aiConsentGranted++;
+    _record();
+    notifyListeners();
+  }
+
+  void revokeAiConsent({required String messageId}) {
+    if (_aiConsentDisposed) return;
+    if (!_capabilities.canPlayAiConsent) return;
+    final active = _activeGrantedReceipt;
+    if (active == null || !active.isGrantedActive) return;
+    if (active.messageId != messageId) return;
+
+    final current = _currentConsentContext();
+    if (current == null || current.id != messageId) return;
+    final disclosure = current.aiConsent?.disclosure;
+    if (disclosure == null) return;
+    if (disclosure.id != active.disclosureId) return;
+    if (disclosure.destinationId != active.destinationId) return;
+    if (!isActiveGrantValidForCurrent()) return;
+
+    final receipt = const LocalPlayAiConsentEngine().buildReceipt(
+      messageId: messageId,
+      correlationId: disclosure.correlationId,
+      disclosure: disclosure,
+      consentGeneration: _consentGeneration,
+      decision: PlayAiConsentDecision.revoked,
+    );
+    _activeGrantedReceipt = null;
+    _decisionHistoryByMessage[messageId] = receipt;
+    _patchMessageConsent(
+      messageId,
+      status: PlayAiConsentStatus.consentRevoked,
+      disclosure: disclosure,
+      receipt: receipt,
+    );
+    _aiConsentRevoked++;
+    _record();
+    notifyListeners();
+  }
+
+  bool isActiveGrantValidForCurrent() {
+    final receipt = _activeGrantedReceipt;
+    final current = _currentConsentContext();
+    final d = current?.aiConsent?.disclosure;
+    if (receipt == null || current == null || d == null) return false;
+    return const LocalPlayAiConsentEngine().isActiveGrantValid(
+      receipt: receipt,
+      currentGeneration: _consentGeneration,
+      currentMessageId: current.id,
+      currentPackId: d.packId,
+      currentDisclosureId: d.id,
+      currentDestinationId: d.destinationId,
+      currentBudgetVersion: d.budgetVersion,
+    );
+  }
+
+  void _invalidateActiveGrantIfContextChanged(PlayAiConsentResult next) {
+    final active = _activeGrantedReceipt;
+    if (active == null || !active.isGrantedActive) return;
+    final d = next.disclosure;
+    if (d == null ||
+        active.packId != d.packId ||
+        active.disclosureId != d.id ||
+        active.destinationId != d.destinationId) {
+      _invalidateActiveGrantFully();
+    }
+  }
+
+  /// Creates invalidated receipt, updates history + prior message UI.
+  void _invalidateActiveGrantFully() {
+    final active = _activeGrantedReceipt;
+    if (active == null || !active.isGrantedActive) {
+      _activeGrantedReceipt = null;
+      return;
+    }
+    final disclosure = _disclosureForMessage(active.messageId);
+    if (disclosure == null) {
+      _activeGrantedReceipt = null;
+      _aiConsentInvalidated++;
+      return;
+    }
+    final receipt = const LocalPlayAiConsentEngine().buildReceipt(
+      messageId: active.messageId,
+      correlationId: disclosure.correlationId,
+      disclosure: disclosure,
+      consentGeneration: _consentGeneration,
+      decision: PlayAiConsentDecision.invalidated,
+    );
+    _decisionHistoryByMessage[active.messageId] = receipt;
+    _patchMessageConsent(
+      active.messageId,
+      status: PlayAiConsentStatus.consentInvalidated,
+      disclosure: disclosure,
+      receipt: receipt,
+    );
+    _activeGrantedReceipt = null;
+    _aiConsentInvalidated++;
+  }
+
+  /// Last PLAY message in the conversation, even without disclosure.
+  PlayMessageViewModel? _currentConsentContext() {
+    for (var i = _messages.length - 1; i >= 0; i--) {
+      final m = _messages[i];
+      if (m.role == PlayMessageRole.play) return m;
+    }
+    return null;
+  }
+
+  PlayMessageViewModel? _playMessageById(String messageId) {
+    for (final m in _messages) {
+      if (m.id == messageId && m.role == PlayMessageRole.play) return m;
+    }
+    return null;
+  }
+
+  PlayAiDisclosure? _disclosureForMessage(String messageId) {
+    return _playMessageById(messageId)?.aiConsent?.disclosure;
+  }
+
+  /// Current disclosure may re-offer authorize after deny/revoke.
+  /// Historical [consentInvalidated] never reauthorizes.
+  bool _isReauthorizableStatus(PlayAiConsentStatus status) =>
+      status == PlayAiConsentStatus.disclosureReady ||
+      status == PlayAiConsentStatus.consentDenied ||
+      status == PlayAiConsentStatus.consentRevoked;
+
+  void _patchMessageConsent(
+    String messageId, {
+    required PlayAiConsentStatus status,
+    required PlayAiDisclosure disclosure,
+    required PlayAiConsentReceipt receipt,
+  }) {
+    for (var i = 0; i < _messages.length; i++) {
+      final m = _messages[i];
+      if (m.id != messageId) continue;
+      final prev = m.aiConsent;
+      _messages[i] = m.copyWith(
+        aiConsent: PlayAiConsentResult(
+          status: status,
+          disclosure: disclosure,
+          receipt: receipt,
+          observation:
+              prev?.observation ??
+              const PlayAiConsentObservation(
+                aiDisclosuresPrepared: 0,
+                aiDisclosurePrerequisiteFailures: 0,
+                aiDestinationRequired: 0,
+                aiDestinationIneligible: 0,
+                aiConsentFallbacks: 0,
+                aiDisclosuresViewed: 0,
+                aiConsentGranted: 0,
+                aiConsentDenied: 0,
+                aiConsentRevoked: 0,
+                aiConsentInvalidated: 0,
+              ),
+        ),
+      );
+      return;
+    }
+  }
+
   @override
   void dispose() {
+    _aiConsentDisposed = true;
     _sending = false;
     _activeFlightId = null;
+    _invalidateActiveGrantFully();
+    _decisionHistoryByMessage.clear();
+    _consentGeneration++;
     super.dispose();
   }
 }

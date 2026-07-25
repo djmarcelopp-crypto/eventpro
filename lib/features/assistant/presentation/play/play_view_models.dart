@@ -20,6 +20,7 @@ import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import '../../domain/play_turn_integrity/play_turn_integrity.dart';
 import '../../domain/play_grounded_context_pack/play_grounded_context_pack.dart';
+import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
 import 'play_conversation_types.dart';
 
 /// FEATURE-003 — presentation models (do not mutate domain types).
@@ -43,6 +44,7 @@ class PlayMessageViewModel {
     this.followUpContinuation,
     this.turnIntegrity,
     this.groundedContextPack,
+    this.aiConsent,
   });
 
   final String id;
@@ -76,6 +78,9 @@ class PlayMessageViewModel {
 
   /// FEATURE-021 — grounded context pack (debug/local only; no transmission).
   final PlayGroundedContextPackResult? groundedContextPack;
+
+  /// FEATURE-022 — AI disclosure & consent (local; no transmission).
+  final PlayAiConsentResult? aiConsent;
 
   bool get isUser => role == PlayMessageRole.user;
 
@@ -119,6 +124,7 @@ class PlayMessageViewModel {
     PlayFollowUpContinuation? followUpContinuation,
     PlayTurnIntegrityResult? turnIntegrity,
     PlayGroundedContextPackResult? groundedContextPack,
+    PlayAiConsentResult? aiConsent,
   }) => PlayMessageViewModel(
     id: id ?? this.id,
     role: role ?? this.role,
@@ -137,6 +143,7 @@ class PlayMessageViewModel {
     followUpContinuation: followUpContinuation ?? this.followUpContinuation,
     turnIntegrity: turnIntegrity ?? this.turnIntegrity,
     groundedContextPack: groundedContextPack ?? this.groundedContextPack,
+    aiConsent: aiConsent ?? this.aiConsent,
   );
 }
 
@@ -1465,6 +1472,156 @@ class PlayGroundedContextPackDebugViewModel {
       externalTransmissionAllowed: false,
       policyVersion: PlayGroundedContextPolicy.policyVersion,
       budgetVersion: PlayGroundedContextBudget.budgetVersion,
+    );
+  }
+}
+
+class PlayAiConsentViewModel {
+  const PlayAiConsentViewModel({
+    required this.enabled,
+    this.statusLabel,
+    this.canAuthorize = false,
+    this.canDeny = false,
+    this.canRevoke = false,
+    this.providerLabel,
+    this.modelLabel,
+    this.processorLabel,
+    this.regionLabel,
+    this.retentionLabel,
+    this.trainingLabel,
+    this.isExternal = false,
+    this.entryCount = 0,
+    this.sourceCount = 0,
+    this.transparencyLines = const [],
+    this.disclosureId,
+    this.remainingUses = 0,
+    this.blockReason,
+  });
+
+  final bool enabled;
+  final String? statusLabel;
+  final bool canAuthorize;
+  final bool canDeny;
+  final bool canRevoke;
+  final String? providerLabel;
+  final String? modelLabel;
+  final String? processorLabel;
+  final String? regionLabel;
+  final String? retentionLabel;
+  final String? trainingLabel;
+  final bool isExternal;
+  final int entryCount;
+  final int sourceCount;
+  final List<String> transparencyLines;
+  final String? disclosureId;
+  final int remainingUses;
+  final String? blockReason;
+
+  factory PlayAiConsentViewModel.fromResult(
+    PlayAiConsentResult? result, {
+    required bool enabled,
+    bool isActiveGrantForMessage = false,
+    bool isCurrentConsentContext = false,
+  }) {
+    if (!enabled) {
+      return const PlayAiConsentViewModel(enabled: false);
+    }
+    if (result == null) {
+      return const PlayAiConsentViewModel(enabled: true);
+    }
+    final d = result.disclosure;
+    final dest = d?.destination;
+    final reauthorizable =
+        result.status == PlayAiConsentStatus.disclosureReady ||
+        result.status == PlayAiConsentStatus.consentDenied ||
+        result.status == PlayAiConsentStatus.consentRevoked;
+    // Historical messages never expose authorize/deny/revoke actions.
+    final authorizable =
+        isCurrentConsentContext &&
+        reauthorizable &&
+        dest != null &&
+        dest.isEligible;
+    final canRevoke =
+        isCurrentConsentContext &&
+        result.status == PlayAiConsentStatus.consentGranted &&
+        isActiveGrantForMessage;
+    String? blockReason;
+    if (result.status == PlayAiConsentStatus.destinationRequired) {
+      blockReason = 'Destino de IA não configurado.';
+    } else if (result.status == PlayAiConsentStatus.destinationIneligible) {
+      blockReason = 'Destino de IA inelegível para autorização.';
+    } else if (result.status == PlayAiConsentStatus.packUnavailable) {
+      blockReason = 'Pacote grounded indisponível para autorização.';
+    } else if (result.status == PlayAiConsentStatus.consentInvalidated) {
+      blockReason = 'Consentimento invalidado; não pode reautorizar.';
+    }
+    return PlayAiConsentViewModel(
+      enabled: true,
+      statusLabel: result.status.labelPt,
+      canAuthorize: authorizable,
+      canDeny: authorizable,
+      canRevoke: canRevoke,
+      providerLabel: dest?.providerKey?.labelPt,
+      modelLabel: dest?.modelKey?.labelPt,
+      processorLabel: dest?.processorKey?.labelPt,
+      regionLabel: dest?.region.labelPt,
+      retentionLabel: dest?.retention.labelPt,
+      trainingLabel: dest?.training.labelPt,
+      isExternal: dest?.isExternal ?? false,
+      entryCount: d?.entryCount ?? 0,
+      sourceCount: d?.sourceCount ?? 0,
+      transparencyLines: d?.transparencyLinesPt ?? const [],
+      disclosureId: d?.id,
+      remainingUses: result.receipt?.remainingUses ?? 0,
+      blockReason: blockReason,
+    );
+  }
+}
+
+class PlayAiConsentDebugViewModel {
+  const PlayAiConsentDebugViewModel({
+    required this.enabled,
+    this.statusLabel,
+    this.disclosureId,
+    this.destinationId,
+    this.packId,
+    this.generation = 0,
+    this.remainingUses = 0,
+    this.policyVersion = 1,
+    this.budgetVersion = 1,
+  });
+
+  final bool enabled;
+  final String? statusLabel;
+  final String? disclosureId;
+  final String? destinationId;
+  final String? packId;
+  final int generation;
+  final int remainingUses;
+  final int policyVersion;
+  final int budgetVersion;
+
+  factory PlayAiConsentDebugViewModel.fromResult(
+    PlayAiConsentResult? result, {
+    required bool enabled,
+    int generation = 0,
+  }) {
+    if (!enabled) {
+      return const PlayAiConsentDebugViewModel(enabled: false);
+    }
+    if (result == null) {
+      return PlayAiConsentDebugViewModel(enabled: true, generation: generation);
+    }
+    return PlayAiConsentDebugViewModel(
+      enabled: true,
+      statusLabel: result.status.labelPt,
+      disclosureId: result.disclosure?.id,
+      destinationId: result.disclosure?.destinationId,
+      packId: result.disclosure?.packId,
+      generation: generation,
+      remainingUses: result.receipt?.remainingUses ?? 0,
+      policyVersion: PlayAiConsentPolicy.policyVersion,
+      budgetVersion: result.disclosure?.budgetVersion ?? 1,
     );
   }
 }

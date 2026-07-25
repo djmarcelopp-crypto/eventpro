@@ -53,3 +53,8 @@ Somente painel **debug gated** (sem chip, sem texto integral, sem viewed).
 
 - `assistant_play_grounded_context_pack_test.dart`
 - `play_grounded_context_pack_widget_test.dart`
+
+
+## Sucessor
+
+FEATURE-022 (AI Disclosure & Consent) consome somente projeção estrutural deste pack; nunca transmite; nunca cria `AssistantModelRequest`.

@@ -94,6 +94,8 @@ class AssistantCapabilities {
     this.canPlayTurnIntegrityDebug = false,
     this.canPlayGroundedContextPack = false,
     this.canPlayGroundedContextPackDebug = false,
+    this.canPlayAiConsent = false,
+    this.canPlayAiConsentDebug = false,
   });
 
   /// Trust/environment level. ERP mode is reserved for a future approved adapter.
@@ -269,6 +271,12 @@ class AssistantCapabilities {
 
   /// FEATURE-021 — debug panel for Grounded Context Pack (no full text).
   final bool canPlayGroundedContextPackDebug;
+
+  /// FEATURE-022 — AI Disclosure & Consent Gate (local; no transmission).
+  final bool canPlayAiConsent;
+
+  /// FEATURE-022 — debug panel for AI consent (opaque ids only).
+  final bool canPlayAiConsentDebug;
 
   /// Default: planning on for core intents, no read/write executors.
   factory AssistantCapabilities.localDefaults() =>
@@ -498,6 +506,8 @@ class AssistantCapabilities {
     canPlayTurnIntegrityDebug: demoFriendly,
     canPlayGroundedContextPack: enableCognitivePanels,
     canPlayGroundedContextPackDebug: demoFriendly,
+    canPlayAiConsent: enableCognitivePanels,
+    canPlayAiConsentDebug: demoFriendly,
   );
 
   /// Operational Recommendations (INT-033) — support for PLAY; cap remains false.
@@ -586,6 +596,10 @@ class AssistantCapabilities {
 
   /// PLAY Grounded Context Pack (FEATURE-021) — exploration only; cap remains false.
   factory AssistantCapabilities.localPlayGroundedContextPack() =>
+      const AssistantCapabilities();
+
+  /// PLAY AI Disclosure & Consent (FEATURE-022) — caps remain false.
+  factory AssistantCapabilities.localPlayAiConsent() =>
       const AssistantCapabilities();
 
   bool get anyExecutionEnabled =>
@@ -693,6 +707,8 @@ class AssistantCapabilities {
     bool? canPlayTurnIntegrityDebug,
     bool? canPlayGroundedContextPack,
     bool? canPlayGroundedContextPackDebug,
+    bool? canPlayAiConsent,
+    bool? canPlayAiConsentDebug,
   }) {
     return AssistantCapabilities(
       integrationMode: integrationMode ?? this.integrationMode,
@@ -823,6 +839,9 @@ class AssistantCapabilities {
       canPlayGroundedContextPackDebug:
           canPlayGroundedContextPackDebug ??
           this.canPlayGroundedContextPackDebug,
+      canPlayAiConsent: canPlayAiConsent ?? this.canPlayAiConsent,
+      canPlayAiConsentDebug:
+          canPlayAiConsentDebug ?? this.canPlayAiConsentDebug,
     );
   }
 
@@ -916,7 +935,9 @@ class AssistantCapabilities {
             other.canPlayTurnIntegrityDebug == canPlayTurnIntegrityDebug &&
             other.canPlayGroundedContextPack == canPlayGroundedContextPack &&
             other.canPlayGroundedContextPackDebug ==
-                canPlayGroundedContextPackDebug;
+                canPlayGroundedContextPackDebug &&
+            other.canPlayAiConsent == canPlayAiConsent &&
+            other.canPlayAiConsentDebug == canPlayAiConsentDebug;
   }
 
   @override
@@ -1001,5 +1022,7 @@ class AssistantCapabilities {
     canPlayTurnIntegrityDebug,
     canPlayGroundedContextPack,
     canPlayGroundedContextPackDebug,
+    canPlayAiConsent,
+    canPlayAiConsentDebug,
   ]);
 }

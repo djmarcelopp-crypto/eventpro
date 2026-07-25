@@ -75,3 +75,8 @@ Não adiciona tools ao catálogo (permanece **225**). Fora do Planner / `PlayMod
 Pós-pipeline estrutural (após Follow-up Continuity). Consome resultados tipados
 015/019/016/017/018; não adiciona tools; catálogo permanece **225**.
 Somente leitura; `relatedArtifactKey` opaco; fora do Planner.
+
+## PLAY Grounded Context Pack (FEATURE-021)
+
+Pós–Turn Integrity. Pacote grounded local; sem tools novas; catálogo **225**.
+Sem HTTP/SDK/LLM; `externalTransmissionAllowed=false`.

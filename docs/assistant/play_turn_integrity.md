@@ -17,6 +17,7 @@ Valida consistência estrutural entre artefatos do turno PLAY
 ```
 … → 015 → 019 → 016 → 017 → 018
   → Turn Integrity (FEATURE-020, 1×; fora do Planner)
+  → Grounded Context Pack (FEATURE-021; gate em 020)
   → apresentação PLAY
 ```
 
@@ -71,3 +72,8 @@ Tooltip obrigatório: *Validação estrutural; não confirma a veracidade dos da
 
 - `assistant_play_turn_integrity_test.dart`
 - `play_turn_integrity_widget_test.dart`
+
+## Relação com FEATURE-021
+
+FEATURE-021 consome o resultado 020 como gate fail-closed e não altera o
+contrato de Turn Integrity.

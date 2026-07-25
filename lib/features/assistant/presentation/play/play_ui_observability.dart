@@ -109,6 +109,19 @@ class PlayUiObservation {
     required this.turnIntegrityWarnings,
     required this.turnIntegrityFallbacks,
     required this.turnIntegrityPanelsViewed,
+    required this.groundedContextPacksBuilt,
+    required this.groundedContextEntriesBuilt,
+    required this.groundedContextScalarsTotal,
+    required this.groundedContextTruncatedEntries,
+    required this.groundedContextTruncatedByBudget,
+    required this.groundedContextDuplicatesCollapsed,
+    required this.groundedContextContinuityRejected,
+    required this.groundedContextMaterialSanitizations,
+    required this.groundedContextSourcesIncluded,
+    required this.groundedContextSourcesExcludedByBudget,
+    required this.groundedContextIntegrityBlocked,
+    required this.groundedContextPrerequisitesBlocked,
+    required this.groundedContextFallbacks,
     this.durationMs,
   });
 
@@ -250,6 +263,21 @@ class PlayUiObservation {
 
   /// FEATURE-020 — presentation: expandable panel viewed (idempotent).
   final int turnIntegrityPanelsViewed;
+
+  /// FEATURE-021 — construction metrics only (no viewed / no transmission).
+  final int groundedContextPacksBuilt;
+  final int groundedContextEntriesBuilt;
+  final int groundedContextScalarsTotal;
+  final int groundedContextTruncatedEntries;
+  final int groundedContextTruncatedByBudget;
+  final int groundedContextDuplicatesCollapsed;
+  final int groundedContextContinuityRejected;
+  final int groundedContextMaterialSanitizations;
+  final int groundedContextSourcesIncluded;
+  final int groundedContextSourcesExcludedByBudget;
+  final int groundedContextIntegrityBlocked;
+  final int groundedContextPrerequisitesBlocked;
+  final int groundedContextFallbacks;
   final int? durationMs;
 
   Map<String, Object?> toDeterministicMap() => {
@@ -360,6 +388,21 @@ class PlayUiObservation {
     'turnIntegrityWarnings': turnIntegrityWarnings,
     'turnIntegrityFallbacks': turnIntegrityFallbacks,
     'turnIntegrityPanelsViewed': turnIntegrityPanelsViewed,
+    'groundedContextPacksBuilt': groundedContextPacksBuilt,
+    'groundedContextEntriesBuilt': groundedContextEntriesBuilt,
+    'groundedContextScalarsTotal': groundedContextScalarsTotal,
+    'groundedContextTruncatedEntries': groundedContextTruncatedEntries,
+    'groundedContextTruncatedByBudget': groundedContextTruncatedByBudget,
+    'groundedContextDuplicatesCollapsed': groundedContextDuplicatesCollapsed,
+    'groundedContextContinuityRejected': groundedContextContinuityRejected,
+    'groundedContextMaterialSanitizations':
+        groundedContextMaterialSanitizations,
+    'groundedContextSourcesIncluded': groundedContextSourcesIncluded,
+    'groundedContextSourcesExcludedByBudget':
+        groundedContextSourcesExcludedByBudget,
+    'groundedContextIntegrityBlocked': groundedContextIntegrityBlocked,
+    'groundedContextPrerequisitesBlocked': groundedContextPrerequisitesBlocked,
+    'groundedContextFallbacks': groundedContextFallbacks,
     'duration': durationMs,
     'logsMessageContent': false,
     'timestamp': timestamp.toUtc().toIso8601String(),

@@ -131,6 +131,19 @@ class PlayConversationController extends ChangeNotifier {
   int _turnIntegrityWarnings = 0;
   int _turnIntegrityFallbacks = 0;
   int _turnIntegrityPanelsViewed = 0;
+  int _groundedContextPacksBuilt = 0;
+  int _groundedContextEntriesBuilt = 0;
+  int _groundedContextScalarsTotal = 0;
+  int _groundedContextTruncatedEntries = 0;
+  int _groundedContextTruncatedByBudget = 0;
+  int _groundedContextDuplicatesCollapsed = 0;
+  int _groundedContextContinuityRejected = 0;
+  int _groundedContextMaterialSanitizations = 0;
+  int _groundedContextSourcesIncluded = 0;
+  int _groundedContextSourcesExcludedByBudget = 0;
+  int _groundedContextIntegrityBlocked = 0;
+  int _groundedContextPrerequisitesBlocked = 0;
+  int _groundedContextFallbacks = 0;
   int _decisionBriefsBuilt = 0;
   int _decisionBriefSectionsBuilt = 0;
   int _decisionBriefItemsBuilt = 0;
@@ -362,6 +375,7 @@ class PlayConversationController extends ChangeNotifier {
           guidedFollowUps: result.guidedFollowUps,
           followUpContinuation: attachedContinuation,
           turnIntegrity: result.turnIntegrity,
+          groundedContextPack: result.groundedContextPack,
         ),
       );
       if (result.operational != null) operational = result.operational;
@@ -499,6 +513,22 @@ class PlayConversationController extends ChangeNotifier {
         _turnIntegrityErrors = o.turnIntegrityErrors;
         _turnIntegrityWarnings = o.turnIntegrityWarnings;
         _turnIntegrityFallbacks = o.turnIntegrityFallbacks;
+      }
+      if (result.groundedContextPack != null) {
+        final o = result.groundedContextPack!.observation;
+        _groundedContextPacksBuilt = o.packsBuilt;
+        _groundedContextEntriesBuilt = o.entriesBuilt;
+        _groundedContextScalarsTotal = o.scalarsTotal;
+        _groundedContextTruncatedEntries = o.truncatedEntries;
+        _groundedContextTruncatedByBudget = o.truncatedByBudget;
+        _groundedContextDuplicatesCollapsed = o.duplicatesCollapsed;
+        _groundedContextContinuityRejected = o.continuityRejected;
+        _groundedContextMaterialSanitizations = o.materialSanitizations;
+        _groundedContextSourcesIncluded = o.sourcesIncluded;
+        _groundedContextSourcesExcludedByBudget = o.sourcesExcludedByBudget;
+        _groundedContextIntegrityBlocked = o.integrityBlocked;
+        _groundedContextPrerequisitesBlocked = o.prerequisitesBlocked;
+        _groundedContextFallbacks = o.fallbacks;
       }
       if (result.recommendations.isNotEmpty) {
         recommendations = result.recommendations;
@@ -871,6 +901,22 @@ class PlayConversationController extends ChangeNotifier {
         turnIntegrityWarnings: _turnIntegrityWarnings,
         turnIntegrityFallbacks: _turnIntegrityFallbacks,
         turnIntegrityPanelsViewed: _turnIntegrityPanelsViewed,
+        groundedContextPacksBuilt: _groundedContextPacksBuilt,
+        groundedContextEntriesBuilt: _groundedContextEntriesBuilt,
+        groundedContextScalarsTotal: _groundedContextScalarsTotal,
+        groundedContextTruncatedEntries: _groundedContextTruncatedEntries,
+        groundedContextTruncatedByBudget: _groundedContextTruncatedByBudget,
+        groundedContextDuplicatesCollapsed: _groundedContextDuplicatesCollapsed,
+        groundedContextContinuityRejected: _groundedContextContinuityRejected,
+        groundedContextMaterialSanitizations:
+            _groundedContextMaterialSanitizations,
+        groundedContextSourcesIncluded: _groundedContextSourcesIncluded,
+        groundedContextSourcesExcludedByBudget:
+            _groundedContextSourcesExcludedByBudget,
+        groundedContextIntegrityBlocked: _groundedContextIntegrityBlocked,
+        groundedContextPrerequisitesBlocked:
+            _groundedContextPrerequisitesBlocked,
+        groundedContextFallbacks: _groundedContextFallbacks,
       ),
     );
   }

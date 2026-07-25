@@ -19,6 +19,7 @@ import '../../domain/play_decision_brief/play_decision_brief.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import '../../domain/play_turn_integrity/play_turn_integrity.dart';
+import '../../domain/play_grounded_context_pack/play_grounded_context_pack.dart';
 import 'play_conversation_types.dart';
 
 /// FEATURE-003 — presentation models (do not mutate domain types).
@@ -41,6 +42,7 @@ class PlayMessageViewModel {
     this.guidedFollowUps,
     this.followUpContinuation,
     this.turnIntegrity,
+    this.groundedContextPack,
   });
 
   final String id;
@@ -71,6 +73,9 @@ class PlayMessageViewModel {
 
   /// FEATURE-020 — structural turn integrity for this PLAY message only.
   final PlayTurnIntegrityResult? turnIntegrity;
+
+  /// FEATURE-021 — grounded context pack (debug/local only; no transmission).
+  final PlayGroundedContextPackResult? groundedContextPack;
 
   bool get isUser => role == PlayMessageRole.user;
 
@@ -113,6 +118,7 @@ class PlayMessageViewModel {
     PlayGuidedFollowUpsResult? guidedFollowUps,
     PlayFollowUpContinuation? followUpContinuation,
     PlayTurnIntegrityResult? turnIntegrity,
+    PlayGroundedContextPackResult? groundedContextPack,
   }) => PlayMessageViewModel(
     id: id ?? this.id,
     role: role ?? this.role,
@@ -130,6 +136,7 @@ class PlayMessageViewModel {
     guidedFollowUps: guidedFollowUps ?? this.guidedFollowUps,
     followUpContinuation: followUpContinuation ?? this.followUpContinuation,
     turnIntegrity: turnIntegrity ?? this.turnIntegrity,
+    groundedContextPack: groundedContextPack ?? this.groundedContextPack,
   );
 }
 
@@ -1395,6 +1402,69 @@ class PlayTurnIntegrityDebugViewModel {
       limited: o.turnIntegrityLimited,
       inconsistent: o.turnIntegrityInconsistent,
       fallbacks: o.turnIntegrityFallbacks,
+    );
+  }
+}
+
+class PlayGroundedContextPackDebugViewModel {
+  const PlayGroundedContextPackDebugViewModel({
+    required this.enabled,
+    this.statusLabel,
+    this.entryCount = 0,
+    this.sourceCount = 0,
+    this.totalScalars = 0,
+    this.truncatedEntries = 0,
+    this.truncatedByBudget = 0,
+    this.continuityRejected = 0,
+    this.materialSanitizations = 0,
+    this.sourcesExcludedByBudget = 0,
+    this.externalTransmissionAllowed = false,
+    this.policyVersion = 1,
+    this.budgetVersion = 1,
+  });
+
+  final bool enabled;
+  final String? statusLabel;
+  final int entryCount;
+  final int sourceCount;
+  final int totalScalars;
+  final int truncatedEntries;
+  final int truncatedByBudget;
+  final int continuityRejected;
+  final int materialSanitizations;
+  final int sourcesExcludedByBudget;
+  final bool externalTransmissionAllowed;
+  final int policyVersion;
+  final int budgetVersion;
+
+  factory PlayGroundedContextPackDebugViewModel.fromResult(
+    PlayGroundedContextPackResult? result, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayGroundedContextPackDebugViewModel(enabled: false);
+    }
+    if (result == null) {
+      return const PlayGroundedContextPackDebugViewModel(enabled: true);
+    }
+    final pack = result.pack;
+    final o = result.observation;
+    return PlayGroundedContextPackDebugViewModel(
+      enabled: true,
+      statusLabel: result.status.labelPt,
+      entryCount: pack?.entryCount ?? 0,
+      sourceCount: pack?.sourceCount ?? 0,
+      totalScalars: pack?.totalScalars ?? 0,
+      truncatedEntries: pack?.truncatedEntries ?? o.truncatedEntries,
+      truncatedByBudget: pack?.truncatedByBudget ?? o.truncatedByBudget,
+      continuityRejected: pack?.continuityRejected ?? o.continuityRejected,
+      materialSanitizations:
+          pack?.materialSanitizations ?? o.materialSanitizations,
+      sourcesExcludedByBudget:
+          pack?.sourcesExcludedByBudget ?? o.sourcesExcludedByBudget,
+      externalTransmissionAllowed: false,
+      policyVersion: PlayGroundedContextPolicy.policyVersion,
+      budgetVersion: PlayGroundedContextBudget.budgetVersion,
     );
   }
 }

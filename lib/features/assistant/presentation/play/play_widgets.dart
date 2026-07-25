@@ -1154,6 +1154,63 @@ class _PlayTurnIntegrityIndicatorState
   }
 }
 
+/// FEATURE-021 — debug-only panel (no full entry text; no transmission CTA).
+class PlayGroundedContextPackDebugPanel extends StatelessWidget {
+  const PlayGroundedContextPackDebugPanel({super.key, required this.model});
+
+  final PlayGroundedContextPackDebugViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canPlayGroundedContextPackDebug',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.statusLabel == null) {
+      return const PlaySectionCard(
+        title: 'PLAY Grounded Context Pack Debug',
+        child: Text(
+          'Nenhum pacote grounded disponível.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'PLAY Grounded Context Pack Debug',
+      trailing: PlayStatusBadge(label: '${model.entryCount} entries'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Status: ${model.statusLabel}'),
+          Text(
+            'Entries: ${model.entryCount} · Sources: ${model.sourceCount} · '
+            'Scalars: ${model.totalScalars}',
+          ),
+          Text(
+            'Trunc entries: ${model.truncatedEntries} · '
+            'Budget cuts: ${model.truncatedByBudget}',
+          ),
+          Text(
+            'Continuity rejected: ${model.continuityRejected} · '
+            'Material sanitizations: ${model.materialSanitizations}',
+          ),
+          Text('Sources excluded by budget: ${model.sourcesExcludedByBudget}'),
+          Text(
+            'externalTransmissionAllowed: ${model.externalTransmissionAllowed}',
+          ),
+          Text(
+            'policyVersion: ${model.policyVersion} · '
+            'budgetVersion: ${model.budgetVersion}',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class PlayTurnIntegrityDebugPanel extends StatelessWidget {
   const PlayTurnIntegrityDebugPanel({super.key, required this.model});
 
@@ -2623,6 +2680,16 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
               _controller.messages.isEmpty
                   ? null
                   : _controller.messages.last.turnIntegrity,
+              enabled: true,
+            ),
+          ),
+        const SizedBox(height: 8),
+        if (widget.capabilities.canPlayGroundedContextPackDebug)
+          PlayGroundedContextPackDebugPanel(
+            model: PlayGroundedContextPackDebugViewModel.fromResult(
+              _controller.messages.isEmpty
+                  ? null
+                  : _controller.messages.last.groundedContextPack,
               enabled: true,
             ),
           ),

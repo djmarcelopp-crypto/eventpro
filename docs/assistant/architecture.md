@@ -159,6 +159,7 @@ Classifier → Tools(mock) → module facades
   → [opt] PLAY Guided Follow-ups (FEATURE-017) — post-brief; not a PlayModuleId
   → [opt] PLAY Follow-up Continuity (FEATURE-018) — post-017; not a PlayModuleId
   → [opt] PLAY Turn Integrity (FEATURE-020) — post-018; not a PlayModuleId
+  → [opt] PLAY Grounded Context Pack (FEATURE-021) — post-020; not a PlayModuleId
   → apresentação PLAY (FEATURE-003)
 ```
 
@@ -183,11 +184,12 @@ Classifier → Tools(mock) → module facades
 | FEATURE-018 | PLAY Follow-up Continuity |
 | FEATURE-019 | PLAY Evidence Link Coverage |
 | FEATURE-020 | PLAY Turn Integrity |
+| FEATURE-021 | PLAY Grounded Context Pack |
 
 Factories: `localPlayUi()`, `localCommercialCopilot()`, `localMultimodalIntelligence()`,
 `localProposalCopilot()`, `localEventLifecycle()`, `localDailyOperations()`,
 `localEventPreparation()`, `localEventBrain()`, `localPlayOrchestrator()`,
 `localContextMemory()`, `localExecutiveTimeline()`, `localCrossModuleInsights()`,
-`localPlayResponseBuilder()`, `localPlayEvidenceExplorer()`, `localPlayEvidenceLinkCoverage()`, `localPlayDecisionBrief()`, `localPlayGuidedFollowUps()`, `localPlayFollowUpContinuity()`, `localPlayTurnIntegrity()`.
+`localPlayResponseBuilder()`, `localPlayEvidenceExplorer()`, `localPlayEvidenceLinkCoverage()`, `localPlayDecisionBrief()`, `localPlayGuidedFollowUps()`, `localPlayFollowUpContinuity()`, `localPlayTurnIntegrity()`, `localPlayGroundedContextPack()`.
 
-Catálogo permanece **225**. Schema **12**. Sem HTTP/SDK/IA externa. Inclui FEATURE-019 (Evidence Link Coverage) e FEATURE-020 (Turn Integrity).
+Catálogo permanece **225**. Schema **12**. Sem HTTP/SDK/IA externa. Inclui FEATURE-019–021 (Evidence Link Coverage, Turn Integrity, Grounded Context Pack).

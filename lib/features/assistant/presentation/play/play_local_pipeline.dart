@@ -5,6 +5,7 @@ import '../../domain/play_response_builder/play_response_builder.dart';
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
 import '../../domain/play_evidence_link_coverage/play_evidence_link_coverage.dart';
 import '../../domain/play_turn_integrity/play_turn_integrity.dart';
+import '../../domain/play_grounded_context_pack/play_grounded_context_pack.dart';
 import '../../domain/play_decision_brief/play_decision_brief.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
@@ -60,6 +61,7 @@ class PlayPipelineResult {
     this.guidedFollowUps,
     this.followUpContinuation,
     this.turnIntegrity,
+    this.groundedContextPack,
     this.recommendations = const [],
     this.insights = const [],
     this.altersErp = false,
@@ -92,6 +94,7 @@ class PlayPipelineResult {
   final PlayGuidedFollowUpsResult? guidedFollowUps;
   final PlayFollowUpContinuationResult? followUpContinuation;
   final PlayTurnIntegrityResult? turnIntegrity;
+  final PlayGroundedContextPackResult? groundedContextPack;
   final List<PlayRecommendationViewModel> recommendations;
   final List<PlayInsightViewModel> insights;
   final bool altersErp;
@@ -126,6 +129,7 @@ class PlayLocalPipeline {
     LocalPlayGuidedFollowUpsFacade? playGuidedFollowUpsFacade,
     LocalPlayFollowUpContinuityFacade? playFollowUpContinuityFacade,
     LocalPlayTurnIntegrityFacade? playTurnIntegrityFacade,
+    LocalPlayGroundedContextPackFacade? playGroundedContextPackFacade,
     DateTime Function()? clock,
   }) : _capabilities = capabilities,
        _classifier = classifier ?? LocalAssistantIntentClassifier(),
@@ -241,6 +245,13 @@ class PlayLocalPipeline {
            LocalPlayTurnIntegrityFacade(
              clock: clock,
              canPlayTurnIntegrity: capabilities.canPlayTurnIntegrity,
+           ),
+       _playGroundedContextPack =
+           playGroundedContextPackFacade ??
+           LocalPlayGroundedContextPackFacade(
+             clock: clock,
+             canPlayGroundedContextPack:
+                 capabilities.canPlayGroundedContextPack,
            );
 
   final AssistantCapabilities _capabilities;
@@ -265,6 +276,7 @@ class PlayLocalPipeline {
   final LocalPlayGuidedFollowUpsFacade _playGuidedFollowUps;
   final LocalPlayFollowUpContinuityFacade _playFollowUpContinuity;
   final LocalPlayTurnIntegrityFacade _playTurnIntegrity;
+  final LocalPlayGroundedContextPackFacade _playGroundedContextPack;
   final DateTime Function() _clock;
   int _seq = 0;
 
@@ -1062,6 +1074,21 @@ class PlayLocalPipeline {
       ),
     );
 
+    // FEATURE-021 — always exactly once after 020 (grounded pack; no transmission).
+    final groundedContextPack = _playGroundedContextPack.compose(
+      PlayGroundedContextPackInput(
+        playMessageId: evidenceMessageId,
+        userMessageId: userMessageId,
+        correlationId: correlationId,
+        compositionResult: responseHandoff.result,
+        evidenceResult: evidenceExplorer,
+        linkCoverageResult: evidenceLinkCoverage,
+        decisionBriefResult: decisionBrief,
+        continuationResult: followUpContinuation,
+        turnIntegrityResult: turnIntegrity,
+      ),
+    );
+
     return PlayPipelineResult(
       replyText: reply,
       intentType: primary.type,
@@ -1089,6 +1116,7 @@ class PlayLocalPipeline {
       guidedFollowUps: guidedFollowUps,
       followUpContinuation: followUpContinuation,
       turnIntegrity: turnIntegrity,
+      groundedContextPack: groundedContextPack,
       recommendations: recommendations,
       insights: insights,
       altersErp: false,

@@ -92,6 +92,8 @@ class AssistantCapabilities {
     this.canPlayEvidenceLinkCoverageDebug = false,
     this.canPlayTurnIntegrity = false,
     this.canPlayTurnIntegrityDebug = false,
+    this.canPlayGroundedContextPack = false,
+    this.canPlayGroundedContextPackDebug = false,
   });
 
   /// Trust/environment level. ERP mode is reserved for a future approved adapter.
@@ -261,6 +263,12 @@ class AssistantCapabilities {
 
   /// FEATURE-020 — debug panel for Turn Integrity.
   final bool canPlayTurnIntegrityDebug;
+
+  /// FEATURE-021 — Grounded Context Pack (local untrusted pack; no transmission).
+  final bool canPlayGroundedContextPack;
+
+  /// FEATURE-021 — debug panel for Grounded Context Pack (no full text).
+  final bool canPlayGroundedContextPackDebug;
 
   /// Default: planning on for core intents, no read/write executors.
   factory AssistantCapabilities.localDefaults() =>
@@ -488,6 +496,8 @@ class AssistantCapabilities {
     canPlayEvidenceLinkCoverageDebug: demoFriendly,
     canPlayTurnIntegrity: enableCognitivePanels,
     canPlayTurnIntegrityDebug: demoFriendly,
+    canPlayGroundedContextPack: enableCognitivePanels,
+    canPlayGroundedContextPackDebug: demoFriendly,
   );
 
   /// Operational Recommendations (INT-033) — support for PLAY; cap remains false.
@@ -572,6 +582,10 @@ class AssistantCapabilities {
 
   /// PLAY Turn Integrity (FEATURE-020) — exploration only; cap remains false.
   factory AssistantCapabilities.localPlayTurnIntegrity() =>
+      const AssistantCapabilities();
+
+  /// PLAY Grounded Context Pack (FEATURE-021) — exploration only; cap remains false.
+  factory AssistantCapabilities.localPlayGroundedContextPack() =>
       const AssistantCapabilities();
 
   bool get anyExecutionEnabled =>
@@ -677,6 +691,8 @@ class AssistantCapabilities {
     bool? canPlayEvidenceLinkCoverageDebug,
     bool? canPlayTurnIntegrity,
     bool? canPlayTurnIntegrityDebug,
+    bool? canPlayGroundedContextPack,
+    bool? canPlayGroundedContextPackDebug,
   }) {
     return AssistantCapabilities(
       integrationMode: integrationMode ?? this.integrationMode,
@@ -802,6 +818,11 @@ class AssistantCapabilities {
       canPlayTurnIntegrity: canPlayTurnIntegrity ?? this.canPlayTurnIntegrity,
       canPlayTurnIntegrityDebug:
           canPlayTurnIntegrityDebug ?? this.canPlayTurnIntegrityDebug,
+      canPlayGroundedContextPack:
+          canPlayGroundedContextPack ?? this.canPlayGroundedContextPack,
+      canPlayGroundedContextPackDebug:
+          canPlayGroundedContextPackDebug ??
+          this.canPlayGroundedContextPackDebug,
     );
   }
 
@@ -892,7 +913,10 @@ class AssistantCapabilities {
             other.canPlayEvidenceLinkCoverageDebug ==
                 canPlayEvidenceLinkCoverageDebug &&
             other.canPlayTurnIntegrity == canPlayTurnIntegrity &&
-            other.canPlayTurnIntegrityDebug == canPlayTurnIntegrityDebug;
+            other.canPlayTurnIntegrityDebug == canPlayTurnIntegrityDebug &&
+            other.canPlayGroundedContextPack == canPlayGroundedContextPack &&
+            other.canPlayGroundedContextPackDebug ==
+                canPlayGroundedContextPackDebug;
   }
 
   @override
@@ -975,5 +999,7 @@ class AssistantCapabilities {
     canPlayEvidenceLinkCoverageDebug,
     canPlayTurnIntegrity,
     canPlayTurnIntegrityDebug,
+    canPlayGroundedContextPack,
+    canPlayGroundedContextPackDebug,
   ]);
 }

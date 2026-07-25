@@ -175,6 +175,7 @@ Fluxo consolidado da onda PLAY. Ver documentação canônica por feature:
 - [play_evidence_explorer.md](play_evidence_explorer.md)
 - [play_evidence_link_coverage.md](play_evidence_link_coverage.md)
 - [play_turn_integrity.md](play_turn_integrity.md)
+- [play_grounded_context_pack.md](play_grounded_context_pack.md)
 - [play_decision_brief.md](play_decision_brief.md)
 - [play_guided_follow_ups.md](play_guided_follow_ups.md)
 
@@ -184,3 +185,5 @@ FEATURE-018 (Follow-up Continuity) anexa causalidade tipada efêmera após Guide
 FEATURE-019 (Evidence Link Coverage) projeta `toolRes.result.references` em links seguros após Evidence Explorer e antes do Decision Brief; fora do Planner; 016 continua recebendo só o resultado 015; sem tools novas (catálogo 225).
 
 FEATURE-020 (Turn Integrity) valida estruturalmente os artefatos 015–019/016–018 após a continuidade; somente leitura; não repara nem bloqueia reply; fora do Planner; catálogo 225.
+
+FEATURE-021 (Grounded Context Pack) compõe pacote local não confiável após 020; sem transmissão externa; fora do Planner; catálogo 225.

@@ -4,6 +4,7 @@ import '../../domain/cross_module_insights/cross_module_insights.dart';
 import '../../domain/play_response_builder/play_response_builder.dart';
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
 import '../../domain/play_evidence_link_coverage/play_evidence_link_coverage.dart';
+import '../../domain/play_turn_integrity/play_turn_integrity.dart';
 import '../../domain/play_decision_brief/play_decision_brief.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
@@ -58,6 +59,7 @@ class PlayPipelineResult {
     this.decisionBrief,
     this.guidedFollowUps,
     this.followUpContinuation,
+    this.turnIntegrity,
     this.recommendations = const [],
     this.insights = const [],
     this.altersErp = false,
@@ -89,6 +91,7 @@ class PlayPipelineResult {
   final PlayDecisionBriefResult? decisionBrief;
   final PlayGuidedFollowUpsResult? guidedFollowUps;
   final PlayFollowUpContinuationResult? followUpContinuation;
+  final PlayTurnIntegrityResult? turnIntegrity;
   final List<PlayRecommendationViewModel> recommendations;
   final List<PlayInsightViewModel> insights;
   final bool altersErp;
@@ -122,6 +125,7 @@ class PlayLocalPipeline {
     LocalPlayDecisionBriefFacade? playDecisionBriefFacade,
     LocalPlayGuidedFollowUpsFacade? playGuidedFollowUpsFacade,
     LocalPlayFollowUpContinuityFacade? playFollowUpContinuityFacade,
+    LocalPlayTurnIntegrityFacade? playTurnIntegrityFacade,
     DateTime Function()? clock,
   }) : _capabilities = capabilities,
        _classifier = classifier ?? LocalAssistantIntentClassifier(),
@@ -231,6 +235,12 @@ class PlayLocalPipeline {
            LocalPlayFollowUpContinuityFacade(
              clock: clock,
              canPlayFollowUpContinuity: capabilities.canPlayFollowUpContinuity,
+           ),
+       _playTurnIntegrity =
+           playTurnIntegrityFacade ??
+           LocalPlayTurnIntegrityFacade(
+             clock: clock,
+             canPlayTurnIntegrity: capabilities.canPlayTurnIntegrity,
            );
 
   final AssistantCapabilities _capabilities;
@@ -254,6 +264,7 @@ class PlayLocalPipeline {
   final LocalPlayDecisionBriefFacade _playDecisionBrief;
   final LocalPlayGuidedFollowUpsFacade _playGuidedFollowUps;
   final LocalPlayFollowUpContinuityFacade _playFollowUpContinuity;
+  final LocalPlayTurnIntegrityFacade _playTurnIntegrity;
   final DateTime Function() _clock;
   int _seq = 0;
 
@@ -1037,6 +1048,20 @@ class PlayLocalPipeline {
       ),
     );
 
+    // FEATURE-020 — always exactly once after 018 (structural integrity only).
+    final turnIntegrity = _playTurnIntegrity.compose(
+      PlayTurnIntegrityInput(
+        playMessageId: evidenceMessageId,
+        userMessageId: userMessageId,
+        correlationId: correlationId,
+        evidenceResult: evidenceExplorer,
+        linkCoverageResult: evidenceLinkCoverage,
+        decisionBriefResult: decisionBrief,
+        guidedFollowUpsResult: guidedFollowUps,
+        continuationResult: followUpContinuation,
+      ),
+    );
+
     return PlayPipelineResult(
       replyText: reply,
       intentType: primary.type,
@@ -1063,6 +1088,7 @@ class PlayLocalPipeline {
       decisionBrief: decisionBrief,
       guidedFollowUps: guidedFollowUps,
       followUpContinuation: followUpContinuation,
+      turnIntegrity: turnIntegrity,
       recommendations: recommendations,
       insights: insights,
       altersErp: false,

@@ -122,6 +122,15 @@ class PlayConversationController extends ChangeNotifier {
   int _linkCoverageFallbacks = 0;
   int _linkCoveragePanelsViewed = 0;
   int _linkCoverageSourcesOpened = 0;
+  int _turnIntegrityReportsBuilt = 0;
+  int _turnIntegrityConsistent = 0;
+  int _turnIntegrityLimited = 0;
+  int _turnIntegrityInconsistent = 0;
+  int _turnIntegrityIssuesBuilt = 0;
+  int _turnIntegrityErrors = 0;
+  int _turnIntegrityWarnings = 0;
+  int _turnIntegrityFallbacks = 0;
+  int _turnIntegrityPanelsViewed = 0;
   int _decisionBriefsBuilt = 0;
   int _decisionBriefSectionsBuilt = 0;
   int _decisionBriefItemsBuilt = 0;
@@ -166,6 +175,7 @@ class PlayConversationController extends ChangeNotifier {
   final Set<String> _resolvedEvidenceLinkKeys = <String>{};
   final Set<String> _linkCoverageViewedKeys = <String>{};
   final Set<(String, String)> _linkCoverageOpenedKeys = <(String, String)>{};
+  final Set<String> _turnIntegrityViewedKeys = <String>{};
   final Set<String> _guidedFollowUpsViewedKeys = <String>{};
   final PlayEvidenceRouteResolver _evidenceRouteResolver =
       const PlayEvidenceRouteResolver();
@@ -351,6 +361,7 @@ class PlayConversationController extends ChangeNotifier {
           decisionBrief: result.decisionBrief,
           guidedFollowUps: result.guidedFollowUps,
           followUpContinuation: attachedContinuation,
+          turnIntegrity: result.turnIntegrity,
         ),
       );
       if (result.operational != null) operational = result.operational;
@@ -478,6 +489,17 @@ class PlayConversationController extends ChangeNotifier {
         _guidedFollowUpEmptySets = o.guidedFollowUpEmptySets;
         _guidedFollowUpFallbacks = o.guidedFollowUpFallbacks;
       }
+      if (result.turnIntegrity != null) {
+        final o = result.turnIntegrity!.observation;
+        _turnIntegrityReportsBuilt = o.turnIntegrityReportsBuilt;
+        _turnIntegrityConsistent = o.turnIntegrityConsistent;
+        _turnIntegrityLimited = o.turnIntegrityLimited;
+        _turnIntegrityInconsistent = o.turnIntegrityInconsistent;
+        _turnIntegrityIssuesBuilt = o.turnIntegrityIssuesBuilt;
+        _turnIntegrityErrors = o.turnIntegrityErrors;
+        _turnIntegrityWarnings = o.turnIntegrityWarnings;
+        _turnIntegrityFallbacks = o.turnIntegrityFallbacks;
+      }
       if (result.recommendations.isNotEmpty) {
         recommendations = result.recommendations;
         _recsViewed++;
@@ -529,6 +551,7 @@ class PlayConversationController extends ChangeNotifier {
     _resolvedEvidenceLinkKeys.clear();
     _linkCoverageViewedKeys.clear();
     _linkCoverageOpenedKeys.clear();
+    _turnIntegrityViewedKeys.clear();
     _guidedFollowUpsViewedKeys.clear();
     _lastGuidedFollowUpSelectedMessageId = null;
     _lastGuidedFollowUpSelectedId = null;
@@ -695,6 +718,14 @@ class PlayConversationController extends ChangeNotifier {
     _record();
   }
 
+  /// FEATURE-020 — count expandable panel open once per messageId.
+  /// Call only when a functional panel transitions closed → open.
+  void markTurnIntegrityPanelViewed(String messageId) {
+    if (!_turnIntegrityViewedKeys.add(messageId)) return;
+    _turnIntegrityPanelsViewed++;
+    _record();
+  }
+
   void markPanelOpened(String panel) {
     switch (panel) {
       case 'operational':
@@ -831,6 +862,15 @@ class PlayConversationController extends ChangeNotifier {
         linkCoverageFallbacks: _linkCoverageFallbacks,
         linkCoveragePanelsViewed: _linkCoveragePanelsViewed,
         linkCoverageSourcesOpened: _linkCoverageSourcesOpened,
+        turnIntegrityReportsBuilt: _turnIntegrityReportsBuilt,
+        turnIntegrityConsistent: _turnIntegrityConsistent,
+        turnIntegrityLimited: _turnIntegrityLimited,
+        turnIntegrityInconsistent: _turnIntegrityInconsistent,
+        turnIntegrityIssuesBuilt: _turnIntegrityIssuesBuilt,
+        turnIntegrityErrors: _turnIntegrityErrors,
+        turnIntegrityWarnings: _turnIntegrityWarnings,
+        turnIntegrityFallbacks: _turnIntegrityFallbacks,
+        turnIntegrityPanelsViewed: _turnIntegrityPanelsViewed,
       ),
     );
   }

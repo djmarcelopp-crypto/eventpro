@@ -69,3 +69,9 @@ Não adiciona tools ao catálogo (permanece **225**). Fora do Planner / `PlayMod
 ## PLAY Evidence Link Coverage (FEATURE-019)
 
 Não adiciona tools ao catálogo (permanece **225**). Fora do Planner / `PlayModuleId`. Consome somente `AssistantToolResult.references` já emitidas; não cria tools nem altera o executor.
+
+## PLAY Turn Integrity (FEATURE-020)
+
+Pós-pipeline estrutural (após Follow-up Continuity). Consome resultados tipados
+015/019/016/017/018; não adiciona tools; catálogo permanece **225**.
+Somente leitura; `relatedArtifactKey` opaco; fora do Planner.

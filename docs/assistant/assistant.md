@@ -77,7 +77,8 @@ Request
 - PLAY Guided Follow-ups (FEATURE-017)
 - PLAY Follow-up Continuity (FEATURE-018)
 - PLAY Evidence Link Coverage (FEATURE-019)
+- PLAY Turn Integrity (FEATURE-020)
 
 Documentação canônica em `docs/assistant/` (arquivos `*_copilot.md`, `play_*.md`,
 `event_*.md`, `context_memory.md`, `executive_timeline.md`, `cross_module_insights.md`,
-`play_response_builder.md`, `play_evidence_explorer.md`, `play_decision_brief.md`, `play_guided_follow_ups.md`, `play_follow_up_continuity.md`, `play_evidence_link_coverage.md`).
+`play_response_builder.md`, `play_evidence_explorer.md`, `play_decision_brief.md`, `play_guided_follow_ups.md`, `play_follow_up_continuity.md`, `play_evidence_link_coverage.md`, `play_turn_integrity.md`).

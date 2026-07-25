@@ -90,6 +90,8 @@ class AssistantCapabilities {
     this.canPlayFollowUpContinuityDebug = false,
     this.canPlayEvidenceLinkCoverage = false,
     this.canPlayEvidenceLinkCoverageDebug = false,
+    this.canPlayTurnIntegrity = false,
+    this.canPlayTurnIntegrityDebug = false,
   });
 
   /// Trust/environment level. ERP mode is reserved for a future approved adapter.
@@ -253,6 +255,12 @@ class AssistantCapabilities {
 
   /// FEATURE-019 — debug panel for Evidence Link Coverage.
   final bool canPlayEvidenceLinkCoverageDebug;
+
+  /// FEATURE-020 — Turn Integrity (structural post-pipeline check).
+  final bool canPlayTurnIntegrity;
+
+  /// FEATURE-020 — debug panel for Turn Integrity.
+  final bool canPlayTurnIntegrityDebug;
 
   /// Default: planning on for core intents, no read/write executors.
   factory AssistantCapabilities.localDefaults() =>
@@ -478,6 +486,8 @@ class AssistantCapabilities {
     canPlayFollowUpContinuityDebug: demoFriendly,
     canPlayEvidenceLinkCoverage: enableCognitivePanels,
     canPlayEvidenceLinkCoverageDebug: demoFriendly,
+    canPlayTurnIntegrity: enableCognitivePanels,
+    canPlayTurnIntegrityDebug: demoFriendly,
   );
 
   /// Operational Recommendations (INT-033) — support for PLAY; cap remains false.
@@ -558,6 +568,10 @@ class AssistantCapabilities {
 
   /// PLAY Evidence Link Coverage (FEATURE-019) — exploration only; cap remains false.
   factory AssistantCapabilities.localPlayEvidenceLinkCoverage() =>
+      const AssistantCapabilities();
+
+  /// PLAY Turn Integrity (FEATURE-020) — exploration only; cap remains false.
+  factory AssistantCapabilities.localPlayTurnIntegrity() =>
       const AssistantCapabilities();
 
   bool get anyExecutionEnabled =>
@@ -661,6 +675,8 @@ class AssistantCapabilities {
     bool? canPlayFollowUpContinuityDebug,
     bool? canPlayEvidenceLinkCoverage,
     bool? canPlayEvidenceLinkCoverageDebug,
+    bool? canPlayTurnIntegrity,
+    bool? canPlayTurnIntegrityDebug,
   }) {
     return AssistantCapabilities(
       integrationMode: integrationMode ?? this.integrationMode,
@@ -783,6 +799,9 @@ class AssistantCapabilities {
       canPlayEvidenceLinkCoverageDebug:
           canPlayEvidenceLinkCoverageDebug ??
           this.canPlayEvidenceLinkCoverageDebug,
+      canPlayTurnIntegrity: canPlayTurnIntegrity ?? this.canPlayTurnIntegrity,
+      canPlayTurnIntegrityDebug:
+          canPlayTurnIntegrityDebug ?? this.canPlayTurnIntegrityDebug,
     );
   }
 
@@ -871,7 +890,9 @@ class AssistantCapabilities {
                 canPlayFollowUpContinuityDebug &&
             other.canPlayEvidenceLinkCoverage == canPlayEvidenceLinkCoverage &&
             other.canPlayEvidenceLinkCoverageDebug ==
-                canPlayEvidenceLinkCoverageDebug;
+                canPlayEvidenceLinkCoverageDebug &&
+            other.canPlayTurnIntegrity == canPlayTurnIntegrity &&
+            other.canPlayTurnIntegrityDebug == canPlayTurnIntegrityDebug;
   }
 
   @override
@@ -952,5 +973,7 @@ class AssistantCapabilities {
     canPlayFollowUpContinuityDebug,
     canPlayEvidenceLinkCoverage,
     canPlayEvidenceLinkCoverageDebug,
+    canPlayTurnIntegrity,
+    canPlayTurnIntegrityDebug,
   ]);
 }

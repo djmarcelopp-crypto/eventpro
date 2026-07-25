@@ -11,6 +11,7 @@ import '../../domain/play_evidence_link_coverage/play_evidence_link_coverage.dar
 import '../../domain/play_decision_brief/play_decision_brief.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
+import '../../domain/play_turn_integrity/play_turn_integrity.dart';
 import 'play_evidence_route_resolver.dart';
 import '../../services/assistant_capabilities.dart';
 import '../assistant_shell/widgets/assistant_shell_shared.dart';
@@ -103,6 +104,7 @@ class PlayMessageBubble extends StatelessWidget {
     this.onGuidedFollowUpsViewed,
     this.onGuidedFollowUpSelected,
     this.guidedFollowUpsEnabled = true,
+    this.onTurnIntegrityPanelViewed,
   });
 
   final PlayMessageViewModel message;
@@ -125,6 +127,7 @@ class PlayMessageBubble extends StatelessWidget {
   final ValueChanged<String>? onGuidedFollowUpsViewed;
   final ValueChanged<PlayGuidedFollowUpSelection>? onGuidedFollowUpSelected;
   final bool guidedFollowUpsEnabled;
+  final ValueChanged<String>? onTurnIntegrityPanelViewed;
 
   @override
   Widget build(BuildContext context) {
@@ -207,6 +210,14 @@ class PlayMessageBubble extends StatelessWidget {
                     enabled: guidedFollowUpsEnabled,
                     onViewed: onGuidedFollowUpsViewed,
                     onSelected: onGuidedFollowUpSelected,
+                  ),
+                ],
+                if (message.hasTurnIntegrityIndicator) ...[
+                  const SizedBox(height: 8),
+                  PlayTurnIntegrityIndicator(
+                    messageId: message.id,
+                    result: message.turnIntegrity!,
+                    onPanelViewed: onTurnIntegrityPanelViewed,
                   ),
                 ],
               ],
@@ -1059,6 +1070,126 @@ class PlayGuidedFollowUpsDebugPanel extends StatelessWidget {
           Text('Duplicatas colapsadas: ${model.duplicatesCollapsed}'),
           Text('Limitado: ${model.limited}'),
           Text('Vazio: ${model.empty}'),
+        ],
+      ),
+    );
+  }
+}
+
+/// FEATURE-020 — expandable structural integrity indicator for one PLAY message.
+class PlayTurnIntegrityIndicator extends StatefulWidget {
+  const PlayTurnIntegrityIndicator({
+    super.key,
+    required this.messageId,
+    required this.result,
+    this.onPanelViewed,
+  });
+
+  final String messageId;
+  final PlayTurnIntegrityResult result;
+  final ValueChanged<String>? onPanelViewed;
+
+  @override
+  State<PlayTurnIntegrityIndicator> createState() =>
+      _PlayTurnIntegrityIndicatorState();
+}
+
+class _PlayTurnIntegrityIndicatorState
+    extends State<PlayTurnIntegrityIndicator> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = widget.result.status;
+    final label = status.indicatorLabelPt;
+    if (label.isEmpty) return const SizedBox.shrink();
+    final expandable = widget.result.hasExpandablePanel;
+    final tooltip = PlayTurnIntegrityStatus.semanticLimitTooltipPt;
+
+    final labelWidget = Text(
+      label,
+      overflow: TextOverflow.ellipsis,
+      maxLines: 1,
+    );
+    final chip = Semantics(
+      label: label,
+      button: expandable,
+      child: expandable
+          ? ActionChip(
+              label: labelWidget,
+              onPressed: () {
+                final opening = !_expanded;
+                setState(() => _expanded = !_expanded);
+                if (opening) {
+                  widget.onPanelViewed?.call(widget.messageId);
+                }
+              },
+            )
+          : Chip(label: labelWidget),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Tooltip(message: tooltip, child: chip),
+        if (_expanded && expandable) ...[
+          const SizedBox(height: 6),
+          ...?widget.result.report?.issues.map(
+            (issue) => Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Semantics(
+                label: issue.labelPt,
+                child: Text(
+                  '${issue.severity == PlayTurnIntegritySeverity.error ? 'Erro' : 'Aviso'}: ${issue.labelPt}',
+                  style: AppTextStyles.bodyMedium,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 2,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class PlayTurnIntegrityDebugPanel extends StatelessWidget {
+  const PlayTurnIntegrityDebugPanel({super.key, required this.model});
+
+  final PlayTurnIntegrityDebugViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canPlayTurnIntegrityDebug',
+        child: SizedBox.shrink(),
+      );
+    }
+    if (model.statusLabel == null) {
+      return const PlaySectionCard(
+        title: 'PLAY Turn Integrity Debug',
+        child: Text(
+          'Nenhuma verificação de integridade disponível.',
+          style: AppTextStyles.bodyMedium,
+        ),
+      );
+    }
+    return PlaySectionCard(
+      title: 'PLAY Turn Integrity Debug',
+      trailing: PlayStatusBadge(label: '${model.issueCount} issues'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Status: ${model.statusLabel}'),
+          Text('Erros: ${model.errorCount} · Avisos: ${model.warningCount}'),
+          Text(
+            'Built: ${model.reportsBuilt} · Consistent: ${model.consistent} · '
+            'Limited: ${model.limited} · Inconsistent: ${model.inconsistent}',
+          ),
+          Text('Fallbacks: ${model.fallbacks}'),
         ],
       ),
     );
@@ -2352,6 +2483,8 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
                               _controller.markGuidedFollowUpsViewed,
                           onGuidedFollowUpSelected: _fillComposerFromFollowUp,
                           guidedFollowUpsEnabled: !sending,
+                          onTurnIntegrityPanelViewed:
+                              _controller.markTurnIntegrityPanelViewed,
                         ),
                     ],
                   ),
@@ -2480,6 +2613,16 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
               _controller.messages.isEmpty
                   ? null
                   : _controller.messages.last.evidenceLinkCoverage,
+              enabled: true,
+            ),
+          ),
+        const SizedBox(height: 8),
+        if (widget.capabilities.canPlayTurnIntegrityDebug)
+          PlayTurnIntegrityDebugPanel(
+            model: PlayTurnIntegrityDebugViewModel.fromResult(
+              _controller.messages.isEmpty
+                  ? null
+                  : _controller.messages.last.turnIntegrity,
               enabled: true,
             ),
           ),

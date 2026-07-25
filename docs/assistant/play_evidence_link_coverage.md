@@ -84,3 +84,9 @@ Navegação via `PlayEvidenceRouteResolver` (015).
 
 - `assistant_play_evidence_link_coverage_test.dart`
 - `play_evidence_link_coverage_widget_test.dart`
+
+## Relação com FEATURE-020
+
+FEATURE-020 (Turn Integrity) consome o resultado 019 para validação estrutural
+do turno (messageId/correlation, payload×status, orphan exact). Não altera a
+cobertura nem o contrato 019.

@@ -18,6 +18,7 @@ import '../../domain/play_evidence_link_coverage/play_evidence_link_coverage.dar
 import '../../domain/play_decision_brief/play_decision_brief.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
+import '../../domain/play_turn_integrity/play_turn_integrity.dart';
 import 'play_conversation_types.dart';
 
 /// FEATURE-003 — presentation models (do not mutate domain types).
@@ -39,6 +40,7 @@ class PlayMessageViewModel {
     this.decisionBrief,
     this.guidedFollowUps,
     this.followUpContinuation,
+    this.turnIntegrity,
   });
 
   final String id;
@@ -67,6 +69,9 @@ class PlayMessageViewModel {
   /// FEATURE-018 — causal continuity for this message (attached only).
   final PlayFollowUpContinuation? followUpContinuation;
 
+  /// FEATURE-020 — structural turn integrity for this PLAY message only.
+  final PlayTurnIntegrityResult? turnIntegrity;
+
   bool get isUser => role == PlayMessageRole.user;
 
   bool get hasEvidencePanel =>
@@ -85,6 +90,12 @@ class PlayMessageViewModel {
       followUpContinuation != null &&
       followUpContinuation!.status == PlayFollowUpContinuationStatus.attached;
 
+  bool get hasTurnIntegrityIndicator =>
+      turnIntegrity != null && turnIntegrity!.hasIndicator;
+
+  bool get hasTurnIntegrityExpandablePanel =>
+      turnIntegrity != null && turnIntegrity!.hasExpandablePanel;
+
   PlayMessageViewModel copyWith({
     String? id,
     PlayMessageRole? role,
@@ -101,6 +112,7 @@ class PlayMessageViewModel {
     PlayDecisionBriefResult? decisionBrief,
     PlayGuidedFollowUpsResult? guidedFollowUps,
     PlayFollowUpContinuation? followUpContinuation,
+    PlayTurnIntegrityResult? turnIntegrity,
   }) => PlayMessageViewModel(
     id: id ?? this.id,
     role: role ?? this.role,
@@ -117,6 +129,7 @@ class PlayMessageViewModel {
     decisionBrief: decisionBrief ?? this.decisionBrief,
     guidedFollowUps: guidedFollowUps ?? this.guidedFollowUps,
     followUpContinuation: followUpContinuation ?? this.followUpContinuation,
+    turnIntegrity: turnIntegrity ?? this.turnIntegrity,
   );
 }
 
@@ -1330,6 +1343,58 @@ class PlayFollowUpContinuityDebugViewModel {
       mismatched: o?.followUpContinuityMismatched ?? 0,
       fallbacks: o?.followUpContinuityFallbacks ?? 0,
       empty: result == null && anchor == null,
+    );
+  }
+}
+
+class PlayTurnIntegrityDebugViewModel {
+  const PlayTurnIntegrityDebugViewModel({
+    required this.enabled,
+    this.statusLabel,
+    this.issueCount = 0,
+    this.errorCount = 0,
+    this.warningCount = 0,
+    this.reportsBuilt = 0,
+    this.consistent = 0,
+    this.limited = 0,
+    this.inconsistent = 0,
+    this.fallbacks = 0,
+  });
+
+  final bool enabled;
+  final String? statusLabel;
+  final int issueCount;
+  final int errorCount;
+  final int warningCount;
+  final int reportsBuilt;
+  final int consistent;
+  final int limited;
+  final int inconsistent;
+  final int fallbacks;
+
+  factory PlayTurnIntegrityDebugViewModel.fromResult(
+    PlayTurnIntegrityResult? result, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayTurnIntegrityDebugViewModel(enabled: false);
+    }
+    if (result == null) {
+      return const PlayTurnIntegrityDebugViewModel(enabled: true);
+    }
+    final o = result.observation;
+    final report = result.report;
+    return PlayTurnIntegrityDebugViewModel(
+      enabled: true,
+      statusLabel: result.status.labelPt,
+      issueCount: report?.issueCount ?? 0,
+      errorCount: report?.errorCount ?? 0,
+      warningCount: report?.warningCount ?? 0,
+      reportsBuilt: o.turnIntegrityReportsBuilt,
+      consistent: o.turnIntegrityConsistent,
+      limited: o.turnIntegrityLimited,
+      inconsistent: o.turnIntegrityInconsistent,
+      fallbacks: o.turnIntegrityFallbacks,
     );
   }
 }

@@ -100,6 +100,15 @@ class PlayUiObservation {
     required this.linkCoverageFallbacks,
     required this.linkCoveragePanelsViewed,
     required this.linkCoverageSourcesOpened,
+    required this.turnIntegrityReportsBuilt,
+    required this.turnIntegrityConsistent,
+    required this.turnIntegrityLimited,
+    required this.turnIntegrityInconsistent,
+    required this.turnIntegrityIssuesBuilt,
+    required this.turnIntegrityErrors,
+    required this.turnIntegrityWarnings,
+    required this.turnIntegrityFallbacks,
+    required this.turnIntegrityPanelsViewed,
     this.durationMs,
   });
 
@@ -228,6 +237,19 @@ class PlayUiObservation {
   final int linkCoverageFallbacks;
   final int linkCoveragePanelsViewed;
   final int linkCoverageSourcesOpened;
+
+  /// FEATURE-020 — construction metrics (from facade).
+  final int turnIntegrityReportsBuilt;
+  final int turnIntegrityConsistent;
+  final int turnIntegrityLimited;
+  final int turnIntegrityInconsistent;
+  final int turnIntegrityIssuesBuilt;
+  final int turnIntegrityErrors;
+  final int turnIntegrityWarnings;
+  final int turnIntegrityFallbacks;
+
+  /// FEATURE-020 — presentation: expandable panel viewed (idempotent).
+  final int turnIntegrityPanelsViewed;
   final int? durationMs;
 
   Map<String, Object?> toDeterministicMap() => {
@@ -329,6 +351,15 @@ class PlayUiObservation {
     'linkCoverageFallbacks': linkCoverageFallbacks,
     'linkCoveragePanelsViewed': linkCoveragePanelsViewed,
     'linkCoverageSourcesOpened': linkCoverageSourcesOpened,
+    'turnIntegrityReportsBuilt': turnIntegrityReportsBuilt,
+    'turnIntegrityConsistent': turnIntegrityConsistent,
+    'turnIntegrityLimited': turnIntegrityLimited,
+    'turnIntegrityInconsistent': turnIntegrityInconsistent,
+    'turnIntegrityIssuesBuilt': turnIntegrityIssuesBuilt,
+    'turnIntegrityErrors': turnIntegrityErrors,
+    'turnIntegrityWarnings': turnIntegrityWarnings,
+    'turnIntegrityFallbacks': turnIntegrityFallbacks,
+    'turnIntegrityPanelsViewed': turnIntegrityPanelsViewed,
     'duration': durationMs,
     'logsMessageContent': false,
     'timestamp': timestamp.toUtc().toIso8601String(),

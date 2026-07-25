@@ -650,6 +650,7 @@ void main() {
             requestPreparationReused: 0,
             requestPreparationFallbacks: 0,
             requestPreparationsInvalidated: 0,
+            requestPreparationsConsumed: 0,
             requestPreparationRequested: 0,
           ),
         ),
@@ -781,8 +782,8 @@ void main() {
     test('72 destinationKind enum 3', () {
       expect(PlayConsentedRequestDestinationKind.values, hasLength(3));
     });
-    test('73 decision enum 4', () {
-      expect(PlayConsentedRequestDecision.values, hasLength(4));
+    test('73 decision enum 5', () {
+      expect(PlayConsentedRequestDecision.values, hasLength(5));
     });
     test('74 purpose single', () {
       expect(PlayConsentedRequestPurpose.values, hasLength(1));
@@ -1765,6 +1766,33 @@ void main() {
         ).readAsStringSync().contains('markInvalidated'),
         isTrue,
       );
+    });
+  });
+
+  group('FEATURE-024 preparationConsumed extensions', () {
+    test('024-01 preparationConsumed not invalidated', () {
+      final f = LocalPlayConsentedRequestFacade(
+        canPlayConsentedRequestEnvelope: true,
+      );
+      final r = f.markPreparationConsumed();
+      expect(r.status, PlayConsentedRequestStatus.preparationConsumed);
+      expect(f.snapshotObservation().requestPreparationsInvalidated, 0);
+      expect(f.snapshotObservation().requestPreparationsConsumed, 1);
+    });
+    test('024-02 consumed decision maps in projection adapter', () {
+      final d = _disc('m1');
+      final receipt = const LocalPlayAiConsentEngine().buildReceipt(
+        messageId: 'm1',
+        correlationId: 'c1',
+        disclosure: d,
+        consentGeneration: 1,
+        decision: PlayAiConsentDecision.consumed,
+      );
+      final proj = const PlayConsentedRequestConsentProjectionAdapter().project(
+        receipt: receipt,
+        destinationKind: PlayAiConsentDestinationKind.localMock,
+      )!;
+      expect(proj.decision, PlayConsentedRequestDecision.consumed);
     });
   });
 }

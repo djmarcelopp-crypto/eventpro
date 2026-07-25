@@ -1,3 +1,8 @@
+
+## FEATURE-024 — Authorized Local Model Execution
+
+Camada de execução local autorizada após 022/023. Somente `LocalMockProvider`.
+Sem registry/selector/fallback. Domínio em `play_authorized_local_model_execution/`.
 # Assistente EventPRO — Arquitetura
 
 Documentação mínima da fronteira do assistente (EPIC-001…005). Escopo restrito ao feature `lib/features/assistant/**` (adapters hexagonais podem viver no módulo ERP dono do recurso).

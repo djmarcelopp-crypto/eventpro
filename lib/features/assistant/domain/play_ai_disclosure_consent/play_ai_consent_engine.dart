@@ -112,6 +112,9 @@ class LocalPlayAiConsentEngine {
         receipt.budgetVersion == currentBudgetVersion;
   }
 
+  /// FEATURE-024 — consumed receipts never validate as active grants.
+  bool isConsumedReceipt(PlayAiConsentReceipt receipt) => receipt.isConsumed;
+
   bool isDestinationEligible(PlayAiConsentDestination destination) =>
       destination.isEligible;
 

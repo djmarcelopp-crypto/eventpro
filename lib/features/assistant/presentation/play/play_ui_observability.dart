@@ -142,7 +142,16 @@ class PlayUiObservation {
     required this.requestPreparationReused,
     required this.requestPreparationFallbacks,
     required this.requestPreparationsInvalidated,
+    required this.requestPreparationsConsumed,
     required this.requestPreparationRequested,
+    required this.providerHealthChecks,
+    required this.providerInvocations,
+    required this.localExecutionConsentsConsumed,
+    required this.localExecutionsCompleted,
+    required this.localExecutionProviderFailures,
+    required this.localExecutionTimeouts,
+    required this.localExecutionStaleDiscarded,
+    required this.localExecutionDoubleClicksBlocked,
     this.durationMs,
   });
 
@@ -319,7 +328,16 @@ class PlayUiObservation {
   final int requestPreparationReused;
   final int requestPreparationFallbacks;
   final int requestPreparationsInvalidated;
+  final int requestPreparationsConsumed;
   final int requestPreparationRequested;
+  final int providerHealthChecks;
+  final int providerInvocations;
+  final int localExecutionConsentsConsumed;
+  final int localExecutionsCompleted;
+  final int localExecutionProviderFailures;
+  final int localExecutionTimeouts;
+  final int localExecutionStaleDiscarded;
+  final int localExecutionDoubleClicksBlocked;
   final int? durationMs;
 
   Map<String, Object?> toDeterministicMap() => {
@@ -466,7 +484,16 @@ class PlayUiObservation {
     'requestPreparationReused': requestPreparationReused,
     'requestPreparationFallbacks': requestPreparationFallbacks,
     'requestPreparationsInvalidated': requestPreparationsInvalidated,
+    'requestPreparationsConsumed': requestPreparationsConsumed,
     'requestPreparationRequested': requestPreparationRequested,
+    'providerHealthChecks': providerHealthChecks,
+    'providerInvocations': providerInvocations,
+    'localExecutionConsentsConsumed': localExecutionConsentsConsumed,
+    'localExecutionsCompleted': localExecutionsCompleted,
+    'localExecutionProviderFailures': localExecutionProviderFailures,
+    'localExecutionTimeouts': localExecutionTimeouts,
+    'localExecutionStaleDiscarded': localExecutionStaleDiscarded,
+    'localExecutionDoubleClicksBlocked': localExecutionDoubleClicksBlocked,
     'causesTransmission': false,
     'invokesProvider': false,
     'duration': durationMs,

@@ -30,3 +30,7 @@ Zero preparação em `PlayLocalPipeline.process()`, deny ou revoke.
 
 28/28 (16 domínio + 1 doc + 2 testes + 9 modificados).
 `play_local_pipeline.dart` intocado.
+
+## FEATURE-024
+
+Execução local autorizada consome o grant 022 (`consentConsumed`) e a preparação 023 (`preparationConsumed`) somente no callback de invoke.

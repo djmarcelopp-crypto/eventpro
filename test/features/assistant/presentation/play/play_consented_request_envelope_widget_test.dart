@@ -438,4 +438,11 @@ void main() {
       expect('Revisar uso de IA', isNot(contains('Preparar')));
     });
   });
+
+  testWidgets('FEATURE-024 preparationConsumed label smoke', (tester) async {
+    expect(
+      PlayConsentedRequestStatus.preparationConsumed.labelPt.isNotEmpty,
+      isTrue,
+    );
+  });
 }

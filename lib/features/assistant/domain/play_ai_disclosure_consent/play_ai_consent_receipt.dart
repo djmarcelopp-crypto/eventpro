@@ -40,7 +40,13 @@ class PlayAiConsentReceipt {
     if (budgetVersion < 1) {
       throw ArgumentError.value(budgetVersion, 'budgetVersion', 'must be >= 1');
     }
-    final remainingUses = decision == PlayAiConsentDecision.grantedOnce ? 1 : 0;
+    final remainingUses = switch (decision) {
+      PlayAiConsentDecision.grantedOnce => 1,
+      PlayAiConsentDecision.denied ||
+      PlayAiConsentDecision.revoked ||
+      PlayAiConsentDecision.invalidated ||
+      PlayAiConsentDecision.consumed => 0,
+    };
     final corr = correlationId ?? '';
     final material =
         '$messageId|$corr|$packId|$disclosureId|$destinationId|'
@@ -89,6 +95,10 @@ class PlayAiConsentReceipt {
 
   bool get isGrantedActive =>
       decision == PlayAiConsentDecision.grantedOnce && remainingUses == 1;
+
+  /// FEATURE-024 — consumed authorization (not re-invokable without new grant).
+  bool get isConsumed =>
+      decision == PlayAiConsentDecision.consumed && remainingUses == 0;
 
   Map<String, Object?> toDeterministicMap() => {
     'id': id,

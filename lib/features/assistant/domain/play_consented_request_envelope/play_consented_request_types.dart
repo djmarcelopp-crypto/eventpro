@@ -8,6 +8,7 @@ enum PlayConsentedRequestStatus {
   alreadyPrepared,
   prepared,
   preparationInvalidated,
+  preparationConsumed,
   internalFallback;
 
   String get labelPt => switch (this) {
@@ -20,6 +21,7 @@ enum PlayConsentedRequestStatus {
     PlayConsentedRequestStatus.prepared => 'Preparada',
     PlayConsentedRequestStatus.preparationInvalidated =>
       'Preparação invalidada',
+    PlayConsentedRequestStatus.preparationConsumed => 'Preparação consumida',
     PlayConsentedRequestStatus.internalFallback => 'Fallback interno',
   };
 }
@@ -66,4 +68,10 @@ enum PlayConsentedRequestProjectedSupport {
   };
 }
 
-enum PlayConsentedRequestDecision { denied, grantedOnce, revoked, invalidated }
+enum PlayConsentedRequestDecision {
+  denied,
+  grantedOnce,
+  revoked,
+  invalidated,
+  consumed,
+}

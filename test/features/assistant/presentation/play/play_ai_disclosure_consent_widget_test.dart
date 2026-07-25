@@ -227,9 +227,9 @@ void main() {
 
     testWidgets('11 view model from destinationRequired', (tester) async {
       final vm = PlayAiConsentViewModel.fromResult(
-        const PlayAiConsentResult(
+        PlayAiConsentResult(
           status: PlayAiConsentStatus.destinationRequired,
-          observation: PlayAiConsentObservation(
+          observation: const PlayAiConsentObservation(
             aiDisclosuresPrepared: 0,
             aiDisclosurePrerequisiteFailures: 0,
             aiDestinationRequired: 1,
@@ -306,5 +306,10 @@ void main() {
       expect(find.textContaining('Provedor remoto aprovado'), findsNothing);
       expect(find.textContaining('Acme'), findsNothing);
     });
+  });
+
+  testWidgets('FEATURE-024 smoke label presence', (tester) async {
+    // Inventory touch: consumed/preparationConsumed labels exist for UI binding.
+    expect(PlayAiConsentStatus.consentConsumed.labelPt.isNotEmpty, isTrue);
   });
 }

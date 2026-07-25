@@ -22,6 +22,7 @@ import '../../domain/play_turn_integrity/play_turn_integrity.dart';
 import '../../domain/play_grounded_context_pack/play_grounded_context_pack.dart';
 import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
 import '../../domain/play_consented_request_envelope/play_consented_request_envelope.dart';
+import '../../domain/play_authorized_local_model_execution/play_authorized_local_model_execution.dart';
 import 'play_conversation_types.dart';
 
 /// FEATURE-003 — presentation models (do not mutate domain types).
@@ -47,6 +48,7 @@ class PlayMessageViewModel {
     this.groundedContextPack,
     this.aiConsent,
     this.consentedRequest,
+    this.authorizedLocalExecution,
   });
 
   final String id;
@@ -86,6 +88,9 @@ class PlayMessageViewModel {
 
   /// FEATURE-023 — consented request envelope (local; no transmission).
   final PlayConsentedRequestResult? consentedRequest;
+
+  /// FEATURE-024 — authorized local model execution (untrusted output).
+  final PlayAuthorizedLocalExecutionResult? authorizedLocalExecution;
 
   bool get isUser => role == PlayMessageRole.user;
 
@@ -132,6 +137,8 @@ class PlayMessageViewModel {
     PlayAiConsentResult? aiConsent,
     Object? consentedRequest = _retainConsentedRequest,
     bool clearConsentedRequest = false,
+    Object? authorizedLocalExecution = _retainAuthorizedLocalExecution,
+    bool clearAuthorizedLocalExecution = false,
   }) => PlayMessageViewModel(
     id: id ?? this.id,
     role: role ?? this.role,
@@ -156,10 +163,16 @@ class PlayMessageViewModel {
         : identical(consentedRequest, _retainConsentedRequest)
         ? this.consentedRequest
         : consentedRequest as PlayConsentedRequestResult?,
+    authorizedLocalExecution: clearAuthorizedLocalExecution
+        ? null
+        : identical(authorizedLocalExecution, _retainAuthorizedLocalExecution)
+        ? this.authorizedLocalExecution
+        : authorizedLocalExecution as PlayAuthorizedLocalExecutionResult?,
   );
 }
 
 const Object _retainConsentedRequest = Object();
+const Object _retainAuthorizedLocalExecution = Object();
 
 class PlayConversationViewModel {
   const PlayConversationViewModel({
@@ -1498,7 +1511,9 @@ class PlayAiConsentViewModel {
     this.canDeny = false,
     this.canRevoke = false,
     this.canPrepareRequest = false,
+    this.canExecuteLocalModel = false,
     this.showPreparedBanner = false,
+    this.isExecutingLocalModel = false,
     this.providerLabel,
     this.modelLabel,
     this.processorLabel,
@@ -1520,7 +1535,9 @@ class PlayAiConsentViewModel {
   final bool canDeny;
   final bool canRevoke;
   final bool canPrepareRequest;
+  final bool canExecuteLocalModel;
   final bool showPreparedBanner;
+  final bool isExecutingLocalModel;
   final String? providerLabel;
   final String? modelLabel;
   final String? processorLabel;
@@ -1538,6 +1555,11 @@ class PlayAiConsentViewModel {
   static const preparedBannerLabelPt =
       'Solicitação preparada — ainda não enviada';
 
+  static const executeLocalLabelPt = 'Executar simulação local';
+  static const executingLocalLabelPt = 'Executando simulação local…';
+  static const deterministicLocalWarningLabelPt =
+      'Teste local determinístico — nenhuma IA remota será contatada.';
+
   factory PlayAiConsentViewModel.fromResult(
     PlayAiConsentResult? result, {
     required bool enabled,
@@ -1545,7 +1567,9 @@ class PlayAiConsentViewModel {
     bool isCurrentConsentContext = false,
     bool hasPreparedRequest = false,
     bool prepareEnabled = false,
+    bool executeEnabled = false,
     bool isBusy = false,
+    bool isExecuting = false,
   }) {
     if (!enabled) {
       return const PlayAiConsentViewModel(enabled: false);
@@ -1558,7 +1582,8 @@ class PlayAiConsentViewModel {
     final reauthorizable =
         result.status == PlayAiConsentStatus.disclosureReady ||
         result.status == PlayAiConsentStatus.consentDenied ||
-        result.status == PlayAiConsentStatus.consentRevoked;
+        result.status == PlayAiConsentStatus.consentRevoked ||
+        result.status == PlayAiConsentStatus.consentConsumed;
     final authorizable =
         isCurrentConsentContext &&
         reauthorizable &&
@@ -1574,7 +1599,16 @@ class PlayAiConsentViewModel {
         isActiveGrantForMessage &&
         result.status == PlayAiConsentStatus.consentGranted &&
         !hasPreparedRequest &&
-        !isBusy;
+        !isBusy &&
+        !isExecuting;
+    final canExecute =
+        executeEnabled &&
+        isCurrentConsentContext &&
+        isActiveGrantForMessage &&
+        result.status == PlayAiConsentStatus.consentGranted &&
+        hasPreparedRequest &&
+        !isBusy &&
+        !isExecuting;
     String? blockReason;
     if (result.status == PlayAiConsentStatus.destinationRequired) {
       blockReason = 'Destino de IA não configurado.';
@@ -1592,7 +1626,9 @@ class PlayAiConsentViewModel {
       canDeny: authorizable,
       canRevoke: canRevoke,
       canPrepareRequest: canPrepare,
+      canExecuteLocalModel: canExecute,
       showPreparedBanner: hasPreparedRequest && isCurrentConsentContext,
+      isExecutingLocalModel: isExecuting,
       providerLabel: dest?.providerKey?.labelPt,
       modelLabel: dest?.modelKey?.labelPt,
       processorLabel: dest?.processorKey?.labelPt,
@@ -1749,5 +1785,88 @@ class PlayConsentedRequestDebugViewModel {
     'invokesProvider': invokesProvider,
     'consumesConsent': consumesConsent,
     'persistsEnvelope': persistsEnvelope,
+  };
+}
+
+/// FEATURE-024 — debug VM (status / final 024 IDs / hex16 keys / counts only).
+class PlayAuthorizedLocalExecutionDebugViewModel {
+  const PlayAuthorizedLocalExecutionDebugViewModel({
+    required this.enabled,
+    this.statusLabel,
+    this.planId,
+    this.recordId,
+    this.outputId = '',
+    this.consumedReceiptKey = '',
+    this.providerInvoked = false,
+    this.consentConsumed = false,
+    this.timeout = false,
+    this.localExecutionsCompleted = 0,
+    this.localExecutionConsentsConsumed = 0,
+    this.providerInvocations = 0,
+    this.contentIsUntrustedModelOutput = true,
+    this.persistsOutput = false,
+  });
+
+  final bool enabled;
+  final String? statusLabel;
+  final String? planId;
+  final String? recordId;
+  final String outputId;
+  final String consumedReceiptKey;
+  final bool providerInvoked;
+  final bool consentConsumed;
+  final bool timeout;
+  final int localExecutionsCompleted;
+  final int localExecutionConsentsConsumed;
+  final int providerInvocations;
+  final bool contentIsUntrustedModelOutput;
+  final bool persistsOutput;
+
+  factory PlayAuthorizedLocalExecutionDebugViewModel.fromResult(
+    PlayAuthorizedLocalExecutionResult? result, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayAuthorizedLocalExecutionDebugViewModel(enabled: false);
+    }
+    if (result == null) {
+      return const PlayAuthorizedLocalExecutionDebugViewModel(enabled: true);
+    }
+    final record = result.record;
+    final obs = result.observation;
+    return PlayAuthorizedLocalExecutionDebugViewModel(
+      enabled: true,
+      statusLabel: result.status.name,
+      planId: record?.planId,
+      recordId: record?.id,
+      outputId: record?.outputId ?? '',
+      consumedReceiptKey: record?.consumedReceiptKey ?? '',
+      providerInvoked: record?.providerInvoked ?? false,
+      consentConsumed: record?.consentConsumed ?? false,
+      timeout: record?.timeout ?? false,
+      localExecutionsCompleted: obs.localExecutionsCompleted,
+      localExecutionConsentsConsumed: obs.localExecutionConsentsConsumed,
+      providerInvocations: obs.providerInvocations,
+      contentIsUntrustedModelOutput:
+          PlayAuthorizedLocalExecutionPolicy.contentIsUntrustedModelOutput,
+      persistsOutput: PlayAuthorizedLocalExecutionPolicy.persistsOutput,
+    );
+  }
+
+  Map<String, Object?> toDeterministicMap() => {
+    'enabled': enabled,
+    'statusLabel': statusLabel,
+    'planId': planId,
+    'recordId': recordId,
+    'outputId': outputId,
+    'consumedReceiptKey': consumedReceiptKey,
+    'providerInvoked': providerInvoked,
+    'consentConsumed': consentConsumed,
+    'timeout': timeout,
+    'localExecutionsCompleted': localExecutionsCompleted,
+    'localExecutionConsentsConsumed': localExecutionConsentsConsumed,
+    'providerInvocations': providerInvocations,
+    'contentIsUntrustedModelOutput': contentIsUntrustedModelOutput,
+    'persistsOutput': persistsOutput,
   };
 }

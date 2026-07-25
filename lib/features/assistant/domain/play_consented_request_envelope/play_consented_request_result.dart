@@ -23,6 +23,7 @@ class PlayConsentedRequestResult {
           );
         }
       case PlayConsentedRequestStatus.preparationInvalidated:
+      case PlayConsentedRequestStatus.preparationConsumed:
       case PlayConsentedRequestStatus.capabilityDisabled:
       case PlayConsentedRequestStatus.prerequisitesUnavailable:
       case PlayConsentedRequestStatus.consentRequired:

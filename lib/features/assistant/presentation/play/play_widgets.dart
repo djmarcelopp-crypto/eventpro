@@ -12,6 +12,7 @@ import '../../domain/play_decision_brief/play_decision_brief.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import '../../domain/play_turn_integrity/play_turn_integrity.dart';
+import '../../domain/play_authorized_local_model_execution/play_authorized_local_model_execution.dart';
 import 'play_evidence_route_resolver.dart';
 import '../../services/assistant_capabilities.dart';
 import '../assistant_shell/widgets/assistant_shell_shared.dart';
@@ -107,6 +108,7 @@ class PlayMessageBubble extends StatelessWidget {
     this.onTurnIntegrityPanelViewed,
     this.aiConsentEnabled = false,
     this.onReviewAiConsent,
+    this.authorizedLocalDebugEnabled = false,
   });
 
   final PlayMessageViewModel message;
@@ -132,6 +134,7 @@ class PlayMessageBubble extends StatelessWidget {
   final ValueChanged<String>? onTurnIntegrityPanelViewed;
   final bool aiConsentEnabled;
   final void Function(String messageId)? onReviewAiConsent;
+  final bool authorizedLocalDebugEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -235,6 +238,22 @@ class PlayMessageBubble extends StatelessWidget {
                     onPressed: onReviewAiConsent == null
                         ? null
                         : () => onReviewAiConsent!(message.id),
+                  ),
+                ],
+                if (message.authorizedLocalExecution != null) ...[
+                  const SizedBox(height: 8),
+                  PlayAuthorizedLocalExecutionOutputPanel(
+                    result: message.authorizedLocalExecution,
+                  ),
+                ],
+                if (authorizedLocalDebugEnabled) ...[
+                  const SizedBox(height: 8),
+                  PlayAuthorizedLocalExecutionDebugPanel(
+                    model:
+                        PlayAuthorizedLocalExecutionDebugViewModel.fromResult(
+                          message.authorizedLocalExecution,
+                          enabled: true,
+                        ),
                   ),
                 ],
               ],
@@ -1264,6 +1283,7 @@ class PlayAiConsentTransparencyDialog extends StatelessWidget {
     this.onAuthorizeOnce,
     this.onRevoke,
     this.onPrepareRequest,
+    this.onExecuteLocalModel,
   });
 
   final PlayAiConsentViewModel model;
@@ -1271,6 +1291,7 @@ class PlayAiConsentTransparencyDialog extends StatelessWidget {
   final VoidCallback? onAuthorizeOnce;
   final VoidCallback? onRevoke;
   final VoidCallback? onPrepareRequest;
+  final VoidCallback? onExecuteLocalModel;
 
   @override
   Widget build(BuildContext context) {
@@ -1332,6 +1353,13 @@ class PlayAiConsentTransparencyDialog extends StatelessWidget {
                     style: AppTextStyles.bodyMedium,
                   ),
                 ],
+                if (model.canExecuteLocalModel) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    PlayAiConsentViewModel.deterministicLocalWarningLabelPt,
+                    style: AppTextStyles.bodyMedium,
+                  ),
+                ],
               ],
             ),
           ),
@@ -1360,6 +1388,19 @@ class PlayAiConsentTransparencyDialog extends StatelessWidget {
               onPrepareRequest?.call();
             },
             child: const Text('Preparar solicitação de IA'),
+          ),
+        if (model.canExecuteLocalModel)
+          FilledButton(
+            onPressed: model.isExecutingLocalModel
+                ? null
+                : () {
+                    onExecuteLocalModel?.call();
+                  },
+            child: Text(
+              model.isExecutingLocalModel
+                  ? PlayAiConsentViewModel.executingLocalLabelPt
+                  : PlayAiConsentViewModel.executeLocalLabelPt,
+            ),
           ),
         if (!model.canRevoke)
           TextButton(
@@ -2692,7 +2733,9 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
       isCurrentConsentContext: _controller.isCurrentConsentContext(messageId),
       hasPreparedRequest: hasPrepared,
       prepareEnabled: widget.capabilities.canPlayConsentedRequestEnvelope,
+      executeEnabled: widget.capabilities.canPlayAuthorizedLocalModelExecution,
       isBusy: _controller.isSending || _controller.isPreparingConsentedRequest,
+      isExecuting: _controller.isExecutingAuthorizedLocal,
     );
     showDialog<void>(
       context: context,
@@ -2705,11 +2748,14 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
         onPrepareRequest: () {
           _controller.prepareConsentedAiRequest(messageId: messageId);
           Navigator.of(ctx).pop();
-          // Re-open to show banner without prepare CTA.
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
             _openAiConsentDialog(messageId);
           });
+        },
+        onExecuteLocalModel: () {
+          Navigator.of(ctx).pop();
+          _controller.executeAuthorizedLocalModel(messageId: messageId);
         },
       ),
     );
@@ -2864,6 +2910,9 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
                           aiConsentEnabled:
                               widget.capabilities.canPlayAiConsent,
                           onReviewAiConsent: _openAiConsentDialog,
+                          authorizedLocalDebugEnabled: widget
+                              .capabilities
+                              .canPlayAuthorizedLocalModelExecutionDebug,
                         ),
                     ],
                   ),
@@ -3039,6 +3088,16 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
             ),
           ),
         const SizedBox(height: 8),
+        if (widget.capabilities.canPlayAuthorizedLocalModelExecutionDebug)
+          PlayAuthorizedLocalExecutionDebugPanel(
+            model: PlayAuthorizedLocalExecutionDebugViewModel.fromResult(
+              _controller.messages.isEmpty
+                  ? null
+                  : _controller.messages.last.authorizedLocalExecution,
+              enabled: true,
+            ),
+          ),
+        const SizedBox(height: 8),
         if (widget.capabilities.canPlayDecisionBriefDebug)
           PlayDecisionBriefDebugPanel(
             model: PlayDecisionBriefDebugViewModel.fromResult(
@@ -3098,6 +3157,112 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
               ),
         ),
       ],
+    );
+  }
+}
+
+/// FEATURE-024 — plain-text untrusted model output (no markdown/HTML/links).
+class PlayAuthorizedLocalExecutionOutputPanel extends StatelessWidget {
+  const PlayAuthorizedLocalExecutionOutputPanel({
+    super.key,
+    required this.result,
+  });
+
+  final PlayAuthorizedLocalExecutionResult? result;
+
+  static const badgeLabelPt = 'MOCK — não é IA real';
+  static const successLabelPt = 'Simulação local concluída';
+  static const failureLabelPt = 'Não foi possível concluir a simulação local.';
+  static const panelTitlePt = 'Simulação local';
+
+  @override
+  Widget build(BuildContext context) {
+    if (result == null) return const SizedBox.shrink();
+    final output = result!.output;
+    final ok = result!.status == PlayAuthorizedLocalExecutionStatus.completed;
+    return PlaySectionCard(
+      title: panelTitlePt,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            badgeLabelPt,
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.secondaryText,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            ok ? successLabelPt : failureLabelPt,
+            style: AppTextStyles.bodyMedium,
+          ),
+          if (ok && output != null) ...[
+            const SizedBox(height: 8),
+            // Plain Text only — never markdown / links / HTML.
+            Text(output.text, style: AppTextStyles.bodyMedium),
+          ],
+          if (!ok &&
+              result!.status ==
+                  PlayAuthorizedLocalExecutionStatus.providerFailure) ...[
+            const SizedBox(height: 4),
+            const Text(
+              'Uma nova autorização será necessária.',
+              style: AppTextStyles.bodyMedium,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// FEATURE-024 — debug panel (opaque ids only; gated by capability).
+class PlayAuthorizedLocalExecutionDebugPanel extends StatelessWidget {
+  const PlayAuthorizedLocalExecutionDebugPanel({
+    super.key,
+    required this.model,
+  });
+
+  final PlayAuthorizedLocalExecutionDebugViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canPlayAuthorizedLocalModelExecutionDebug',
+        child: SizedBox.shrink(),
+      );
+    }
+    return PlaySectionCard(
+      title: 'PLAY Authorized Local Execution Debug',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Status: ${model.statusLabel ?? '-'}'),
+          Text('planId: ${model.planId ?? '-'}'),
+          Text('recordId: ${model.recordId ?? '-'}'),
+          Text('outputId: ${model.outputId.isEmpty ? '-' : model.outputId}'),
+          Text(
+            'consumedReceiptKey: '
+            '${model.consumedReceiptKey.isEmpty ? '-' : model.consumedReceiptKey}',
+          ),
+          Text('providerInvoked: ${model.providerInvoked}'),
+          Text('consentConsumed: ${model.consentConsumed}'),
+          Text('timeout: ${model.timeout}'),
+          Text('localExecutionsCompleted: ${model.localExecutionsCompleted}'),
+          Text(
+            'localExecutionConsentsConsumed: '
+            '${model.localExecutionConsentsConsumed}',
+          ),
+          Text('providerInvocations: ${model.providerInvocations}'),
+          Text(
+            'contentIsUntrustedModelOutput: '
+            '${model.contentIsUntrustedModelOutput}',
+          ),
+          Text('persistsOutput: ${model.persistsOutput}'),
+        ],
+      ),
     );
   }
 }

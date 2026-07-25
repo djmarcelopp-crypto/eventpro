@@ -28,6 +28,7 @@ class LocalPlayConsentedRequestFacade {
   int _requestPreparationReused = 0;
   int _requestPreparationFallbacks = 0;
   int _requestPreparationsInvalidated = 0;
+  int _requestPreparationsConsumed = 0;
   int _requestPreparationRequested = 0;
 
   LocalPlayConsentedRequestEngine get engine => _engine;
@@ -41,6 +42,41 @@ class LocalPlayConsentedRequestFacade {
       status: PlayConsentedRequestStatus.preparationInvalidated,
       observation: snapshotObservation(),
     );
+  }
+
+  /// FEATURE-024 — preparation consumed without invalidation metrics.
+  PlayConsentedRequestResult markPreparationConsumed() {
+    _requestPreparationsConsumed++;
+    return PlayConsentedRequestResult(
+      status: PlayConsentedRequestStatus.preparationConsumed,
+      observation: snapshotObservation(),
+    );
+  }
+
+  /// Preview observation as if one consumption were committed (no mutate).
+  PlayConsentedRequestObservation previewPreparationConsumedObservation() {
+    final base = snapshotObservation();
+    return PlayConsentedRequestObservation(
+      consentedRequestsPrepared: base.consentedRequestsPrepared,
+      authorizationLeasesIssued: base.authorizationLeasesIssued,
+      requestSegmentsPrepared: base.requestSegmentsPrepared,
+      requestScalarsPrepared: base.requestScalarsPrepared,
+      requestPreparationPrerequisiteFailures:
+          base.requestPreparationPrerequisiteFailures,
+      requestConsentRequired: base.requestConsentRequired,
+      requestDestinationIneligible: base.requestDestinationIneligible,
+      requestPreparationReused: base.requestPreparationReused,
+      requestPreparationFallbacks: base.requestPreparationFallbacks,
+      requestPreparationsInvalidated: base.requestPreparationsInvalidated,
+      requestPreparationsConsumed: base.requestPreparationsConsumed + 1,
+      requestPreparationRequested: base.requestPreparationRequested,
+      durationMs: base.durationMs,
+    );
+  }
+
+  /// Metrics-only bump (when Result candidate was pre-built immutably).
+  void notePreparationConsumed() {
+    _requestPreparationsConsumed++;
   }
 
   /// Adapter/input failure outside engine — cumulative fallback, no throw.
@@ -116,6 +152,7 @@ class LocalPlayConsentedRequestFacade {
       requestPreparationReused: _requestPreparationReused,
       requestPreparationFallbacks: _requestPreparationFallbacks,
       requestPreparationsInvalidated: _requestPreparationsInvalidated,
+      requestPreparationsConsumed: _requestPreparationsConsumed,
       requestPreparationRequested: _requestPreparationRequested,
       durationMs: ms == null ? null : (ms < 0 ? 0 : ms),
     );

@@ -60,3 +60,7 @@ A geração vive apenas no controller e nos receipts de decisão.
 ## Próxima fronteira
 
 FEATURE-023 — Consented Request Envelope (gesto pós-grant; sem consumo do receipt).
+
+## FEATURE-024
+
+Execução local autorizada consome o grant 022 (`consentConsumed`) e a preparação 023 (`preparationConsumed`) somente no callback de invoke.

@@ -11,6 +11,7 @@ enum PlayAiConsentStatus {
   consentGranted,
   consentRevoked,
   consentInvalidated,
+  consentConsumed,
   internalFallback;
 
   String get labelPt => switch (this) {
@@ -25,6 +26,7 @@ enum PlayAiConsentStatus {
     PlayAiConsentStatus.consentGranted => 'Consentimento concedido',
     PlayAiConsentStatus.consentRevoked => 'Consentimento revogado',
     PlayAiConsentStatus.consentInvalidated => 'Consentimento invalidado',
+    PlayAiConsentStatus.consentConsumed => 'Autorização utilizada',
     PlayAiConsentStatus.internalFallback => 'Fallback interno',
   };
 }
@@ -57,7 +59,13 @@ enum PlayAiConsentProjectedSupport {
   structuralOnly,
 }
 
-enum PlayAiConsentDecision { denied, grantedOnce, revoked, invalidated }
+enum PlayAiConsentDecision {
+  denied,
+  grantedOnce,
+  revoked,
+  invalidated,
+  consumed,
+}
 
 enum PlayAiConsentDestinationKind { localMock, onDevice, remoteProvider }
 

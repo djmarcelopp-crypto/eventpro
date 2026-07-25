@@ -171,7 +171,9 @@ class _ConsentStubPipeline extends PlayLocalPipeline {
     PlayFollowUpAnchor? followUpAnchor,
     PlayFollowUpOriginState? originState,
   }) async {
-    final ai = _i < _queue.length ? _queue[_i++] : (_queue.isEmpty ? null : _queue.last);
+    final ai = _i < _queue.length
+        ? _queue[_i++]
+        : (_queue.isEmpty ? null : _queue.last);
     return PlayPipelineResult(
       replyText: 'Resposta PLAY',
       intentType: AssistantIntentType.unknown,
@@ -447,7 +449,9 @@ void main() {
           duplicatesCollapsed: 0,
           continuityRejected: 0,
           sourcesExcludedByBudget: 0,
-          entryKindHistogram: const {PlayAiConsentProjectedEntryKind.responseFact: 1},
+          entryKindHistogram: const {
+            PlayAiConsentProjectedEntryKind.responseFact: 1,
+          },
           supportHistogram: const {PlayAiConsentProjectedSupport.supported: 2},
           hasSources: true,
           hasTruncatedEntries: false,
@@ -457,8 +461,12 @@ void main() {
       );
     });
     test('16 projection maps are unmodifiable copies', () {
-      final hist = <PlayAiConsentProjectedEntryKind, int>{PlayAiConsentProjectedEntryKind.responseFact: 1};
-      final support = <PlayAiConsentProjectedSupport, int>{PlayAiConsentProjectedSupport.supported: 1};
+      final hist = <PlayAiConsentProjectedEntryKind, int>{
+        PlayAiConsentProjectedEntryKind.responseFact: 1,
+      };
+      final support = <PlayAiConsentProjectedSupport, int>{
+        PlayAiConsentProjectedSupport.supported: 1,
+      };
       final proj = PlayAiConsentPackProjection(
         playMessageId: 'm1',
         packId: 'pgcp|aaaaaaaaaaaaaaaa',
@@ -486,7 +494,12 @@ void main() {
         proj.entryKindHistogram[PlayAiConsentProjectedEntryKind.responseFact],
         1,
       );
-      expect(() => proj.entryKindHistogram[PlayAiConsentProjectedEntryKind.decision] = 1, throwsUnsupportedError);
+      expect(
+        () =>
+            proj.entryKindHistogram[PlayAiConsentProjectedEntryKind.decision] =
+                1,
+        throwsUnsupportedError,
+      );
     });
     test('17 projection map has typed status not free packStatusName', () {
       final pack = _pack(
@@ -1418,7 +1431,12 @@ void main() {
       );
       h.controller.grantAiConsentOnce(messageId: firstId);
       expect(h.controller.hasActiveGrantedConsent, isFalse);
-      expect(h.uiFor(h.controller.messages.firstWhere((m) => m.id == firstId)).canAuthorize, isFalse);
+      expect(
+        h
+            .uiFor(h.controller.messages.firstWhere((m) => m.id == firstId))
+            .canAuthorize,
+        isFalse,
+      );
     });
     test('108 only one active grant', () async {
       final h = await _ConsentHarness.ready(messageId: 'm1');
@@ -1431,16 +1449,23 @@ void main() {
       h.grant(h.lastPlay);
       expect(h.controller.activeGrantedReceipt!.messageId, h.lastPlay.id);
       expect(
-        h.controller.messages.firstWhere((m) => m.id == firstId).aiConsent!.receipt!.decision,
+        h.controller.messages
+            .firstWhere((m) => m.id == firstId)
+            .aiConsent!
+            .receipt!
+            .decision,
         PlayAiConsentDecision.invalidated,
       );
     });
-    test('109 hasActiveGrantedConsent fail-closed on stale generation', () async {
-      final h = await _ConsentHarness.ready(messageId: 'm1');
-      h.grant(h.lastPlay);
-      h.controller.clearConversation();
-      expect(h.controller.hasActiveGrantedConsent, isFalse);
-    });
+    test(
+      '109 hasActiveGrantedConsent fail-closed on stale generation',
+      () async {
+        final h = await _ConsentHarness.ready(messageId: 'm1');
+        h.grant(h.lastPlay);
+        h.controller.clearConversation();
+        expect(h.controller.hasActiveGrantedConsent, isFalse);
+      },
+    );
     test('110 clearConversation invalidates before wipe', () async {
       final h = await _ConsentHarness.ready(messageId: 'm1');
       h.grant(h.lastPlay);
@@ -1469,8 +1494,14 @@ void main() {
       final h = await _ConsentHarness.ready(messageId: 'm1');
       final id = h.lastPlay.aiConsent!.disclosure!.id;
       final before = h.viewedCount;
-      h.controller.markAiDisclosureViewed(messageId: h.lastPlay.id, disclosureId: id);
-      h.controller.markAiDisclosureViewed(messageId: h.lastPlay.id, disclosureId: id);
+      h.controller.markAiDisclosureViewed(
+        messageId: h.lastPlay.id,
+        disclosureId: id,
+      );
+      h.controller.markAiDisclosureViewed(
+        messageId: h.lastPlay.id,
+        disclosureId: id,
+      );
       expect(h.viewedCount, before + 1);
     });
     test('114 deny then reauthorize', () async {
@@ -1491,7 +1522,10 @@ void main() {
       );
       h.controller.denyAiConsent(messageId: firstId);
       expect(
-        h.controller.messages.firstWhere((m) => m.id == firstId).aiConsent!.status,
+        h.controller.messages
+            .firstWhere((m) => m.id == firstId)
+            .aiConsent!
+            .status,
         PlayAiConsentStatus.disclosureReady,
       );
     });
@@ -1825,35 +1859,69 @@ void main() {
       expect(hist.keys, everyElement(isA<String>()));
       expect(hist.containsKey('responseFact'), isTrue);
     });
-    test('140 projection rejects false hasLimitations with limitation entries', () {
+    test(
+      '140 projection rejects false hasLimitations with limitation entries',
+      () {
+        expect(
+          () => PlayAiConsentPackProjection(
+            playMessageId: 'm1',
+            packId: 'pgcp|aaaaaaaaaaaaaaaa',
+            integrityReportKey: 'bbbbbbbbbbbbbbbb',
+            projectedPackStatus: PlayAiConsentProjectedPackStatus.ready,
+            policyVersion: 1,
+            budgetVersion: 1,
+            entryCount: 1,
+            sourceCount: 1,
+            totalScalars: 1,
+            truncatedEntries: 0,
+            truncatedByBudget: 0,
+            materialSanitizations: 0,
+            duplicatesCollapsed: 0,
+            continuityRejected: 0,
+            sourcesExcludedByBudget: 0,
+            entryKindHistogram: const {
+              PlayAiConsentProjectedEntryKind.limitation: 1,
+            },
+            supportHistogram: const {
+              PlayAiConsentProjectedSupport.supported: 1,
+            },
+            hasSources: true,
+            hasTruncatedEntries: false,
+            hasLimitations: false,
+          ),
+          throwsArgumentError,
+        );
+      },
+    );
+  });
+
+  group('FEATURE-024 consentConsumed extensions', () {
+    test('024-01 consentConsumed label', () {
       expect(
-        () => PlayAiConsentPackProjection(
-          playMessageId: 'm1',
-          packId: 'pgcp|aaaaaaaaaaaaaaaa',
-          integrityReportKey: 'bbbbbbbbbbbbbbbb',
-          projectedPackStatus: PlayAiConsentProjectedPackStatus.ready,
-          policyVersion: 1,
-          budgetVersion: 1,
-          entryCount: 1,
-          sourceCount: 1,
-          totalScalars: 1,
-          truncatedEntries: 0,
-          truncatedByBudget: 0,
-          materialSanitizations: 0,
-          duplicatesCollapsed: 0,
-          continuityRejected: 0,
-          sourcesExcludedByBudget: 0,
-          entryKindHistogram: const {
-            PlayAiConsentProjectedEntryKind.limitation: 1,
-          },
-          supportHistogram: const {PlayAiConsentProjectedSupport.supported: 1},
-          hasSources: true,
-          hasTruncatedEntries: false,
-          hasLimitations: false,
-        ),
-        throwsArgumentError,
+        PlayAiConsentStatus.consentConsumed.labelPt,
+        'Autorização utilizada',
       );
     });
-
+    test('024-02 consumed decision remainingUses 0', () {
+      final pack = _pack(messageId: 'm1', correlationId: 'c1', text: 'alpha');
+      final proj = const PlayAiConsentPackProjectionAdapter().project(
+        _readyResult(pack),
+        playMessageId: 'm1',
+        correlationId: 'c1',
+      )!;
+      final disclosure = PlayAiDisclosure(
+        projection: proj,
+        destination: PlayAiConsentDestination.localMock(),
+      );
+      final r = const LocalPlayAiConsentEngine().buildReceipt(
+        messageId: 'm1',
+        correlationId: 'c1',
+        disclosure: disclosure,
+        consentGeneration: 2,
+        decision: PlayAiConsentDecision.consumed,
+      );
+      expect(r.remainingUses, 0);
+      expect(r.isGrantedActive, isFalse);
+    });
   });
 }

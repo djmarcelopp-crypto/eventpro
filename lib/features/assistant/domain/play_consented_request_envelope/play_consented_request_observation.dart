@@ -11,6 +11,7 @@ class PlayConsentedRequestObservation {
     required this.requestPreparationReused,
     required this.requestPreparationFallbacks,
     required this.requestPreparationsInvalidated,
+    required this.requestPreparationsConsumed,
     required this.requestPreparationRequested,
     this.durationMs,
   });
@@ -25,6 +26,7 @@ class PlayConsentedRequestObservation {
   final int requestPreparationReused;
   final int requestPreparationFallbacks;
   final int requestPreparationsInvalidated;
+  final int requestPreparationsConsumed;
   final int requestPreparationRequested;
   final int? durationMs;
 
@@ -40,6 +42,7 @@ class PlayConsentedRequestObservation {
     'requestPreparationReused': requestPreparationReused,
     'requestPreparationFallbacks': requestPreparationFallbacks,
     'requestPreparationsInvalidated': requestPreparationsInvalidated,
+    'requestPreparationsConsumed': requestPreparationsConsumed,
     'requestPreparationRequested': requestPreparationRequested,
     'hasDurationMs': durationMs != null,
     'causesTransmission': false,

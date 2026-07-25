@@ -104,6 +104,10 @@ class PlayConsentedRequestConsentProjection {
       decision == PlayConsentedRequestDecision.grantedOnce &&
       remainingUses == 1;
 
+  /// FEATURE-024 — consumed consent projection (not grant-active).
+  bool get isStructurallyConsumed =>
+      decision == PlayConsentedRequestDecision.consumed && remainingUses == 0;
+
   /// Derived — remoteProvider ineligible in catalog v1.
   bool get isDestinationEligible =>
       destinationKind == PlayConsentedRequestDestinationKind.localMock ||

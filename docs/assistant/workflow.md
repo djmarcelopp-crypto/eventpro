@@ -193,3 +193,7 @@ FEATURE-022 (AI Disclosure & Consent) prepara disclosure 1× após 021 com desti
 ### FEATURE-023 Consented Request Envelope
 
 Após grant 022, gesto “Preparar solicitação de IA” cria lease+envelope locais sem transmissão.
+
+## FEATURE-024
+
+Execução local autorizada consome o grant 022 (`consentConsumed`) e a preparação 023 (`preparationConsumed`) somente no callback de invoke.

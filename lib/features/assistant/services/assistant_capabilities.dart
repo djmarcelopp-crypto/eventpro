@@ -98,6 +98,8 @@ class AssistantCapabilities {
     this.canPlayAiConsentDebug = false,
     this.canPlayConsentedRequestEnvelope = false,
     this.canPlayConsentedRequestEnvelopeDebug = false,
+    this.canPlayAuthorizedLocalModelExecution = false,
+    this.canPlayAuthorizedLocalModelExecutionDebug = false,
   });
 
   /// Trust/environment level. ERP mode is reserved for a future approved adapter.
@@ -285,6 +287,12 @@ class AssistantCapabilities {
 
   /// FEATURE-023 — debug panel for consented request (opaque ids only).
   final bool canPlayConsentedRequestEnvelopeDebug;
+
+  /// FEATURE-024 — authorized local model execution (explicit gesture only).
+  final bool canPlayAuthorizedLocalModelExecution;
+
+  /// FEATURE-024 — authorized local execution debug panel.
+  final bool canPlayAuthorizedLocalModelExecutionDebug;
 
   /// Default: planning on for core intents, no read/write executors.
   factory AssistantCapabilities.localDefaults() =>
@@ -518,6 +526,8 @@ class AssistantCapabilities {
     canPlayAiConsentDebug: demoFriendly,
     canPlayConsentedRequestEnvelope: enableCognitivePanels,
     canPlayConsentedRequestEnvelopeDebug: demoFriendly,
+    canPlayAuthorizedLocalModelExecution: enableCognitivePanels,
+    canPlayAuthorizedLocalModelExecutionDebug: demoFriendly,
   );
 
   /// Operational Recommendations (INT-033) — support for PLAY; cap remains false.
@@ -725,6 +735,8 @@ class AssistantCapabilities {
     bool? canPlayAiConsentDebug,
     bool? canPlayConsentedRequestEnvelope,
     bool? canPlayConsentedRequestEnvelopeDebug,
+    bool? canPlayAuthorizedLocalModelExecution,
+    bool? canPlayAuthorizedLocalModelExecutionDebug,
   }) {
     return AssistantCapabilities(
       integrationMode: integrationMode ?? this.integrationMode,
@@ -864,6 +876,12 @@ class AssistantCapabilities {
       canPlayConsentedRequestEnvelopeDebug:
           canPlayConsentedRequestEnvelopeDebug ??
           this.canPlayConsentedRequestEnvelopeDebug,
+      canPlayAuthorizedLocalModelExecution:
+          canPlayAuthorizedLocalModelExecution ??
+          this.canPlayAuthorizedLocalModelExecution,
+      canPlayAuthorizedLocalModelExecutionDebug:
+          canPlayAuthorizedLocalModelExecutionDebug ??
+          this.canPlayAuthorizedLocalModelExecutionDebug,
     );
   }
 
@@ -963,7 +981,11 @@ class AssistantCapabilities {
             other.canPlayConsentedRequestEnvelope ==
                 canPlayConsentedRequestEnvelope &&
             other.canPlayConsentedRequestEnvelopeDebug ==
-                canPlayConsentedRequestEnvelopeDebug;
+                canPlayConsentedRequestEnvelopeDebug &&
+            other.canPlayAuthorizedLocalModelExecution ==
+                canPlayAuthorizedLocalModelExecution &&
+            other.canPlayAuthorizedLocalModelExecutionDebug ==
+                canPlayAuthorizedLocalModelExecutionDebug;
   }
 
   @override
@@ -1052,5 +1074,7 @@ class AssistantCapabilities {
     canPlayAiConsentDebug,
     canPlayConsentedRequestEnvelope,
     canPlayConsentedRequestEnvelopeDebug,
+    canPlayAuthorizedLocalModelExecution,
+    canPlayAuthorizedLocalModelExecutionDebug,
   ]);
 }

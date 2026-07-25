@@ -5,7 +5,9 @@ import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
 import '../../domain/play_consented_request_envelope/play_consented_request_envelope.dart';
+import '../../domain/play_authorized_local_model_execution/play_authorized_local_model_execution.dart';
 import '../../services/assistant_capabilities.dart';
+import '../../services/local_mock_play_authorized_execution_adapter.dart';
 import 'play_conversation_types.dart';
 import 'play_evidence_route_resolver.dart';
 import 'play_local_pipeline.dart';
@@ -22,6 +24,12 @@ class PlayConversationController extends ChangeNotifier {
     LocalPlayConsentedRequestFacade? consentedRequestFacade,
     PlayConsentedRequestPackProjectionAdapter? packProjectionAdapter,
     PlayConsentedRequestConsentProjectionAdapter? consentProjectionAdapter,
+    PlayAuthorizedLocalExecutionPort? authorizedExecutionPort,
+    LocalPlayAuthorizedLocalExecutionFacade? authorizedExecutionFacade,
+    PlayAuthorizedLocalExecutionConsentProjectionAdapter?
+    authorizedConsentProjectionAdapter,
+    PlayAuthorizedLocalExecutionEnvelopeProjectionAdapter?
+    authorizedEnvelopeProjectionAdapter,
   }) : _capabilities = capabilities,
        _clock = clock ?? DateTime.now,
        _observer = observer ?? const NoopPlayUiObserver(),
@@ -41,6 +49,20 @@ class PlayConversationController extends ChangeNotifier {
               capabilities.canPlayConsentedRequestEnvelope,
           clock: _clock,
         );
+    _authorizedExecutionFacade =
+        authorizedExecutionFacade ??
+        LocalPlayAuthorizedLocalExecutionFacade(
+          canPlayAuthorizedLocalModelExecution:
+              capabilities.canPlayAuthorizedLocalModelExecution,
+        );
+    _authorizedExecutionPort =
+        authorizedExecutionPort ?? LocalMockPlayAuthorizedExecutionAdapter();
+    _authorizedConsentProjectionAdapter =
+        authorizedConsentProjectionAdapter ??
+        const PlayAuthorizedLocalExecutionConsentProjectionAdapter();
+    _authorizedEnvelopeProjectionAdapter =
+        authorizedEnvelopeProjectionAdapter ??
+        const PlayAuthorizedLocalExecutionEnvelopeProjectionAdapter();
     _status = PlayConversationUiStatus.empty;
     _record(screenOpened: 1);
   }
@@ -187,8 +209,46 @@ class PlayConversationController extends ChangeNotifier {
   String? _preparedConsentedRequestMessageId;
   bool _preparingConsentedRequest = false;
 
+  late final LocalPlayAuthorizedLocalExecutionFacade _authorizedExecutionFacade;
+  late final PlayAuthorizedLocalExecutionPort _authorizedExecutionPort;
+  late final PlayAuthorizedLocalExecutionConsentProjectionAdapter
+  _authorizedConsentProjectionAdapter;
+  late final PlayAuthorizedLocalExecutionEnvelopeProjectionAdapter
+  _authorizedEnvelopeProjectionAdapter;
+
+  bool _executingAuthorizedLocal = false;
+  int _localExecutionSeq = 0;
+  int? _activeLocalExecutionSeq;
+  bool _authorizeConsumedThisFlight = false;
+
+  int _providerHealthChecks = 0;
+  int _providerInvocations = 0;
+  int _localExecutionConsentsConsumed = 0;
+  int _localExecutionsCompleted = 0;
+  int _localExecutionProviderFailures = 0;
+  int _localExecutionTimeouts = 0;
+  int _localExecutionStaleDiscarded = 0;
+  int _localExecutionDoubleClicksBlocked = 0;
+  int _localExecutionRequestBuildFailures = 0;
+  int _localExecutionProviderUnavailable = 0;
+
   LocalPlayConsentedRequestFacade get consentedRequestFacade =>
       _consentedRequestFacade;
+
+  LocalPlayAuthorizedLocalExecutionFacade get authorizedExecutionFacade =>
+      _authorizedExecutionFacade;
+
+  bool get isExecutingAuthorizedLocal => _executingAuthorizedLocal;
+
+  int get providerHealthChecks => _providerHealthChecks;
+  int get providerInvocations => _providerInvocations;
+  int get localExecutionConsentsConsumed => _localExecutionConsentsConsumed;
+  int get localExecutionsCompleted => _localExecutionsCompleted;
+  int get localExecutionProviderFailures => _localExecutionProviderFailures;
+  int get localExecutionTimeouts => _localExecutionTimeouts;
+  int get localExecutionStaleDiscarded => _localExecutionStaleDiscarded;
+  int get localExecutionDoubleClicksBlocked =>
+      _localExecutionDoubleClicksBlocked;
 
   PlayConsentedRequestObservation get consentedRequestObservation =>
       _consentedRequestFacade.snapshotObservation();
@@ -338,6 +398,7 @@ class PlayConversationController extends ChangeNotifier {
     if (text.isEmpty) return;
     if (_sending) return;
 
+    _invalidateActiveLocalExecution();
     _sending = true;
     _status = PlayConversationUiStatus.sending;
     _errorMessage = null;
@@ -641,7 +702,19 @@ class PlayConversationController extends ChangeNotifier {
     send(suggestion);
   }
 
+  /// FEATURE-024 — invalidate in-flight local execution (clear / dispose / new turn).
+  void _invalidateActiveLocalExecution() {
+    if (_activeLocalExecutionSeq != null) {
+      _localExecutionStaleDiscarded++;
+    }
+    _clearProviderInvocationMark();
+    _activeLocalExecutionSeq = null;
+    _executingAuthorizedLocal = false;
+    _authorizeConsumedThisFlight = false;
+  }
+
   void clearConversation() {
+    _invalidateActiveLocalExecution();
     _invalidateActiveGrantFully();
     _messages.clear();
     _resolvedEvidenceLinkKeys.clear();
@@ -1016,8 +1089,18 @@ class PlayConversationController extends ChangeNotifier {
             consentedRequestObservation.requestPreparationFallbacks,
         requestPreparationsInvalidated:
             consentedRequestObservation.requestPreparationsInvalidated,
+        requestPreparationsConsumed:
+            consentedRequestObservation.requestPreparationsConsumed,
         requestPreparationRequested:
             consentedRequestObservation.requestPreparationRequested,
+        providerHealthChecks: _providerHealthChecks,
+        providerInvocations: _providerInvocations,
+        localExecutionConsentsConsumed: _localExecutionConsentsConsumed,
+        localExecutionsCompleted: _localExecutionsCompleted,
+        localExecutionProviderFailures: _localExecutionProviderFailures,
+        localExecutionTimeouts: _localExecutionTimeouts,
+        localExecutionStaleDiscarded: _localExecutionStaleDiscarded,
+        localExecutionDoubleClicksBlocked: _localExecutionDoubleClicksBlocked,
       ),
     );
   }
@@ -1220,6 +1303,8 @@ class PlayConversationController extends ChangeNotifier {
     if (!disclosure.destination.isEligible) return;
 
     _invalidateActiveGrantFully();
+    // FEATURE-024: bump generation before issuing a fresh grant.
+    _consentGeneration++;
 
     final receipt = const LocalPlayAiConsentEngine().buildReceipt(
       messageId: messageId,
@@ -1362,7 +1447,8 @@ class PlayConversationController extends ChangeNotifier {
   bool _isReauthorizableStatus(PlayAiConsentStatus status) =>
       status == PlayAiConsentStatus.disclosureReady ||
       status == PlayAiConsentStatus.consentDenied ||
-      status == PlayAiConsentStatus.consentRevoked;
+      status == PlayAiConsentStatus.consentRevoked ||
+      status == PlayAiConsentStatus.consentConsumed;
 
   void _patchMessageConsent(
     String messageId, {
@@ -1488,6 +1574,7 @@ class PlayConversationController extends ChangeNotifier {
         case PlayConsentedRequestStatus.destinationIneligible:
         case PlayConsentedRequestStatus.capabilityDisabled:
         case PlayConsentedRequestStatus.preparationInvalidated:
+        case PlayConsentedRequestStatus.preparationConsumed:
           // Grant kept if still valid; no partial lease/envelope stored.
           break;
       }
@@ -1526,11 +1613,452 @@ class PlayConversationController extends ChangeNotifier {
     }
   }
 
+  /// Explicit UI gesture only — never called from the pipeline.
+  Future<void> executeAuthorizedLocalModel({required String messageId}) async {
+    if (_aiConsentDisposed) return;
+    if (!_capabilities.canPlayAuthorizedLocalModelExecution) return;
+    if (_sending || _preparingConsentedRequest) return;
+    if (_executingAuthorizedLocal) {
+      _localExecutionDoubleClicksBlocked++;
+      _record();
+      notifyListeners();
+      return;
+    }
+    final current = _currentConsentContext();
+    if (current == null || current.id != messageId) return;
+    if (!hasPreparedConsentedRequest) return;
+    if (!hasActiveGrantedConsent) return;
+
+    final disclosure = current.aiConsent?.disclosure;
+    if (disclosure == null) return;
+
+    // Pre-build immutable consumption candidates (may throw → abort, no mutate).
+    late final PlayAiConsentReceipt consumedReceipt;
+    late final String consumedReceiptKey;
+    late final PlayAuthorizedLocalInvocationAuthorization authToken;
+    late final PlayAiConsentResult nextAiConsentResult;
+    late final PlayConsentedRequestResult nextConsentedRequestResult;
+    late final PlayMessageViewModel nextMessageCandidate;
+    late final int messageIndex;
+    try {
+      messageIndex = _messages.indexWhere((m) => m.id == messageId);
+      if (messageIndex < 0) return;
+      consumedReceipt = const LocalPlayAiConsentEngine().buildReceipt(
+        messageId: messageId,
+        correlationId: disclosure.correlationId,
+        disclosure: disclosure,
+        consentGeneration: _consentGeneration,
+        decision: PlayAiConsentDecision.consumed,
+      );
+      consumedReceiptKey = playAuthorizedLocalConsumedReceiptKey(
+        consumedReceipt.id,
+      );
+      authToken = PlayAuthorizedLocalInvocationAuthorization(
+        consumedReceiptKey: consumedReceiptKey,
+      );
+      nextAiConsentResult = PlayAiConsentResult(
+        status: PlayAiConsentStatus.consentConsumed,
+        disclosure: disclosure,
+        receipt: consumedReceipt,
+        observation:
+            current.aiConsent?.observation ??
+            const PlayAiConsentObservation(
+              aiDisclosuresPrepared: 0,
+              aiDisclosurePrerequisiteFailures: 0,
+              aiDestinationRequired: 0,
+              aiDestinationIneligible: 0,
+              aiConsentFallbacks: 0,
+              aiDisclosuresViewed: 0,
+              aiConsentGranted: 0,
+              aiConsentDenied: 0,
+              aiConsentRevoked: 0,
+              aiConsentInvalidated: 0,
+            ),
+      );
+      nextConsentedRequestResult = PlayConsentedRequestResult(
+        status: PlayConsentedRequestStatus.preparationConsumed,
+        observation: _consentedRequestFacade
+            .previewPreparationConsumedObservation(),
+      );
+      nextMessageCandidate = _messages[messageIndex].copyWith(
+        aiConsent: nextAiConsentResult,
+        consentedRequest: nextConsentedRequestResult,
+      );
+    } catch (e) {
+      final fallback = _authorizedExecutionFacade.captureFallback(e);
+      _patchMessageAuthorizedExecution(messageId, fallback);
+      _record();
+      notifyListeners();
+      return;
+    }
+
+    final consentProj = _authorizedConsentProjectionAdapter.project(
+      receipt: _activeGrantedReceipt,
+      destinationKind: disclosure.destination.kind,
+      correlationId: disclosure.correlationId,
+    );
+    final envelopeProj = _authorizedEnvelopeProjectionAdapter.project(
+      envelope: _activeConsentedEnvelope,
+      lease: _activeAuthorizationLease,
+    );
+
+    final build = _authorizedExecutionFacade.prepare(
+      PlayAuthorizedLocalExecutionInput(
+        playMessageId: messageId,
+        activeConsentGeneration: _consentGeneration,
+        consentProjection: consentProj,
+        envelopeProjection: envelopeProj,
+        correlationId: current.correlationId,
+      ),
+    );
+    if (!build.isReadyToExecute) {
+      final status =
+          build.status ??
+          PlayAuthorizedLocalExecutionStatus.prerequisitesUnavailable;
+      final result = _authorizedExecutionFacade.terminalFromStatus(
+        status: status,
+        providerHealthChecks: _providerHealthChecks,
+        providerInvocations: _providerInvocations,
+        localExecutionConsentsConsumed: _localExecutionConsentsConsumed,
+        localExecutionsCompleted: _localExecutionsCompleted,
+        localExecutionProviderFailures: _localExecutionProviderFailures,
+        localExecutionTimeouts: _localExecutionTimeouts,
+        localExecutionStaleDiscarded: _localExecutionStaleDiscarded,
+        localExecutionDoubleClicksBlocked: _localExecutionDoubleClicksBlocked,
+        localExecutionRequestBuildFailures: _localExecutionRequestBuildFailures,
+        localExecutionProviderUnavailable: _localExecutionProviderUnavailable,
+      );
+      _patchMessageAuthorizedExecution(messageId, result);
+      _record();
+      notifyListeners();
+      return;
+    }
+
+    final payload = build.payload!;
+    final seq = ++_localExecutionSeq;
+    _activeLocalExecutionSeq = seq;
+    _authorizeConsumedThisFlight = false;
+    _executingAuthorizedLocal = true;
+    notifyListeners();
+
+    try {
+      _providerHealthChecks++;
+      final health = await _authorizedExecutionPort.health();
+      if (_activeLocalExecutionSeq != seq || _aiConsentDisposed) {
+        // Flight already invalidated (clear/dispose/new turn) — no double-count.
+        return;
+      }
+      if (health != PlayAuthorizedLocalProviderHealth.ready) {
+        _localExecutionProviderUnavailable++;
+        final result = _authorizedExecutionFacade.terminalFromStatus(
+          status: PlayAuthorizedLocalExecutionStatus.providerUnavailable,
+          providerHealthChecks: _providerHealthChecks,
+          providerInvocations: _providerInvocations,
+          localExecutionConsentsConsumed: _localExecutionConsentsConsumed,
+          localExecutionsCompleted: _localExecutionsCompleted,
+          localExecutionProviderFailures: _localExecutionProviderFailures,
+          localExecutionTimeouts: _localExecutionTimeouts,
+          localExecutionStaleDiscarded: _localExecutionStaleDiscarded,
+          localExecutionDoubleClicksBlocked: _localExecutionDoubleClicksBlocked,
+          localExecutionRequestBuildFailures:
+              _localExecutionRequestBuildFailures,
+          localExecutionProviderUnavailable: _localExecutionProviderUnavailable,
+        );
+        _patchMessageAuthorizedExecution(messageId, result);
+        return;
+      }
+
+      // Revalidate before execute.
+      if (!hasPreparedConsentedRequest || !hasActiveGrantedConsent) {
+        final result = _authorizedExecutionFacade.terminalFromStatus(
+          status: PlayAuthorizedLocalExecutionStatus.staleDiscarded,
+          providerHealthChecks: _providerHealthChecks,
+          providerInvocations: _providerInvocations,
+          localExecutionConsentsConsumed: _localExecutionConsentsConsumed,
+          localExecutionsCompleted: _localExecutionsCompleted,
+          localExecutionProviderFailures: _localExecutionProviderFailures,
+          localExecutionTimeouts: _localExecutionTimeouts,
+          localExecutionStaleDiscarded: ++_localExecutionStaleDiscarded,
+          localExecutionDoubleClicksBlocked: _localExecutionDoubleClicksBlocked,
+          localExecutionRequestBuildFailures:
+              _localExecutionRequestBuildFailures,
+          localExecutionProviderUnavailable: _localExecutionProviderUnavailable,
+        );
+        _patchMessageAuthorizedExecution(messageId, result);
+        return;
+      }
+
+      final outcomeRaw = await _authorizedExecutionPort.execute(
+        payload: payload,
+        executionSeq: seq,
+        authorizeInvocation: (ctx) {
+          // 1. Validate flight / message / grant / lease / envelope.
+          if (_activeLocalExecutionSeq != seq) return null;
+          if (_aiConsentDisposed) return null;
+          if (ctx.executionSeq != seq) return null;
+          if (ctx.messageId != messageId) return null;
+          if (!hasPreparedConsentedRequest) return null;
+          if (!hasActiveGrantedConsent) return null;
+          final active = _activeGrantedReceipt;
+          if (active == null || active.messageId != messageId) return null;
+          if (messageIndex < 0 ||
+              messageIndex >= _messages.length ||
+              _messages[messageIndex].id != messageId) {
+            return null;
+          }
+
+          // 2–3. One-shot check then mark BEFORE any mutation.
+          if (_authorizeConsumedThisFlight) return null;
+          _authorizeConsumedThisFlight = true;
+
+          // 4. Apply pre-built full message candidate (no copyWith/digest/factory).
+          _messages[messageIndex] = nextMessageCandidate;
+
+          // 5. Clear active refs.
+          _decisionHistoryByMessage[messageId] = consumedReceipt;
+          _activeGrantedReceipt = null;
+          _activeAuthorizationLease = null;
+          _activeConsentedEnvelope = null;
+          _preparedConsentedRequestMessageId = null;
+
+          // 6. Metrics (no-throw).
+          _consentedRequestFacade.notePreparationConsumed();
+          _localExecutionConsentsConsumed++;
+
+          // 7. Return pre-built typed token.
+          return authToken;
+        },
+        onProviderInvocationStarted: () {
+          if (_activeLocalExecutionSeq != seq) return;
+          if (_providerInvocationsFlightMarked(seq)) return;
+          _providerInvocations++;
+          _markProviderInvocationsFlight(seq);
+        },
+      );
+
+      if (_activeLocalExecutionSeq != seq || _aiConsentDisposed) {
+        // Flight already invalidated (clear/dispose/new turn) — no double-count.
+        return;
+      }
+
+      final outcome = _coerceOutcomeAgainstToken(
+        outcome: outcomeRaw,
+        consumed: _authorizeConsumedThisFlight,
+        authToken: authToken,
+        planId: payload.plan.id,
+        messageId: messageId,
+        requestContentDigest: payload.requestContentDigest,
+        promptScalarCount: payload.promptScalarCount,
+        providerInvocationStarted: _providerInvocationsFlightMarked(seq),
+      );
+
+      PlayAuthorizedLocalExecutionObservation
+      obs() => _authorizedExecutionFacade.snapshotObservation(
+        providerHealthChecks: _providerHealthChecks,
+        providerInvocations: _providerInvocations,
+        localExecutionConsentsConsumed: _localExecutionConsentsConsumed,
+        localExecutionsCompleted: _localExecutionsCompleted,
+        localExecutionProviderFailures: _localExecutionProviderFailures,
+        localExecutionTimeouts: _localExecutionTimeouts,
+        localExecutionStaleDiscarded: _localExecutionStaleDiscarded,
+        localExecutionDoubleClicksBlocked: _localExecutionDoubleClicksBlocked,
+        localExecutionRequestBuildFailures: _localExecutionRequestBuildFailures,
+        localExecutionProviderUnavailable: _localExecutionProviderUnavailable,
+      );
+
+      switch (outcome.kind) {
+        case PlayAuthorizedLocalPortOutcomeKind.completed:
+          _localExecutionsCompleted++;
+          _patchMessageAuthorizedExecution(
+            messageId,
+            PlayAuthorizedLocalExecutionResult(
+              status: PlayAuthorizedLocalExecutionStatus.completed,
+              record: outcome.record,
+              output: outcome.output,
+              observation: obs(),
+            ),
+          );
+        case PlayAuthorizedLocalPortOutcomeKind.providerFailure:
+          _localExecutionProviderFailures++;
+          _patchMessageAuthorizedExecution(
+            messageId,
+            PlayAuthorizedLocalExecutionResult(
+              status: PlayAuthorizedLocalExecutionStatus.providerFailure,
+              record: outcome.record,
+              observation: obs(),
+              errorLabel: outcome.errorLabel,
+            ),
+          );
+        case PlayAuthorizedLocalPortOutcomeKind.timedOut:
+          _localExecutionTimeouts++;
+          _patchMessageAuthorizedExecution(
+            messageId,
+            PlayAuthorizedLocalExecutionResult(
+              status: PlayAuthorizedLocalExecutionStatus.timedOut,
+              record: outcome.record,
+              observation: obs(),
+            ),
+          );
+        case PlayAuthorizedLocalPortOutcomeKind.authorizationDenied:
+          _localExecutionStaleDiscarded++;
+          _patchMessageAuthorizedExecution(
+            messageId,
+            PlayAuthorizedLocalExecutionResult(
+              status: PlayAuthorizedLocalExecutionStatus.staleDiscarded,
+              observation: obs(),
+            ),
+          );
+        case PlayAuthorizedLocalPortOutcomeKind.promptBudgetExceeded:
+          _patchMessageAuthorizedExecution(
+            messageId,
+            PlayAuthorizedLocalExecutionResult(
+              status: PlayAuthorizedLocalExecutionStatus.promptBudgetExceeded,
+              observation: obs(),
+            ),
+          );
+        case PlayAuthorizedLocalPortOutcomeKind.requestBuildFailed:
+          _localExecutionRequestBuildFailures++;
+          _patchMessageAuthorizedExecution(
+            messageId,
+            PlayAuthorizedLocalExecutionResult(
+              status: PlayAuthorizedLocalExecutionStatus.requestBuildFailed,
+              observation: obs(),
+              errorLabel: outcome.errorLabel,
+            ),
+          );
+      }
+    } catch (e) {
+      if (_activeLocalExecutionSeq == seq && !_aiConsentDisposed) {
+        final fallback = _authorizedExecutionFacade.captureFallback(e);
+        _patchMessageAuthorizedExecution(messageId, fallback);
+      }
+    } finally {
+      // Ownership by executionSeq: clear/dispose may have invalidated this flight.
+      // Never notify after dispose.
+      if (!_aiConsentDisposed && _activeLocalExecutionSeq == seq) {
+        _clearProviderInvocationMark(seq);
+        _activeLocalExecutionSeq = null;
+        _executingAuthorizedLocal = false;
+        _record();
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Fail-closed: after consume, outcome must match the typed token / plan.
+  PlayAuthorizedLocalExecutionPortOutcome _coerceOutcomeAgainstToken({
+    required PlayAuthorizedLocalExecutionPortOutcome outcome,
+    required bool consumed,
+    required PlayAuthorizedLocalInvocationAuthorization authToken,
+    required String planId,
+    required String messageId,
+    required String requestContentDigest,
+    required int promptScalarCount,
+    required bool providerInvocationStarted,
+  }) {
+    if (!consumed) return outcome;
+    if (_outcomeMatchesToken(
+      outcome: outcome,
+      authToken: authToken,
+      planId: planId,
+    )) {
+      return outcome;
+    }
+    // Consent stays consumed; never attach untrusted output as completed.
+    return PlayAuthorizedLocalExecutionPortOutcome(
+      kind: PlayAuthorizedLocalPortOutcomeKind.providerFailure,
+      record: PlayAuthorizedLocalExecutionRecord(
+        planId: planId,
+        messageId: messageId,
+        requestContentDigest: requestContentDigest,
+        promptScalarCount: promptScalarCount,
+        outcomeKind: PlayAuthorizedLocalPortOutcomeKind.providerFailure,
+        consentConsumed: true,
+        providerInvoked: providerInvocationStarted,
+        timeout: false,
+        consumedReceiptKey: authToken.consumedReceiptKey,
+      ),
+      errorLabel: 'outcomeTokenMismatch',
+    );
+  }
+
+  bool _outcomeMatchesToken({
+    required PlayAuthorizedLocalExecutionPortOutcome outcome,
+    required PlayAuthorizedLocalInvocationAuthorization authToken,
+    required String planId,
+  }) {
+    final record = outcome.record;
+    final output = outcome.output;
+    switch (outcome.kind) {
+      case PlayAuthorizedLocalPortOutcomeKind.completed:
+        if (record == null || output == null) return false;
+        if (record.outcomeKind != outcome.kind) return false;
+        if (record.planId != planId) return false;
+        if (record.consumedReceiptKey != authToken.consumedReceiptKey) {
+          return false;
+        }
+        if (record.outputId != output.id) return false;
+        if (!record.providerInvoked) return false;
+        return true;
+      case PlayAuthorizedLocalPortOutcomeKind.providerFailure:
+        if (record == null || output != null) return false;
+        if (record.outcomeKind != outcome.kind) return false;
+        if (record.planId != planId) return false;
+        if (record.consumedReceiptKey != authToken.consumedReceiptKey) {
+          return false;
+        }
+        return true;
+      case PlayAuthorizedLocalPortOutcomeKind.timedOut:
+        if (record == null || output != null) return false;
+        if (record.outcomeKind != outcome.kind) return false;
+        if (record.planId != planId) return false;
+        if (record.consumedReceiptKey != authToken.consumedReceiptKey) {
+          return false;
+        }
+        if (!record.providerInvoked) return false;
+        return true;
+      case PlayAuthorizedLocalPortOutcomeKind.authorizationDenied:
+      case PlayAuthorizedLocalPortOutcomeKind.promptBudgetExceeded:
+      case PlayAuthorizedLocalPortOutcomeKind.requestBuildFailed:
+        // After consume these kinds are unexpected → fail-closed.
+        return false;
+    }
+  }
+
+  /// Single active-flight mark (no unbounded growth).
+  int? _providerInvocationMarkedSeq;
+
+  bool _providerInvocationsFlightMarked(int seq) =>
+      _providerInvocationMarkedSeq == seq;
+
+  void _markProviderInvocationsFlight(int seq) {
+    _providerInvocationMarkedSeq = seq;
+  }
+
+  void _clearProviderInvocationMark([int? seq]) {
+    if (seq == null || _providerInvocationMarkedSeq == seq) {
+      _providerInvocationMarkedSeq = null;
+    }
+  }
+
+  void _patchMessageAuthorizedExecution(
+    String messageId,
+    PlayAuthorizedLocalExecutionResult result,
+  ) {
+    for (var i = 0; i < _messages.length; i++) {
+      final m = _messages[i];
+      if (m.id != messageId) continue;
+      _messages[i] = m.copyWith(authorizedLocalExecution: result);
+      return;
+    }
+  }
+
   @override
   void dispose() {
     _aiConsentDisposed = true;
     _sending = false;
     _activeFlightId = null;
+    _invalidateActiveLocalExecution();
     _invalidateActiveGrantFully();
     _decisionHistoryByMessage.clear();
     _consentGeneration++;

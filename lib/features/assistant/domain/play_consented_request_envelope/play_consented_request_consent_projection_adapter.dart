@@ -37,6 +37,7 @@ class PlayConsentedRequestConsentProjectionAdapter {
         PlayAiConsentDecision.revoked => PlayConsentedRequestDecision.revoked,
         PlayAiConsentDecision.invalidated =>
           PlayConsentedRequestDecision.invalidated,
+        PlayAiConsentDecision.consumed => PlayConsentedRequestDecision.consumed,
       };
 
   static PlayConsentedRequestDestinationKind _mapKind(

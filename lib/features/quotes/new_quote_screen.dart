@@ -521,7 +521,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
   }
 
   Future<void> _pickValidUntil() async {
-    final now = DateTime.now();
+    final now = ref.read(quoteClockProvider)();
     final picked = await showDatePicker(
       context: context,
       locale: const Locale('pt', 'BR'),
@@ -664,9 +664,10 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
       isValid = false;
     }
 
+    final validationClock = ref.read(quoteClockProvider)();
     validUntilError = QuoteFormValidators.validateValidUntil(
       _validUntil,
-      DateTime.now(),
+      validationClock,
     );
     if (validUntilError != null) {
       isValid = false;

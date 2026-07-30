@@ -48,6 +48,7 @@ import '../../core/navigation/app_shell.dart';
 import '../../features/dashboard/dashboard_screen.dart';
 import '../../features/assistant/presentation/play/play_page.dart';
 import '../providers/play_ai_consent_destination_provider.dart';
+import '../providers/play_local_photo_provider.dart';
 import '../providers/play_quote_summary_provider.dart';
 
 abstract class AppRoutes {
@@ -162,6 +163,10 @@ abstract class AppRouter {
               return PlayPage(
                 quoteSummaryPort: quoteSummaryPort,
                 aiConsentDestination: aiConsentDestination,
+                photoPicker: ref.watch(playLocalPhotoPickerProvider),
+                photoStore: ref.watch(playLocalPhotoStoreProvider),
+                photoIngest: ref.watch(playLocalPhotoIngestProvider),
+                photoIdGenerator: ref.watch(playLocalPhotoIdGeneratorProvider),
               );
             },
           ),

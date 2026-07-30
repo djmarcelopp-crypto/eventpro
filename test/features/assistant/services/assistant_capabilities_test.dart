@@ -54,5 +54,23 @@ void main() {
       expect(caps.anyWriteExecutionEnabled, isFalse);
       expect(caps.claimsErpIntegration, isFalse);
     });
+
+    test('canPlayLocalPhotoAttach default false; localPlayUi on; factory off',
+        () {
+      expect(const AssistantCapabilities().canPlayLocalPhotoAttach, isFalse);
+      expect(
+        AssistantCapabilities.localPlayLocalPhotoAttach().canPlayLocalPhotoAttach,
+        isFalse,
+      );
+      final ui = AssistantCapabilities.localPlayUi();
+      expect(ui.canPlayLocalPhotoAttach, isTrue);
+      final copied = ui.copyWith(canPlayLocalPhotoAttach: false);
+      expect(copied.canPlayLocalPhotoAttach, isFalse);
+      expect(copied == ui, isFalse);
+      expect(copied.hashCode, isNot(ui.hashCode));
+      final same = AssistantCapabilities.localPlayUi();
+      expect(same, ui);
+      expect(same.hashCode, ui.hashCode);
+    });
   });
 }

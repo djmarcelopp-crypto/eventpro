@@ -100,6 +100,7 @@ class AssistantCapabilities {
     this.canPlayConsentedRequestEnvelopeDebug = false,
     this.canPlayAuthorizedLocalModelExecution = false,
     this.canPlayAuthorizedLocalModelExecutionDebug = false,
+    this.canPlayLocalPhotoAttach = false,
   });
 
   /// Trust/environment level. ERP mode is reserved for a future approved adapter.
@@ -293,6 +294,9 @@ class AssistantCapabilities {
 
   /// FEATURE-024 — authorized local execution debug panel.
   final bool canPlayAuthorizedLocalModelExecutionDebug;
+
+  /// RC-MM-PHOTO-001 — local JPG/PNG attach + thumbnail (no OCR / no transmit).
+  final bool canPlayLocalPhotoAttach;
 
   /// Default: planning on for core intents, no read/write executors.
   factory AssistantCapabilities.localDefaults() =>
@@ -531,7 +535,12 @@ class AssistantCapabilities {
     canPlayConsentedRequestEnvelopeDebug: demoFriendly,
     canPlayAuthorizedLocalModelExecution: enableCognitivePanels,
     canPlayAuthorizedLocalModelExecutionDebug: demoFriendly,
+    canPlayLocalPhotoAttach: true,
   );
+
+  /// RC-MM-PHOTO-001 — isolated factory remains off by default.
+  factory AssistantCapabilities.localPlayLocalPhotoAttach() =>
+      const AssistantCapabilities();
 
   /// Operational Recommendations (INT-033) — support for PLAY; cap remains false.
   factory AssistantCapabilities.localOperationalRecommendations() =>
@@ -740,6 +749,7 @@ class AssistantCapabilities {
     bool? canPlayConsentedRequestEnvelopeDebug,
     bool? canPlayAuthorizedLocalModelExecution,
     bool? canPlayAuthorizedLocalModelExecutionDebug,
+    bool? canPlayLocalPhotoAttach,
   }) {
     return AssistantCapabilities(
       integrationMode: integrationMode ?? this.integrationMode,
@@ -885,6 +895,8 @@ class AssistantCapabilities {
       canPlayAuthorizedLocalModelExecutionDebug:
           canPlayAuthorizedLocalModelExecutionDebug ??
           this.canPlayAuthorizedLocalModelExecutionDebug,
+      canPlayLocalPhotoAttach:
+          canPlayLocalPhotoAttach ?? this.canPlayLocalPhotoAttach,
     );
   }
 
@@ -988,7 +1000,8 @@ class AssistantCapabilities {
             other.canPlayAuthorizedLocalModelExecution ==
                 canPlayAuthorizedLocalModelExecution &&
             other.canPlayAuthorizedLocalModelExecutionDebug ==
-                canPlayAuthorizedLocalModelExecutionDebug;
+                canPlayAuthorizedLocalModelExecutionDebug &&
+            other.canPlayLocalPhotoAttach == canPlayLocalPhotoAttach;
   }
 
   @override
@@ -1079,5 +1092,6 @@ class AssistantCapabilities {
     canPlayConsentedRequestEnvelopeDebug,
     canPlayAuthorizedLocalModelExecution,
     canPlayAuthorizedLocalModelExecutionDebug,
+    canPlayLocalPhotoAttach,
   ]);
 }

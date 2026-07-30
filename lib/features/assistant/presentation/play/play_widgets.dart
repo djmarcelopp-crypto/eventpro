@@ -14,7 +14,9 @@ import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import '../../domain/play_turn_integrity/play_turn_integrity.dart';
 import '../../domain/play_authorized_local_model_execution/play_authorized_local_model_execution.dart';
 import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
+import '../../domain/play_local_photo/play_local_photo.dart';
 import '../../domain/play_quote_summary/play_quote_summary.dart';
+import '../../services/play_local_photo_ingest_service.dart';
 import 'play_evidence_route_resolver.dart';
 import '../../services/assistant_capabilities.dart';
 import '../assistant_shell/widgets/assistant_shell_shared.dart';
@@ -23,6 +25,107 @@ import 'play_conversation_types.dart';
 import 'play_view_models.dart';
 
 /// FEATURE-003 — reusable PLAY UI widgets.
+
+class PlayLocalPhotoThumbnail extends StatefulWidget {
+  const PlayLocalPhotoThumbnail({
+    super.key,
+    required this.cacheKey,
+    required this.loader,
+    this.onLoadFailure,
+  });
+
+  /// Stable identity for the attachment being previewed.
+  final String? cacheKey;
+  final Future<Uint8List?> Function()? loader;
+  final VoidCallback? onLoadFailure;
+
+  @override
+  State<PlayLocalPhotoThumbnail> createState() =>
+      _PlayLocalPhotoThumbnailState();
+}
+
+class _PlayLocalPhotoThumbnailState extends State<PlayLocalPhotoThumbnail> {
+  bool _failureNotified = false;
+  Future<Uint8List?>? _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  @override
+  void didUpdateWidget(covariant PlayLocalPhotoThumbnail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.cacheKey != widget.cacheKey) {
+      _failureNotified = false;
+      _reload();
+    }
+  }
+
+  void _reload() {
+    final loader = widget.loader;
+    _future = widget.cacheKey == null || loader == null ? null : loader();
+  }
+
+  void _notifyFailureOnce() {
+    if (_failureNotified) return;
+    _failureNotified = true;
+    final callback = widget.onLoadFailure;
+    if (callback == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      callback();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final future = _future;
+    if (future == null) {
+      return const SizedBox.shrink();
+    }
+    return FutureBuilder<Uint8List?>(
+      future: future,
+      builder: (context, snap) {
+        final bytes = snap.data;
+        if (bytes == null || bytes.isEmpty) {
+          if (snap.connectionState == ConnectionState.waiting) {
+            return const SizedBox(
+              width: 96,
+              height: 96,
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            );
+          }
+          _notifyFailureOnce();
+          return Text(
+            PlayLocalPhotoLimits.corruptImagePt,
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.secondaryText,
+            ),
+          );
+        }
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.memory(
+            bytes,
+            width: 128,
+            height: 128,
+            fit: BoxFit.cover,
+            errorBuilder: (_, error, stackTrace) {
+              _notifyFailureOnce();
+              return Text(
+                PlayLocalPhotoLimits.corruptImagePt,
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.secondaryText,
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
 
 class PlayStatusBadge extends StatelessWidget {
   const PlayStatusBadge({super.key, required this.label});
@@ -111,6 +214,8 @@ class PlayMessageBubble extends StatelessWidget {
     this.aiConsentEnabled = false,
     this.onReviewAiConsent,
     this.authorizedLocalDebugEnabled = false,
+    this.loadLocalPhotoThumbnail,
+    this.onLocalPhotoPreviewFailure,
   });
 
   final PlayMessageViewModel message;
@@ -137,6 +242,10 @@ class PlayMessageBubble extends StatelessWidget {
   final bool aiConsentEnabled;
   final void Function(String messageId)? onReviewAiConsent;
   final bool authorizedLocalDebugEnabled;
+
+  /// Loads sanitized thumbnail bytes only — never the original image.
+  final Future<Uint8List?> Function(String messageId)? loadLocalPhotoThumbnail;
+  final VoidCallback? onLocalPhotoPreviewFailure;
 
   @override
   Widget build(BuildContext context) {
@@ -165,7 +274,25 @@ class PlayMessageBubble extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(message.text, style: AppTextStyles.bodyMedium),
+                if (message.localPhotoAttachment != null) ...[
+                  PlayLocalPhotoThumbnail(
+                    cacheKey: message.localPhotoAttachment!.attachmentId,
+                    loader: loadLocalPhotoThumbnail == null
+                        ? null
+                        : () => loadLocalPhotoThumbnail!(message.id),
+                    onLoadFailure: onLocalPhotoPreviewFailure,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    PlayLocalPhotoLimits.userDisclaimerPt,
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.secondaryText,
+                    ),
+                  ),
+                  if (message.text.trim().isNotEmpty) const SizedBox(height: 8),
+                ],
+                if (message.text.trim().isNotEmpty)
+                  Text(message.text, style: AppTextStyles.bodyMedium),
                 if (message.hasFollowUpContinuationMarker) ...[
                   const SizedBox(height: 6),
                   const PlayFollowUpContinuationMarker(),
@@ -2652,12 +2779,20 @@ class PlayWorkspacePanel extends StatefulWidget {
     this.controller,
     this.quoteSummaryPort,
     this.aiConsentDestination,
+    this.photoPicker,
+    this.photoStore,
+    this.photoIngest,
+    this.photoIdGenerator,
   });
 
   final AssistantCapabilities capabilities;
   final PlayConversationController? controller;
   final PlayQuoteSummaryPort? quoteSummaryPort;
   final PlayAiConsentDestination? aiConsentDestination;
+  final PlayLocalPhotoPickerPort? photoPicker;
+  final PlayLocalPhotoStorePort? photoStore;
+  final PlayLocalPhotoIngestService? photoIngest;
+  final PlayLocalPhotoIdGenerator? photoIdGenerator;
 
   @override
   State<PlayWorkspacePanel> createState() => _PlayWorkspacePanelState();
@@ -2681,6 +2816,10 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
           capabilities: widget.capabilities,
           quoteSummaryPort: widget.quoteSummaryPort,
           aiConsentDestination: widget.aiConsentDestination,
+          photoPicker: widget.photoPicker,
+          photoStore: widget.photoStore,
+          photoIngest: widget.photoIngest,
+          photoIdGenerator: widget.photoIdGenerator,
         );
     _controller.addListener(_onChanged);
   }
@@ -2803,6 +2942,11 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
         text = '[tipo:${_mediaTypeHint.name}] $text';
       }
     }
+    final hasDraftPhoto =
+        widget.capabilities.canPlayLocalPhotoAttach &&
+        _controller.draftPhotoAttachment != null;
+    if (text.trim().isEmpty && !hasDraftPhoto) return;
+    if (_controller.isPhotoBusy || _controller.isSending) return;
     _composer.clear();
     await _controller.send(text);
   }
@@ -2923,6 +3067,15 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
                           authorizedLocalDebugEnabled: widget
                               .capabilities
                               .canPlayAuthorizedLocalModelExecutionDebug,
+                          loadLocalPhotoThumbnail:
+                              widget.capabilities.canPlayLocalPhotoAttach
+                              ? _controller.readMessageThumbnailBytes
+                              : null,
+                          onLocalPhotoPreviewFailure:
+                              widget.capabilities.canPlayLocalPhotoAttach
+                              ? () =>
+                                    _controller.discardBrokenMessagePhoto(m.id)
+                              : null,
                         ),
                     ],
                   ),
@@ -2965,20 +3118,83 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
               ],
             ),
           ),
+        if (widget.capabilities.canPlayLocalPhotoAttach) ...[
+          if (_controller.photoAttachError != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                _controller.photoAttachError!,
+                style: AppTextStyles.caption.copyWith(color: Colors.redAccent),
+              ),
+            ),
+          if (_controller.draftPhotoAttachment != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  PlayLocalPhotoThumbnail(
+                    cacheKey: _controller.draftPhotoAttachment!.attachmentId,
+                    loader: _controller.readDraftThumbnailBytes,
+                    onLoadFailure: () {
+                      _controller.discardBrokenDraftPhoto();
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          PlayLocalPhotoLimits.userDisclaimerPt,
+                          style: AppTextStyles.caption.copyWith(
+                            color: AppColors.secondaryText,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: sending || _controller.isPhotoBusy
+                              ? null
+                              : () => _controller.removeDraftPhoto(),
+                          child: const Text('Remover foto'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: !_controller.canAttachLocalPhoto || sending
+                    ? null
+                    : () => _controller.attachLocalPhoto(),
+                icon: const Icon(Icons.photo_outlined, size: 18),
+                label: Text(
+                  _controller.draftPhotoAttachment == null
+                      ? 'Anexar foto'
+                      : 'Substituir foto',
+                ),
+              ),
+            ),
+          ),
+        ],
         if (widget.capabilities.canPlayFollowUpContinuity &&
             _controller.continuityBannerAnchor != null &&
             _controller.followUpAnchorPhase != PlayFollowUpAnchorPhase.none)
           PlayFollowUpContinuityBanner(
             anchor: _controller.continuityBannerAnchor!,
             phase: _controller.followUpAnchorPhase,
-            cancelEnabled: !sending,
+            cancelEnabled: !sending && !_controller.isPhotoBusy,
             onCancel: _controller.cancelFollowUpAnchor,
           ),
         PlayComposer(
           controller: _composer,
           focusNode: _composerFocus,
           onSend: _send,
-          enabled: !sending,
+          enabled: !sending && !_controller.isPhotoBusy,
         ),
       ],
     );

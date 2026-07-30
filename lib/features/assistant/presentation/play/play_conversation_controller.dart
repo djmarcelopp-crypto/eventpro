@@ -7,8 +7,10 @@ import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart'
 import '../../domain/play_consented_request_envelope/play_consented_request_envelope.dart';
 import '../../domain/play_authorized_local_model_execution/play_authorized_local_model_execution.dart';
 import '../../domain/play_quote_summary/play_quote_summary.dart';
+import '../../domain/play_local_photo/play_local_photo.dart';
 import '../../services/assistant_capabilities.dart';
 import '../../services/local_mock_play_authorized_execution_adapter.dart';
+import '../../services/play_local_photo_ingest_service.dart';
 import 'play_conversation_types.dart';
 import 'play_evidence_route_resolver.dart';
 import 'play_local_pipeline.dart';
@@ -22,6 +24,10 @@ class PlayConversationController extends ChangeNotifier {
     PlayLocalPipeline? pipeline,
     PlayQuoteSummaryPort? quoteSummaryPort,
     PlayAiConsentDestination? aiConsentDestination,
+    this._photoPicker,
+    this._photoStore,
+    this._photoIngest,
+    PlayLocalPhotoIdGenerator? photoIdGenerator,
     PlayUiObserver? observer,
     DateTime Function()? clock,
     LocalPlayConsentedRequestFacade? consentedRequestFacade,
@@ -36,6 +42,8 @@ class PlayConversationController extends ChangeNotifier {
   }) : _capabilities = capabilities,
        _clock = clock ?? DateTime.now,
        _observer = observer ?? const NoopPlayUiObserver(),
+       _photoIdGenerator =
+           photoIdGenerator ?? SecurePlayLocalPhotoIdGenerator(),
        _packProjectionAdapter =
            packProjectionAdapter ??
            const PlayConsentedRequestPackProjectionAdapter(),
@@ -73,11 +81,20 @@ class PlayConversationController extends ChangeNotifier {
         const PlayAuthorizedLocalExecutionEnvelopeProjectionAdapter();
     _status = PlayConversationUiStatus.empty;
     _record(screenOpened: 1);
+    if (_capabilities.canPlayLocalPhotoAttach &&
+        _photoStore != null &&
+        _photoIngest != null) {
+      _bootstrapPhotoSession();
+    }
   }
 
   final AssistantCapabilities _capabilities;
   final DateTime Function() _clock;
   final PlayUiObserver _observer;
+  final PlayLocalPhotoPickerPort? _photoPicker;
+  final PlayLocalPhotoStorePort? _photoStore;
+  final PlayLocalPhotoIngestService? _photoIngest;
+  final PlayLocalPhotoIdGenerator _photoIdGenerator;
   late final PlayLocalPipeline _pipeline;
   late final LocalPlayConsentedRequestFacade _consentedRequestFacade;
   final PlayConsentedRequestPackProjectionAdapter _packProjectionAdapter;
@@ -88,6 +105,13 @@ class PlayConversationController extends ChangeNotifier {
   String? _errorMessage;
   bool _sending = false;
   int _msgSeq = 0;
+
+  String? _photoSessionId;
+  PlayLocalPhotoAttachment? _draftPhoto;
+  String? _photoAttachError;
+  bool _photoBusy = false;
+  int _photoGeneration = 0;
+  Future<void>? _photoCleanupFuture;
 
   PlayOperationalStateViewModel? operational;
   PlayCommercialSummaryViewModel? commercial;
@@ -353,6 +377,23 @@ class PlayConversationController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isSending => _sending;
   List<PlayMessageViewModel> get messages => List.unmodifiable(_messages);
+  PlayLocalPhotoAttachment? get draftPhotoAttachment => _draftPhoto;
+  String? get photoSessionId => _photoSessionId;
+  String? get photoAttachError => _photoAttachError;
+  bool get isPhotoBusy => _photoBusy;
+  bool get canAttachLocalPhoto =>
+      _capabilities.canPlayLocalPhotoAttach &&
+      !_photoBusy &&
+      !_sending &&
+      !_aiConsentDisposed &&
+      _photoSessionId != null &&
+      _photoPicker != null &&
+      _photoStore != null &&
+      _photoIngest != null;
+  int get photoGeneration => _photoGeneration;
+
+  /// Observable cleanup future (tests await after dispose/clear).
+  Future<void>? get photoCleanupFuture => _photoCleanupFuture;
   int get guidedFollowUpsViewedCount => _guidedFollowUpsViewed;
   int get guidedFollowUpsSelectedCount => _guidedFollowUpsSelected;
   String? get lastGuidedFollowUpSelectedMessageId =>
@@ -402,25 +443,38 @@ class PlayConversationController extends ChangeNotifier {
   }
 
   Future<void> send(String raw) async {
-    final text = raw.trim();
-    if (text.isEmpty) return;
-    if (_sending) return;
+    final displayText = raw.trim();
+    final draftPhoto = _draftPhoto;
+    final hasPhoto =
+        _capabilities.canPlayLocalPhotoAttach && draftPhoto != null;
+    if (displayText.isEmpty && !hasPhoto) return;
+    if (_sending || _photoBusy || _aiConsentDisposed) return;
+
+    final pipelineText = hasPhoto
+        ? (displayText.isEmpty
+              ? PlayLocalPhotoLimits.pipelineMarker
+              : '$displayText ${PlayLocalPhotoLimits.pipelineMarker}')
+        : displayText;
 
     _invalidateActiveLocalExecution();
     _sending = true;
     _status = PlayConversationUiStatus.sending;
     _errorMessage = null;
+    _photoAttachError = null;
     _msgSeq++;
     final userMessageId = 'u-$_msgSeq';
     final now = _clock().toUtc();
     final userIndex = _messages.length;
+    final boundPhoto = draftPhoto?.boundToMessage(userMessageId);
+    _draftPhoto = null;
     _messages.add(
       PlayMessageViewModel(
         id: userMessageId,
         role: PlayMessageRole.user,
-        text: text,
+        text: displayText,
         createdAt: now,
         originLabel: 'usuário',
+        localPhotoAttachment: boundPhoto,
       ),
     );
     _messagesSent++;
@@ -443,7 +497,7 @@ class PlayConversationController extends ChangeNotifier {
       _msgSeq++;
       final playMessageId = 'p-$_msgSeq';
       final result = await _pipeline.process(
-        text,
+        pipelineText,
         playMessageId: playMessageId,
         userMessageId: userMessageId,
         followUpAnchor: flightAnchor,
@@ -451,6 +505,10 @@ class PlayConversationController extends ChangeNotifier {
       );
       // Stale flight (clear / newer send / dispose) — zero mutations.
       if (_activeFlightId != flightId) return;
+
+      final replyText = hasPhoto && displayText.isEmpty
+          ? PlayLocalPhotoLimits.uninterpretedReplyPt
+          : result.replyText;
 
       final continuityResult = result.followUpContinuation;
       PlayFollowUpContinuation? attachedContinuation;
@@ -486,7 +544,7 @@ class PlayConversationController extends ChangeNotifier {
         PlayMessageViewModel(
           id: playMessageId,
           role: PlayMessageRole.play,
-          text: result.replyText,
+          text: replyText,
           createdAt: _clock().toUtc(),
           originLabel: 'PLAY',
           toolLabel: result.toolId,
@@ -724,6 +782,17 @@ class PlayConversationController extends ChangeNotifier {
   void clearConversation() {
     _invalidateActiveLocalExecution();
     _invalidateActiveGrantFully();
+    final sessionId = _photoSessionId;
+    final draft = _draftPhoto;
+    final messagePhotos = <PlayLocalPhotoAttachment>[
+      for (final m in _messages)
+        if (m.localPhotoAttachment != null) m.localPhotoAttachment!,
+    ];
+    final clearGeneration = ++_photoGeneration;
+    _photoSessionId = null;
+    _photoBusy = false;
+    _draftPhoto = null;
+    _photoAttachError = null;
     _messages.clear();
     _resolvedEvidenceLinkKeys.clear();
     _linkCoverageViewedKeys.clear();
@@ -757,6 +826,35 @@ class PlayConversationController extends ChangeNotifier {
     recommendations = const [];
     insights = const [];
     _pipeline.clearContextMemory();
+    _enqueuePhotoCleanup(() async {
+      await _cleanupPhotosAsync(
+        sessionId: sessionId,
+        draft: draft,
+        messagePhotos: messagePhotos,
+        purgeWholeSession: true,
+      );
+      if (clearGeneration != _photoGeneration || _aiConsentDisposed) {
+        return;
+      }
+      if (!_capabilities.canPlayLocalPhotoAttach || _photoStore == null) {
+        return;
+      }
+      try {
+        final created = await _photoStore.createSession(
+          sessionId: _photoIdGenerator.nextSessionId(),
+        );
+        if (clearGeneration != _photoGeneration || _aiConsentDisposed) {
+          await _photoStore.purgeSession(created);
+          return;
+        }
+        _photoSessionId = created;
+        if (!_aiConsentDisposed) notifyListeners();
+      } catch (_) {
+        if (clearGeneration == _photoGeneration && !_aiConsentDisposed) {
+          _photoSessionId = null;
+        }
+      }
+    });
     _contextCleared++;
     _errorMessage = null;
     _sending = false;
@@ -2070,6 +2168,288 @@ class PlayConversationController extends ChangeNotifier {
     _invalidateActiveGrantFully();
     _decisionHistoryByMessage.clear();
     _consentGeneration++;
+    _photoGeneration++;
+    final sessionId = _photoSessionId;
+    final draft = _draftPhoto;
+    final messagePhotos = <PlayLocalPhotoAttachment>[
+      for (final m in _messages)
+        if (m.localPhotoAttachment != null) m.localPhotoAttachment!,
+    ];
+    _draftPhoto = null;
+    _photoAttachError = null;
+    _photoBusy = false;
+    _photoSessionId = null;
+    _enqueuePhotoCleanup(() async {
+      await _cleanupPhotosAsync(
+        sessionId: sessionId,
+        draft: draft,
+        messagePhotos: messagePhotos,
+        purgeWholeSession: true,
+      );
+    });
     super.dispose();
+  }
+
+  void _bootstrapPhotoSession() {
+    final bootstrapGeneration = _photoGeneration;
+    _enqueuePhotoCleanup(() async {
+      final store = _photoStore;
+      if (store == null) return;
+      String? created;
+      try {
+        created = await store.createSession(
+          sessionId: _photoIdGenerator.nextSessionId(),
+        );
+        if (bootstrapGeneration != _photoGeneration || _aiConsentDisposed) {
+          await store.purgeSession(created);
+          return;
+        }
+        _photoSessionId = created;
+        await store.purgeOrphans(
+          currentSessionId: created,
+          now: _clock().toUtc(),
+        );
+        if (bootstrapGeneration != _photoGeneration || _aiConsentDisposed) {
+          final orphan = _photoSessionId;
+          _photoSessionId = null;
+          if (orphan != null) await store.purgeSession(orphan);
+          return;
+        }
+        if (!_aiConsentDisposed) notifyListeners();
+      } catch (_) {
+        if (created != null &&
+            (bootstrapGeneration != _photoGeneration || _aiConsentDisposed)) {
+          await store.purgeSession(created);
+          return;
+        }
+        if (bootstrapGeneration == _photoGeneration && !_aiConsentDisposed) {
+          _photoAttachError = PlayLocalPhotoLimits.genericAttachFailurePt;
+          notifyListeners();
+        }
+      }
+    });
+  }
+
+  bool _isPhotoFlightCurrent({
+    required int generation,
+    required String sessionId,
+    required int msgSeq,
+  }) {
+    return !_aiConsentDisposed &&
+        generation == _photoGeneration &&
+        sessionId == _photoSessionId &&
+        msgSeq == _msgSeq;
+  }
+
+  void _enqueuePhotoCleanup(Future<void> Function() work) {
+    final previous = _photoCleanupFuture;
+    _photoCleanupFuture = () async {
+      if (previous != null) {
+        try {
+          await previous;
+        } catch (_) {}
+      }
+      await work();
+    }();
+  }
+
+  Future<void> attachLocalPhoto() async {
+    if (!canAttachLocalPhoto) return;
+    final picker = _photoPicker!;
+    final ingest = _photoIngest!;
+    final store = _photoStore!;
+    final sessionId = _photoSessionId!;
+    final generation = _photoGeneration;
+    final msgSeq = _msgSeq;
+
+    _photoBusy = true;
+    _photoAttachError = null;
+    notifyListeners();
+    try {
+      final pick = await picker.pick();
+      if (!_isPhotoFlightCurrent(
+        generation: generation,
+        sessionId: sessionId,
+        msgSeq: msgSeq,
+      )) {
+        return;
+      }
+      if (pick == null) {
+        return;
+      }
+      final draftId = 'draft-${_clock().toUtc().microsecondsSinceEpoch}';
+      final staged = await ingest.ingest(
+        sessionId: sessionId,
+        draftId: draftId,
+        pick: pick,
+      );
+      if (!_isPhotoFlightCurrent(
+        generation: generation,
+        sessionId: sessionId,
+        msgSeq: msgSeq,
+      )) {
+        await store.deleteAttachment(
+          sessionId: sessionId,
+          attachmentId: staged.attachmentId,
+        );
+        return;
+      }
+      final previous = _draftPhoto;
+      _draftPhoto = staged;
+      _photoAttachError = null;
+      notifyListeners();
+      if (previous != null) {
+        await store.deleteAttachment(
+          sessionId: sessionId,
+          attachmentId: previous.attachmentId,
+        );
+      }
+    } on PlayLocalPhotoException catch (e) {
+      if (!_isPhotoFlightCurrent(
+        generation: generation,
+        sessionId: sessionId,
+        msgSeq: msgSeq,
+      )) {
+        return;
+      }
+      _photoAttachError = e.messagePt;
+    } catch (_) {
+      if (!_isPhotoFlightCurrent(
+        generation: generation,
+        sessionId: sessionId,
+        msgSeq: msgSeq,
+      )) {
+        return;
+      }
+      _photoAttachError = PlayLocalPhotoLimits.genericAttachFailurePt;
+    } finally {
+      if (!_aiConsentDisposed && generation == _photoGeneration) {
+        _photoBusy = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> removeDraftPhoto() async {
+    if (_aiConsentDisposed || _photoBusy) return;
+    final draft = _draftPhoto;
+    final sessionId = _photoSessionId;
+    final store = _photoStore;
+    _draftPhoto = null;
+    _photoAttachError = null;
+    notifyListeners();
+    if (draft != null && sessionId != null && store != null) {
+      await store.deleteAttachment(
+        sessionId: sessionId,
+        attachmentId: draft.attachmentId,
+      );
+    }
+  }
+
+  /// Preview fail-closed for draft thumbnail read/decode failures.
+  Future<void> discardBrokenDraftPhoto() async {
+    if (_aiConsentDisposed) return;
+    final draft = _draftPhoto;
+    final sessionId = _photoSessionId;
+    final store = _photoStore;
+    if (draft == null) return;
+    _draftPhoto = null;
+    _photoAttachError = PlayLocalPhotoLimits.corruptImagePt;
+    notifyListeners();
+    if (sessionId != null && store != null) {
+      await store.deleteAttachment(
+        sessionId: sessionId,
+        attachmentId: draft.attachmentId,
+      );
+    }
+  }
+
+  /// Preview fail-closed for a sent message thumbnail.
+  Future<void> discardBrokenMessagePhoto(String messageId) async {
+    if (_aiConsentDisposed) return;
+    final store = _photoStore;
+    final sessionId = _photoSessionId;
+    PlayLocalPhotoAttachment? removed;
+    for (var i = 0; i < _messages.length; i++) {
+      final m = _messages[i];
+      if (m.id != messageId) continue;
+      removed = m.localPhotoAttachment;
+      if (removed == null) return;
+      _messages[i] = m.copyWith(clearLocalPhotoAttachment: true);
+      break;
+    }
+    if (removed == null) return;
+    _photoAttachError = PlayLocalPhotoLimits.corruptImagePt;
+    notifyListeners();
+    if (sessionId != null && store != null) {
+      await store.deleteAttachment(
+        sessionId: sessionId,
+        attachmentId: removed.attachmentId,
+      );
+    }
+  }
+
+  Future<Uint8List?> readDraftThumbnailBytes() async {
+    final draft = _draftPhoto;
+    final sessionId = _photoSessionId;
+    final store = _photoStore;
+    if (draft == null || sessionId == null || store == null) return null;
+    try {
+      return await store.readThumbnailBytes(
+        sessionId: sessionId,
+        attachmentId: draft.attachmentId,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Uint8List?> readMessageThumbnailBytes(String messageId) async {
+    final store = _photoStore;
+    final sessionId = _photoSessionId;
+    if (store == null || sessionId == null) return null;
+    for (final m in _messages) {
+      final photo = m.localPhotoAttachment;
+      if (m.id == messageId && photo != null) {
+        try {
+          return await store.readThumbnailBytes(
+            sessionId: sessionId,
+            attachmentId: photo.attachmentId,
+          );
+        } catch (_) {
+          return null;
+        }
+      }
+    }
+    return null;
+  }
+
+  Future<void> _cleanupPhotosAsync({
+    required String? sessionId,
+    required PlayLocalPhotoAttachment? draft,
+    required List<PlayLocalPhotoAttachment> messagePhotos,
+    required bool purgeWholeSession,
+  }) async {
+    final store = _photoStore;
+    if (store == null || sessionId == null) return;
+    try {
+      if (draft != null) {
+        await store.deleteAttachment(
+          sessionId: sessionId,
+          attachmentId: draft.attachmentId,
+        );
+      }
+      for (final photo in messagePhotos) {
+        await store.deleteAttachment(
+          sessionId: sessionId,
+          attachmentId: photo.attachmentId,
+        );
+      }
+      if (purgeWholeSession) {
+        await store.purgeSession(sessionId);
+      }
+    } catch (_) {
+      // Absorbed — orphan purge recovers leftovers.
+    }
   }
 }

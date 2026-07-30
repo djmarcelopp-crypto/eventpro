@@ -23,6 +23,7 @@ import '../../domain/play_grounded_context_pack/play_grounded_context_pack.dart'
 import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
 import '../../domain/play_consented_request_envelope/play_consented_request_envelope.dart';
 import '../../domain/play_authorized_local_model_execution/play_authorized_local_model_execution.dart';
+import '../../domain/play_local_photo/play_local_photo.dart';
 import 'play_conversation_types.dart';
 
 /// FEATURE-003 — presentation models (do not mutate domain types).
@@ -49,6 +50,7 @@ class PlayMessageViewModel {
     this.aiConsent,
     this.consentedRequest,
     this.authorizedLocalExecution,
+    this.localPhotoAttachment,
   });
 
   final String id;
@@ -91,6 +93,9 @@ class PlayMessageViewModel {
 
   /// FEATURE-024 — authorized local model execution (untrusted output).
   final PlayAuthorizedLocalExecutionResult? authorizedLocalExecution;
+
+  /// RC-MM-PHOTO-001 — local photo metadata only (no bytes/path).
+  final PlayLocalPhotoAttachment? localPhotoAttachment;
 
   bool get isUser => role == PlayMessageRole.user;
 
@@ -139,6 +144,8 @@ class PlayMessageViewModel {
     bool clearConsentedRequest = false,
     Object? authorizedLocalExecution = _retainAuthorizedLocalExecution,
     bool clearAuthorizedLocalExecution = false,
+    Object? localPhotoAttachment = _retainLocalPhotoAttachment,
+    bool clearLocalPhotoAttachment = false,
   }) => PlayMessageViewModel(
     id: id ?? this.id,
     role: role ?? this.role,
@@ -168,11 +175,17 @@ class PlayMessageViewModel {
         : identical(authorizedLocalExecution, _retainAuthorizedLocalExecution)
         ? this.authorizedLocalExecution
         : authorizedLocalExecution as PlayAuthorizedLocalExecutionResult?,
+    localPhotoAttachment: clearLocalPhotoAttachment
+        ? null
+        : identical(localPhotoAttachment, _retainLocalPhotoAttachment)
+        ? this.localPhotoAttachment
+        : localPhotoAttachment as PlayLocalPhotoAttachment?,
   );
 }
 
 const Object _retainConsentedRequest = Object();
 const Object _retainAuthorizedLocalExecution = Object();
+const Object _retainLocalPhotoAttachment = Object();
 
 class PlayConversationViewModel {
   const PlayConversationViewModel({

@@ -13,6 +13,7 @@ import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import '../../domain/play_turn_integrity/play_turn_integrity.dart';
 import '../../domain/play_authorized_local_model_execution/play_authorized_local_model_execution.dart';
+import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
 import '../../domain/play_quote_summary/play_quote_summary.dart';
 import 'play_evidence_route_resolver.dart';
 import '../../services/assistant_capabilities.dart';
@@ -2650,11 +2651,13 @@ class PlayWorkspacePanel extends StatefulWidget {
     required this.capabilities,
     this.controller,
     this.quoteSummaryPort,
+    this.aiConsentDestination,
   });
 
   final AssistantCapabilities capabilities;
   final PlayConversationController? controller;
   final PlayQuoteSummaryPort? quoteSummaryPort;
+  final PlayAiConsentDestination? aiConsentDestination;
 
   @override
   State<PlayWorkspacePanel> createState() => _PlayWorkspacePanelState();
@@ -2677,6 +2680,7 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
         PlayConversationController(
           capabilities: widget.capabilities,
           quoteSummaryPort: widget.quoteSummaryPort,
+          aiConsentDestination: widget.aiConsentDestination,
         );
     _controller.addListener(_onChanged);
   }

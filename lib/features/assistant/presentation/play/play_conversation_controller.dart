@@ -21,6 +21,7 @@ class PlayConversationController extends ChangeNotifier {
     required AssistantCapabilities capabilities,
     PlayLocalPipeline? pipeline,
     PlayQuoteSummaryPort? quoteSummaryPort,
+    PlayAiConsentDestination? aiConsentDestination,
     PlayUiObserver? observer,
     DateTime Function()? clock,
     LocalPlayConsentedRequestFacade? consentedRequestFacade,
@@ -46,6 +47,7 @@ class PlayConversationController extends ChangeNotifier {
         PlayLocalPipeline(
           capabilities: capabilities,
           quoteSummaryPort: quoteSummaryPort,
+          aiConsentDestination: aiConsentDestination,
           clock: _clock,
         );
     _consentedRequestFacade =

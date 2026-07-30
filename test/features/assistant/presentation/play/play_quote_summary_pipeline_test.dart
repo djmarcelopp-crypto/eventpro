@@ -12,6 +12,7 @@ import 'package:eventpro/features/assistant/models/assistant_intent_type.dart';
 import 'package:eventpro/features/assistant/models/assistant_module_data_source.dart';
 import 'package:eventpro/features/assistant/presentation/play/play_conversation_controller.dart';
 import 'package:eventpro/features/assistant/presentation/play/play_local_pipeline.dart';
+import 'package:eventpro/features/assistant/presentation/play/play_view_models.dart';
 import 'package:eventpro/features/assistant/services/assistant_capabilities.dart';
 import 'package:eventpro/features/quotes/assistant/quotes_play_quote_summary_adapter.dart';
 import 'package:eventpro/features/quotes/models/quote_event_snapshot.dart';
@@ -124,6 +125,15 @@ void main() {
       expect(c021.calls, 1);
       expect(c022.calls, 1);
 
+      // Without injected destination: pack usable, disclosure blocked.
+      expect(
+        result.aiConsent?.status,
+        PlayAiConsentStatus.destinationRequired,
+      );
+      expect(result.aiConsent?.disclosure, isNull);
+      expect(result.groundedContextPack?.pack, isNotNull);
+      expect(result.groundedContextPack!.pack!.empty, isFalse);
+
       final evidence = result.evidenceExplorer;
       expect(evidence, isNotNull);
       final bundle = evidence!.bundle;
@@ -140,6 +150,92 @@ void main() {
         ),
         isTrue,
       );
+    });
+
+    test('smoke found + localMock — disclosureReady, authorizeable pack',
+        () async {
+      final port = await seededPort();
+      final destination = PlayAiConsentDestination.localMock();
+      expect(destination.isEligible, isTrue);
+      expect(destination.isExternal, isFalse);
+
+      final pipeline = PlayLocalPipeline(
+        capabilities: playCaps(),
+        quoteSummaryPort: port,
+        aiConsentDestination: destination,
+        clock: () => now,
+      );
+
+      final result = await pipeline.process(smoke, playMessageId: 'p-mock');
+      final replyBaseline = result.replyText;
+
+      expect(result.intentType, AssistantIntentType.readQuote);
+      expect(result.altersErp, isFalse);
+      expect(result.executes, isFalse);
+      expect(result.replyText, contains('Resumo do orçamento ORC-2026-0001'));
+      expect(result.replyText, contains('Cliente: Maria Silva'));
+      expect(result.replyText, contains('Total: R\$ 2.500,00'));
+
+      final pack = result.groundedContextPack?.pack;
+      expect(pack, isNotNull);
+      expect(pack!.empty, isFalse);
+      expect(
+        result.groundedContextPack!.status ==
+                PlayGroundedContextPackStatus.ready ||
+            result.groundedContextPack!.status ==
+                PlayGroundedContextPackStatus.readyWithLimitations,
+        isTrue,
+      );
+
+      final consent = result.aiConsent;
+      expect(consent, isNotNull);
+      expect(consent!.status, PlayAiConsentStatus.disclosureReady);
+      final disclosure = consent.disclosure;
+      expect(disclosure, isNotNull);
+      expect(disclosure!.entryCount, greaterThan(0));
+      expect(disclosure.sourceCount, greaterThan(0));
+      expect(disclosure.destination.isEligible, isTrue);
+      expect(disclosure.destination.isExternal, isFalse);
+      expect(
+        disclosure.destination.kind,
+        PlayAiConsentDestinationKind.localMock,
+      );
+      expect(disclosure.destination.toDeterministicMap()['causesTransmission'], isFalse);
+      expect(disclosure.destination.toDeterministicMap()['invokesProvider'], isFalse);
+
+      // Text reply unchanged vs destination-less path semantics.
+      final withoutDest = await PlayLocalPipeline(
+        capabilities: playCaps(),
+        quoteSummaryPort: port,
+        clock: () => now,
+      ).process(smoke, playMessageId: 'p-baseline');
+      expect(replyBaseline, withoutDest.replyText);
+
+      // Authorization UI gate: eligible disclosureReady.
+      final vm = PlayAiConsentViewModel.fromResult(
+        consent,
+        enabled: true,
+        isCurrentConsentContext: true,
+      );
+      expect(vm.canAuthorize, isTrue);
+      expect(vm.blockReason, isNull);
+      expect(vm.entryCount, greaterThan(0));
+      expect(vm.sourceCount, greaterThan(0));
+    });
+
+    test('remoteProvider destination remains ineligible', () {
+      final remote = PlayAiConsentDestination(
+        kind: PlayAiConsentDestinationKind.remoteProvider,
+        providerIdentityKey: playAiConsentOpaqueKey('provider|remote'),
+        modelIdentityKey: playAiConsentOpaqueKey('model|remote'),
+        region: PlayAiConsentRegion.brazil,
+        retention: PlayAiConsentRetention.none,
+        training: PlayAiConsentTraining.disabled,
+        configRevision: PlayAiConsentConfigRevision.positiveInt(1),
+      );
+      expect(remote.isEligible, isFalse);
+      expect(remote.isExternal, isTrue);
+      expect(remote.toDeterministicMap()['causesTransmission'], isFalse);
     });
 
     test('real invalidNumber from ORC-26-1', () async {

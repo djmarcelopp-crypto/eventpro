@@ -47,6 +47,7 @@ import '../splash_screen.dart';
 import '../../core/navigation/app_shell.dart';
 import '../../features/dashboard/dashboard_screen.dart';
 import '../../features/assistant/presentation/play/play_page.dart';
+import '../providers/play_ai_consent_destination_provider.dart';
 import '../providers/play_quote_summary_provider.dart';
 
 abstract class AppRoutes {
@@ -156,7 +157,12 @@ abstract class AppRouter {
           builder: (context, state) => Consumer(
             builder: (context, ref, _) {
               final quoteSummaryPort = ref.watch(playQuoteSummaryPortProvider);
-              return PlayPage(quoteSummaryPort: quoteSummaryPort);
+              final aiConsentDestination =
+                  ref.watch(playAiConsentDestinationProvider);
+              return PlayPage(
+                quoteSummaryPort: quoteSummaryPort,
+                aiConsentDestination: aiConsentDestination,
+              );
             },
           ),
         ),

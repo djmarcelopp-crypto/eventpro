@@ -312,6 +312,7 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      await tester.ensureVisible(find.text('Revisar uso de IA'));
       await tester.tap(find.text('Revisar uso de IA'));
       await tester.pumpAndSettle();
       expect(find.text('Preparar solicitação de IA'), findsOneWidget);

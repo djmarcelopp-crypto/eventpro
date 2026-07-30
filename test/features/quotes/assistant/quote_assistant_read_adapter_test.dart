@@ -4,6 +4,7 @@ import 'package:eventpro/features/assistant/models/assistant_read_pagination.dar
 import 'package:eventpro/features/assistant/models/assistant_read_query.dart';
 import 'package:eventpro/features/assistant/models/assistant_read_sort.dart';
 import 'package:eventpro/features/quotes/assistant/quote_assistant_read_adapter.dart';
+import 'package:eventpro/features/quotes/models/quote_event_snapshot.dart';
 import 'package:eventpro/features/quotes/models/quote_status.dart';
 import 'package:eventpro/features/quotes/utils/quote_query_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -127,6 +128,49 @@ void main() {
       final page = await adapter.execute(query(offset: 1, limit: 1));
       expect(page.records, hasLength(1));
       expect(page.metadata.totalMatched, 3);
+    });
+
+    test('RC-FIX-003 expose event/item allowlist attributes', () async {
+      await repository.insert(
+        sampleQuoteDraft(
+          id: 'q-attrs',
+          createdAt: DateTime(2026, 3, 1),
+          items: [
+            sampleLineItem(name: 'Item A', quantity: 2),
+            sampleLineItem(name: 'Item B', quantity: 1.5),
+          ],
+        ).copyWith(
+          eventSnapshot: QuoteEventSnapshot(
+            name: 'Evento X',
+            type: 'Corporativo',
+            date: DateTime(2026, 10, 10),
+          ),
+          validUntil: DateTime(2026, 9, 1),
+        ),
+      );
+      final all = await repository.listAll();
+      final quote = all.firstWhere((q) => q.id == 'q-attrs');
+      final byNumber = await adapter.execute(
+        query(
+          filters: [
+            AssistantReadFilter(
+              field: 'number',
+              operator: 'eq',
+              value: quote.number,
+            ),
+          ],
+        ),
+      );
+      final attrs = byNumber.records.single.attributes;
+      expect(attrs['eventName'], 'Evento X');
+      expect(attrs['eventType'], 'Corporativo');
+      expect(attrs['eventDateIso'], startsWith('2026-10-10'));
+      expect(attrs['validUntilIso'], startsWith('2026-09-01'));
+      expect(attrs['item0Name'], 'Item A');
+      expect(attrs['item0Quantity'], '2');
+      expect(attrs['item1Name'], 'Item B');
+      expect(attrs['item1Quantity'], '1.5');
+      expect(attrs.containsKey('item2Name'), isFalse);
     });
   });
 }

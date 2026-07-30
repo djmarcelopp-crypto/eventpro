@@ -185,6 +185,7 @@ class LocalAssistantResponseBuilder implements AssistantResponseBuilder {
     return switch (type) {
       AssistantIntentType.createEvent => 'criação de evento',
       AssistantIntentType.createQuote => 'criação de orçamento',
+      AssistantIntentType.readQuote => 'consulta de orçamento',
       AssistantIntentType.checkSchedule => 'consulta de agenda',
       AssistantIntentType.checkAvailability => 'consulta de disponibilidade',
       AssistantIntentType.searchClient => 'busca de cliente',

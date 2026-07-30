@@ -6,6 +6,7 @@ import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
 import '../../domain/play_consented_request_envelope/play_consented_request_envelope.dart';
 import '../../domain/play_authorized_local_model_execution/play_authorized_local_model_execution.dart';
+import '../../domain/play_quote_summary/play_quote_summary.dart';
 import '../../services/assistant_capabilities.dart';
 import '../../services/local_mock_play_authorized_execution_adapter.dart';
 import 'play_conversation_types.dart';
@@ -19,6 +20,7 @@ class PlayConversationController extends ChangeNotifier {
   PlayConversationController({
     required AssistantCapabilities capabilities,
     PlayLocalPipeline? pipeline,
+    PlayQuoteSummaryPort? quoteSummaryPort,
     PlayUiObserver? observer,
     DateTime Function()? clock,
     LocalPlayConsentedRequestFacade? consentedRequestFacade,
@@ -41,7 +43,11 @@ class PlayConversationController extends ChangeNotifier {
            const PlayConsentedRequestConsentProjectionAdapter() {
     _pipeline =
         pipeline ??
-        PlayLocalPipeline(capabilities: capabilities, clock: _clock);
+        PlayLocalPipeline(
+          capabilities: capabilities,
+          quoteSummaryPort: quoteSummaryPort,
+          clock: _clock,
+        );
     _consentedRequestFacade =
         consentedRequestFacade ??
         LocalPlayConsentedRequestFacade(

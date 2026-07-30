@@ -18,6 +18,7 @@ import '../../domain/event_preparation/event_preparation.dart';
 import '../../domain/executive_timeline/executive_timeline.dart';
 import '../../domain/play_orchestrator/play_orchestrator.dart';
 import '../../domain/lifecycle/lifecycle.dart';
+import '../../domain/play_quote_summary/play_quote_summary.dart';
 import '../../domain/proposal/proposal.dart';
 import '../../domain/tools/assistant_tool.dart';
 import '../../domain/tools/assistant_tool_request.dart';
@@ -31,6 +32,7 @@ import '../../services/assistant_capabilities.dart';
 import '../../services/local_assistant_intent_classifier.dart';
 import '../../services/local_assistant_response_builder.dart';
 import '../../services/local_mock_tool_executor.dart';
+import '../../../../core/formatting/brazilian_date_format.dart';
 import 'play_view_models.dart';
 
 /// Result of one PLAY local turn (read-only; never mutates ERP).
@@ -111,6 +113,7 @@ class PlayPipelineResult {
 class PlayLocalPipeline {
   PlayLocalPipeline({
     required AssistantCapabilities capabilities,
+    this._quoteSummaryPort,
     LocalAssistantIntentClassifier? classifier,
     LocalMockToolExecutor? toolExecutor,
     LocalCommercialFacade? commercialFacade,
@@ -266,6 +269,7 @@ class PlayLocalPipeline {
            );
 
   final AssistantCapabilities _capabilities;
+  final PlayQuoteSummaryPort? _quoteSummaryPort;
   final LocalAssistantIntentClassifier _classifier;
   final LocalMockToolExecutor _tools;
   final LocalCommercialFacade _commercial;
@@ -332,95 +336,125 @@ class PlayLocalPipeline {
             confidence: AssistantConfidence.none,
           );
 
-    final toolId = _toolFor(primary.type, rawText);
-    final toolRes = await _tools.execute(
-      AssistantToolRequest(
-        toolId: AssistantToolId(toolId),
-        context: AssistantToolExecutionContext(
-          correlationId: correlationId,
-          intentLabel: primary.type.name,
+    final isReadQuote = primary.type == AssistantIntentType.readQuote;
+
+    late final String toolId;
+    late final List<AssistantToolReference> toolReferences;
+    String? quoteSummaryBody;
+    PlayContext? readQuotePlayContext;
+
+    if (isReadQuote) {
+      toolId = '';
+      toolReferences = const [];
+      final publicNumber = extractQuotePublicNumber(rawText) ?? '';
+      final port = _quoteSummaryPort;
+      late final PlayQuoteSummaryLookupResult lookup;
+      try {
+        lookup = port == null
+            ? const PlayQuoteSummaryInternalFallback()
+            : await port.lookupByPublicNumber(
+                publicNumber: publicNumber,
+                capabilities: _capabilities,
+              );
+      } catch (_) {
+        lookup = const PlayQuoteSummaryInternalFallback();
+      }
+      quoteSummaryBody = _formatQuoteSummaryReply(lookup);
+      if (lookup is PlayQuoteSummaryFound) {
+        readQuotePlayContext = _playContextForFoundQuote(lookup.projection);
+      }
+    } else {
+      toolId = _toolFor(primary.type, rawText);
+      final toolRes = await _tools.execute(
+        AssistantToolRequest(
+          toolId: AssistantToolId(toolId),
+          context: AssistantToolExecutionContext(
+            correlationId: correlationId,
+            intentLabel: primary.type.name,
+          ),
         ),
-      ),
-    );
+      );
+      toolReferences = toolRes.result.references;
+    }
 
     final folded = rawText.toLowerCase();
-    final wantsCommercial =
-        toolId.contains('commercial') ||
-        folded.contains('comercial') ||
-        folded.contains('oportunidade') ||
-        folded.contains('risco comercial');
-    final wantsOperational =
-        toolId.contains('operational') ||
-        toolId.contains('Intelligence') ||
-        folded.contains('operacional') ||
-        folded.contains('situação do evento') ||
-        folded.contains('situacao do evento') ||
-        folded.contains('pendência') ||
-        folded.contains('pendencia');
-    final wantsMultimodal =
-        toolId.contains('multimodal') ||
-        folded.contains('foto') ||
-        folded.contains('áudio') ||
-        folded.contains('audio') ||
-        folded.contains('transcri') ||
-        folded.contains('descrição de foto') ||
-        folded.contains('descricao de foto');
-    final wantsProposal =
-        folded.contains('proposta') ||
-        folded.contains('posso enviar') ||
-        folded.contains('falta alguma informação') ||
-        folded.contains('falta alguma informacao') ||
-        folded.contains('quais riscos') ||
-        folded.contains('pronto para proposta') ||
-        folded.contains('checklist da proposta') ||
-        folded.contains('readiness');
-    final wantsLifecycle =
-        folded.contains('como está meu evento') ||
-        folded.contains('como esta meu evento') ||
-        folded.contains('estamos atrasados') ||
-        folded.contains('próximo passo') ||
-        folded.contains('proximo passo') ||
-        folded.contains('existe algum bloqueio') ||
-        folded.contains('ciclo de vida') ||
-        folded.contains('lifecycle') ||
-        folded.contains('fase do evento') ||
-        folded.contains('saúde do evento') ||
-        folded.contains('saude do evento');
-    final wantsDaily =
-        folded.contains('como está meu dia') ||
-        folded.contains('como esta meu dia') ||
-        folded.contains('o que precisa da minha atenção') ||
-        folded.contains('precisa da minha atencao') ||
-        folded.contains('qual evento é prioridade') ||
-        folded.contains('qual evento e prioridade') ||
-        folded.contains('resumo do dia') ||
-        folded.contains('operações do dia') ||
-        folded.contains('operacoes do dia') ||
-        folded.contains('meu dia');
-    final wantsPreparation =
-        folded.contains('meu evento está pronto') ||
-        folded.contains('meu evento esta pronto') ||
-        folded.contains('falta alguma coisa') ||
-        folded.contains('posso iniciar a montagem') ||
-        folded.contains('iniciar a montagem') ||
-        folded.contains('existe algum bloqueio') ||
-        folded.contains('ready check') ||
-        folded.contains('prontidão do evento') ||
-        folded.contains('prontidao do evento') ||
-        folded.contains('está preparado') ||
-        folded.contains('esta preparado');
-    final wantsBrain =
-        folded.contains('qual é a situação geral') ||
-        folded.contains('qual e a situacao geral') ||
-        folded.contains('situação geral') ||
-        folded.contains('situacao geral') ||
-        folded.contains('o que mais preocupa hoje') ||
-        folded.contains('existe alguma inconsistência') ||
-        folded.contains('existe alguma inconsistencia') ||
-        folded.contains('qual decisão devo tomar agora') ||
-        folded.contains('qual decisao devo tomar agora') ||
-        folded.contains('event brain') ||
-        folded.contains('decision center');
+    final wantsCommercial = !isReadQuote &&
+        (toolId.contains('commercial') ||
+            folded.contains('comercial') ||
+            folded.contains('oportunidade') ||
+            folded.contains('risco comercial'));
+    final wantsOperational = !isReadQuote &&
+        (toolId.contains('operational') ||
+            toolId.contains('Intelligence') ||
+            folded.contains('operacional') ||
+            folded.contains('situação do evento') ||
+            folded.contains('situacao do evento') ||
+            folded.contains('pendência') ||
+            folded.contains('pendencia'));
+    final wantsMultimodal = !isReadQuote &&
+        (toolId.contains('multimodal') ||
+            folded.contains('foto') ||
+            folded.contains('áudio') ||
+            folded.contains('audio') ||
+            folded.contains('transcri') ||
+            folded.contains('descrição de foto') ||
+            folded.contains('descricao de foto'));
+    final wantsProposal = !isReadQuote &&
+        (folded.contains('proposta') ||
+            folded.contains('posso enviar') ||
+            folded.contains('falta alguma informação') ||
+            folded.contains('falta alguma informacao') ||
+            folded.contains('quais riscos') ||
+            folded.contains('pronto para proposta') ||
+            folded.contains('checklist da proposta') ||
+            folded.contains('readiness'));
+    final wantsLifecycle = !isReadQuote &&
+        (folded.contains('como está meu evento') ||
+            folded.contains('como esta meu evento') ||
+            folded.contains('estamos atrasados') ||
+            folded.contains('próximo passo') ||
+            folded.contains('proximo passo') ||
+            folded.contains('existe algum bloqueio') ||
+            folded.contains('ciclo de vida') ||
+            folded.contains('lifecycle') ||
+            folded.contains('fase do evento') ||
+            folded.contains('saúde do evento') ||
+            folded.contains('saude do evento'));
+    final wantsDaily = !isReadQuote &&
+        (folded.contains('como está meu dia') ||
+            folded.contains('como esta meu dia') ||
+            folded.contains('o que precisa da minha atenção') ||
+            folded.contains('precisa da minha atencao') ||
+            folded.contains('qual evento é prioridade') ||
+            folded.contains('qual evento e prioridade') ||
+            folded.contains('resumo do dia') ||
+            folded.contains('operações do dia') ||
+            folded.contains('operacoes do dia') ||
+            folded.contains('meu dia'));
+    final wantsPreparation = !isReadQuote &&
+        (folded.contains('meu evento está pronto') ||
+            folded.contains('meu evento esta pronto') ||
+            folded.contains('falta alguma coisa') ||
+            folded.contains('posso iniciar a montagem') ||
+            folded.contains('iniciar a montagem') ||
+            folded.contains('existe algum bloqueio') ||
+            folded.contains('ready check') ||
+            folded.contains('prontidão do evento') ||
+            folded.contains('prontidao do evento') ||
+            folded.contains('está preparado') ||
+            folded.contains('esta preparado'));
+    final wantsBrain = !isReadQuote &&
+        (folded.contains('qual é a situação geral') ||
+            folded.contains('qual e a situacao geral') ||
+            folded.contains('situação geral') ||
+            folded.contains('situacao geral') ||
+            folded.contains('o que mais preocupa hoje') ||
+            folded.contains('existe alguma inconsistência') ||
+            folded.contains('existe alguma inconsistencia') ||
+            folded.contains('qual decisão devo tomar agora') ||
+            folded.contains('qual decisao devo tomar agora') ||
+            folded.contains('event brain') ||
+            folded.contains('decision center'));
 
     PlayOperationalStateViewModel? operational;
     PlayCommercialSummaryViewModel? commercial;
@@ -435,7 +469,7 @@ class PlayLocalPipeline {
     PlayExecutiveTimelineDebugViewModel? executiveTimelineVm;
     PlayCrossModuleInsightsDebugViewModel? crossModuleInsightsVm;
     PlayResponseBuilderDebugViewModel? playResponseBuilderVm;
-    PlayContext? playContextForResponse;
+    PlayContext? playContextForResponse = readQuotePlayContext;
     ExecutiveTimeline? timelineForResponse;
     CrossModuleInsights? insightsForResponse;
     var planModuleIdsForResponse = <String>[];
@@ -472,7 +506,7 @@ class PlayLocalPipeline {
     }
 
     var orchestrated = false;
-    if (_capabilities.canPlayOrchestrator) {
+    if (!isReadQuote && _capabilities.canPlayOrchestrator) {
       try {
         final orch =
             _sessionOrchestratorOverride ??
@@ -1005,8 +1039,7 @@ class PlayLocalPipeline {
     );
     final reply = _composeReply(
       intentLabel: intentLabel,
-      toolId: toolId,
-      toolStatus: toolRes.result.status.name,
+      quoteSummaryBody: quoteSummaryBody,
       commercial: commercial,
       operational: operational,
       multimodal: multimodal,
@@ -1031,11 +1064,12 @@ class PlayLocalPipeline {
     );
 
     // FEATURE-019 — always exactly once after 015 and before 016.
+    // readQuote: empty references (public ORC number is never a navigable entityId).
     final evidenceLinkCoverage = _playEvidenceLinkCoverage.compose(
       PlayEvidenceLinkCoverageInput(
         messageId: evidenceMessageId,
         correlationId: correlationId,
-        references: toolRes.result.references,
+        references: isReadQuote ? const [] : toolReferences,
         evidenceResult: evidenceExplorer,
       ),
     );
@@ -1155,6 +1189,9 @@ class PlayLocalPipeline {
   }
 
   String _toolFor(AssistantIntentType type, String raw) {
+    if (type == AssistantIntentType.readQuote) {
+      return '';
+    }
     final folded = raw.toLowerCase();
     if (folded.contains('posso começar a montagem') ||
         folded.contains('posso comecar a montagem') ||
@@ -1482,10 +1519,19 @@ class PlayLocalPipeline {
     return 'Criar evento';
   }
 
+  PlayContext _playContextForFoundQuote(PlayQuoteSummaryProjection projection) {
+    final summaries = <String>[
+      'Resumo do orçamento ${projection.publicNumber}',
+      if ((projection.clientName ?? '').trim().isNotEmpty)
+        'Cliente: ${projection.clientName!.trim()}',
+      'Status: ${projection.statusLabelPt}',
+    ];
+    return PlayContext(summaries: List.unmodifiable(summaries));
+  }
+
   String _composeReply({
     required String intentLabel,
-    required String toolId,
-    required String toolStatus,
+    String? quoteSummaryBody,
     required PlayCommercialSummaryViewModel? commercial,
     required PlayOperationalStateViewModel? operational,
     required PlayMultimodalSummaryViewModel? multimodal,
@@ -1501,8 +1547,12 @@ class PlayLocalPipeline {
   }) {
     final buf = StringBuffer();
     buf.writeln('Interpretei como $intentLabel.');
-    buf.writeln('Consultei a ferramenta local `$toolId` ($toolStatus).');
     buf.writeln();
+
+    if (quoteSummaryBody != null && quoteSummaryBody.trim().isNotEmpty) {
+      buf.writeln(quoteSummaryBody.trim());
+      buf.writeln();
+    }
 
     final legacy = _composeLegacyModuleBody(
       commercial: commercial,
@@ -1524,32 +1574,25 @@ class PlayLocalPipeline {
       buf.writeln();
     }
 
+    final presentedNorm = <String>{
+      for (final line in buf.toString().split('\n'))
+        if (line.trim().isNotEmpty)
+          normalizeResponseContent(line.replaceFirst(RegExp(r'^·\s*'), '')),
+    };
+
     if (blueprint != null && !blueprint.empty) {
-      final legacyNorm = {
-        for (final line in legacy.split('\n'))
-          if (line.trim().isNotEmpty)
-            normalizeResponseContent(line.replaceFirst(RegExp(r'^·\s*'), '')),
-      };
       for (final section in blueprint.sections) {
-        if (section.kind == PlayResponseSectionKind.limitations) {
-          if (section.items.isEmpty) continue;
-          buf.writeln(section.kind.labelPt);
-          for (final item in section.items.take(8)) {
-            buf.writeln('· ${item.content}');
-          }
-          buf.writeln();
-          continue;
-        }
         if (section.items.isEmpty) continue;
         final fresh = <PlayResponseItem>[
           for (final item in section.items)
-            if (!legacyNorm.contains(normalizeResponseContent(item.content)))
+            if (!presentedNorm.contains(normalizeResponseContent(item.content)))
               item,
         ];
         if (fresh.isEmpty) continue;
         buf.writeln(section.kind.labelPt);
         for (final item in fresh.take(8)) {
           buf.writeln('· ${item.content}');
+          presentedNorm.add(normalizeResponseContent(item.content));
         }
         buf.writeln();
       }
@@ -1560,6 +1603,78 @@ class PlayLocalPipeline {
       'Nenhum orçamento, contrato ou alteração de ERP foi gerado.',
     );
     return buf.toString().trim();
+  }
+
+  String _formatQuoteSummaryReply(PlayQuoteSummaryLookupResult result) {
+    return switch (result) {
+      PlayQuoteSummaryCapabilityDisabled() =>
+        'A consulta estruturada de orçamento não está disponível neste momento.',
+      PlayQuoteSummaryInvalidNumber() =>
+        'Informe o número do orçamento no formato ORC-AAAA-NNNN.',
+      PlayQuoteSummaryNotFound(:final publicNumber) =>
+        'Não encontrei o orçamento $publicNumber.',
+      PlayQuoteSummaryDataIntegrityConflict(:final publicNumber) =>
+        'Há um conflito de integridade para o orçamento $publicNumber. '
+            'A consulta foi interrompida por segurança.',
+      PlayQuoteSummaryInternalFallback() =>
+        'Não foi possível concluir a consulta de orçamento no momento.',
+      PlayQuoteSummaryFound(:final projection) =>
+        _formatFoundQuoteSummary(projection),
+    };
+  }
+
+  String _formatFoundQuoteSummary(PlayQuoteSummaryProjection projection) {
+    final buf = StringBuffer()
+      ..writeln('Resumo do orçamento ${projection.publicNumber}');
+    final client = projection.clientName?.trim();
+    if (client != null && client.isNotEmpty) {
+      buf.writeln('Cliente: $client');
+    }
+    final eventParts = <String>[
+      if ((projection.eventName ?? '').trim().isNotEmpty)
+        projection.eventName!.trim(),
+      if ((projection.eventType ?? '').trim().isNotEmpty)
+        projection.eventType!.trim(),
+    ];
+    final eventDate = projection.eventDate;
+    if (eventDate != null) {
+      eventParts.add('Data: ${BrazilianDateFormat.format(eventDate)}');
+    }
+    if (eventParts.isNotEmpty) {
+      buf.writeln('Evento: ${eventParts.join(' · ')}');
+    }
+    buf.writeln('Status: ${projection.statusLabelPt}');
+    final validUntil = projection.validUntil;
+    if (validUntil != null) {
+      buf.writeln('Validade: ${BrazilianDateFormat.format(validUntil)}');
+    }
+    final total = projection.totalCents;
+    if (total != null) {
+      buf.writeln('Total: ${_formatCentsBr(total)}');
+    }
+    if (projection.items.isNotEmpty) {
+      buf.writeln('Itens principais:');
+      for (final item in projection.items) {
+        buf.writeln('· ${item.name} (${item.quantity})');
+      }
+    }
+    return buf.toString().trim();
+  }
+
+  static String _formatCentsBr(int cents) {
+    final negative = cents < 0;
+    final abs = cents.abs();
+    final reais = abs ~/ 100;
+    final centavos = (abs % 100).toString().padLeft(2, '0');
+    final digits = reais.toString();
+    final buffered = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      final fromEnd = digits.length - i;
+      if (i > 0 && fromEnd % 3 == 0) buffered.write('.');
+      buffered.write(digits[i]);
+    }
+    final formatted = 'R\$ $buffered,$centavos';
+    return negative ? '-$formatted' : formatted;
   }
 
   String _composeLegacyModuleBody({

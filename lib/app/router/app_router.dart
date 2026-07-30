@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/agenda/agenda_block_detail_screen.dart';
@@ -46,6 +47,7 @@ import '../splash_screen.dart';
 import '../../core/navigation/app_shell.dart';
 import '../../features/dashboard/dashboard_screen.dart';
 import '../../features/assistant/presentation/play/play_page.dart';
+import '../providers/play_quote_summary_provider.dart';
 
 abstract class AppRoutes {
   static const splash = '/';
@@ -151,7 +153,12 @@ abstract class AppRouter {
         ),
         GoRoute(
           path: AppRoutes.assistant,
-          builder: (context, state) => const PlayPage(),
+          builder: (context, state) => Consumer(
+            builder: (context, ref, _) {
+              final quoteSummaryPort = ref.watch(playQuoteSummaryPortProvider);
+              return PlayPage(quoteSummaryPort: quoteSummaryPort);
+            },
+          ),
         ),
         GoRoute(
           path: AppRoutes.catalog,

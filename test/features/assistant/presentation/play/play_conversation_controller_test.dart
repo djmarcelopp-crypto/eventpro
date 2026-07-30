@@ -1,4 +1,5 @@
 import 'package:eventpro/features/assistant/domain/play_follow_up_continuity/play_follow_up_continuity.dart';
+import 'package:eventpro/features/assistant/domain/play_quote_summary/play_quote_summary.dart';
 import 'package:eventpro/features/assistant/presentation/play/play.dart';
 import 'package:eventpro/features/assistant/services/assistant_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,8 +50,24 @@ void main() {
     test('4 pipeline returns PLAY reply', () async {
       final c = PlayConversationController(capabilities: caps(), clock: clock);
       await c.send('Mostre a situação comercial do evento.');
-      expect(c.messages.last.text, contains('ferramenta local'));
+      expect(c.messages.last.text, contains('Interpretei como'));
       expect(c.messages.last.text, contains('Nenhuma ação automática'));
+      expect(c.messages.last.text, isNot(contains('ferramenta local')));
+      expect(c.messages.last.text, isNot(contains('assistant.commercialSummary')));
+      c.dispose();
+    });
+
+    test('RC-FIX-003 readQuote path avoids tool id in reply', () async {
+      final c = PlayConversationController(
+        capabilities: AssistantCapabilities.localPlayUi(),
+        quoteSummaryPort: _NotFoundQuotePort(),
+        clock: clock,
+      );
+      await c.send('Mostre um resumo do orçamento ORC-2026-0001');
+      final text = c.messages.last.text;
+      expect(text, contains('consulta de orçamento'));
+      expect(text, isNot(contains('ferramenta local')));
+      expect(text, isNot(contains('assistant.commercialSummary')));
       c.dispose();
     });
 
@@ -187,4 +204,13 @@ class _FailingPipeline extends PlayLocalPipeline {
   }) async {
     throw StateError('simulated');
   }
+}
+
+class _NotFoundQuotePort implements PlayQuoteSummaryPort {
+  @override
+  Future<PlayQuoteSummaryLookupResult> lookupByPublicNumber({
+    required String publicNumber,
+    required AssistantCapabilities capabilities,
+  }) async =>
+      PlayQuoteSummaryNotFound(publicNumber);
 }

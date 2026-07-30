@@ -271,6 +271,15 @@ void main() {
       expect(plan.summary, contains('Nenhuma ação executável'));
     });
 
+    test('RC-FIX-003 readQuote yields empty non-write plan', () async {
+      final plan = planner.plan(
+        baseResponse(intent: AssistantIntentType.readQuote),
+      );
+      expect(plan.steps, isEmpty);
+      expect(plan.readySteps, isEmpty);
+      expect(plan.overallStatus, AssistantExecutionStatus.unavailable);
+    });
+
     test('planner ignores friendlyMessage and stays deterministic', () async {
       final a = planner.plan(
         baseResponse(

@@ -2318,6 +2318,8 @@ void main() {
     test('117 localPlayUi enables turn integrity', () {
       final caps = AssistantCapabilities.localPlayUi();
       expect(caps.canPlayTurnIntegrity, true);
+      expect(caps.canPlanStructuredQuoteRead, true);
+      expect(caps.canExecuteStructuredQuoteRead, true);
     });
 
     test('118 empty relatedArtifactKey rejected', () {

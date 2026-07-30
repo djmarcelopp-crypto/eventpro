@@ -1,3 +1,4 @@
+import '../domain/play_quote_summary/quote_public_number.dart';
 import '../models/assistant_read_intent.dart';
 import '../models/assistant_read_status_lexicon.dart';
 import '../models/assistant_request.dart';
@@ -81,7 +82,7 @@ class LocalAssistantReadIntentResolver {
       'mais recente',
     ];
     if (verbs.any(folded.contains)) return true;
-    if (RegExp(r'ORC-\d{4}-\d{4}', caseSensitive: false).hasMatch(raw)) {
+    if (extractQuotePublicNumber(raw) != null) {
       return true;
     }
     if (folded.contains('status') && _mentionsQuote(folded)) return true;
@@ -116,11 +117,8 @@ class LocalAssistantReadIntentResolver {
         RegExp(r'\b\d{1,2}\s+ultimos\b').hasMatch(folded);
   }
 
-  static String? _extractQuoteNumber(String raw) {
-    final match =
-        RegExp(r'ORC-\d{4}-\d{4}', caseSensitive: false).firstMatch(raw);
-    return match?.group(0)?.toUpperCase();
-  }
+  static String? _extractQuoteNumber(String raw) =>
+      extractQuotePublicNumber(raw);
 
   static String? _extractLooseNumber(String folded) {
     final match = RegExp(

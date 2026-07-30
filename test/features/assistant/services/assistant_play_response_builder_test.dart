@@ -682,6 +682,12 @@ void main() {
         ),
         isNotEmpty,
       );
+      expect(
+        LocalAssistantResponseBuilder.labelForIntent(
+          AssistantIntentType.readQuote,
+        ),
+        'consulta de orçamento',
+      );
     });
 
     test('33 observation never logs message content', () {

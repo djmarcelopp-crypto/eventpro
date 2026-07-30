@@ -207,6 +207,30 @@ void main() {
       expect(response.writeWarnings, isEmpty);
     });
 
+    test('RC-FIX-003 readQuote never maps to write intent', () async {
+      final orchestrator = LocalAssistantOrchestrator(clock: () => now);
+      final response = await orchestrator.handle(
+        AssistantRequest(
+          id: 'req-read-quote',
+          rawText: 'Mostre um resumo do orçamento ORC-2026-0001',
+          locale: 'pt_BR',
+          timezone: 'America/Sao_Paulo',
+          timestamp: now,
+          origin: AssistantInputOrigin.typedText,
+        ),
+      );
+
+      expect(response.primaryIntent.type, AssistantIntentType.readQuote);
+      expect(response.writeResult, isNull);
+      expect(response.writeValidation, isNull);
+      expect(response.writeAuthorization, isNull);
+      final intent = factory.fromPipeline(
+        response: response,
+        plan: response.executionPlan!,
+      );
+      expect(intent, isNull);
+    });
+
     test('factory mapeia preconditions do ExecutionPlan', () async {
       final orchestrator = LocalAssistantOrchestrator(clock: () => now);
       final base = await orchestrator.handle(

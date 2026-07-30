@@ -4,6 +4,10 @@
 enum AssistantIntentType {
   createEvent,
   createQuote,
+
+  /// Structured ERP quote summary by public number (read-only).
+  readQuote,
+
   checkSchedule,
   checkAvailability,
   searchClient,

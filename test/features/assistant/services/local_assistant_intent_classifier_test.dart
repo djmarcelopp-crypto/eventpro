@@ -113,5 +113,114 @@ void main() {
       );
       expect(intents.first.type, AssistantIntentType.unknown);
     });
+
+    test('RC-FIX-003 smoke summary by public number is readQuote', () {
+      final intents = classifier.classify(
+        request: req('Mostre um resumo do orçamento ORC-2026-0001'),
+        parseResult: const AssistantParseResult(entities: []),
+      );
+      expect(intents, hasLength(1));
+      expect(intents.first.type, AssistantIntentType.readQuote);
+      expect(intents.first.confidence.score, greaterThanOrEqualTo(0.95));
+    });
+
+    test('RC-FIX-003 status / bare ORC / lowercase / invalid ORC are readQuote', () {
+      expect(
+        classifier
+            .classify(
+              request: req('status do orçamento ORC-2026-0001'),
+              parseResult: const AssistantParseResult(entities: []),
+            )
+            .first
+            .type,
+        AssistantIntentType.readQuote,
+      );
+      expect(
+        classifier
+            .classify(
+              request: req('orçamento ORC-2026-0001'),
+              parseResult: const AssistantParseResult(entities: []),
+            )
+            .first
+            .type,
+        AssistantIntentType.readQuote,
+      );
+      expect(
+        classifier
+            .classify(
+              request: req('mostre o orçamento orc-2026-0001'),
+              parseResult: const AssistantParseResult(entities: []),
+            )
+            .first
+            .type,
+        AssistantIntentType.readQuote,
+      );
+      expect(
+        classifier
+            .classify(
+              request: req('Mostre o orçamento ORC-26-1'),
+              parseResult: const AssistantParseResult(entities: []),
+            )
+            .first
+            .type,
+        AssistantIntentType.readQuote,
+      );
+    });
+
+    test('RC-FIX-003 explicit create beats ORC token', () {
+      expect(
+        classifier
+            .classify(
+              request: req('Criar orçamento para festa ORC-2026-0001'),
+              parseResult: const AssistantParseResult(entities: []),
+            )
+            .first
+            .type,
+        AssistantIntentType.createQuote,
+      );
+      expect(
+        classifier
+            .classify(
+              request: req('gerar orçamento ORC-2026-0001'),
+              parseResult: const AssistantParseResult(entities: []),
+            )
+            .first
+            .type,
+        AssistantIntentType.createQuote,
+      );
+      expect(
+        classifier
+            .classify(
+              request: req('novo orçamento para casamento'),
+              parseResult: const AssistantParseResult(entities: []),
+            )
+            .first
+            .type,
+        AssistantIntentType.createQuote,
+      );
+    });
+
+    test('RC-FIX-003 aggregate listing without number is not readQuote', () {
+      expect(
+        classifier
+            .classify(
+              request: req('Liste os orçamentos recentes'),
+              parseResult: const AssistantParseResult(entities: []),
+            )
+            .first
+            .type,
+        isNot(AssistantIntentType.readQuote),
+      );
+      expect(
+        classifier
+            .classify(
+              request: req('Quantos orçamentos abertos?'),
+              parseResult: const AssistantParseResult(entities: []),
+            )
+            .first
+            .type,
+        isNot(AssistantIntentType.readQuote),
+      );
+    });
   });
 }

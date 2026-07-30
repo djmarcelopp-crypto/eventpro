@@ -141,6 +141,7 @@ void main() {
       expect(AssistantInputOrigin.values, contains(AssistantInputOrigin.audioTranscript));
       expect(AssistantInputOrigin.values, contains(AssistantInputOrigin.whatsappConversation));
       expect(AssistantIntentType.values, contains(AssistantIntentType.checkAvailability));
+      expect(AssistantIntentType.values, contains(AssistantIntentType.readQuote));
       expect(AssistantIntentType.values, contains(AssistantIntentType.unknown));
     });
   });

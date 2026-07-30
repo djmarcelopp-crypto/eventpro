@@ -13,6 +13,7 @@ import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import '../../domain/play_turn_integrity/play_turn_integrity.dart';
 import '../../domain/play_authorized_local_model_execution/play_authorized_local_model_execution.dart';
+import '../../domain/play_quote_summary/play_quote_summary.dart';
 import 'play_evidence_route_resolver.dart';
 import '../../services/assistant_capabilities.dart';
 import '../assistant_shell/widgets/assistant_shell_shared.dart';
@@ -2648,10 +2649,12 @@ class PlayWorkspacePanel extends StatefulWidget {
     super.key,
     required this.capabilities,
     this.controller,
+    this.quoteSummaryPort,
   });
 
   final AssistantCapabilities capabilities;
   final PlayConversationController? controller;
+  final PlayQuoteSummaryPort? quoteSummaryPort;
 
   @override
   State<PlayWorkspacePanel> createState() => _PlayWorkspacePanelState();
@@ -2671,7 +2674,10 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
     _composerFocus = FocusNode();
     _controller =
         widget.controller ??
-        PlayConversationController(capabilities: widget.capabilities);
+        PlayConversationController(
+          capabilities: widget.capabilities,
+          quoteSummaryPort: widget.quoteSummaryPort,
+        );
     _controller.addListener(_onChanged);
   }
 

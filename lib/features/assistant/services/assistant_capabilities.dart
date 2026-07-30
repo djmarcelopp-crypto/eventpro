@@ -488,6 +488,9 @@ class AssistantCapabilities {
     bool enableCognitivePanels = true,
     bool demoFriendly = false,
   }) => AssistantCapabilities(
+    integrationMode: AssistantIntegrationMode.erp,
+    canPlanStructuredQuoteRead: true,
+    canExecuteStructuredQuoteRead: true,
     canOperationalIntelligence: enableCognitivePanels,
     canOperationalRecommendations: enableCognitivePanels,
     canOperationalInsights: enableCognitivePanels,

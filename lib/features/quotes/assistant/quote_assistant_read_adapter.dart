@@ -165,6 +165,8 @@ class QuoteAssistantReadAdapter implements AssistantReadAdapter {
       'totalCents': '${quote.totalCents}',
       'createdAt': quote.createdAt.toUtc().toIso8601String(),
       'updatedAt': quote.updatedAt.toUtc().toIso8601String(),
+      ..._eventAttributes(quote),
+      ..._itemAttributes(quote),
     };
     final fields = projection
         .map((f) => f.trim())
@@ -181,6 +183,50 @@ class QuoteAssistantReadAdapter implements AssistantReadAdapter {
       displayName: quote.number,
       attributes: attributes,
     );
+  }
+
+  /// Allowlisted event/validity attributes for PLAY quote summary (RC-FIX-003).
+  static Map<String, String> _eventAttributes(Quote quote) {
+    final event = quote.eventSnapshot;
+    final out = <String, String>{};
+    final name = event.name?.trim();
+    if (name != null && name.isNotEmpty) out['eventName'] = name;
+    final type = event.type?.trim();
+    if (type != null && type.isNotEmpty) out['eventType'] = type;
+    final eventDate = event.date;
+    if (eventDate != null) {
+      out['eventDateIso'] =
+          DateTime(eventDate.year, eventDate.month, eventDate.day)
+              .toIso8601String();
+    }
+    final validUntil = quote.validUntil;
+    if (validUntil != null) {
+      out['validUntilIso'] =
+          DateTime(validUntil.year, validUntil.month, validUntil.day)
+              .toIso8601String();
+    }
+    return out;
+  }
+
+  /// Up to 5 line items — name + canonical quantity only (no price/description).
+  static Map<String, String> _itemAttributes(Quote quote) {
+    final out = <String, String>{};
+    final limit = quote.items.length < 5 ? quote.items.length : 5;
+    for (var i = 0; i < limit; i++) {
+      final item = quote.items[i];
+      final name = item.name.trim();
+      if (name.isEmpty) continue;
+      out['item${i}Name'] = name;
+      out['item${i}Quantity'] = _canonicalQuantity(item.quantity);
+    }
+    return out;
+  }
+
+  static String _canonicalQuantity(double quantity) {
+    if (quantity == quantity.roundToDouble()) {
+      return '${quantity.round()}';
+    }
+    return '$quantity';
   }
 
   static int _elapsed(DateTime start, DateTime end) {

@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../models/quote_pdf_acceptance_section.dart';
-import '../models/quote_pdf_client_section.dart';
 import '../models/quote_pdf_document_data.dart';
 import '../models/quote_pdf_event_section.dart';
 import '../models/quote_pdf_financial_summary.dart';
@@ -303,7 +302,7 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
         pw.Expanded(
           child: _infoBlock(
             title: 'Cliente',
-            lines: _clientLines(data.client),
+            lines: QuotePdfFormatter.clientInfoLines(data.client),
             theme: theme,
           ),
         ),
@@ -319,38 +318,6 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
         ],
       ],
     );
-  }
-
-  List<String> _clientLines(QuotePdfClientSection client) {
-    final lines = <String>[
-      '${client.name} (${client.typeLabel})',
-    ];
-
-    final document = QuotePdfFormatter.joinInlineParts([
-      if (client.documentLabel != null && client.documentValue != null)
-        '${client.documentLabel}: ${client.documentValue}',
-    ]);
-    if (document != null) {
-      lines.add(document);
-    }
-
-    final contacts = client.contactLines.join(' • ');
-    if (contacts.isNotEmpty) {
-      lines.add(contacts);
-    }
-
-    if (client.legalName != null &&
-        client.legalName!.trim().isNotEmpty &&
-        client.legalName!.trim().toLowerCase() !=
-            client.name.trim().toLowerCase()) {
-      lines.add(client.legalName!);
-    }
-
-    if (client.address != null) {
-      lines.add(client.address!);
-    }
-
-    return lines;
   }
 
   List<String> _eventLines(QuotePdfEventSection event) {

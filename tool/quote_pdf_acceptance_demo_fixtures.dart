@@ -219,3 +219,11 @@ Quote buildAcceptanceMultipageDemoQuote() {
     items: buildAcceptanceDemoItems(count: 30),
   );
 }
+
+Quote buildAcceptanceDraftDemoQuote() {
+  return _buildAcceptanceDemoQuote(
+    status: QuoteStatus.draft,
+    clientSnapshot: buildAcceptanceDemoIndividualClient(),
+    items: buildAcceptanceDemoItems(count: 4),
+  );
+}

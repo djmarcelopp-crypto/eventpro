@@ -22,12 +22,12 @@ void main() {
       );
     });
 
-    test('omite aceite em Rascunho', () {
+    test('inclui aceite em Rascunho', () {
       expect(
         QuotePdfAcceptancePolicy.shouldIncludeAcceptanceSection(
           QuoteStatus.draft,
         ),
-        isFalse,
+        isTrue,
       );
     });
 

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:eventpro/features/quotes/models/quote_company_snapshot.dart';
 import 'package:eventpro/features/quotes/models/quote_pix_key_type.dart';
+import 'package:eventpro/features/quotes/pdf/models/quote_pdf_client_section.dart';
 import 'package:eventpro/features/quotes/pdf/utils/quote_pdf_formatter.dart';
 
 void main() {
@@ -109,6 +110,83 @@ void main() {
         QuotePdfFormatter.formatCompactUnitForPdf('Pacote premium'),
         'Pacote premium',
       );
+    });
+
+    group('clientInfoLines', () {
+      test('Pessoa Física: nome sem sufixo de tipo de pessoa', () {
+        const client = QuotePdfClientSection(
+          typeLabel: 'Pessoa Física',
+          name: 'Maria Silva',
+          documentLabel: 'CPF',
+          documentValue: '529.982.247-25',
+        );
+
+        final lines = QuotePdfFormatter.clientInfoLines(client);
+
+        expect(lines.first, 'Maria Silva');
+        expect(lines, isNot(contains(contains('Pessoa Física'))));
+        expect(lines, contains('CPF: 529.982.247-25'));
+      });
+
+      test('Pessoa Jurídica: nome sem sufixo de tipo de pessoa', () {
+        const client = QuotePdfClientSection(
+          typeLabel: 'Pessoa Jurídica',
+          name: 'Festas Premium Eventos LTDA',
+          documentLabel: 'CNPJ',
+          documentValue: '11.222.333/0001-81',
+        );
+
+        final lines = QuotePdfFormatter.clientInfoLines(client);
+
+        expect(lines.first, 'Festas Premium Eventos LTDA');
+        expect(lines, isNot(contains(contains('Pessoa Jurídica'))));
+        expect(lines, contains('CNPJ: 11.222.333/0001-81'));
+      });
+
+      test('sem documento não inclui linha de documento', () {
+        const client = QuotePdfClientSection(
+          typeLabel: 'Pessoa Física',
+          name: 'Maria Silva',
+        );
+
+        expect(
+          QuotePdfFormatter.clientInfoLines(client),
+          ['Maria Silva'],
+        );
+      });
+
+      test('inclui contatos, razão social distinta e endereço quando presentes', () {
+        const client = QuotePdfClientSection(
+          typeLabel: 'Pessoa Jurídica',
+          name: 'Festas Premium',
+          legalName: 'Festas Premium Eventos LTDA',
+          documentLabel: 'CNPJ',
+          documentValue: '11.222.333/0001-81',
+          contactLines: ['(67) 99999-8888', 'contato@festas.com'],
+          address: 'Rua das Flores, 100 • Campo Grande - MS',
+        );
+
+        expect(QuotePdfFormatter.clientInfoLines(client), [
+          'Festas Premium',
+          'CNPJ: 11.222.333/0001-81',
+          '(67) 99999-8888 • contato@festas.com',
+          'Festas Premium Eventos LTDA',
+          'Rua das Flores, 100 • Campo Grande - MS',
+        ]);
+      });
+
+      test('omite razão social quando idêntica ao nome exibido', () {
+        const client = QuotePdfClientSection(
+          typeLabel: 'Pessoa Jurídica',
+          name: 'Festas Premium Eventos LTDA',
+          legalName: 'Festas Premium Eventos LTDA',
+        );
+
+        expect(
+          QuotePdfFormatter.clientInfoLines(client),
+          ['Festas Premium Eventos LTDA'],
+        );
+      });
     });
   });
 }

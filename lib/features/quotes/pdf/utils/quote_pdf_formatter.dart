@@ -4,6 +4,7 @@ import '../../models/quote_client_type.dart';
 import '../../models/quote_company_snapshot.dart';
 import '../../models/quote_pix_key_type.dart';
 import '../../utils/quote_detail_presenter.dart';
+import '../models/quote_pdf_client_section.dart';
 import '../models/quote_pdf_signature_block.dart';
 
 abstract class QuotePdfFormatter {
@@ -229,6 +230,39 @@ abstract class QuotePdfFormatter {
     }
 
     return parts.isEmpty ? null : parts.join(' • ');
+  }
+
+  /// Lines rendered in the "Cliente" info block of the PDF. The client's
+  /// person-type (Pessoa Física/Pessoa Jurídica) is intentionally **not**
+  /// included here — it stays only in the internal client registration data.
+  static List<String> clientInfoLines(QuotePdfClientSection client) {
+    final lines = <String>[client.name];
+
+    final document = joinInlineParts([
+      if (client.documentLabel != null && client.documentValue != null)
+        '${client.documentLabel}: ${client.documentValue}',
+    ]);
+    if (document != null) {
+      lines.add(document);
+    }
+
+    final contacts = client.contactLines.join(' • ');
+    if (contacts.isNotEmpty) {
+      lines.add(contacts);
+    }
+
+    if (client.legalName != null &&
+        client.legalName!.trim().isNotEmpty &&
+        client.legalName!.trim().toLowerCase() !=
+            client.name.trim().toLowerCase()) {
+      lines.add(client.legalName!);
+    }
+
+    if (client.address != null) {
+      lines.add(client.address!);
+    }
+
+    return lines;
   }
 
   static String? joinInlineParts(List<String?> parts) {

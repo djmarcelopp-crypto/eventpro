@@ -39,9 +39,12 @@ Orçamentos legados sem empresa emissora não geram PDF até existir snapshot (a
 
 | Status | Seção de aceite |
 |--------|-----------------|
+| Rascunho | Presente |
 | Enviado | Presente |
 | Aprovado | Presente |
-| Rascunho, Recusado, Cancelado | **Ausente** |
+| Recusado, Cancelado | **Ausente** |
+
+Em **Rascunho**, a seção de aceite convive com a marca d'água diagonal **RASCUNHO** e com o rótulo de status "Rascunho" — nenhuma dessas proteções é removida ou alterada.
 
 Preview e exportação do PDF continuam disponíveis em todos os status.
 

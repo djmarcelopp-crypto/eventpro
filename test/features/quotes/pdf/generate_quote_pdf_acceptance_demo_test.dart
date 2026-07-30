@@ -85,6 +85,21 @@ void main() {
       );
     });
 
+    test('gera demo Rascunho com aceite e marca d\'água RASCUNHO', () async {
+      final quote = buildAcceptanceDraftDemoQuote();
+      final data = (QuotePdfDocumentBuilder.build(quote) as QuotePdfBuildSuccess)
+          .data;
+
+      expect(data.acceptanceSection, isNotNull);
+      expect(data.statusOverlay.watermarkText, 'RASCUNHO');
+      expect(data.statusLabel, 'Rascunho');
+
+      await writeDemoPdf(
+        path: 'build/quote_pdf_acceptance_draft.pdf',
+        quote: quote,
+      );
+    });
+
     test('demo anterior da TASK-020 continua funcionando', () async {
       final quote = buildDemoQuote();
       final buildResult = QuotePdfDocumentBuilder.build(quote);

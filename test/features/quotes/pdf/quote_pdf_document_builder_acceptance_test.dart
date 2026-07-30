@@ -240,15 +240,25 @@ void main() {
       );
     });
 
-    test('Rascunho, Recusado e Cancelado não montam acceptanceSection', () {
+    test('Recusado e Cancelado não montam acceptanceSection', () {
       for (final status in [
-        QuoteStatus.draft,
         QuoteStatus.rejected,
         QuoteStatus.cancelled,
       ]) {
         final data = buildSuccess(buildQuote(status: status)).data;
         expect(data.acceptanceSection, isNull, reason: status.name);
       }
+    });
+
+    test('Rascunho monta acceptanceSection com contratante identificado', () {
+      final data = buildSuccess(buildQuote(status: QuoteStatus.draft)).data;
+
+      expect(data.acceptanceSection, isNotNull);
+      expect(data.acceptanceSection!.contractorBlock.identificationLines, [
+        'Maria Silva',
+        'CPF 529.982.247-25',
+      ]);
+      expect(data.acceptanceSection!.approvedAtLabel, isNull);
     });
 
     test('internalNotes não aparece no document data nem na seção de aceite', () {

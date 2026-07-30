@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_date_field.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../quotes/utils/quote_date_formatter.dart';
 import '../quotes/utils/quote_money_display.dart';
@@ -45,7 +46,7 @@ class QuoteVehiclesScreen extends ConsumerWidget {
         return StatefulBuilder(
           builder: (context, setState) {
             Future<void> pickDeparture() async {
-              final picked = await showDatePicker(
+              final picked = await showAppDatePicker(
                 context: context,
                 initialDate: departureAt ?? DateTime.now(),
                 firstDate: DateTime(2020),
@@ -57,7 +58,7 @@ class QuoteVehiclesScreen extends ConsumerWidget {
             }
 
             Future<void> pickReturn() async {
-              final picked = await showDatePicker(
+              final picked = await showAppDatePicker(
                 context: context,
                 initialDate: returnAt ?? departureAt ?? DateTime.now(),
                 firstDate: DateTime(2020),

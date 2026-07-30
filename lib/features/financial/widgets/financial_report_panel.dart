@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_date_field.dart';
 import '../models/financial_flow_kind.dart';
 import '../models/financial_period_report.dart';
 import '../models/financial_report_period.dart';
@@ -32,7 +33,7 @@ class FinancialReportPanel extends ConsumerWidget {
   Future<void> _pickCustomPeriod(BuildContext context, WidgetRef ref) async {
     final query = ref.read(financialReportQueryProvider);
     final now = DateTime.now();
-    final start = await showDatePicker(
+    final start = await showAppDatePicker(
       context: context,
       initialDate: query.customStart ?? DateTime(now.year, now.month, 1),
       firstDate: DateTime(2000),
@@ -42,7 +43,7 @@ class FinancialReportPanel extends ConsumerWidget {
     if (start == null || !context.mounted) {
       return;
     }
-    final end = await showDatePicker(
+    final end = await showAppDatePicker(
       context: context,
       initialDate: query.customEnd ?? start,
       firstDate: start,

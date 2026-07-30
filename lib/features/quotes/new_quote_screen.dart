@@ -47,10 +47,7 @@ import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/primary_button.dart';
 
 class NewQuoteScreen extends ConsumerStatefulWidget {
-  const NewQuoteScreen({
-    super.key,
-    this.quoteId,
-  });
+  const NewQuoteScreen({super.key, this.quoteId});
 
   final String? quoteId;
 
@@ -69,7 +66,6 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
 
   final _eventNameController = TextEditingController();
   final _eventTypeController = TextEditingController();
-  final _eventDateController = TextEditingController();
   final _eventStartTimeController = TextEditingController();
   final _eventEndTimeController = TextEditingController();
   final _eventVenueController = TextEditingController();
@@ -77,7 +73,6 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
   final _guestCountController = TextEditingController();
   final _discountController = TextEditingController();
   final _freightController = TextEditingController();
-  final _validUntilController = TextEditingController();
   final _notesController = TextEditingController();
   final _internalNotesController = TextEditingController();
 
@@ -153,17 +148,12 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
     _defaultsApplied = true;
     final now = ref.read(quoteClockProvider)();
     final profile = ref.read(companyProfileProvider);
-    final defaults = QuoteFormDefaults.fromCompanyProfile(
-      profile,
-      clock: now,
-    );
+    final defaults = QuoteFormDefaults.fromCompanyProfile(profile, clock: now);
 
     _applyingDefaults = true;
     try {
       setState(() {
         _validUntil = defaults.validUntil;
-        _validUntilController.text =
-            QuoteDateFormatter.format(defaults.validUntil);
         if (defaults.publicNotes.isNotEmpty) {
           _notesController.text = defaults.publicNotes;
         }
@@ -178,8 +168,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
       return;
     }
 
-    final quote =
-        ref.read(quotesProvider.notifier).findById(widget.quoteId!);
+    final quote = ref.read(quotesProvider.notifier).findById(widget.quoteId!);
     if (quote == null) {
       return;
     }
@@ -205,7 +194,6 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
 
     _eventNameController.text = values.eventName;
     _eventTypeController.text = values.eventType;
-    _eventDateController.text = values.eventDateText;
     _eventStartTimeController.text = values.eventStartTimeText;
     _eventEndTimeController.text = values.eventEndTimeText;
     _eventVenueController.text = values.eventVenueName;
@@ -213,7 +201,6 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
     _guestCountController.text = values.guestCountText;
     _discountController.text = values.discountText;
     _freightController.text = values.freightText;
-    _validUntilController.text = values.validUntilText;
     _notesController.text = values.notes;
     _internalNotesController.text = values.internalNotes;
 
@@ -234,8 +221,9 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
         draftId: draftId,
       );
 
-      final quantityController =
-          TextEditingController(text: draft.quantityText);
+      final quantityController = TextEditingController(
+        text: draft.quantityText,
+      );
       final priceController = TextEditingController(text: draft.priceText);
       quantityController.addListener(_markDirty);
       priceController.addListener(_markDirty);
@@ -303,7 +291,6 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
   void dispose() {
     _eventNameController.dispose();
     _eventTypeController.dispose();
-    _eventDateController.dispose();
     _eventStartTimeController.dispose();
     _eventEndTimeController.dispose();
     _eventVenueController.dispose();
@@ -311,7 +298,6 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
     _guestCountController.dispose();
     _discountController.dispose();
     _freightController.dispose();
-    _validUntilController.dispose();
     _notesController.dispose();
     _internalNotesController.dispose();
     for (final controller in _quantityControllers.values) {
@@ -354,9 +340,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
         return AlertDialog(
           backgroundColor: AppColors.surface,
           title: const Text('Descartar alterações?'),
-          content: const Text(
-            'As alterações não salvas serão perdidas.',
-          ),
+          content: const Text('As alterações não salvas serão perdidas.'),
           actions: [
             TextButton(
               key: const Key('quote_discard_cancel_button'),
@@ -424,9 +408,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
 
   Future<void> _openCatalogSelector() async {
     final items = ref.read(catalogProvider);
-    final existingIds = {
-      for (final line in _lines) line.catalogItemId,
-    };
+    final existingIds = {for (final line in _lines) line.catalogItemId};
 
     final selected = await showQuoteCatalogItemSelector(
       context: context,
@@ -494,7 +476,11 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
     _markDirty();
   }
 
-  void _syncLineText(String draftId, {String? quantityText, String? priceText}) {
+  void _syncLineText(
+    String draftId, {
+    String? quantityText,
+    String? priceText,
+  }) {
     final index = _lines.indexWhere((line) => line.draftId == draftId);
     if (index < 0) {
       return;
@@ -513,69 +499,25 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: AppColors.warning,
-        ),
+        SnackBar(content: Text(message), backgroundColor: AppColors.warning),
       );
   }
 
-  Future<void> _pickValidUntil() async {
-    final now = ref.read(quoteClockProvider)();
-    final picked = await showDatePicker(
-      context: context,
-      locale: const Locale('pt', 'BR'),
-      initialDate: _validUntil ?? QuoteDateFormatter.addDays(now, 7),
-      firstDate: DateTime(now.year - 1),
-      lastDate: DateTime(now.year + 5),
-    );
-
-    if (picked == null || !mounted) {
-      return;
-    }
-
+  void _onValidUntilChanged(DateTime? date) {
+    final validationClock = ref.read(quoteClockProvider)();
     setState(() {
-      _validUntil = picked;
-      _validUntilController.text = QuoteDateFormatter.format(picked);
-      _validUntilError = QuoteFormValidators.validateValidUntil(picked, now);
+      _validUntil = date;
+      _validUntilError = QuoteFormValidators.validateValidUntil(
+        date,
+        validationClock,
+      );
       _markDirty();
     });
   }
 
-  void _clearValidUntil() {
+  void _onEventDateChanged(DateTime? date) {
     setState(() {
-      _validUntil = null;
-      _validUntilController.clear();
-      _validUntilError = null;
-      _markDirty();
-    });
-  }
-
-  Future<void> _pickEventDate() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      locale: const Locale('pt', 'BR'),
-      initialDate: _eventDate ?? now,
-      firstDate: DateTime(now.year - 1),
-      lastDate: DateTime(now.year + 5),
-    );
-
-    if (picked == null || !mounted) {
-      return;
-    }
-
-    setState(() {
-      _eventDate = picked;
-      _eventDateController.text = QuoteDateFormatter.format(picked);
-      _markDirty();
-    });
-  }
-
-  void _clearEventDate() {
-    setState(() {
-      _eventDate = null;
-      _eventDateController.clear();
+      _eventDate = date;
       _markDirty();
     });
   }
@@ -635,13 +577,19 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
   }
 
   bool _validateBeforeSave() {
-    var isValid = true;
+    // Run FormField validators (including AppDateField format/range checks)
+    // before the module-specific business rules so a field that still shows
+    // invalid/partial text cannot silently save its previous DateTime.
+    final formValid = _formKey.currentState?.validate() ?? false;
+    var isValid = formValid;
     String? clientError;
     String? linesError;
     String? guestCountError;
     String? validUntilError;
 
-    clientError = QuoteFormValidators.validateClientSelection(_selectedClientId);
+    clientError = QuoteFormValidators.validateClientSelection(
+      _selectedClientId,
+    );
     if (clientError != null) {
       isValid = false;
     }
@@ -658,8 +606,9 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
       }
     }
 
-    guestCountError =
-        QuoteFormValidators.validateGuestCount(_guestCountController.text);
+    guestCountError = QuoteFormValidators.validateGuestCount(
+      _guestCountController.text,
+    );
     if (guestCountError != null) {
       isValid = false;
     }
@@ -727,8 +676,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
     final client = _selectedClient;
     if (client == null) {
       setState(() {
-        _saveError =
-            'Cliente não encontrado. Selecione outro cliente.';
+        _saveError = 'Cliente não encontrado. Selecione outro cliente.';
       });
       return;
     }
@@ -869,8 +817,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
     ref.watch(catalogProvider);
 
     if (_isEditing) {
-      final quote =
-          ref.read(quotesProvider.notifier).findById(widget.quoteId!);
+      final quote = ref.read(quotesProvider.notifier).findById(widget.quoteId!);
       if (quote == null) {
         return Scaffold(
           appBar: AppBar(
@@ -938,6 +885,18 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
     final summary = _summary;
     final pageTitle = _isEditing ? 'Editar orçamento' : 'Novo orçamento';
 
+    final quoteClockNow = ref.read(quoteClockProvider)();
+    final validUntilFirstDate = DateTime(quoteClockNow.year - 1);
+    final validUntilLastDate = DateTime(quoteClockNow.year + 5);
+    final validUntilInitialPickerDate = QuoteDateFormatter.addDays(
+      quoteClockNow,
+      7,
+    );
+
+    final eventDateNow = DateTime.now();
+    final eventDateFirstDate = DateTime(eventDateNow.year - 1);
+    final eventDateLastDate = DateTime(eventDateNow.year + 5);
+
     return PopScope(
       canPop: _canPopWithoutDialog,
       onPopInvokedWithResult: (didPop, result) async {
@@ -968,9 +927,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
               padding: const EdgeInsets.all(24),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: _maxContentWidth,
-                  ),
+                  constraints: const BoxConstraints(maxWidth: _maxContentWidth),
                   child: Form(
                     key: _formKey,
                     child: Column(
@@ -990,25 +947,27 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
                         QuoteEventSection(
                           nameController: _eventNameController,
                           typeController: _eventTypeController,
-                          dateController: _eventDateController,
+                          eventDate: _eventDate,
+                          eventDateFirstDate: eventDateFirstDate,
+                          eventDateLastDate: eventDateLastDate,
+                          eventDateInitialPickerDate: eventDateNow,
                           startTimeController: _eventStartTimeController,
                           endTimeController: _eventEndTimeController,
                           venueNameController: _eventVenueController,
                           addressController: _eventAddressController,
                           guestCountController: _guestCountController,
                           guestCountError: _guestCountError,
-                          onPickDate: _pickEventDate,
-                          onClearDate: _clearEventDate,
+                          onEventDateChanged: _onEventDateChanged,
                           onPickStartTime: _pickStartTime,
                           onClearStartTime: _clearStartTime,
                           onPickEndTime: _pickEndTime,
                           onClearEndTime: _clearEndTime,
                           onGuestCountChanged: (_) {
                             setState(() {
-                              _guestCountError = QuoteFormValidators
-                                  .validateGuestCount(
-                                _guestCountController.text,
-                              );
+                              _guestCountError =
+                                  QuoteFormValidators.validateGuestCount(
+                                    _guestCountController.text,
+                                  );
                             });
                             _markDirty();
                           },
@@ -1017,8 +976,9 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
                         _buildItemsSection(),
                         const SizedBox(height: _fieldSpacing),
                         ..._lines.map((draft) {
-                          final calculation =
-                              QuoteFormState.calculateLine(draft);
+                          final calculation = QuoteFormState.calculateLine(
+                            draft,
+                          );
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 16),
                             child: QuoteLineEditor(
@@ -1035,10 +995,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
                                 );
                               },
                               onPriceChanged: (value) {
-                                _syncLineText(
-                                  draft.draftId,
-                                  priceText: value,
-                                );
+                                _syncLineText(draft.draftId, priceText: value);
                               },
                               onRemove: () => _removeLine(draft.draftId),
                               catalogWarning: _catalogWarningForLine(draft),
@@ -1061,8 +1018,8 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
                                 controller: _discountController,
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
-                                  decimal: true,
-                                ),
+                                      decimal: true,
+                                    ),
                                 inputFormatters: [
                                   BrazilianCurrencyInputFormatter(),
                                 ],
@@ -1075,8 +1032,8 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
                                 controller: _freightController,
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
-                                  decimal: true,
-                                ),
+                                      decimal: true,
+                                    ),
                                 inputFormatters: [
                                   BrazilianCurrencyInputFormatter(),
                                 ],
@@ -1089,12 +1046,15 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
                         QuoteFinancialSummary(summary: summary),
                         const SizedBox(height: _fieldSpacing),
                         QuoteValidityNotesSection(
-                          validUntilController: _validUntilController,
+                          validUntil: _validUntil,
                           validUntilError: _validUntilError,
+                          validUntilFirstDate: validUntilFirstDate,
+                          validUntilLastDate: validUntilLastDate,
+                          validUntilInitialPickerDate:
+                              validUntilInitialPickerDate,
                           notesController: _notesController,
                           internalNotesController: _internalNotesController,
-                          onPickValidUntil: _pickValidUntil,
-                          onClearValidUntil: _clearValidUntil,
+                          onValidUntilChanged: _onValidUntilChanged,
                         ),
                         if (_saveError != null) ...[
                           const SizedBox(height: _fieldSpacing),
@@ -1131,10 +1091,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Cliente',
-            style: AppTextStyles.titleMedium,
-          ),
+          Text('Cliente', style: AppTextStyles.titleMedium),
           const SizedBox(height: 16),
           if (selectedClient != null) ...[
             Text(
@@ -1145,10 +1102,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
             ),
             if (selectedClient.tradeName?.trim().isNotEmpty == true) ...[
               const SizedBox(height: 4),
-              Text(
-                selectedClient.name,
-                style: AppTextStyles.bodyMedium,
-              ),
+              Text(selectedClient.name, style: AppTextStyles.bodyMedium),
             ],
             const SizedBox(height: 4),
             Text(
@@ -1169,9 +1123,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
             key: const Key('quote_select_client_button'),
             onPressed: _openClientSelector,
             child: Text(
-              selectedClient == null
-                  ? 'Selecionar cliente'
-                  : 'Alterar cliente',
+              selectedClient == null ? 'Selecionar cliente' : 'Alterar cliente',
             ),
           ),
           if (_clientError != null) ...[
@@ -1192,10 +1144,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Itens do catálogo',
-            style: AppTextStyles.titleMedium,
-          ),
+          Text('Itens do catálogo', style: AppTextStyles.titleMedium),
           const SizedBox(height: 16),
           OutlinedButton(
             key: const Key('quote_add_catalog_item_button'),

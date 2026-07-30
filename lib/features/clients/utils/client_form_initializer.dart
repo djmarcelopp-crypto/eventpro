@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../client_type.dart';
 import '../models/client.dart';
-import 'client_date_formatter.dart';
 import 'client_display_formatter.dart';
 import 'text_input_masks.dart';
 
@@ -26,7 +25,6 @@ class ClientFormValues {
     required this.state,
     required this.instagram,
     required this.internalNotes,
-    required this.birthdayText,
   });
 
   final ClientType clientType;
@@ -47,7 +45,6 @@ class ClientFormValues {
   final String state;
   final String instagram;
   final String internalNotes;
-  final String birthdayText;
 }
 
 abstract class ClientFormInitializer {
@@ -84,10 +81,6 @@ abstract class ClientFormInitializer {
       state: address?.state ?? '',
       instagram: client.instagram ?? '',
       internalNotes: client.internalNotes ?? '',
-      birthdayText: client.type == ClientType.individual &&
-              client.birthday != null
-          ? ClientDateFormatter.formatBirthday(client.birthday!)
-          : '',
     );
   }
 
@@ -107,7 +100,6 @@ abstract class ClientFormInitializer {
     required TextEditingController cityController,
     required TextEditingController stateController,
     required TextEditingController instagramController,
-    required TextEditingController birthdayController,
     required TextEditingController notesController,
   }) {
     nameController.text = values.name;
@@ -124,7 +116,6 @@ abstract class ClientFormInitializer {
     cityController.text = values.city;
     stateController.text = values.state;
     instagramController.text = values.instagram;
-    birthdayController.text = values.birthdayText;
     notesController.text = values.internalNotes;
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:eventpro/app/router/app_router.dart';
+import 'package:eventpro/core/formatting/brazilian_date_format.dart';
 import 'package:eventpro/core/widgets/app_text_field.dart';
 import 'package:eventpro/core/widgets/primary_button.dart';
 import 'package:eventpro/features/quotes/models/quote_company_capture_status.dart';
@@ -98,7 +99,7 @@ void main() {
     testWidgets('fallback de 7 dias com relógio fixo', (tester) async {
       await pumpNewQuoteFromList(tester);
 
-      final expected = QuoteDateFormatter.format(
+      final expected = BrazilianDateFormat.format(
         QuoteDateFormatter.addDays(
           QuoteDateFormatter.dateOnly(quoteE2eFixedNow),
           7,
@@ -123,7 +124,7 @@ void main() {
             ),
       );
 
-      final expectedValidity = QuoteDateFormatter.format(
+      final expectedValidity = BrazilianDateFormat.format(
         QuoteDateFormatter.addDays(
           QuoteDateFormatter.dateOnly(quoteE2eFixedNow),
           14,
@@ -193,7 +194,7 @@ void main() {
 
       expect(
         readFieldText(tester, 'quote_valid_until_field'),
-        QuoteDateFormatter.format(savedValidity),
+        BrazilianDateFormat.format(savedValidity),
       );
       expect(readFieldText(tester, 'quote_notes_field'), savedNotes);
       expect(

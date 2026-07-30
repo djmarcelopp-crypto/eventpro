@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/widgets/app_date_field.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/primary_button.dart';
 import 'client_form_validators.dart';
@@ -22,7 +23,6 @@ import 'providers/clients_provider.dart';
 import 'providers/cep_lookup_provider.dart';
 import 'providers/cnpj_lookup_provider.dart';
 import 'utils/cep_form_filler.dart';
-import 'utils/client_date_formatter.dart';
 import 'utils/client_form_initializer.dart';
 import 'utils/cnpj_form_filler.dart';
 import 'utils/form_fill_mode.dart';
@@ -56,7 +56,6 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
   final _cityController = TextEditingController();
   final _stateController = TextEditingController();
   final _instagramController = TextEditingController();
-  final _birthdayController = TextEditingController();
   final _notesController = TextEditingController();
 
   ClientType _clientType = ClientType.individual;
@@ -124,7 +123,6 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
       cityController: _cityController,
       stateController: _stateController,
       instagramController: _instagramController,
-      birthdayController: _birthdayController,
       notesController: _notesController,
     );
 
@@ -136,10 +134,6 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
       _alsoWhatsApp = values.alsoWhatsApp;
       _initializedForEdit = true;
     });
-
-    if (values.clientType == ClientType.company) {
-      _birthdayController.clear();
-    }
   }
 
   void _onContactFieldChanged() {
@@ -191,7 +185,6 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
     _cityController.dispose();
     _stateController.dispose();
     _instagramController.dispose();
-    _birthdayController.dispose();
     _notesController.dispose();
     super.dispose();
   }
@@ -206,7 +199,6 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
       if (selection.first == ClientType.company) {
         _birthday = null;
         _birthdayError = null;
-        _birthdayController.clear();
       }
       if (!_isEditing) {
         _documentController.clear();
@@ -499,25 +491,10 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
     }
   }
 
-  Future<void> _pickBirthday() async {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final picked = await showDatePicker(
-      context: context,
-      locale: const Locale('pt', 'BR'),
-      initialDate: _birthday ?? today,
-      firstDate: DateTime(1900),
-      lastDate: today,
-    );
-
-    if (picked == null) {
-      return;
-    }
-
+  void _onBirthdayChanged(DateTime? date) {
     setState(() {
-      _birthday = picked;
-      _birthdayError = ClientFormValidators.validateBirthday(picked);
-      _birthdayController.text = ClientDateFormatter.formatBirthday(picked);
+      _birthday = date;
+      _birthdayError = ClientFormValidators.validateBirthday(date);
     });
   }
 
@@ -525,7 +502,6 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
     setState(() {
       _birthday = null;
       _birthdayError = null;
-      _birthdayController.clear();
     });
   }
 
@@ -977,13 +953,14 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
                       ),
                       const SizedBox(height: _fieldSpacing),
                       if (_isIndividual) ...[
-                        AppTextField(
-                          key: const Key('client_birthday_field'),
+                        AppDateField(
+                          fieldKey: const Key('client_birthday_field'),
                           label: 'Data de aniversário',
-                          hint: 'Selecione a data',
-                          controller: _birthdayController,
-                          readOnly: true,
-                          onTap: _pickBirthday,
+                          hint: 'DD/MM/AAAA',
+                          value: _birthday,
+                          onChanged: _onBirthdayChanged,
+                          firstDate: DateTime(1900),
+                          lastDate: DateTime.now(),
                         ),
                         if (_birthday != null) ...[
                           const SizedBox(height: 8),

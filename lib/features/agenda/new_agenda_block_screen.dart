@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/widgets/app_date_field.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/primary_button.dart';
 import 'agenda_block_feedback.dart';
@@ -103,9 +104,8 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
   Future<void> _pickDateTime({required bool isStart}) async {
     final base = isStart ? _defaultBaseForStart : _defaultBaseForEnd;
 
-    final pickedDate = await showDatePicker(
+    final pickedDate = await showAppDatePicker(
       context: context,
-      locale: const Locale('pt', 'BR'),
       initialDate: base,
       firstDate: DateTime(base.year - 5),
       lastDate: DateTime(base.year + 5),

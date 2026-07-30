@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:eventpro/core/widgets/app_date_field.dart';
 import 'package:eventpro/features/agenda/agenda_block_detail_screen.dart';
 import 'package:eventpro/features/agenda/agenda_screen.dart';
 import 'package:eventpro/features/agenda/data/repositories/agenda_block_repository.dart';
@@ -36,9 +37,8 @@ Future<ProviderContainer> pumpAgendaApp(
   final container = ProviderContainer(
     overrides: [
       ...agendaBlockRepositoryOverrides(
-        repository: repository ?? FakeAgendaBlockRepository(
-          initialBlocks: blocks,
-        ),
+        repository:
+            repository ?? FakeAgendaBlockRepository(initialBlocks: blocks),
       ),
       ...extraOverrides,
     ],
@@ -64,15 +64,13 @@ Future<ProviderContainer> pumpAgendaApp(
           ),
           GoRoute(
             path: ':id',
-            builder: (context, state) => AgendaBlockDetailScreen(
-              blockId: state.pathParameters['id']!,
-            ),
+            builder: (context, state) =>
+                AgendaBlockDetailScreen(blockId: state.pathParameters['id']!),
             routes: [
               GoRoute(
                 path: 'edit',
-                builder: (context, state) => NewAgendaBlockScreen(
-                  blockId: state.pathParameters['id'],
-                ),
+                builder: (context, state) =>
+                    NewAgendaBlockScreen(blockId: state.pathParameters['id']),
               ),
             ],
           ),
@@ -80,9 +78,8 @@ Future<ProviderContainer> pumpAgendaApp(
       ),
       GoRoute(
         path: '/quotes/:id',
-        builder: (context, state) => Scaffold(
-          body: Text('quote-detail-${state.pathParameters['id']}'),
-        ),
+        builder: (context, state) =>
+            Scaffold(body: Text('quote-detail-${state.pathParameters['id']}')),
       ),
     ],
   );
@@ -140,8 +137,8 @@ Future<void> fillAgendaBlockForm(
 Future<void> _pickDefault(WidgetTester tester, Key fieldKey) async {
   await tester.tap(find.byKey(fieldKey));
   await tester.pumpAndSettle();
-  expect(find.byType(DatePickerDialog), findsOneWidget);
-  await tester.tap(find.text('OK'));
+  expect(find.byType(AppDatePickerDialog), findsOneWidget);
+  await tester.tap(find.byKey(const Key('app_date_picker_dialog_confirm')));
   await tester.pumpAndSettle();
   expect(find.byType(TimePickerDialog), findsOneWidget);
   await tester.tap(find.text('OK'));

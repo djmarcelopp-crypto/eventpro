@@ -2,7 +2,6 @@ import '../../catalog/models/catalog_item.dart';
 import '../models/quote.dart';
 import '../models/quote_line_draft.dart';
 import '../models/quote_line_item.dart';
-import 'quote_date_formatter.dart';
 import 'quote_money_display.dart';
 import 'quote_quantity_parser.dart';
 
@@ -12,10 +11,8 @@ class QuoteFormInitializerValues {
     required this.lines,
     required this.discountText,
     required this.freightText,
-    required this.validUntilText,
     required this.eventName,
     required this.eventType,
-    required this.eventDateText,
     required this.eventStartTimeText,
     required this.eventEndTimeText,
     required this.eventVenueName,
@@ -31,11 +28,9 @@ class QuoteFormInitializerValues {
   final List<QuoteLineDraft> lines;
   final String discountText;
   final String freightText;
-  final String validUntilText;
   final DateTime? validUntil;
   final String eventName;
   final String eventType;
-  final String eventDateText;
   final DateTime? eventDate;
   final String eventStartTimeText;
   final String eventEndTimeText;
@@ -66,14 +61,9 @@ abstract class QuoteFormInitializer {
           ? QuoteMoneyDisplay.formatForInput(quote.freightCents)
           : '',
       validUntil: quote.validUntil,
-      validUntilText: quote.validUntil == null
-          ? ''
-          : QuoteDateFormatter.format(quote.validUntil!),
       eventName: event.name ?? '',
       eventType: event.type ?? '',
       eventDate: event.date,
-      eventDateText:
-          event.date == null ? '' : QuoteDateFormatter.format(event.date!),
       eventStartTimeText: event.startTime ?? '',
       eventEndTimeText: event.endTime ?? '',
       eventVenueName: event.venueName ?? '',

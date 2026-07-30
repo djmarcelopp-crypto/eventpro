@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_date_field.dart';
 import '../../../core/widgets/app_text_field.dart';
 
 class QuoteEventSection extends StatelessWidget {
@@ -10,15 +11,17 @@ class QuoteEventSection extends StatelessWidget {
     super.key,
     required this.nameController,
     required this.typeController,
-    required this.dateController,
+    required this.eventDate,
+    required this.eventDateFirstDate,
+    required this.eventDateLastDate,
+    required this.eventDateInitialPickerDate,
     required this.startTimeController,
     required this.endTimeController,
     required this.venueNameController,
     required this.addressController,
     required this.guestCountController,
     required this.guestCountError,
-    required this.onPickDate,
-    required this.onClearDate,
+    required this.onEventDateChanged,
     required this.onPickStartTime,
     required this.onClearStartTime,
     required this.onPickEndTime,
@@ -28,15 +31,17 @@ class QuoteEventSection extends StatelessWidget {
 
   final TextEditingController nameController;
   final TextEditingController typeController;
-  final TextEditingController dateController;
+  final DateTime? eventDate;
+  final DateTime eventDateFirstDate;
+  final DateTime eventDateLastDate;
+  final DateTime eventDateInitialPickerDate;
   final TextEditingController startTimeController;
   final TextEditingController endTimeController;
   final TextEditingController venueNameController;
   final TextEditingController addressController;
   final TextEditingController guestCountController;
   final String? guestCountError;
-  final VoidCallback onPickDate;
-  final VoidCallback onClearDate;
+  final ValueChanged<DateTime?> onEventDateChanged;
   final VoidCallback onPickStartTime;
   final VoidCallback onClearStartTime;
   final VoidCallback onPickEndTime;
@@ -50,15 +55,9 @@ class QuoteEventSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Dados do evento',
-            style: AppTextStyles.titleMedium,
-          ),
+          Text('Dados do evento', style: AppTextStyles.titleMedium),
           const SizedBox(height: 4),
-          Text(
-            'Opcional',
-            style: AppTextStyles.caption,
-          ),
+          Text('Opcional', style: AppTextStyles.caption),
           const SizedBox(height: 16),
           AppTextField(
             key: const Key('quote_event_name_field'),
@@ -72,12 +71,15 @@ class QuoteEventSection extends StatelessWidget {
             controller: typeController,
           ),
           const SizedBox(height: 16),
-          _PickerField(
-            key: const Key('quote_event_date_field'),
+          AppDateField(
+            fieldKey: const Key('quote_event_date_field'),
             label: 'Data do evento',
-            controller: dateController,
-            onTap: onPickDate,
-            onClear: dateController.text.isEmpty ? null : onClearDate,
+            hint: 'DD/MM/AAAA',
+            value: eventDate,
+            onChanged: onEventDateChanged,
+            firstDate: eventDateFirstDate,
+            lastDate: eventDateLastDate,
+            initialPickerDate: eventDateInitialPickerDate,
           ),
           const SizedBox(height: 16),
           Row(
@@ -88,8 +90,9 @@ class QuoteEventSection extends StatelessWidget {
                   label: 'Horário inicial',
                   controller: startTimeController,
                   onTap: onPickStartTime,
-                  onClear:
-                      startTimeController.text.isEmpty ? null : onClearStartTime,
+                  onClear: startTimeController.text.isEmpty
+                      ? null
+                      : onClearStartTime,
                   icon: Icons.access_time,
                 ),
               ),
@@ -100,8 +103,9 @@ class QuoteEventSection extends StatelessWidget {
                   label: 'Horário final',
                   controller: endTimeController,
                   onTap: onPickEndTime,
-                  onClear:
-                      endTimeController.text.isEmpty ? null : onClearEndTime,
+                  onClear: endTimeController.text.isEmpty
+                      ? null
+                      : onClearEndTime,
                   icon: Icons.access_time,
                 ),
               ),

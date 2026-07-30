@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/widgets/app_date_field.dart';
 import '../quotes/providers/quotes_provider.dart';
 import 'financial_feedback.dart';
 import 'models/financial_global_summary.dart';
@@ -42,7 +43,7 @@ class FinancialScreen extends ConsumerWidget {
     final initial = isStart
         ? (filters.periodStart ?? DateTime.now())
         : (filters.periodEnd ?? DateTime.now());
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: initial,
       firstDate: DateTime(2000),

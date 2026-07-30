@@ -3,25 +3,30 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_date_field.dart';
 import '../../../core/widgets/app_text_field.dart';
 
 class QuoteValidityNotesSection extends StatelessWidget {
   const QuoteValidityNotesSection({
     super.key,
-    required this.validUntilController,
+    required this.validUntil,
     required this.validUntilError,
+    required this.validUntilFirstDate,
+    required this.validUntilLastDate,
+    required this.validUntilInitialPickerDate,
     required this.notesController,
     required this.internalNotesController,
-    required this.onPickValidUntil,
-    required this.onClearValidUntil,
+    required this.onValidUntilChanged,
   });
 
-  final TextEditingController validUntilController;
+  final DateTime? validUntil;
   final String? validUntilError;
+  final DateTime validUntilFirstDate;
+  final DateTime validUntilLastDate;
+  final DateTime validUntilInitialPickerDate;
   final TextEditingController notesController;
   final TextEditingController internalNotesController;
-  final VoidCallback onPickValidUntil;
-  final VoidCallback onClearValidUntil;
+  final ValueChanged<DateTime?> onValidUntilChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -30,23 +35,17 @@ class QuoteValidityNotesSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Validade e observações',
-            style: AppTextStyles.titleMedium,
-          ),
+          Text('Validade e observações', style: AppTextStyles.titleMedium),
           const SizedBox(height: 16),
-          AppTextField(
-            key: const Key('quote_valid_until_field'),
+          AppDateField(
+            fieldKey: const Key('quote_valid_until_field'),
             label: 'Validade do orçamento',
-            controller: validUntilController,
-            readOnly: true,
-            onTap: onPickValidUntil,
-            suffixIcon: validUntilController.text.isEmpty
-                ? const Icon(Icons.calendar_today_outlined, size: 20)
-                : IconButton(
-                    icon: const Icon(Icons.close, size: 18),
-                    onPressed: onClearValidUntil,
-                  ),
+            hint: 'DD/MM/AAAA',
+            value: validUntil,
+            onChanged: onValidUntilChanged,
+            firstDate: validUntilFirstDate,
+            lastDate: validUntilLastDate,
+            initialPickerDate: validUntilInitialPickerDate,
           ),
           if (validUntilError != null) ...[
             const SizedBox(height: 4),

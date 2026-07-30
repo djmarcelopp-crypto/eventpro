@@ -4,12 +4,13 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:eventpro/app/router/app_router.dart';
+import 'package:eventpro/core/formatting/brazilian_date_format.dart';
 import 'package:eventpro/core/theme/app_colors.dart';
+import 'package:eventpro/core/widgets/app_date_field.dart';
 import 'package:eventpro/features/clients/data/exceptions/cep_lookup_exception.dart';
 import 'package:eventpro/features/clients/data/exceptions/cnpj_lookup_exception.dart';
 import 'package:eventpro/features/clients/providers/cep_lookup_provider.dart';
 import 'package:eventpro/features/clients/providers/cnpj_lookup_provider.dart';
-import 'package:eventpro/features/clients/utils/client_date_formatter.dart';
 import 'package:eventpro/features/clients/client_list_feedback.dart';
 import 'package:eventpro/features/catalog/catalog_list_feedback.dart';
 import 'package:eventpro/main.dart';
@@ -1000,25 +1001,49 @@ void main() {
     );
   });
 
-  testWidgets('Formata data de aniversário em português', (
+  testWidgets('Seleciona data de aniversário pelo calendário compartilhado', (
     WidgetTester tester,
   ) async {
     await _openNewClientForm(tester);
 
-    await tester.tap(find.byKey(const Key('client_birthday_field')));
+    await tester.tap(
+      find.byKey(const Key('client_birthday_field_calendar_button')),
+    );
     await tester.pumpAndSettle();
 
-    expect(find.byType(DatePickerDialog), findsOneWidget);
+    expect(find.byType(AppDatePickerDialog), findsOneWidget);
 
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.byKey(const Key('app_date_picker_dialog_confirm')));
     await tester.pumpAndSettle();
 
     final now = DateTime.now();
-    final expectedDate = ClientDateFormatter.formatBirthday(
+    final expectedDate = BrazilianDateFormat.format(
       DateTime(now.year, now.month, now.day),
     );
 
     expect(find.text(expectedDate), findsOneWidget);
+  });
+
+  testWidgets('Aceita digitação direta da data de aniversário', (
+    WidgetTester tester,
+  ) async {
+    await _openNewClientForm(tester);
+
+    await tester.enterText(
+      find.byKey(const Key('client_birthday_field')),
+      '20051990',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('20/05/1990'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('client_name_field')));
+    await tester.pumpAndSettle();
+
+    // The field always keeps DD/MM/AAAA after commit/blur; long-form
+    // presentation (e.g. ClientDateFormatter.formatBirthday) is reserved for
+    // read-only summaries, not this editable field.
+    expect(find.text('20/05/1990'), findsOneWidget);
   });
 
   testWidgets('Não exibe botão de consulta CNPJ em Pessoa Física', (

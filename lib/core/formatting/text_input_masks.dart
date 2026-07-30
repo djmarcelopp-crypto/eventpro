@@ -240,3 +240,13 @@ class CnpjInputFormatter extends DigitMaskFormatter {
           maxDigits: 14,
         );
 }
+
+/// Masks free typing/pasting into the `DD/MM/AAAA` pattern used by every
+/// editable date field in the app (see [BrazilianDateFormat]).
+class BrazilianDateInputFormatter extends DigitMaskFormatter {
+  BrazilianDateInputFormatter()
+      : super(
+          mask: '##/##/####',
+          maxDigits: 8,
+        );
+}

@@ -283,7 +283,7 @@ void main() {
     await tester.pumpWidget(_createTestApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('EVENTPRO'), findsOneWidget);
+    expect(find.byKey(const Key('eventpro_brand_logo_splash')), findsOneWidget);
     expect(find.text('Entrar'), findsOneWidget);
   });
 
@@ -306,7 +306,7 @@ void main() {
     await tester.tap(find.text('Entrar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bem-vindo ao EventPro'), findsOneWidget);
+    expect(find.byKey(const Key('eventpro_brand_logo_dashboard')), findsOneWidget);
 
     await tester.tap(find.text('Clientes'));
     await tester.pumpAndSettle();
@@ -317,7 +317,7 @@ void main() {
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bem-vindo ao EventPro'), findsOneWidget);
+    expect(find.byKey(const Key('eventpro_brand_logo_dashboard')), findsOneWidget);
     expect(find.text('Módulos'), findsOneWidget);
   });
 
@@ -329,7 +329,7 @@ void main() {
     await tester.tap(find.text('Entrar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bem-vindo ao EventPro'), findsOneWidget);
+    expect(find.byKey(const Key('eventpro_brand_logo_dashboard')), findsOneWidget);
 
     await tester.tap(find.text('Catálogo'));
     await tester.pumpAndSettle();
@@ -344,7 +344,7 @@ void main() {
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bem-vindo ao EventPro'), findsOneWidget);
+    expect(find.byKey(const Key('eventpro_brand_logo_dashboard')), findsOneWidget);
     expect(find.text('Módulos'), findsOneWidget);
   });
 
@@ -431,7 +431,7 @@ void main() {
       await tester.tap(find.byTooltip('Voltar'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Bem-vindo ao EventPro'), findsOneWidget);
+      expect(find.byKey(const Key('eventpro_brand_logo_dashboard')), findsOneWidget);
       expect(find.text('Módulos'), findsOneWidget);
     },
   );
@@ -452,7 +452,7 @@ void main() {
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bem-vindo ao EventPro'), findsOneWidget);
+    expect(find.byKey(const Key('eventpro_brand_logo_dashboard')), findsOneWidget);
     expect(find.text('Módulos'), findsOneWidget);
   });
 
@@ -495,7 +495,7 @@ void main() {
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bem-vindo ao EventPro'), findsOneWidget);
+    expect(find.byKey(const Key('eventpro_brand_logo_dashboard')), findsOneWidget);
     expect(find.text('Módulos'), findsOneWidget);
   });
 
@@ -515,7 +515,7 @@ void main() {
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bem-vindo ao EventPro'), findsOneWidget);
+    expect(find.byKey(const Key('eventpro_brand_logo_dashboard')), findsOneWidget);
     expect(find.text('Módulos'), findsOneWidget);
   });
 
@@ -673,7 +673,7 @@ void main() {
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bem-vindo ao EventPro'), findsOneWidget);
+    expect(find.byKey(const Key('eventpro_brand_logo_dashboard')), findsOneWidget);
     expect(find.text('Módulos'), findsOneWidget);
   });
 
@@ -729,7 +729,7 @@ void main() {
       await tester.tap(find.byTooltip('Voltar'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Bem-vindo ao EventPro'), findsOneWidget);
+      expect(find.byKey(const Key('eventpro_brand_logo_dashboard')), findsOneWidget);
       expect(find.text('Módulos'), findsOneWidget);
     },
   );

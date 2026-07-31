@@ -26,30 +26,25 @@ class SplashScreen extends ConsumerWidget {
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    'EVENTPRO',
-                    style: AppTextStyles.displayLarge.copyWith(
-                      color: AppColors.primary,
+                  Semantics(
+                    label: 'EventPRO — Gestão inteligente de eventos',
+                    image: true,
+                    child: Image.asset(
+                      'assets/branding/eventpro_logo.png',
+                      key: const Key('eventpro_brand_logo_splash'),
+                      width: 440,
+                      fit: BoxFit.contain,
+                      excludeFromSemantics: true,
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'DJ Marcelo PP Festas e Eventos',
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.bodyLarge.copyWith(
-                      color: AppColors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 32),
                   bootstrap.when(
                     data: (_) => PrimaryButton(
                       label: 'Entrar',
                       onPressed: () => context.go(AppRoutes.dashboard),
                     ),
-                    loading: () => const PrimaryButton(
-                      label: 'Entrar',
-                      isLoading: true,
-                    ),
+                    loading: () =>
+                        const PrimaryButton(label: 'Entrar', isLoading: true),
                     error: (error, stackTrace) => Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -63,8 +58,7 @@ class SplashScreen extends ConsumerWidget {
                         const SizedBox(height: 16),
                         PrimaryButton(
                           label: 'Tentar novamente',
-                          onPressed: () =>
-                              ref.invalidate(appBootstrapProvider),
+                          onPressed: () => ref.invalidate(appBootstrapProvider),
                         ),
                       ],
                     ),
@@ -73,9 +67,7 @@ class SplashScreen extends ConsumerWidget {
               ),
               Text(
                 'Versão 0.1.0',
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.white,
-                ),
+                style: AppTextStyles.caption.copyWith(color: AppColors.white),
               ),
             ],
           ),

@@ -114,9 +114,26 @@ class DashboardScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Bem-vindo ao EventPro',
-                      style: AppTextStyles.headlineMedium,
+                    Semantics(
+                      label: 'Bem-vindo ao EventPro',
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 12,
+                        runSpacing: 8,
+                        children: [
+                          Text(
+                            'Bem-vindo ao',
+                            style: AppTextStyles.headlineMedium,
+                          ),
+                          Image.asset(
+                            'assets/branding/eventpro_logo.png',
+                            key: const Key('eventpro_brand_logo_dashboard'),
+                            width: 240,
+                            fit: BoxFit.contain,
+                            excludeFromSemantics: true,
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -356,8 +373,8 @@ class _OperationsBody extends StatelessWidget {
                           onTap: item.sourceQuoteId == null
                               ? () => context.push(AppRoutes.agenda)
                               : () => context.push(
-                                    AppRoutes.quotesDetail(item.sourceQuoteId!),
-                                  ),
+                                  AppRoutes.quotesDetail(item.sourceQuoteId!),
+                                ),
                         ),
                     ],
                   ),
@@ -386,8 +403,8 @@ class _OperationsBody extends StatelessWidget {
                           onTap: item.sourceQuoteId == null
                               ? null
                               : () => context.push(
-                                    AppRoutes.quotesDetail(item.sourceQuoteId!),
-                                  ),
+                                  AppRoutes.quotesDetail(item.sourceQuoteId!),
+                                ),
                         ),
                     ],
                   ),
@@ -413,9 +430,8 @@ class _OperationsBody extends StatelessWidget {
                         DashboardEntityListItem(
                           title: item.contractNumber,
                           subtitle: item.status.label,
-                          onTap: () => context.push(
-                            AppRoutes.contractDetail(item.id),
-                          ),
+                          onTap: () =>
+                              context.push(AppRoutes.contractDetail(item.id)),
                         ),
                     ],
                   ),
@@ -443,9 +459,8 @@ class _OperationsBody extends StatelessWidget {
                           subtitle:
                               '${item.status.label} · '
                               '${QuoteMoneyDisplay.format(item.totalCents)}',
-                          onTap: () => context.push(
-                            AppRoutes.invoiceDetail(item.id),
-                          ),
+                          onTap: () =>
+                              context.push(AppRoutes.invoiceDetail(item.id)),
                         ),
                     ],
                   ),

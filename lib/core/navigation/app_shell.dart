@@ -6,12 +6,26 @@ import '../theme/app_text_styles.dart';
 import 'app_shell_destination.dart';
 
 /// Persistent desktop/mobile navigation shell for the product experience.
-class AppShell extends StatelessWidget {
+class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.child});
 
   final Widget child;
 
   static const _railBreakpoint = 900.0;
+
+  static VoidCallback? menuActionOf(BuildContext context) {
+    return context
+        .dependOnInheritedWidgetOfExactType<_AppShellMenuScope>()
+        ?.onMenuPressed;
+  }
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+  bool _railVisible = true;
 
   @override
   Widget build(BuildContext context) {
@@ -20,48 +34,58 @@ class AppShell extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final useRail = constraints.maxWidth >= _railBreakpoint;
+        final useRail = constraints.maxWidth >= AppShell._railBreakpoint;
         if (useRail) {
           return Scaffold(
             body: Row(
               children: [
-                NavigationRail(
-                  key: const Key('app_shell_rail'),
-                  backgroundColor: AppColors.surface,
-                  selectedIndex: selectedIndex,
-                  onDestinationSelected: (index) {
-                    context.go(appShellDestinations[index].route);
-                  },
-                  labelType: NavigationRailLabelType.all,
-                  selectedIconTheme: const IconThemeData(
-                    color: AppColors.primary,
+                if (_railVisible) ...[
+                  NavigationRail(
+                    key: const Key('app_shell_rail'),
+                    backgroundColor: AppColors.surface,
+                    indicatorColor: AppColors.primary,
+                    selectedIndex: selectedIndex,
+                    onDestinationSelected: (index) {
+                      context.go(appShellDestinations[index].route);
+                    },
+                    labelType: NavigationRailLabelType.all,
+                    selectedIconTheme: const IconThemeData(
+                      color: AppColors.background,
+                    ),
+                    selectedLabelTextStyle: AppTextStyles.caption.copyWith(
+                      color: AppColors.primary,
+                    ),
+                    unselectedIconTheme: IconThemeData(
+                      color: AppColors.white.withValues(alpha: 0.7),
+                    ),
+                    unselectedLabelTextStyle: AppTextStyles.caption.copyWith(
+                      color: AppColors.white.withValues(alpha: 0.7),
+                    ),
+                    destinations: [
+                      for (final destination in appShellDestinations)
+                        NavigationRailDestination(
+                          icon: Icon(destination.icon),
+                          label: Text(destination.label),
+                        ),
+                    ],
                   ),
-                  selectedLabelTextStyle: AppTextStyles.caption.copyWith(
-                    color: AppColors.primary,
+                  const VerticalDivider(width: 1, color: AppColors.border),
+                ],
+                Expanded(
+                  child: _AppShellMenuScope(
+                    onMenuPressed: () {
+                      setState(() => _railVisible = !_railVisible);
+                    },
+                    child: widget.child,
                   ),
-                  unselectedIconTheme: IconThemeData(
-                    color: AppColors.white.withValues(alpha: 0.7),
-                  ),
-                  unselectedLabelTextStyle: AppTextStyles.caption.copyWith(
-                    color: AppColors.white.withValues(alpha: 0.7),
-                  ),
-                  destinations: [
-                    for (final destination in appShellDestinations)
-                      NavigationRailDestination(
-                        icon: Icon(destination.icon),
-                        label: Text(destination.label),
-                      ),
-                  ],
                 ),
-                const VerticalDivider(width: 1, color: AppColors.border),
-                Expanded(child: child),
               ],
             ),
           );
         }
 
         return Scaffold(
-          key: const Key('app_shell_scaffold'),
+          key: _scaffoldKey,
           drawer: Drawer(
             key: const Key('app_shell_drawer'),
             backgroundColor: AppColors.surface,
@@ -78,9 +102,11 @@ class AppShell extends StatelessWidget {
                       ),
                     ),
                   ),
-                  for (var index = 0;
-                      index < appShellDestinations.length;
-                      index++)
+                  for (
+                    var index = 0;
+                    index < appShellDestinations.length;
+                    index++
+                  )
                     ListTile(
                       leading: Icon(
                         appShellDestinations[index].icon,
@@ -106,9 +132,26 @@ class AppShell extends StatelessWidget {
               ),
             ),
           ),
-          body: child,
+          body: KeyedSubtree(
+            key: const Key('app_shell_scaffold'),
+            child: _AppShellMenuScope(
+              onMenuPressed: () => _scaffoldKey.currentState?.openDrawer(),
+              child: widget.child,
+            ),
+          ),
         );
       },
     );
+  }
+}
+
+class _AppShellMenuScope extends InheritedWidget {
+  const _AppShellMenuScope({required this.onMenuPressed, required super.child});
+
+  final VoidCallback onMenuPressed;
+
+  @override
+  bool updateShouldNotify(_AppShellMenuScope oldWidget) {
+    return onMenuPressed != oldWidget.onMenuPressed;
   }
 }

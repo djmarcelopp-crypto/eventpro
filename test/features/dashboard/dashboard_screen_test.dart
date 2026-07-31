@@ -24,6 +24,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(
+      find.byKey(const Key('eventpro_brand_logo_dashboard')),
+      findsOneWidget,
+    );
     expect(find.text('Módulos'), findsOneWidget);
     expect(find.text('Centro de Operações'), findsOneWidget);
     expect(find.byKey(const Key('dashboard_kpi_grid')), findsOneWidget);

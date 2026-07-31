@@ -8,6 +8,7 @@ import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
 import '../../domain/play_consented_request_envelope/play_consented_request_envelope.dart';
 import '../../domain/play_authorized_local_model_execution/play_authorized_local_model_execution.dart';
+import '../../domain/play_model_output_integrity/play_model_output_integrity.dart';
 import '../../domain/play_quote_summary/play_quote_summary.dart';
 import '../../domain/play_local_photo/play_local_photo.dart';
 import '../../domain/play_local_speech/play_local_speech.dart';
@@ -43,6 +44,9 @@ class PlayConversationController extends ChangeNotifier {
     authorizedConsentProjectionAdapter,
     PlayAuthorizedLocalExecutionEnvelopeProjectionAdapter?
     authorizedEnvelopeProjectionAdapter,
+    LocalPlayModelOutputIntegrityFacade? modelOutputIntegrityFacade,
+    PlayModelOutputIntegrityProjectionAdapter?
+    modelOutputIntegrityProjectionAdapter,
   }) : _capabilities = capabilities,
        _clock = clock ?? DateTime.now,
        _observer = observer ?? const NoopPlayUiObserver(),
@@ -83,6 +87,15 @@ class PlayConversationController extends ChangeNotifier {
     _authorizedEnvelopeProjectionAdapter =
         authorizedEnvelopeProjectionAdapter ??
         const PlayAuthorizedLocalExecutionEnvelopeProjectionAdapter();
+    _modelOutputIntegrityFacade =
+        modelOutputIntegrityFacade ??
+        LocalPlayModelOutputIntegrityFacade(
+          canPlayModelOutputIntegrity: capabilities.canPlayModelOutputIntegrity,
+          clock: _clock,
+        );
+    _modelOutputIntegrityProjectionAdapter =
+        modelOutputIntegrityProjectionAdapter ??
+        const PlayModelOutputIntegrityProjectionAdapter();
     _status = PlayConversationUiStatus.empty;
     _record(screenOpened: 1);
     if (_capabilities.canPlayLocalPhotoAttach &&
@@ -272,6 +285,18 @@ class PlayConversationController extends ChangeNotifier {
   late final PlayAuthorizedLocalExecutionEnvelopeProjectionAdapter
   _authorizedEnvelopeProjectionAdapter;
 
+  late final LocalPlayModelOutputIntegrityFacade _modelOutputIntegrityFacade;
+  late final PlayModelOutputIntegrityProjectionAdapter
+  _modelOutputIntegrityProjectionAdapter;
+
+  /// FEATURE-025 — monotonic association seq (024→025).
+  int _integrityAssociationSeqCounter = 0;
+  final Map<String, int> _activeIntegrityAssociationByMessage = {};
+  final Map<int, _PlayModelOutputIntegrityAssociation>
+  _integrityAssociationBySeq = {};
+  final Map<int, PlayModelOutputIntegrityExpectedContext>
+  _expectedContextByExecutionSeq = {};
+
   bool _executingAuthorizedLocal = false;
   int _localExecutionSeq = 0;
   int? _activeLocalExecutionSeq;
@@ -293,6 +318,8 @@ class PlayConversationController extends ChangeNotifier {
 
   LocalPlayAuthorizedLocalExecutionFacade get authorizedExecutionFacade =>
       _authorizedExecutionFacade;
+  LocalPlayModelOutputIntegrityFacade get modelOutputIntegrityFacade =>
+      _modelOutputIntegrityFacade;
 
   bool get isExecutingAuthorizedLocal => _executingAuthorizedLocal;
 
@@ -824,6 +851,9 @@ class PlayConversationController extends ChangeNotifier {
     _activeLocalExecutionSeq = null;
     _executingAuthorizedLocal = false;
     _authorizeConsumedThisFlight = false;
+    _expectedContextByExecutionSeq.clear();
+    _activeIntegrityAssociationByMessage.clear();
+    _integrityAssociationBySeq.clear();
   }
 
   void clearConversation() {
@@ -1772,6 +1802,7 @@ class PlayConversationController extends ChangeNotifier {
     if (_aiConsentDisposed) return;
     if (!_capabilities.canPlayAuthorizedLocalModelExecution) return;
     if (_sending || _preparingConsentedRequest) return;
+    if (_photoBusy || isSpeechBusy) return;
     if (_executingAuthorizedLocal) {
       _localExecutionDoubleClicksBlocked++;
       _record();
@@ -1785,6 +1816,9 @@ class PlayConversationController extends ChangeNotifier {
 
     final disclosure = current.aiConsent?.disclosure;
     if (disclosure == null) return;
+
+    final integrityAssociationSeq = _beginIntegrityAssociation(messageId);
+    final integrityCorrelationId = current.correlationId;
 
     // Pre-build immutable consumption candidates (may throw → abort, no mutate).
     late final PlayAiConsentReceipt consumedReceipt;
@@ -1840,7 +1874,12 @@ class PlayConversationController extends ChangeNotifier {
       );
     } catch (e) {
       final fallback = _authorizedExecutionFacade.captureFallback(e);
-      _patchMessageAuthorizedExecution(messageId, fallback);
+      _patchMessageAuthorizedExecution(
+        messageId,
+        fallback,
+        integrityAssociationSeq: integrityAssociationSeq,
+        correlationId: integrityCorrelationId,
+      );
       _record();
       notifyListeners();
       return;
@@ -1882,15 +1921,33 @@ class PlayConversationController extends ChangeNotifier {
         localExecutionRequestBuildFailures: _localExecutionRequestBuildFailures,
         localExecutionProviderUnavailable: _localExecutionProviderUnavailable,
       );
-      _patchMessageAuthorizedExecution(messageId, result);
+      _patchMessageAuthorizedExecution(
+        messageId,
+        result,
+        integrityAssociationSeq: integrityAssociationSeq,
+        correlationId: integrityCorrelationId,
+      );
       _record();
       notifyListeners();
       return;
     }
 
     final payload = build.payload!;
+    final integrityExpectedContext = PlayModelOutputIntegrityExpectedContext(
+      planId: payload.plan.id,
+      messageId: messageId,
+      requestContentDigest: payload.requestContentDigest,
+      promptScalarCount: payload.promptScalarCount,
+      consumedReceiptKey: consumedReceiptKey,
+    );
     final seq = ++_localExecutionSeq;
     _activeLocalExecutionSeq = seq;
+    // Capture after payload closed, before provider — never rebuild later.
+    _expectedContextByExecutionSeq[seq] = integrityExpectedContext;
+    _bindIntegrityExecutionSeq(
+      integrityAssociationSeq: integrityAssociationSeq,
+      executionSeq: seq,
+    );
     _authorizeConsumedThisFlight = false;
     _executingAuthorizedLocal = true;
     notifyListeners();
@@ -1918,7 +1975,14 @@ class PlayConversationController extends ChangeNotifier {
               _localExecutionRequestBuildFailures,
           localExecutionProviderUnavailable: _localExecutionProviderUnavailable,
         );
-        _patchMessageAuthorizedExecution(messageId, result);
+        _patchMessageAuthorizedExecution(
+          messageId,
+          result,
+          integrityAssociationSeq: integrityAssociationSeq,
+          executionSeq: seq,
+          expectedContext: integrityExpectedContext,
+          correlationId: integrityCorrelationId,
+        );
         return;
       }
 
@@ -1938,7 +2002,14 @@ class PlayConversationController extends ChangeNotifier {
               _localExecutionRequestBuildFailures,
           localExecutionProviderUnavailable: _localExecutionProviderUnavailable,
         );
-        _patchMessageAuthorizedExecution(messageId, result);
+        _patchMessageAuthorizedExecution(
+          messageId,
+          result,
+          integrityAssociationSeq: integrityAssociationSeq,
+          executionSeq: seq,
+          expectedContext: integrityExpectedContext,
+          correlationId: integrityCorrelationId,
+        );
         return;
       }
 
@@ -2023,6 +2094,12 @@ class PlayConversationController extends ChangeNotifier {
       switch (outcome.kind) {
         case PlayAuthorizedLocalPortOutcomeKind.completed:
           _localExecutionsCompleted++;
+          _snapshotIntegrityExpectedFromValidatedOutcome(
+            integrityAssociationSeq: integrityAssociationSeq,
+            expectedContext: integrityExpectedContext,
+            record: outcome.record,
+            output: outcome.output,
+          );
           _patchMessageAuthorizedExecution(
             messageId,
             PlayAuthorizedLocalExecutionResult(
@@ -2031,9 +2108,19 @@ class PlayConversationController extends ChangeNotifier {
               output: outcome.output,
               observation: obs(),
             ),
+            integrityAssociationSeq: integrityAssociationSeq,
+            executionSeq: seq,
+            expectedContext: integrityExpectedContext,
+            correlationId: integrityCorrelationId,
           );
         case PlayAuthorizedLocalPortOutcomeKind.providerFailure:
           _localExecutionProviderFailures++;
+          _snapshotIntegrityExpectedFromValidatedOutcome(
+            integrityAssociationSeq: integrityAssociationSeq,
+            expectedContext: integrityExpectedContext,
+            record: outcome.record,
+            output: null,
+          );
           _patchMessageAuthorizedExecution(
             messageId,
             PlayAuthorizedLocalExecutionResult(
@@ -2042,9 +2129,19 @@ class PlayConversationController extends ChangeNotifier {
               observation: obs(),
               errorLabel: outcome.errorLabel,
             ),
+            integrityAssociationSeq: integrityAssociationSeq,
+            executionSeq: seq,
+            expectedContext: integrityExpectedContext,
+            correlationId: integrityCorrelationId,
           );
         case PlayAuthorizedLocalPortOutcomeKind.timedOut:
           _localExecutionTimeouts++;
+          _snapshotIntegrityExpectedFromValidatedOutcome(
+            integrityAssociationSeq: integrityAssociationSeq,
+            expectedContext: integrityExpectedContext,
+            record: outcome.record,
+            output: null,
+          );
           _patchMessageAuthorizedExecution(
             messageId,
             PlayAuthorizedLocalExecutionResult(
@@ -2052,26 +2149,56 @@ class PlayConversationController extends ChangeNotifier {
               record: outcome.record,
               observation: obs(),
             ),
+            integrityAssociationSeq: integrityAssociationSeq,
+            executionSeq: seq,
+            expectedContext: integrityExpectedContext,
+            correlationId: integrityCorrelationId,
           );
         case PlayAuthorizedLocalPortOutcomeKind.authorizationDenied:
           _localExecutionStaleDiscarded++;
+          _snapshotIntegrityExpectedFromValidatedOutcome(
+            integrityAssociationSeq: integrityAssociationSeq,
+            expectedContext: integrityExpectedContext,
+            record: null,
+            output: null,
+          );
           _patchMessageAuthorizedExecution(
             messageId,
             PlayAuthorizedLocalExecutionResult(
               status: PlayAuthorizedLocalExecutionStatus.staleDiscarded,
               observation: obs(),
             ),
+            integrityAssociationSeq: integrityAssociationSeq,
+            executionSeq: seq,
+            expectedContext: integrityExpectedContext,
+            correlationId: integrityCorrelationId,
           );
         case PlayAuthorizedLocalPortOutcomeKind.promptBudgetExceeded:
+          _snapshotIntegrityExpectedFromValidatedOutcome(
+            integrityAssociationSeq: integrityAssociationSeq,
+            expectedContext: integrityExpectedContext,
+            record: null,
+            output: null,
+          );
           _patchMessageAuthorizedExecution(
             messageId,
             PlayAuthorizedLocalExecutionResult(
               status: PlayAuthorizedLocalExecutionStatus.promptBudgetExceeded,
               observation: obs(),
             ),
+            integrityAssociationSeq: integrityAssociationSeq,
+            executionSeq: seq,
+            expectedContext: integrityExpectedContext,
+            correlationId: integrityCorrelationId,
           );
         case PlayAuthorizedLocalPortOutcomeKind.requestBuildFailed:
           _localExecutionRequestBuildFailures++;
+          _snapshotIntegrityExpectedFromValidatedOutcome(
+            integrityAssociationSeq: integrityAssociationSeq,
+            expectedContext: integrityExpectedContext,
+            record: null,
+            output: null,
+          );
           _patchMessageAuthorizedExecution(
             messageId,
             PlayAuthorizedLocalExecutionResult(
@@ -2079,16 +2206,35 @@ class PlayConversationController extends ChangeNotifier {
               observation: obs(),
               errorLabel: outcome.errorLabel,
             ),
+            integrityAssociationSeq: integrityAssociationSeq,
+            executionSeq: seq,
+            expectedContext: integrityExpectedContext,
+            correlationId: integrityCorrelationId,
           );
       }
     } catch (e) {
       if (_activeLocalExecutionSeq == seq && !_aiConsentDisposed) {
         final fallback = _authorizedExecutionFacade.captureFallback(e);
-        _patchMessageAuthorizedExecution(messageId, fallback);
+        // Fallback Result is built inside 024 facade — keep expected ''/''.
+        _snapshotIntegrityExpectedFromValidatedOutcome(
+          integrityAssociationSeq: integrityAssociationSeq,
+          expectedContext: null,
+          record: null,
+          output: null,
+        );
+        _patchMessageAuthorizedExecution(
+          messageId,
+          fallback,
+          integrityAssociationSeq: integrityAssociationSeq,
+          executionSeq: seq,
+          expectedContext: integrityExpectedContext,
+          correlationId: integrityCorrelationId,
+        );
       }
     } finally {
       // Ownership by executionSeq: clear/dispose may have invalidated this flight.
       // Never notify after dispose.
+      _expectedContextByExecutionSeq.remove(seq);
       if (!_aiConsentDisposed && _activeLocalExecutionSeq == seq) {
         _clearProviderInvocationMark(seq);
         _activeLocalExecutionSeq = null;
@@ -2195,14 +2341,187 @@ class PlayConversationController extends ChangeNotifier {
     }
   }
 
+  int _beginIntegrityAssociation(String messageId) {
+    final seq = ++_integrityAssociationSeqCounter;
+    // Pre-execução: expected artifact IDs are empty until an execution bind.
+    final association = _PlayModelOutputIntegrityAssociation(
+      integrityAssociationSeq: seq,
+      messageId: messageId,
+      executionSeq: null,
+      expectedRecordId: '',
+      expectedOutputId: '',
+    );
+    _integrityAssociationBySeq[seq] = association;
+    _activeIntegrityAssociationByMessage[messageId] = seq;
+    // Bound: prune associations not referenced by active message map.
+    if (_integrityAssociationBySeq.length > 32) {
+      final live = _activeIntegrityAssociationByMessage.values.toSet();
+      _integrityAssociationBySeq.removeWhere((k, _) => !live.contains(k));
+    }
+    return seq;
+  }
+
+  void _bindIntegrityExecutionSeq({
+    required int integrityAssociationSeq,
+    required int executionSeq,
+  }) {
+    final current = _integrityAssociationBySeq[integrityAssociationSeq];
+    if (current == null) return;
+    _integrityAssociationBySeq[integrityAssociationSeq] = current.copyWith(
+      executionSeq: executionSeq,
+    );
+  }
+
+  /// Snapshot expected artifact IDs from the validated port outcome / context
+  /// *before* wrapping a [PlayAuthorizedLocalExecutionResult]. Never reads a Result.
+  /// Missing ExpectedContext or absent artifacts → ''/'' (fail-closed ownership).
+  void _snapshotIntegrityExpectedFromValidatedOutcome({
+    required int integrityAssociationSeq,
+    required PlayModelOutputIntegrityExpectedContext? expectedContext,
+    required PlayAuthorizedLocalExecutionRecord? record,
+    required PlayAuthorizedLocalExecutionOutput? output,
+  }) {
+    final current = _integrityAssociationBySeq[integrityAssociationSeq];
+    if (current == null) return;
+    if (expectedContext == null) {
+      _integrityAssociationBySeq[integrityAssociationSeq] = current.copyWith(
+        expectedRecordId: '',
+        expectedOutputId: '',
+      );
+      return;
+    }
+    _integrityAssociationBySeq[integrityAssociationSeq] = current.copyWith(
+      expectedRecordId: record?.id ?? '',
+      expectedOutputId: output?.id ?? '',
+    );
+  }
+
+  bool _isIntegrityAssociationCurrent({
+    required int integrityAssociationSeq,
+    required String messageId,
+  }) {
+    if (_aiConsentDisposed) return false;
+    return _activeIntegrityAssociationByMessage[messageId] ==
+        integrityAssociationSeq;
+  }
+
+  bool _validateIntegrityOwnership({
+    required _PlayModelOutputIntegrityAssociation ownership,
+    required PlayAuthorizedLocalExecutionResult result,
+  }) {
+    if (_aiConsentDisposed) return false;
+    if (!_isIntegrityAssociationCurrent(
+      integrityAssociationSeq: ownership.integrityAssociationSeq,
+      messageId: ownership.messageId,
+    )) {
+      return false;
+    }
+    if (ownership.executionSeq != null &&
+        _activeLocalExecutionSeq != ownership.executionSeq) {
+      return false;
+    }
+    if ((result.record?.id ?? '') != ownership.expectedRecordId) {
+      return false;
+    }
+    if ((result.output?.id ?? '') != ownership.expectedOutputId) {
+      return false;
+    }
+    return _messages.any((m) => m.id == ownership.messageId);
+  }
+
   void _patchMessageAuthorizedExecution(
     String messageId,
-    PlayAuthorizedLocalExecutionResult result,
-  ) {
+    PlayAuthorizedLocalExecutionResult result, {
+    required int integrityAssociationSeq,
+    int? executionSeq,
+    PlayModelOutputIntegrityExpectedContext? expectedContext,
+    String? correlationId,
+  }) {
+    _commitMessageAuthorizedExecution(
+      messageId,
+      result,
+      integrityAssociationSeq: integrityAssociationSeq,
+      executionSeq: executionSeq,
+      expectedContext: expectedContext,
+      correlationId: correlationId,
+    );
+  }
+
+  void _commitMessageAuthorizedExecution(
+    String messageId,
+    PlayAuthorizedLocalExecutionResult result, {
+    required int integrityAssociationSeq,
+    int? executionSeq,
+    PlayModelOutputIntegrityExpectedContext? expectedContext,
+    String? correlationId,
+  }) {
+    final stored = _integrityAssociationBySeq[integrityAssociationSeq];
+    if (stored == null || stored.messageId != messageId) return;
+
+    final boundExecutionSeq = executionSeq ?? stored.executionSeq;
+    // Expected IDs must already be snapshotted independently (never from result).
+    final ownership = stored.copyWith(executionSeq: boundExecutionSeq);
+    _integrityAssociationBySeq[integrityAssociationSeq] = ownership;
+
+    bool ownershipOk() =>
+        _validateIntegrityOwnership(ownership: ownership, result: result);
+
+    // Cap off → legacy 024 only; facade 0×.
+    if (!_capabilities.canPlayModelOutputIntegrity) {
+      if (!ownershipOk()) return;
+      for (var i = 0; i < _messages.length; i++) {
+        if (_messages[i].id != messageId) continue;
+        if (!ownershipOk()) return;
+        _messages[i] = _messages[i].copyWith(
+          authorizedLocalExecution: result,
+          clearModelOutputIntegrity: true,
+        );
+        return;
+      }
+      return;
+    }
+
+    // Gate 1 — before adapter.
+    if (!ownershipOk()) return;
+
+    final projectionOutcome = _modelOutputIntegrityProjectionAdapter.adapt(
+      messageId: messageId,
+      execution: result,
+      context: expectedContext,
+    );
+
+    // Gate 2 — before facade.
+    if (!ownershipOk()) return;
+
+    final messageKey = playModelOutputIntegrityMessageKey(messageId);
+    final correlationKey = (correlationId == null || correlationId.isEmpty)
+        ? ''
+        : playModelOutputIntegrityCorrelationKey(correlationId);
+
+    final integrity = _modelOutputIntegrityFacade.review(
+      PlayModelOutputIntegrityInput(
+        messageKey: messageKey,
+        correlationKey: correlationKey,
+        executionStatus: result.status,
+        hasRecord: result.record != null,
+        hasOutput: result.output != null,
+        projectionOutcome: projectionOutcome,
+      ),
+    );
+
+    // Gate 3 — after facade.
+    if (!ownershipOk()) return;
+
+    // Gate 4 — immediately before atomic patch.
+    if (!ownershipOk()) return;
+
     for (var i = 0; i < _messages.length; i++) {
-      final m = _messages[i];
-      if (m.id != messageId) continue;
-      _messages[i] = m.copyWith(authorizedLocalExecution: result);
+      if (_messages[i].id != messageId) continue;
+      if (!ownershipOk()) return;
+      _messages[i] = _messages[i].copyWith(
+        authorizedLocalExecution: result,
+        modelOutputIntegrity: integrity,
+      );
       return;
     }
   }
@@ -2336,7 +2655,10 @@ class PlayConversationController extends ChangeNotifier {
 
     try {
       await port.start(sessionId: sessionId);
-      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+      if (!_isSpeechFlightCurrent(
+        generation: generation,
+        sessionId: sessionId,
+      )) {
         unawaited(port.cancel(sessionId: sessionId));
         return;
       }
@@ -2344,7 +2666,10 @@ class PlayConversationController extends ChangeNotifier {
       _armSpeechListenTimers(generation: generation, sessionId: sessionId);
       notifyListeners();
     } on PlayLocalSpeechPermissionDeniedException catch (e) {
-      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+      if (!_isSpeechFlightCurrent(
+        generation: generation,
+        sessionId: sessionId,
+      )) {
         return;
       }
       _resetSpeechSession(
@@ -2354,7 +2679,10 @@ class PlayConversationController extends ChangeNotifier {
             : e.message,
       );
     } on PlayLocalSpeechOnDeviceUnavailableException catch (e) {
-      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+      if (!_isSpeechFlightCurrent(
+        generation: generation,
+        sessionId: sessionId,
+      )) {
         return;
       }
       _resetSpeechSession(
@@ -2364,7 +2692,10 @@ class PlayConversationController extends ChangeNotifier {
             : e.message,
       );
     } on PlayLocalSpeechUnsupportedPlatformException catch (e) {
-      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+      if (!_isSpeechFlightCurrent(
+        generation: generation,
+        sessionId: sessionId,
+      )) {
         return;
       }
       _resetSpeechSession(
@@ -2374,7 +2705,10 @@ class PlayConversationController extends ChangeNotifier {
             : e.message,
       );
     } on PlayLocalSpeechBusyException catch (e) {
-      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+      if (!_isSpeechFlightCurrent(
+        generation: generation,
+        sessionId: sessionId,
+      )) {
         return;
       }
       _resetSpeechSession(
@@ -2382,7 +2716,10 @@ class PlayConversationController extends ChangeNotifier {
         error: e.message.isEmpty ? PlayLocalSpeechLimits.busyPt : e.message,
       );
     } on PlayLocalSpeechEngineException catch (e) {
-      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+      if (!_isSpeechFlightCurrent(
+        generation: generation,
+        sessionId: sessionId,
+      )) {
         return;
       }
       _resetSpeechSession(
@@ -2392,7 +2729,10 @@ class PlayConversationController extends ChangeNotifier {
             : e.message,
       );
     } catch (_) {
-      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+      if (!_isSpeechFlightCurrent(
+        generation: generation,
+        sessionId: sessionId,
+      )) {
         return;
       }
       _resetSpeechSession(
@@ -2425,7 +2765,10 @@ class PlayConversationController extends ChangeNotifier {
     }
     _speechFinishTimer?.cancel();
     _speechFinishTimer = Timer(PlayLocalSpeechLimits.finishWait, () {
-      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+      if (!_isSpeechFlightCurrent(
+        generation: generation,
+        sessionId: sessionId,
+      )) {
         return;
       }
       if (_speechTerminalSeen) return;
@@ -2621,7 +2964,10 @@ class PlayConversationController extends ChangeNotifier {
   }) {
     _clearSpeechTimers();
     _speechListenTimer = Timer(PlayLocalSpeechLimits.maxListen, () {
-      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+      if (!_isSpeechFlightCurrent(
+        generation: generation,
+        sessionId: sessionId,
+      )) {
         return;
       }
       if (_speechStatus == PlayLocalSpeechUiStatus.listening) {
@@ -2629,7 +2975,10 @@ class PlayConversationController extends ChangeNotifier {
       }
     });
     _speechSilenceTimer = Timer(PlayLocalSpeechLimits.initialSilence, () {
-      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+      if (!_isSpeechFlightCurrent(
+        generation: generation,
+        sessionId: sessionId,
+      )) {
         return;
       }
       if (_speechStatus != PlayLocalSpeechUiStatus.listening) return;
@@ -2883,4 +3232,33 @@ class PlayConversationController extends ChangeNotifier {
       // Absorbed — orphan purge recovers leftovers.
     }
   }
+}
+
+/// FEATURE-025 — typed association ownership (raw IDs only in controller).
+class _PlayModelOutputIntegrityAssociation {
+  const _PlayModelOutputIntegrityAssociation({
+    required this.integrityAssociationSeq,
+    required this.messageId,
+    required this.executionSeq,
+    required this.expectedRecordId,
+    required this.expectedOutputId,
+  });
+
+  final int integrityAssociationSeq;
+  final String messageId;
+  final int? executionSeq;
+  final String expectedRecordId;
+  final String expectedOutputId;
+
+  _PlayModelOutputIntegrityAssociation copyWith({
+    int? executionSeq,
+    String? expectedRecordId,
+    String? expectedOutputId,
+  }) => _PlayModelOutputIntegrityAssociation(
+    integrityAssociationSeq: integrityAssociationSeq,
+    messageId: messageId,
+    executionSeq: executionSeq ?? this.executionSeq,
+    expectedRecordId: expectedRecordId ?? this.expectedRecordId,
+    expectedOutputId: expectedOutputId ?? this.expectedOutputId,
+  );
 }

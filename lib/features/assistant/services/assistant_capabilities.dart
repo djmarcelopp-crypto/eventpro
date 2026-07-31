@@ -100,6 +100,8 @@ class AssistantCapabilities {
     this.canPlayConsentedRequestEnvelopeDebug = false,
     this.canPlayAuthorizedLocalModelExecution = false,
     this.canPlayAuthorizedLocalModelExecutionDebug = false,
+    this.canPlayModelOutputIntegrity = false,
+    this.canPlayModelOutputIntegrityDebug = false,
     this.canPlayLocalPhotoAttach = false,
     this.canPlayLocalSpeechInput = false,
   });
@@ -295,6 +297,12 @@ class AssistantCapabilities {
 
   /// FEATURE-024 — authorized local execution debug panel.
   final bool canPlayAuthorizedLocalModelExecutionDebug;
+
+  /// FEATURE-025 — model output integrity gate.
+  final bool canPlayModelOutputIntegrity;
+
+  /// FEATURE-025 — integrity debug panel.
+  final bool canPlayModelOutputIntegrityDebug;
 
   /// RC-MM-PHOTO-001 — local JPG/PNG attach + thumbnail (no OCR / no transmit).
   final bool canPlayLocalPhotoAttach;
@@ -539,6 +547,8 @@ class AssistantCapabilities {
     canPlayConsentedRequestEnvelopeDebug: demoFriendly,
     canPlayAuthorizedLocalModelExecution: enableCognitivePanels,
     canPlayAuthorizedLocalModelExecutionDebug: demoFriendly,
+    canPlayModelOutputIntegrity: enableCognitivePanels,
+    canPlayModelOutputIntegrityDebug: demoFriendly,
     canPlayLocalPhotoAttach: true,
     canPlayLocalSpeechInput: true,
   );
@@ -758,6 +768,8 @@ class AssistantCapabilities {
     bool? canPlayConsentedRequestEnvelopeDebug,
     bool? canPlayAuthorizedLocalModelExecution,
     bool? canPlayAuthorizedLocalModelExecutionDebug,
+    bool? canPlayModelOutputIntegrity,
+    bool? canPlayModelOutputIntegrityDebug,
     bool? canPlayLocalPhotoAttach,
     bool? canPlayLocalSpeechInput,
   }) {
@@ -905,6 +917,11 @@ class AssistantCapabilities {
       canPlayAuthorizedLocalModelExecutionDebug:
           canPlayAuthorizedLocalModelExecutionDebug ??
           this.canPlayAuthorizedLocalModelExecutionDebug,
+      canPlayModelOutputIntegrity:
+          canPlayModelOutputIntegrity ?? this.canPlayModelOutputIntegrity,
+      canPlayModelOutputIntegrityDebug:
+          canPlayModelOutputIntegrityDebug ??
+          this.canPlayModelOutputIntegrityDebug,
       canPlayLocalPhotoAttach:
           canPlayLocalPhotoAttach ?? this.canPlayLocalPhotoAttach,
       canPlayLocalSpeechInput:
@@ -1013,6 +1030,9 @@ class AssistantCapabilities {
                 canPlayAuthorizedLocalModelExecution &&
             other.canPlayAuthorizedLocalModelExecutionDebug ==
                 canPlayAuthorizedLocalModelExecutionDebug &&
+            other.canPlayModelOutputIntegrity == canPlayModelOutputIntegrity &&
+            other.canPlayModelOutputIntegrityDebug ==
+                canPlayModelOutputIntegrityDebug &&
             other.canPlayLocalPhotoAttach == canPlayLocalPhotoAttach &&
             other.canPlayLocalSpeechInput == canPlayLocalSpeechInput;
   }
@@ -1105,6 +1125,8 @@ class AssistantCapabilities {
     canPlayConsentedRequestEnvelopeDebug,
     canPlayAuthorizedLocalModelExecution,
     canPlayAuthorizedLocalModelExecutionDebug,
+    canPlayModelOutputIntegrity,
+    canPlayModelOutputIntegrityDebug,
     canPlayLocalPhotoAttach,
     canPlayLocalSpeechInput,
   ]);

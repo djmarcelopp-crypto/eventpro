@@ -23,12 +23,14 @@ class PlayAuthorizedLocalExecutionOutput {
           )
         : sanitized;
     final digest = playAuthorizedLocalContentDigest(text);
-    final material =
-        '$planId|$requestContentDigest|$digest|${text.runes.length}|'
-        '${truncated ? 1 : 0}|'
-        '${PlayAuthorizedLocalExecutionPolicy.contentIsUntrustedModelOutput ? 1 : 0}';
     return PlayAuthorizedLocalExecutionOutput._(
-      id: 'paeo|${playAuthorizedLocalStableDigest(material)}',
+      id: computeId(
+        planId: planId,
+        requestContentDigest: requestContentDigest,
+        contentDigest: digest,
+        scalarCount: text.runes.length,
+        truncated: truncated,
+      ),
       planId: planId,
       requestContentDigest: requestContentDigest,
       contentDigest: digest,
@@ -59,6 +61,34 @@ class PlayAuthorizedLocalExecutionOutput {
   final bool truncated;
   final String text;
   final bool contentIsUntrustedModelOutput;
+
+  /// Canonical material for `paeo|<hex16>` (no output text).
+  static String computeCanonicalMaterial({
+    required String planId,
+    required String requestContentDigest,
+    required String contentDigest,
+    required int scalarCount,
+    required bool truncated,
+  }) =>
+      '$planId|$requestContentDigest|$contentDigest|$scalarCount|'
+      '${truncated ? 1 : 0}|'
+      '${PlayAuthorizedLocalExecutionPolicy.contentIsUntrustedModelOutput ? 1 : 0}';
+
+  /// Stable `paeo|<hex16>` from canonical fields (FEATURE-025 recompute).
+  static String computeId({
+    required String planId,
+    required String requestContentDigest,
+    required String contentDigest,
+    required int scalarCount,
+    required bool truncated,
+  }) =>
+      'paeo|${playAuthorizedLocalStableDigest(computeCanonicalMaterial(
+        planId: planId,
+        requestContentDigest: requestContentDigest,
+        contentDigest: contentDigest,
+        scalarCount: scalarCount,
+        truncated: truncated,
+      ))}';
 
   Map<String, Object?> toDeterministicMap() => {
     'id': id,

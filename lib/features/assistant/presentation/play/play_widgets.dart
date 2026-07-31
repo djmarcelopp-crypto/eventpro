@@ -14,6 +14,7 @@ import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import '../../domain/play_turn_integrity/play_turn_integrity.dart';
 import '../../domain/play_authorized_local_model_execution/play_authorized_local_model_execution.dart';
+import '../../domain/play_model_output_integrity/play_model_output_integrity.dart';
 import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
 import '../../domain/play_local_photo/play_local_photo.dart';
 import '../../domain/play_local_speech/play_local_speech.dart';
@@ -216,6 +217,8 @@ class PlayMessageBubble extends StatelessWidget {
     this.aiConsentEnabled = false,
     this.onReviewAiConsent,
     this.authorizedLocalDebugEnabled = false,
+    this.modelOutputIntegrityEnabled = false,
+    this.modelOutputIntegrityDebugEnabled = false,
     this.loadLocalPhotoThumbnail,
     this.onLocalPhotoPreviewFailure,
   });
@@ -244,6 +247,8 @@ class PlayMessageBubble extends StatelessWidget {
   final bool aiConsentEnabled;
   final void Function(String messageId)? onReviewAiConsent;
   final bool authorizedLocalDebugEnabled;
+  final bool modelOutputIntegrityEnabled;
+  final bool modelOutputIntegrityDebugEnabled;
 
   /// Loads sanitized thumbnail bytes only — never the original image.
   final Future<Uint8List?> Function(String messageId)? loadLocalPhotoThumbnail;
@@ -375,6 +380,8 @@ class PlayMessageBubble extends StatelessWidget {
                   const SizedBox(height: 8),
                   PlayAuthorizedLocalExecutionOutputPanel(
                     result: message.authorizedLocalExecution,
+                    integrity: message.modelOutputIntegrity,
+                    integrityCapEnabled: modelOutputIntegrityEnabled,
                   ),
                 ],
                 if (authorizedLocalDebugEnabled) ...[
@@ -385,6 +392,15 @@ class PlayMessageBubble extends StatelessWidget {
                           message.authorizedLocalExecution,
                           enabled: true,
                         ),
+                  ),
+                ],
+                if (modelOutputIntegrityDebugEnabled) ...[
+                  const SizedBox(height: 8),
+                  PlayModelOutputIntegrityDebugPanel(
+                    model: PlayModelOutputIntegrityDebugViewModel.fromResult(
+                      message.modelOutputIntegrity,
+                      enabled: true,
+                    ),
                   ),
                 ],
               ],
@@ -3120,6 +3136,12 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
                           authorizedLocalDebugEnabled: widget
                               .capabilities
                               .canPlayAuthorizedLocalModelExecutionDebug,
+                          modelOutputIntegrityEnabled: widget
+                              .capabilities
+                              .canPlayModelOutputIntegrity,
+                          modelOutputIntegrityDebugEnabled: widget
+                              .capabilities
+                              .canPlayModelOutputIntegrityDebug,
                           loadLocalPhotoThumbnail:
                               widget.capabilities.canPlayLocalPhotoAttach
                               ? _controller.readMessageThumbnailBytes
@@ -3426,6 +3448,16 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
             ),
           ),
         const SizedBox(height: 8),
+        if (widget.capabilities.canPlayModelOutputIntegrityDebug)
+          PlayModelOutputIntegrityDebugPanel(
+            model: PlayModelOutputIntegrityDebugViewModel.fromResult(
+              _controller.messages.isEmpty
+                  ? null
+                  : _controller.messages.last.modelOutputIntegrity,
+              enabled: true,
+            ),
+          ),
+        const SizedBox(height: 8),
         if (widget.capabilities.canPlayDecisionBriefDebug)
           PlayDecisionBriefDebugPanel(
             model: PlayDecisionBriefDebugViewModel.fromResult(
@@ -3489,25 +3521,38 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
   }
 }
 
-/// FEATURE-024 — plain-text untrusted model output (no markdown/HTML/links).
+/// FEATURE-024/025 — plain-text untrusted model output (presentation-gated).
 class PlayAuthorizedLocalExecutionOutputPanel extends StatelessWidget {
   const PlayAuthorizedLocalExecutionOutputPanel({
     super.key,
     required this.result,
+    this.integrity,
+    this.integrityCapEnabled = false,
   });
 
   final PlayAuthorizedLocalExecutionResult? result;
+  final PlayModelOutputIntegrityResult? integrity;
+  final bool integrityCapEnabled;
 
   static const badgeLabelPt = 'MOCK — não é IA real';
   static const successLabelPt = 'Simulação local concluída';
   static const failureLabelPt = 'Não foi possível concluir a simulação local.';
   static const panelTitlePt = 'Simulação local';
+  static const blockedNoticePt =
+      'Saída bloqueada pela verificação de integridade.';
+  static const cautionDisclaimerPt =
+      'Saída verificada com ressalva (conteúdo truncado).';
 
   @override
   Widget build(BuildContext context) {
     if (result == null) return const SizedBox.shrink();
-    final output = result!.output;
-    final ok = result!.status == PlayAuthorizedLocalExecutionStatus.completed;
+    final presentation = PlayModelOutputPresentationViewModel.fromResults(
+      execution024: result,
+      integrity025: integrity,
+      integrityCapEnabled: integrityCapEnabled,
+    );
+    final ok =
+        result!.status == PlayAuthorizedLocalExecutionStatus.completed;
     return PlaySectionCard(
       title: panelTitlePt,
       child: Column(
@@ -3524,10 +3569,20 @@ class PlayAuthorizedLocalExecutionOutputPanel extends StatelessWidget {
             ok ? successLabelPt : failureLabelPt,
             style: AppTextStyles.bodyMedium,
           ),
-          if (ok && output != null) ...[
+          if (presentation.displayText != null) ...[
             const SizedBox(height: 8),
             // Plain Text only — never markdown / links / HTML.
-            Text(output.text, style: AppTextStyles.bodyMedium),
+            // Never fallback to output.text when blocked.
+            Text(presentation.displayText!, style: AppTextStyles.bodyMedium),
+          ],
+          if (presentation.showBlockedNotice) ...[
+            const SizedBox(height: 8),
+            const Text(blockedNoticePt, style: AppTextStyles.bodyMedium),
+          ],
+          if (presentation.displayWithCaution &&
+              presentation.showDisclaimer) ...[
+            const SizedBox(height: 4),
+            const Text(cautionDisclaimerPt, style: AppTextStyles.bodyMedium),
           ],
           if (!ok &&
               result!.status ==
@@ -3589,6 +3644,44 @@ class PlayAuthorizedLocalExecutionDebugPanel extends StatelessWidget {
             '${model.contentIsUntrustedModelOutput}',
           ),
           Text('persistsOutput: ${model.persistsOutput}'),
+        ],
+      ),
+    );
+  }
+}
+
+/// FEATURE-025 — debug panel (opaque keys only; gated by capability).
+class PlayModelOutputIntegrityDebugPanel extends StatelessWidget {
+  const PlayModelOutputIntegrityDebugPanel({
+    super.key,
+    required this.model,
+  });
+
+  final PlayModelOutputIntegrityDebugViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!model.enabled) {
+      return const AssistantCapabilityGuard(
+        enabled: false,
+        capabilityName: 'canPlayModelOutputIntegrityDebug',
+        child: SizedBox.shrink(),
+      );
+    }
+    return PlaySectionCard(
+      title: 'PLAY Model Output Integrity Debug',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Status: ${model.statusLabel ?? '-'}'),
+          Text('reviewId: ${model.reviewId.isEmpty ? '-' : model.reviewId}'),
+          Text('errorCount: ${model.errorCount}'),
+          Text('warningCount: ${model.warningCount}'),
+          Text('hasCorrelation: ${model.hasCorrelation}'),
+          Text(
+            'correlationKey: '
+            '${model.correlationKey.isEmpty ? '-' : model.correlationKey}',
+          ),
         ],
       ),
     );

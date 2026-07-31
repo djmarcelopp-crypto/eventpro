@@ -90,5 +90,23 @@ void main() {
       expect(same, ui);
       expect(same.hashCode, ui.hashCode);
     });
+
+    test('canPlayModelOutputIntegrity default false; localPlayUi on', () {
+      expect(const AssistantCapabilities().canPlayModelOutputIntegrity, isFalse);
+      expect(
+        const AssistantCapabilities().canPlayModelOutputIntegrityDebug,
+        isFalse,
+      );
+      final ui = AssistantCapabilities.localPlayUi();
+      expect(ui.canPlayModelOutputIntegrity, isTrue);
+      expect(ui.canPlayModelOutputIntegrityDebug, isFalse);
+      final demo = AssistantCapabilities.localPlayUi(demoFriendly: true);
+      expect(demo.canPlayModelOutputIntegrityDebug, isTrue);
+      final off = AssistantCapabilities.localPlayUi(enableCognitivePanels: false);
+      expect(off.canPlayModelOutputIntegrity, isFalse);
+      final copied = ui.copyWith(canPlayModelOutputIntegrity: false);
+      expect(copied.canPlayModelOutputIntegrity, isFalse);
+      expect(copied == ui, isFalse);
+    });
   });
 }

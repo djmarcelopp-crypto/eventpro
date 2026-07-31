@@ -157,7 +157,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: PlayAuthorizedLocalExecutionOutputPanel(result: result),
+          body: PlayAuthorizedLocalExecutionOutputPanel(
+            integrityCapEnabled: false,
+            result: result,
+          ),
         ),
       ),
     );
@@ -200,7 +203,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: PlayAuthorizedLocalExecutionOutputPanel(result: result),
+          body: PlayAuthorizedLocalExecutionOutputPanel(
+            integrityCapEnabled: false,
+            result: result,
+          ),
         ),
       ),
     );

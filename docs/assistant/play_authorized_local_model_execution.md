@@ -64,3 +64,7 @@ record sem output; denied/budget/buildFailed sem payload;
 Ver `assistant_play_authorized_local_model_execution_test.dart` e
 `play_authorized_local_model_execution_widget_test.dart` (contagem honesta
 no cabeçalho do arquivo de teste unitário).
+
+## FEATURE-025 integration
+
+After each associated 024 terminal, FEATURE-025 may attach `modelOutputIntegrity` in the same atomic message patch. Public `computeId` / `computeCanonicalMaterial` on output/record support opaque recomputation. Cap off leaves 024 presentation unchanged. Pipeline remains untouched.

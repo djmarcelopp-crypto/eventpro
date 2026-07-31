@@ -23,6 +23,7 @@ import '../../domain/play_grounded_context_pack/play_grounded_context_pack.dart'
 import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
 import '../../domain/play_consented_request_envelope/play_consented_request_envelope.dart';
 import '../../domain/play_authorized_local_model_execution/play_authorized_local_model_execution.dart';
+import '../../domain/play_model_output_integrity/play_model_output_integrity.dart';
 import '../../domain/play_local_photo/play_local_photo.dart';
 import 'play_conversation_types.dart';
 
@@ -50,6 +51,7 @@ class PlayMessageViewModel {
     this.aiConsent,
     this.consentedRequest,
     this.authorizedLocalExecution,
+    this.modelOutputIntegrity,
     this.localPhotoAttachment,
   });
 
@@ -93,6 +95,9 @@ class PlayMessageViewModel {
 
   /// FEATURE-024 — authorized local model execution (untrusted output).
   final PlayAuthorizedLocalExecutionResult? authorizedLocalExecution;
+
+  /// FEATURE-025 — model output integrity gate result.
+  final PlayModelOutputIntegrityResult? modelOutputIntegrity;
 
   /// RC-MM-PHOTO-001 — local photo metadata only (no bytes/path).
   final PlayLocalPhotoAttachment? localPhotoAttachment;
@@ -144,6 +149,8 @@ class PlayMessageViewModel {
     bool clearConsentedRequest = false,
     Object? authorizedLocalExecution = _retainAuthorizedLocalExecution,
     bool clearAuthorizedLocalExecution = false,
+    Object? modelOutputIntegrity = _retainModelOutputIntegrity,
+    bool clearModelOutputIntegrity = false,
     Object? localPhotoAttachment = _retainLocalPhotoAttachment,
     bool clearLocalPhotoAttachment = false,
   }) => PlayMessageViewModel(
@@ -175,6 +182,11 @@ class PlayMessageViewModel {
         : identical(authorizedLocalExecution, _retainAuthorizedLocalExecution)
         ? this.authorizedLocalExecution
         : authorizedLocalExecution as PlayAuthorizedLocalExecutionResult?,
+    modelOutputIntegrity: clearModelOutputIntegrity
+        ? null
+        : identical(modelOutputIntegrity, _retainModelOutputIntegrity)
+        ? this.modelOutputIntegrity
+        : modelOutputIntegrity as PlayModelOutputIntegrityResult?,
     localPhotoAttachment: clearLocalPhotoAttachment
         ? null
         : identical(localPhotoAttachment, _retainLocalPhotoAttachment)
@@ -185,6 +197,7 @@ class PlayMessageViewModel {
 
 const Object _retainConsentedRequest = Object();
 const Object _retainAuthorizedLocalExecution = Object();
+const Object _retainModelOutputIntegrity = Object();
 const Object _retainLocalPhotoAttachment = Object();
 
 class PlayConversationViewModel {
@@ -1881,5 +1894,156 @@ class PlayAuthorizedLocalExecutionDebugViewModel {
     'providerInvocations': providerInvocations,
     'contentIsUntrustedModelOutput': contentIsUntrustedModelOutput,
     'persistsOutput': persistsOutput,
+  };
+}
+
+
+/// FEATURE-025 — presentation derived from 024 + 025.
+class PlayModelOutputPresentationViewModel {
+  const PlayModelOutputPresentationViewModel({
+    required this.statusLabel,
+    required this.displayAllowed,
+    required this.displayWithCaution,
+    this.displayText,
+    required this.showBlockedNotice,
+    required this.showDisclaimer,
+    this.outputKey = '',
+    this.reviewId = '',
+  });
+
+  final String statusLabel;
+  final bool displayAllowed;
+  final bool displayWithCaution;
+  final String? displayText;
+  final bool showBlockedNotice;
+  final bool showDisclaimer;
+  final String outputKey;
+  final String reviewId;
+
+  factory PlayModelOutputPresentationViewModel.fromResults({
+    required PlayAuthorizedLocalExecutionResult? execution024,
+    required PlayModelOutputIntegrityResult? integrity025,
+    required bool integrityCapEnabled,
+  }) {
+    final output = execution024?.output;
+    final completed =
+        execution024?.status == PlayAuthorizedLocalExecutionStatus.completed &&
+        output != null;
+    final outputKey = output == null
+        ? ''
+        : playModelOutputIntegrityOutputKey(output.id);
+
+    // Legacy 024 presentation ONLY when capability is off, or the gate
+    // explicitly reports capabilityDisabled. Cap on + null integrity is
+    // fail-closed (never show output.text).
+    final useLegacy =
+        !integrityCapEnabled ||
+        integrity025?.status ==
+            PlayModelOutputIntegrityStatus.capabilityDisabled;
+
+    if (useLegacy) {
+      return PlayModelOutputPresentationViewModel(
+        statusLabel: integrity025?.status.name ??
+            execution024?.status.name ??
+            'none',
+        displayAllowed: completed,
+        displayWithCaution: false,
+        displayText: completed ? output.text : null,
+        showBlockedNotice: false,
+        showDisclaimer: completed,
+        outputKey: outputKey,
+        reviewId: '',
+      );
+    }
+
+    if (integrity025 == null) {
+      return PlayModelOutputPresentationViewModel(
+        statusLabel: 'integrityMissing',
+        displayAllowed: false,
+        displayWithCaution: false,
+        displayText: null,
+        showBlockedNotice: output != null,
+        showDisclaimer: false,
+        outputKey: outputKey,
+        reviewId: '',
+      );
+    }
+
+    final allowed = integrity025.displayAllowed;
+    return PlayModelOutputPresentationViewModel(
+      statusLabel: integrity025.status.name,
+      displayAllowed: allowed,
+      displayWithCaution: integrity025.displayWithCaution,
+      displayText: allowed && output != null ? output.text : null,
+      showBlockedNotice: !allowed && output != null,
+      showDisclaimer: allowed,
+      outputKey: outputKey,
+      reviewId: integrity025.review?.id ?? '',
+    );
+  }
+
+  Map<String, Object?> toDeterministicMap() => {
+    'statusLabel': statusLabel,
+    'displayAllowed': displayAllowed,
+    'displayWithCaution': displayWithCaution,
+    'hasDisplayText': displayText != null,
+    'showBlockedNotice': showBlockedNotice,
+    'showDisclaimer': showDisclaimer,
+    'outputKey': outputKey,
+    'reviewId': reviewId,
+  };
+}
+
+
+/// FEATURE-025 — debug VM (never carries displayText).
+class PlayModelOutputIntegrityDebugViewModel {
+  const PlayModelOutputIntegrityDebugViewModel({
+    required this.enabled,
+    this.statusLabel,
+    this.reviewId = '',
+    this.errorCount = 0,
+    this.warningCount = 0,
+    this.correlationKey = '',
+    this.hasCorrelation = false,
+  });
+
+  final bool enabled;
+  final String? statusLabel;
+  final String reviewId;
+  final int errorCount;
+  final int warningCount;
+  final String correlationKey;
+  final bool hasCorrelation;
+
+  factory PlayModelOutputIntegrityDebugViewModel.fromResult(
+    PlayModelOutputIntegrityResult? result, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayModelOutputIntegrityDebugViewModel(enabled: false);
+    }
+    if (result == null) {
+      return const PlayModelOutputIntegrityDebugViewModel(enabled: true);
+    }
+    final review = result.review;
+    return PlayModelOutputIntegrityDebugViewModel(
+      enabled: true,
+      statusLabel: result.status.name,
+      reviewId: review?.id ?? '',
+      errorCount: review?.errorCount ?? 0,
+      warningCount: review?.warningCount ?? 0,
+      correlationKey: review?.correlationKey ?? '',
+      hasCorrelation: (review?.correlationKey ?? '').isNotEmpty,
+    );
+  }
+
+  Map<String, Object?> toDeterministicMap() => {
+    'enabled': enabled,
+    'statusLabel': statusLabel,
+    'reviewId': reviewId,
+    'errorCount': errorCount,
+    'warningCount': warningCount,
+    'hasCorrelation': hasCorrelation,
+    'correlationKey': correlationKey,
   };
 }

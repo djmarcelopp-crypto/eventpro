@@ -195,5 +195,6 @@ FEATURE-022 (AI Disclosure & Consent) prepara disclosure 1× após 021 com desti
 Após grant 022, gesto “Preparar solicitação de IA” cria lease+envelope locais sem transmissão.
 
 ## FEATURE-024
+- [play_model_output_integrity.md](play_model_output_integrity.md) — FEATURE-025 Model Output Integrity Gate
 
 Execução local autorizada consome o grant 022 (`consentConsumed`) e a preparação 023 (`preparationConsumed`) somente no callback de invoke.

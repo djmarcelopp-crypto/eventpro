@@ -1,5 +1,5 @@
 // FEATURE-024 R4 test accounting (honest):
-// physical_tests=55
+// physical_tests=56
 // behavioral_unique=52
 // parameterized_metamorphic=3
 // Inflation series forbidden.
@@ -1805,4 +1805,34 @@ void main() {
       },
     );
   });
+
+  group('FEATURE-025 helpers on 024 output/record', () {
+    test('computeId stable for identical canonical fields', () {
+      final a = PlayAuthorizedLocalExecutionOutput.computeId(
+        planId: 'paep|aaaaaaaaaaaaaaaa',
+        requestContentDigest: 'bbbbbbbbbbbbbbbb',
+        contentDigest: 'cccccccccccccccc',
+        scalarCount: 3,
+        truncated: false,
+      );
+      final b = PlayAuthorizedLocalExecutionOutput.computeId(
+        planId: 'paep|aaaaaaaaaaaaaaaa',
+        requestContentDigest: 'bbbbbbbbbbbbbbbb',
+        contentDigest: 'cccccccccccccccc',
+        scalarCount: 3,
+        truncated: false,
+      );
+      expect(a, b);
+      expect(a.startsWith('paeo|'), isTrue);
+      final c = PlayAuthorizedLocalExecutionOutput.computeId(
+        planId: 'paep|aaaaaaaaaaaaaaaa',
+        requestContentDigest: 'bbbbbbbbbbbbbbbb',
+        contentDigest: 'dddddddddddddddd',
+        scalarCount: 3,
+        truncated: false,
+      );
+      expect(c, isNot(a));
+    });
+  });
+
 }

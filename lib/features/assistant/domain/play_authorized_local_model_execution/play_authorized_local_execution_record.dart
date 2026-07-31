@@ -58,16 +58,19 @@ class PlayAuthorizedLocalExecutionRecord {
       throw ArgumentError('timeout flag must match outcomeKind.timedOut');
     }
 
-    final material =
-        '$planId|$messageId|$requestContentDigest|$promptScalarCount|'
-        '${outcomeKind.name}|${consentConsumed ? 1 : 0}|'
-        '${consumedReceiptKey ?? ''}|${outputId ?? ''}|'
-        '${providerInvoked ? 1 : 0}|${timeout ? 1 : 0}|'
-        '${PlayAuthorizedLocalExecutionPolicy.providerId}|'
-        '${PlayAuthorizedLocalExecutionPolicy.modelId}|'
-        '${PlayAuthorizedLocalExecutionPolicy.executionPolicyVersion}';
     return PlayAuthorizedLocalExecutionRecord._(
-      id: 'paer|${playAuthorizedLocalStableDigest(material)}',
+      id: computeId(
+        planId: planId,
+        messageId: messageId,
+        requestContentDigest: requestContentDigest,
+        promptScalarCount: promptScalarCount,
+        outcomeKind: outcomeKind,
+        consentConsumed: consentConsumed,
+        providerInvoked: providerInvoked,
+        timeout: timeout,
+        consumedReceiptKey: consumedReceiptKey,
+        outputId: outputId,
+      ),
       planId: planId,
       outcomeKind: outcomeKind,
       consentConsumed: consentConsumed,
@@ -97,6 +100,53 @@ class PlayAuthorizedLocalExecutionRecord {
   final bool timeout;
   final String? consumedReceiptKey;
   final String? outputId;
+
+  /// Canonical material for `paer|<hex16>` (no output text).
+  static String computeCanonicalMaterial({
+    required String planId,
+    required String messageId,
+    required String requestContentDigest,
+    required int promptScalarCount,
+    required PlayAuthorizedLocalPortOutcomeKind outcomeKind,
+    required bool consentConsumed,
+    required bool providerInvoked,
+    required bool timeout,
+    String? consumedReceiptKey,
+    String? outputId,
+  }) =>
+      '$planId|$messageId|$requestContentDigest|$promptScalarCount|'
+      '${outcomeKind.name}|${consentConsumed ? 1 : 0}|'
+      '${consumedReceiptKey ?? ''}|${outputId ?? ''}|'
+      '${providerInvoked ? 1 : 0}|${timeout ? 1 : 0}|'
+      '${PlayAuthorizedLocalExecutionPolicy.providerId}|'
+      '${PlayAuthorizedLocalExecutionPolicy.modelId}|'
+      '${PlayAuthorizedLocalExecutionPolicy.executionPolicyVersion}';
+
+  /// Stable `paer|<hex16>` from canonical fields (FEATURE-025 recompute).
+  static String computeId({
+    required String planId,
+    required String messageId,
+    required String requestContentDigest,
+    required int promptScalarCount,
+    required PlayAuthorizedLocalPortOutcomeKind outcomeKind,
+    required bool consentConsumed,
+    required bool providerInvoked,
+    required bool timeout,
+    String? consumedReceiptKey,
+    String? outputId,
+  }) =>
+      'paer|${playAuthorizedLocalStableDigest(computeCanonicalMaterial(
+        planId: planId,
+        messageId: messageId,
+        requestContentDigest: requestContentDigest,
+        promptScalarCount: promptScalarCount,
+        outcomeKind: outcomeKind,
+        consentConsumed: consentConsumed,
+        providerInvoked: providerInvoked,
+        timeout: timeout,
+        consumedReceiptKey: consumedReceiptKey,
+        outputId: outputId,
+      ))}';
 
   Map<String, Object?> toDeterministicMap() => {
     'id': id,

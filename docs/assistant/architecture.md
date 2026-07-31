@@ -1,8 +1,3 @@
-
-## FEATURE-024 — Authorized Local Model Execution
-
-Camada de execução local autorizada após 022/023. Somente `LocalMockProvider`.
-Sem registry/selector/fallback. Domínio em `play_authorized_local_model_execution/`.
 # Assistente EventPRO — Arquitetura
 
 Documentação mínima da fronteira do assistente (EPIC-001…005). Escopo restrito ao feature `lib/features/assistant/**` (adapters hexagonais podem viver no módulo ERP dono do recurso).
@@ -202,3 +197,7 @@ Factories: `localPlayUi()`, `localCommercialCopilot()`, `localMultimodalIntellig
 `localPlayResponseBuilder()`, `localPlayEvidenceExplorer()`, `localPlayEvidenceLinkCoverage()`, `localPlayDecisionBrief()`, `localPlayGuidedFollowUps()`, `localPlayFollowUpContinuity()`, `localPlayTurnIntegrity()`, `localPlayGroundedContextPack()`, `localPlayAiConsent()`, `localPlayConsentedRequestEnvelope()`.
 
 Catálogo permanece **225**. Schema **12**. Sem HTTP/SDK/IA externa. Inclui FEATURE-019–023 (Evidence Link Coverage, Turn Integrity, Grounded Context Pack, AI Disclosure & Consent, Consented Request Envelope).
+
+## FEATURE-025
+
+- [play_model_output_integrity.md](play_model_output_integrity.md) — Model Output Integrity Gate

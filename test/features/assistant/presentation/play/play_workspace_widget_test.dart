@@ -347,6 +347,58 @@ void main() {
       controller.dispose();
     });
 
+    testWidgets('RC-UX-MULTIMODAL: no technical media dropdown', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: PlayWorkspacePanel(capabilities: caps)),
+        ),
+      );
+      expect(find.text('Entrada multimodal textual'), findsNothing);
+      expect(find.text('IMAGE'), findsNothing);
+      expect(find.text('PHOTO'), findsNothing);
+      expect(find.text('AUDIO'), findsNothing);
+      expect(find.text('TRANSCRIPT'), findsNothing);
+      expect(find.text('TEXT_ATTACHMENT'), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w.runtimeType.toString().startsWith('DropdownButton'),
+        ),
+        findsNothing,
+      );
+      expect(find.byType(TextField), findsOneWidget);
+    });
+
+    testWidgets('RC-UX-MULTIMODAL: photo/voice CTAs gated by capabilities', (
+      tester,
+    ) async {
+      final off = AssistantCapabilities.localPlayUi().copyWith(
+        canPlayLocalPhotoAttach: false,
+        canPlayLocalSpeechInput: false,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: PlayWorkspacePanel(capabilities: off)),
+        ),
+      );
+      expect(find.text('Anexar foto'), findsNothing);
+      expect(find.text('Falar com o PLAY'), findsNothing);
+      expect(find.byType(TextField), findsOneWidget);
+
+      final on = AssistantCapabilities.localPlayUi().copyWith(
+        canPlayLocalPhotoAttach: true,
+        canPlayLocalSpeechInput: true,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: PlayWorkspacePanel(capabilities: on)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Anexar foto'), findsOneWidget);
+      // Voice CTA also needs a supported speech port; without port it stays hidden.
+      expect(find.byType(TextField), findsOneWidget);
+    });
+
     testWidgets('PlayPage renders PLAY title and subtitle', (tester) async {
       await tester.pumpWidget(const MaterialApp(home: PlayPage()));
       expect(find.text('PLAY'), findsWidgets);

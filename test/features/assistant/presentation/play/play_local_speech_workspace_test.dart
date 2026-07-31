@@ -604,6 +604,35 @@ void main() {
     expect(controller.messages, isEmpty);
   });
 
+  testWidgets('tap outside Falar CTA does not start mic/TCC', (tester) async {
+    final port = _FakeSpeechPort();
+    final controller = PlayConversationController(
+      capabilities: _caps(photo: false),
+      speechPort: port,
+    );
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PlayWorkspacePanel(
+            capabilities: _caps(photo: false),
+            controller: controller,
+            speechPort: port,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    await tester.tapAt(const Offset(8, 8));
+    await tester.pump();
+    expect(controller.isSpeechBusy, isFalse);
+    expect(controller.speechSessionId, isNull);
+    expect(find.text('Finalizar fala'), findsNothing);
+  });
+
   testWidgets('clear conversation cancels active speech safely', (tester) async {
     final port = _FakeSpeechPort();
     final controller = PlayConversationController(

@@ -29,5 +29,33 @@ void main() {
       expect(isCanonicalQuotePublicNumber('ORC-2026-00012'), isFalse);
       expect(isCanonicalQuotePublicNumber('prefix ORC-2026-0001'), isFalse);
     });
+
+    test('collectCanonicalQuotePublicNumbers gathers all matches', () {
+      expect(
+        collectCanonicalQuotePublicNumbers(
+          'ORC-2026-0001 e orc-2026-0002 e XORC-2026-0003',
+        ),
+        ['ORC-2026-0001', 'ORC-2026-0002'],
+      );
+      expect(collectCanonicalQuotePublicNumbers('sem número'), isEmpty);
+    });
+
+    test('collectCanonicalQuotePublicNumberMatches shares extract grammar', () {
+      final matches = collectCanonicalQuotePublicNumberMatches(
+        'prefix ORC-2026-0001 mid orc-2026-0002',
+      );
+      expect(matches, hasLength(2));
+      expect(matches.map((m) => m.value).toList(), [
+        'ORC-2026-0001',
+        'ORC-2026-0002',
+      ]);
+      expect(
+        matches.map((m) => m.value).toList(),
+        collectCanonicalQuotePublicNumbers(
+          'prefix ORC-2026-0001 mid orc-2026-0002',
+        ),
+      );
+      expect(matches.first.start, lessThan(matches.first.end));
+    });
   });
 }

@@ -1,5 +1,5 @@
 import '../domain/assistant_intent_classifier.dart';
-import '../domain/play_quote_summary/quote_public_number.dart';
+import '../domain/play_quote_summary/play_quote_summary.dart';
 import '../models/assistant_confidence.dart';
 import '../models/assistant_entity_type.dart';
 import '../models/assistant_intent.dart';
@@ -50,7 +50,7 @@ class LocalAssistantIntentClassifier implements AssistantIntentClassifier {
 
     final explicitQuoteCreate = _isExplicitQuoteCreation(folded);
     if (!explicitQuoteCreate) {
-      final publicNumber = extractQuotePublicNumber(request.rawText);
+      final publicNumber = resolveQuotePublicNumber(request.rawText);
       if (publicNumber != null) {
         add(
           AssistantIntentType.readQuote,
@@ -60,9 +60,13 @@ class LocalAssistantIntentClassifier implements AssistantIntentClassifier {
         intents.sort((a, b) => b.confidence.score.compareTo(a.confidence.score));
         return List.unmodifiable(intents);
       }
-      if (_hasOrcPrefixToken(request.rawText) &&
+      final rejectedOrAmbiguous =
+          hasRejectedOrAmbiguousQuotePublicNumber(request.rawText);
+      if ((rejectedOrAmbiguous || _hasOrcPrefixToken(request.rawText)) &&
           !_isAggregateQuoteListing(folded) &&
-          (_isUnitQuoteReadCue(folded) || _mentionsQuote(folded))) {
+          (_isUnitQuoteReadCue(folded) ||
+              _mentionsQuote(folded) ||
+              rejectedOrAmbiguous)) {
         add(
           AssistantIntentType.readQuote,
           0.92,

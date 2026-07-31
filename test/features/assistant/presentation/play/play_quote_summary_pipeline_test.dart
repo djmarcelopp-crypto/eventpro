@@ -345,6 +345,93 @@ void main() {
       expect(result.replyText, isNot(contains('succeeded')));
     });
 
+    test('spoken spaced number uses same resolver and real summary', () async {
+      final pipeline = PlayLocalPipeline(
+        capabilities: playCaps(),
+        quoteSummaryPort: await seededPort(),
+        clock: () => now,
+      );
+      const spoken = 'Mostre o orçamento 2026 0001';
+      final result = await pipeline.process(spoken);
+      expect(result.intentType, AssistantIntentType.readQuote);
+      expect(result.replyText, contains('Resumo do orçamento ORC-2026-0001'));
+      expect(result.replyText, contains('Cliente: Maria Silva'));
+      expect(result.altersErp, isFalse);
+    });
+
+    test('orphan second pair rejects lookup (invalidNumber UX)', () async {
+      final pipeline = PlayLocalPipeline(
+        capabilities: playCaps(),
+        quoteSummaryPort: await seededPort(),
+        clock: () => now,
+      );
+      final result = await pipeline.process(
+        'orçamento 2026 0001 e 2026 0002',
+      );
+      expect(result.intentType, AssistantIntentType.readQuote);
+      expect(result.replyText, contains('ORC-AAAA-NNNN'));
+      expect(result.replyText, isNot(contains('Resumo do orçamento ORC-2026-0001')));
+    });
+
+    test('invalid spoken trails never reach ERP lookup', () async {
+      final spy = _SpyPort();
+      final pipeline = PlayLocalPipeline(
+        capabilities: playCaps(),
+        quoteSummaryPort: spy,
+        clock: () => now,
+      );
+      for (final text in [
+        'Mostre ORC 2026 0001ABC',
+        'Mostre ORC 2026 0001-9',
+        'Mostre ORC 2026 0001 9',
+        'Mostre ORC 2026 00012',
+        'Mostre o orçamento ORC-26-1',
+      ]) {
+        final result = await pipeline.process(text);
+        expect(result.intentType, AssistantIntentType.readQuote, reason: text);
+        expect(result.replyText, contains('ORC-AAAA-NNNN'), reason: text);
+        expect(result.replyText, isNot(contains('Resumo do orçamento')),
+            reason: text);
+      }
+      expect(spy.calls, isEmpty);
+    });
+
+    test('valid spoken with punctuation reaches lookup once', () async {
+      final spy = _SpyPort()
+        ..result = PlayQuoteSummaryFound(
+          PlayQuoteSummaryProjection(
+            publicNumber: 'ORC-2026-0001',
+            statusLabelPt: 'Enviado',
+            clientName: 'Maria Silva',
+          ),
+        );
+      final pipeline = PlayLocalPipeline(
+        capabilities: playCaps(),
+        quoteSummaryPort: spy,
+        clock: () => now,
+      );
+      final result = await pipeline.process('Mostre ORC 2026 0001, confirme');
+      expect(spy.calls, ['ORC-2026-0001']);
+      expect(result.replyText, contains('Resumo do orçamento ORC-2026-0001'));
+    });
+
+    test('controller preserves original user text for spoken ORC', () async {
+      final controller = PlayConversationController(
+        capabilities: playCaps(),
+        quoteSummaryPort: await seededPort(),
+        clock: () => now,
+      );
+      const spoken = 'Mostre o orçamento 2026 0001';
+      await controller.send(spoken);
+      expect(controller.messages.first.text, spoken);
+      expect(controller.messages.first.text, isNot(contains('ORC-2026-0001')));
+      expect(
+        controller.messages.last.text,
+        contains('Resumo do orçamento ORC-2026-0001'),
+      );
+      controller.dispose();
+    });
+
     test('projection immutability and validation', () {
       final mutable = [
         PlayQuoteSummaryItem(name: 'A', quantity: '1'),
@@ -411,6 +498,20 @@ class _FakePort implements PlayQuoteSummaryPort {
     required AssistantCapabilities capabilities,
   }) async =>
       result;
+}
+
+class _SpyPort implements PlayQuoteSummaryPort {
+  final List<String> calls = [];
+  PlayQuoteSummaryLookupResult result = const PlayQuoteSummaryInvalidNumber();
+
+  @override
+  Future<PlayQuoteSummaryLookupResult> lookupByPublicNumber({
+    required String publicNumber,
+    required AssistantCapabilities capabilities,
+  }) async {
+    calls.add(publicNumber);
+    return result;
+  }
 }
 
 class _ThrowingPort implements PlayQuoteSummaryPort {

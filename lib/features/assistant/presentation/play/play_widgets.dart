@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_card.dart';
-import '../../domain/multimodal/multimodal_input_type.dart';
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
 import '../../domain/play_evidence_link_coverage/play_evidence_link_coverage.dart';
 import '../../domain/play_decision_brief/play_decision_brief.dart';
@@ -2809,7 +2808,6 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
   late final TextEditingController _composer;
   late final FocusNode _composerFocus;
   final _scroll = ScrollController();
-  MultimodalInputType _mediaTypeHint = MultimodalInputType.photo;
   String? _appliedSpeechEditSessionId;
 
   @override
@@ -2980,22 +2978,7 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
   }
 
   Future<void> _send() async {
-    var text = _composer.text;
-    if (widget.capabilities.canMultimodalIntelligence) {
-      final folded = text.toLowerCase();
-      final looksMultimodal =
-          folded.contains('foto') ||
-          folded.contains('áudio') ||
-          folded.contains('audio') ||
-          folded.contains('imagem') ||
-          folded.contains('transcri') ||
-          folded.contains('anexo') ||
-          folded.contains('descrição') ||
-          folded.contains('descricao');
-      if (looksMultimodal && !folded.contains('tipo:')) {
-        text = '[tipo:${_mediaTypeHint.name}] $text';
-      }
-    }
+    final text = _composer.text;
     final hasDraftPhoto =
         widget.capabilities.canPlayLocalPhotoAttach &&
         _controller.draftPhotoAttachment != null;
@@ -3154,40 +3137,6 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
         if (sending) const PlayLoadingIndicator(),
         if (_controller.errorMessage != null)
           PlayErrorView(message: _controller.errorMessage!),
-        if (widget.capabilities.canMultimodalIntelligence)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Entrada multimodal textual',
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.secondaryText,
-                    ),
-                  ),
-                ),
-                Tooltip(
-                  message: 'Tipo de mídia textual',
-                  child: DropdownButton<MultimodalInputType>(
-                    value: _mediaTypeHint,
-                    items: [
-                      for (final t in MultimodalInputType.values)
-                        if (t != MultimodalInputType.unknown &&
-                            t != MultimodalInputType.documentReference)
-                          DropdownMenuItem(value: t, child: Text(t.labelPt)),
-                    ],
-                    onChanged: sending
-                        ? null
-                        : (v) {
-                            if (v == null) return;
-                            setState(() => _mediaTypeHint = v);
-                          },
-                  ),
-                ),
-              ],
-            ),
-          ),
         if (widget.capabilities.canPlayLocalPhotoAttach) ...[
           if (_controller.photoAttachError != null)
             Padding(

@@ -958,6 +958,47 @@ void main() {
     c.dispose();
   });
 
+  testWidgets('PHOTO: tap outside Anexar foto does not open picker', (
+    tester,
+  ) async {
+    final mem = _MemoryPhotoStore();
+    final picker = _FakePicker([
+      PlayLocalPhotoPickResult(bytes: png, suggestedExtension: 'png'),
+    ]);
+    final memIngest = PlayLocalPhotoIngestService(
+      store: mem,
+      idGenerator: SecurePlayLocalPhotoIdGenerator(),
+      clock: () => DateTime.utc(2026, 7, 30, 16),
+    );
+    final caps = AssistantCapabilities.localPlayUi();
+    final c = PlayConversationController(
+      capabilities: caps,
+      photoPicker: picker,
+      photoStore: mem,
+      photoIngest: memIngest,
+      photoIdGenerator: SecurePlayLocalPhotoIdGenerator(),
+      aiConsentDestination: PlayAiConsentDestination.localMock(),
+      clock: () => DateTime.utc(2026, 7, 30, 16),
+    );
+    await pumpWorkspace(
+      tester,
+      controller: c,
+      caps: caps,
+      picker: picker,
+      photoStore: mem,
+      photoIngest: memIngest,
+    );
+    await waitUntil(tester, () => c.photoSessionId != null);
+    expect(find.text('Anexar foto'), findsOneWidget);
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    await tester.tapAt(const Offset(8, 8));
+    await tester.pump();
+    expect(picker.calls, 0);
+    expect(c.draftPhotoAttachment, isNull);
+    c.dispose();
+  });
+
   testWidgets(
     'PHOTO thumbnail unit: load failure notifies once (complementary)',
     (tester) async {

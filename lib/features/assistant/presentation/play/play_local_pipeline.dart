@@ -346,16 +346,21 @@ class PlayLocalPipeline {
     if (isReadQuote) {
       toolId = '';
       toolReferences = const [];
-      final publicNumber = extractQuotePublicNumber(rawText) ?? '';
+      final publicNumber = resolveQuotePublicNumber(rawText);
       final port = _quoteSummaryPort;
       late final PlayQuoteSummaryLookupResult lookup;
       try {
-        lookup = port == null
-            ? const PlayQuoteSummaryInternalFallback()
-            : await port.lookupByPublicNumber(
-                publicNumber: publicNumber,
-                capabilities: _capabilities,
-              );
+        if (publicNumber == null) {
+          // Invalid/ambiguous ORC — never call ERP lookup.
+          lookup = const PlayQuoteSummaryInvalidNumber();
+        } else if (port == null) {
+          lookup = const PlayQuoteSummaryInternalFallback();
+        } else {
+          lookup = await port.lookupByPublicNumber(
+            publicNumber: publicNumber,
+            capabilities: _capabilities,
+          );
+        }
       } catch (_) {
         lookup = const PlayQuoteSummaryInternalFallback();
       }

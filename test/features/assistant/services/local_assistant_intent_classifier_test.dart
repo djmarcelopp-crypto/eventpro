@@ -222,5 +222,98 @@ void main() {
         isNot(AssistantIntentType.readQuote),
       );
     });
+
+    test('spoken/spaced public number resolves to readQuote', () {
+      expect(
+        classifier
+            .classify(
+              request: req('Mostre o orçamento 2026 0001'),
+              parseResult: const AssistantParseResult(entities: []),
+            )
+            .first
+            .type,
+        AssistantIntentType.readQuote,
+      );
+      expect(
+        classifier
+            .classify(
+              request: req('status do orc 2026 0001'),
+              parseResult: const AssistantParseResult(entities: []),
+            )
+            .first
+            .type,
+        AssistantIntentType.readQuote,
+      );
+    });
+
+    test('ambiguous or orphan second pair still soft-readQuotes', () {
+      expect(
+        classifier
+            .classify(
+              request: req('orçamento 2026 0001 e 2026 0002'),
+              parseResult: const AssistantParseResult(entities: []),
+            )
+            .first
+            .type,
+        AssistantIntentType.readQuote,
+      );
+      expect(
+        classifier
+            .classify(
+              request: req('Compare ORC-2026-0001 e ORC-2026-0002'),
+              parseResult: const AssistantParseResult(entities: []),
+            )
+            .first
+            .type,
+        AssistantIntentType.readQuote,
+      );
+    });
+
+    test('explicit create beats spoken ORC number', () {
+      expect(
+        classifier
+            .classify(
+              request: req('Criar orçamento 2026 0001 para festa'),
+              parseResult: const AssistantParseResult(entities: []),
+            )
+            .first
+            .type,
+        AssistantIntentType.createQuote,
+      );
+    });
+
+    test('invalid spoken trail still soft-readQuotes (no invent)', () {
+      for (final text in [
+        'Mostre ORC 2026 0001ABC',
+        'Mostre ORC 2026 0001-9',
+        'Mostre ORC 2026 0001 9',
+        'Mostre ORC 2026 00012',
+      ]) {
+        expect(
+          classifier
+              .classify(
+                request: req(text),
+                parseResult: const AssistantParseResult(entities: []),
+              )
+              .first
+              .type,
+          AssistantIntentType.readQuote,
+          reason: text,
+        );
+      }
+    });
+
+    test('spoken with punctuation still readQuotes', () {
+      expect(
+        classifier
+            .classify(
+              request: req('Mostre ORC 2026 0001, confirme'),
+              parseResult: const AssistantParseResult(entities: []),
+            )
+            .first
+            .type,
+        AssistantIntentType.readQuote,
+      );
+    });
   });
 }

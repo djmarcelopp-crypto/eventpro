@@ -69,11 +69,36 @@ Respeita `canOperationalIntelligence`, `canCommercialCopilot`,
 `canMultimodalIntelligence` (defaults globais permanecem false;
 factory `localPlayUi` habilita só na entrada PLAY/testes).
 
-## Multimodal textual
+## Multimodal na UI do PLAY
 
-Dropdown de tipo (PHOTO / IMAGE / AUDIO / TRANSCRIPT / TEXT_ATTACHMENT).
-Apenas descrição/transcrição/tags. Disclaimer obrigatório:
-provider local não interpreta mídia real.
+Sem dropdown técnico de tipo (`IMAGE` / `PHOTO` / `AUDIO` / `TRANSCRIPT` /
+`TEXT_ATTACHMENT`). O composer permanece sempre disponível.
+
+Gestos explícitos (somente quando a capability correspondente está ligada):
+
+- `Anexar foto` — `canPlayLocalPhotoAttach`
+- `Falar com o PLAY` — `canPlayLocalSpeechInput` + port suportado
+
+Sem seletor duplicado Texto/Foto/Voz. Clique fora do CTA não abre picker,
+microfone ou TCC. Sem ação automática, sem autoenvio e sem escrita ERP.
+
+Ainda existe caminho textual multimodal via engines locais (descrição/tags),
+com disclaimer de que o provider local não interpreta mídia real.
+
+## Número público de orçamento (interpretação)
+
+`resolveQuotePublicNumber` é o resolvedor único usado pelo classifier e pelo
+pipeline. Aceita canônico `ORC-YYYY-NNNN` e formas faladas/espaçadas
+equivalentes (`orçamento 2026 0001`, `ORC 2026 0001`), deduplica o mesmo
+valor, rejeita referências distintas ou estruturas inválidas/excedentes
+(continuação alfanumérica colada ou dígito excedente após espaço/pontuação),
+e nunca reescreve a mensagem do usuário.
+
+A gramática canônica tem fonte única em `quote_public_number.dart`
+(`collectCanonicalQuotePublicNumberMatches` / `extractQuotePublicNumber`); o
+resolvedor não recompila um parser paralelo. Referência inválida ou ambígua
+não chama o lookup ERP — o pipeline responde InvalidNumber localmente. O
+adapter ERP, quando chamado, recebe somente o canônico.
 
 ## Responsividade
 
@@ -103,9 +128,10 @@ Counters em `PlayUiObservation` — sem conteúdo de mensagens.
 
 ## Limitações
 
-- Sem file picker/câmera/mic
+- Sem dropdown técnico multimodal
 - Sem escrita em Context/Memory/Workflow
 - Sem AssistantShell paralelo (INT-023)
+- Foto/voz locais exigem gesture explícito e capability/port
 
 ## Próximos passos
 

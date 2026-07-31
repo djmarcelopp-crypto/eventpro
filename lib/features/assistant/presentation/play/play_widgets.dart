@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +17,7 @@ import '../../domain/play_turn_integrity/play_turn_integrity.dart';
 import '../../domain/play_authorized_local_model_execution/play_authorized_local_model_execution.dart';
 import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
 import '../../domain/play_local_photo/play_local_photo.dart';
+import '../../domain/play_local_speech/play_local_speech.dart';
 import '../../domain/play_quote_summary/play_quote_summary.dart';
 import '../../services/play_local_photo_ingest_service.dart';
 import 'play_evidence_route_resolver.dart';
@@ -2783,6 +2786,7 @@ class PlayWorkspacePanel extends StatefulWidget {
     this.photoStore,
     this.photoIngest,
     this.photoIdGenerator,
+    this.speechPort,
   });
 
   final AssistantCapabilities capabilities;
@@ -2793,21 +2797,25 @@ class PlayWorkspacePanel extends StatefulWidget {
   final PlayLocalPhotoStorePort? photoStore;
   final PlayLocalPhotoIngestService? photoIngest;
   final PlayLocalPhotoIdGenerator? photoIdGenerator;
+  final PlayLocalSpeechPort? speechPort;
 
   @override
   State<PlayWorkspacePanel> createState() => _PlayWorkspacePanelState();
 }
 
-class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
+class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
+    with WidgetsBindingObserver {
   late final PlayConversationController _controller;
   late final TextEditingController _composer;
   late final FocusNode _composerFocus;
   final _scroll = ScrollController();
   MultimodalInputType _mediaTypeHint = MultimodalInputType.photo;
+  String? _appliedSpeechEditSessionId;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _composer = TextEditingController();
     _composerFocus = FocusNode();
     _controller =
@@ -2820,12 +2828,23 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
           photoStore: widget.photoStore,
           photoIngest: widget.photoIngest,
           photoIdGenerator: widget.photoIdGenerator,
+          speechPort: widget.speechPort,
         );
     _controller.addListener(_onChanged);
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(_controller.cancelLocalSpeechForLifecycle());
+    }
+  }
+
   void _onChanged() {
     if (!mounted) return;
+    _tryApplyPendingSpeechEdit();
     setState(() {});
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
@@ -2834,8 +2853,43 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
     });
   }
 
+  void _tryApplyPendingSpeechEdit() {
+    final pending = _controller.pendingSpeechComposerEdit;
+    if (pending == null) return;
+    if (_appliedSpeechEditSessionId == pending.sessionId) {
+      _controller.consumePendingSpeechComposerEdit();
+      return;
+    }
+    final anchor = _controller.speechComposerAnchor;
+    final edit = _controller.consumePendingSpeechComposerEdit();
+    if (edit == null) return;
+    _appliedSpeechEditSessionId = edit.sessionId;
+    final current = _composer.text;
+    final cursor = _composer.selection.isValid
+        ? _composer.selection.extentOffset
+        : current.length;
+    final offset = anchor == null
+        ? edit.insertionOffset.clamp(0, current.length)
+        : resolveSpeechInsertionOffset(
+            anchor: anchor,
+            currentText: current,
+            currentCursor: cursor,
+          );
+    final next = applySpeechInsertion(
+      original: current,
+      offset: offset,
+      insert: edit.insertText,
+    );
+    _composer.value = TextEditingValue(
+      text: next.text,
+      selection: TextSelection.collapsed(offset: next.caretOffset),
+    );
+    _composerFocus.requestFocus();
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.removeListener(_onChanged);
     if (widget.controller == null) {
       _controller.dispose();
@@ -2946,9 +3000,25 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
         widget.capabilities.canPlayLocalPhotoAttach &&
         _controller.draftPhotoAttachment != null;
     if (text.trim().isEmpty && !hasDraftPhoto) return;
-    if (_controller.isPhotoBusy || _controller.isSending) return;
+    if (_controller.isPhotoBusy ||
+        _controller.isSpeechBusy ||
+        _controller.isSending) {
+      return;
+    }
     _composer.clear();
     await _controller.send(text);
+  }
+
+  Future<void> _startSpeech() async {
+    if (!_controller.canStartLocalSpeech) return;
+    final sel = _composer.selection;
+    final base = sel.isValid ? sel.baseOffset : _composer.text.length;
+    final extent = sel.isValid ? sel.extentOffset : _composer.text.length;
+    await _controller.startLocalSpeech(
+      composerText: _composer.text,
+      selectionBase: base,
+      selectionExtent: extent,
+    );
   }
 
   @override
@@ -3152,7 +3222,9 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
                           ),
                         ),
                         TextButton(
-                          onPressed: sending || _controller.isPhotoBusy
+                          onPressed: sending ||
+                                  _controller.isPhotoBusy ||
+                                  _controller.isSpeechBusy
                               ? null
                               : () => _controller.removeDraftPhoto(),
                           child: const Text('Remover foto'),
@@ -3168,7 +3240,9 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
             child: Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
-                onPressed: !_controller.canAttachLocalPhoto || sending
+                onPressed: !_controller.canAttachLocalPhoto ||
+                        sending ||
+                        _controller.isSpeechBusy
                     ? null
                     : () => _controller.attachLocalPhoto(),
                 icon: const Icon(Icons.photo_outlined, size: 18),
@@ -3181,20 +3255,99 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel> {
             ),
           ),
         ],
+        if (widget.capabilities.canPlayLocalSpeechInput &&
+            widget.speechPort != null &&
+            widget.speechPort!.isPlatformSupported) ...[
+          if (_controller.speechErrorMessage != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                _controller.speechErrorMessage!,
+                style: AppTextStyles.caption.copyWith(color: Colors.redAccent),
+              ),
+            ),
+          if (_controller.isSpeechBusy &&
+              _controller.speechPartialText != null &&
+              _controller.speechPartialText!.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                _controller.speechPartialText!,
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.secondaryText,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (!_controller.isSpeechBusy)
+                  OutlinedButton.icon(
+                    key: const Key('play_local_speech_start'),
+                    onPressed: sending || !_controller.canStartLocalSpeech
+                        ? null
+                        : () => unawaited(_startSpeech()),
+                    icon: const Icon(Icons.mic_none, size: 18),
+                    label: const Text('Falar com o PLAY'),
+                  ),
+                if (_controller.speechStatus ==
+                    PlayLocalSpeechUiStatus.listening) ...[
+                  FilledButton.tonalIcon(
+                    key: const Key('play_local_speech_finish'),
+                    onPressed: () => unawaited(_controller.finishLocalSpeech()),
+                    icon: const Icon(Icons.check, size: 18),
+                    label: const Text('Finalizar fala'),
+                  ),
+                  OutlinedButton(
+                    key: const Key('play_local_speech_cancel'),
+                    onPressed: () => unawaited(_controller.cancelLocalSpeech()),
+                    child: const Text('Cancelar fala'),
+                  ),
+                ],
+                if (_controller.speechStatus ==
+                    PlayLocalSpeechUiStatus.processingFinalResult)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                if (_controller.speechStatus ==
+                    PlayLocalSpeechUiStatus.requestingPermission)
+                  Text(
+                    'Solicitando permissão…',
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.secondaryText,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
         if (widget.capabilities.canPlayFollowUpContinuity &&
             _controller.continuityBannerAnchor != null &&
             _controller.followUpAnchorPhase != PlayFollowUpAnchorPhase.none)
           PlayFollowUpContinuityBanner(
             anchor: _controller.continuityBannerAnchor!,
             phase: _controller.followUpAnchorPhase,
-            cancelEnabled: !sending && !_controller.isPhotoBusy,
+            cancelEnabled: !sending &&
+                !_controller.isPhotoBusy &&
+                !_controller.isSpeechBusy,
             onCancel: _controller.cancelFollowUpAnchor,
           ),
         PlayComposer(
           controller: _composer,
           focusNode: _composerFocus,
           onSend: _send,
-          enabled: !sending && !_controller.isPhotoBusy,
+          enabled: !sending &&
+              !_controller.isPhotoBusy &&
+              !_controller.isSpeechBusy,
         ),
       ],
     );

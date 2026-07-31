@@ -28,5 +28,9 @@
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>O EventPRO usa o microfone apenas para reconhecimento de fala local no PLAY (on-device).</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>O EventPRO usa Speech Recognition apenas localmente no PLAY, sem enviar áudio a serviços remotos.</string>
 </dict>
 </plist>

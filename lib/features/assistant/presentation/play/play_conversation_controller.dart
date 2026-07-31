@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
@@ -8,6 +10,7 @@ import '../../domain/play_consented_request_envelope/play_consented_request_enve
 import '../../domain/play_authorized_local_model_execution/play_authorized_local_model_execution.dart';
 import '../../domain/play_quote_summary/play_quote_summary.dart';
 import '../../domain/play_local_photo/play_local_photo.dart';
+import '../../domain/play_local_speech/play_local_speech.dart';
 import '../../services/assistant_capabilities.dart';
 import '../../services/local_mock_play_authorized_execution_adapter.dart';
 import '../../services/play_local_photo_ingest_service.dart';
@@ -28,6 +31,7 @@ class PlayConversationController extends ChangeNotifier {
     this._photoStore,
     this._photoIngest,
     PlayLocalPhotoIdGenerator? photoIdGenerator,
+    this._speechPort,
     PlayUiObserver? observer,
     DateTime Function()? clock,
     LocalPlayConsentedRequestFacade? consentedRequestFacade,
@@ -86,6 +90,10 @@ class PlayConversationController extends ChangeNotifier {
         _photoIngest != null) {
       _bootstrapPhotoSession();
     }
+    final speech = _speechPort;
+    if (speech != null && _capabilities.canPlayLocalSpeechInput) {
+      _speechEventSub = speech.events.listen(_onSpeechEvent);
+    }
   }
 
   final AssistantCapabilities _capabilities;
@@ -95,6 +103,8 @@ class PlayConversationController extends ChangeNotifier {
   final PlayLocalPhotoStorePort? _photoStore;
   final PlayLocalPhotoIngestService? _photoIngest;
   final PlayLocalPhotoIdGenerator _photoIdGenerator;
+  final PlayLocalSpeechPort? _speechPort;
+  StreamSubscription<PlayLocalSpeechEvent>? _speechEventSub;
   late final PlayLocalPipeline _pipeline;
   late final LocalPlayConsentedRequestFacade _consentedRequestFacade;
   final PlayConsentedRequestPackProjectionAdapter _packProjectionAdapter;
@@ -112,6 +122,20 @@ class PlayConversationController extends ChangeNotifier {
   bool _photoBusy = false;
   int _photoGeneration = 0;
   Future<void>? _photoCleanupFuture;
+
+  int _speechGeneration = 0;
+  int _speechSessionSeq = 0;
+  String? _speechSessionId;
+  PlayLocalSpeechComposerAnchor? _speechAnchor;
+  PlayLocalSpeechUiStatus _speechStatus = PlayLocalSpeechUiStatus.idle;
+  String? _speechPartial;
+  String? _speechError;
+  PlayLocalSpeechComposerEdit? _pendingSpeechEdit;
+  String? _lastSpeechEditAppliedSessionId;
+  bool _speechTerminalSeen = false;
+  Timer? _speechListenTimer;
+  Timer? _speechSilenceTimer;
+  Timer? _speechFinishTimer;
 
   PlayOperationalStateViewModel? operational;
   PlayCommercialSummaryViewModel? commercial;
@@ -385,12 +409,35 @@ class PlayConversationController extends ChangeNotifier {
       _capabilities.canPlayLocalPhotoAttach &&
       !_photoBusy &&
       !_sending &&
+      !isSpeechBusy &&
       !_aiConsentDisposed &&
       _photoSessionId != null &&
       _photoPicker != null &&
       _photoStore != null &&
       _photoIngest != null;
   int get photoGeneration => _photoGeneration;
+
+  PlayLocalSpeechUiStatus get speechStatus => _speechStatus;
+  String? get speechPartialText => _speechPartial;
+  String? get speechErrorMessage => _speechError;
+  String? get speechSessionId => _speechSessionId;
+  int get speechGeneration => _speechGeneration;
+  PlayLocalSpeechComposerEdit? get pendingSpeechComposerEdit =>
+      _pendingSpeechEdit;
+  PlayLocalSpeechComposerAnchor? get speechComposerAnchor => _speechAnchor;
+
+  bool get isSpeechBusy =>
+      _speechStatus == PlayLocalSpeechUiStatus.requestingPermission ||
+      _speechStatus == PlayLocalSpeechUiStatus.listening ||
+      _speechStatus == PlayLocalSpeechUiStatus.processingFinalResult;
+
+  bool get canStartLocalSpeech =>
+      _capabilities.canPlayLocalSpeechInput &&
+      (_speechPort?.isPlatformSupported ?? false) &&
+      !isSpeechBusy &&
+      !_sending &&
+      !_photoBusy &&
+      !_aiConsentDisposed;
 
   /// Observable cleanup future (tests await after dispose/clear).
   Future<void>? get photoCleanupFuture => _photoCleanupFuture;
@@ -448,7 +495,7 @@ class PlayConversationController extends ChangeNotifier {
     final hasPhoto =
         _capabilities.canPlayLocalPhotoAttach && draftPhoto != null;
     if (displayText.isEmpty && !hasPhoto) return;
-    if (_sending || _photoBusy || _aiConsentDisposed) return;
+    if (_sending || _photoBusy || isSpeechBusy || _aiConsentDisposed) return;
 
     final pipelineText = hasPhoto
         ? (displayText.isEmpty
@@ -780,6 +827,7 @@ class PlayConversationController extends ChangeNotifier {
   }
 
   void clearConversation() {
+    unawaited(_cancelLocalSpeechInternal(reason: 'clear', notify: false));
     _invalidateActiveLocalExecution();
     _invalidateActiveGrantFully();
     final sessionId = _photoSessionId;
@@ -2164,6 +2212,13 @@ class PlayConversationController extends ChangeNotifier {
     _aiConsentDisposed = true;
     _sending = false;
     _activeFlightId = null;
+    unawaited(_cancelLocalSpeechInternal(reason: 'dispose', notify: false));
+    unawaited(_speechEventSub?.cancel());
+    _speechEventSub = null;
+    final speechPort = _speechPort;
+    if (speechPort != null) {
+      unawaited(speechPort.disposeSession());
+    }
     _invalidateActiveLocalExecution();
     _invalidateActiveGrantFully();
     _decisionHistoryByMessage.clear();
@@ -2251,6 +2306,382 @@ class PlayConversationController extends ChangeNotifier {
       }
       await work();
     }();
+  }
+
+  Future<void> startLocalSpeech({
+    required String composerText,
+    required int selectionBase,
+    required int selectionExtent,
+  }) async {
+    if (!canStartLocalSpeech) return;
+    final port = _speechPort!;
+    final generation = ++_speechGeneration;
+    final sessionId =
+        'plss|${_speechSessionSeq++}|${_clock().toUtc().microsecondsSinceEpoch.toRadixString(16)}';
+    final anchor = PlayLocalSpeechComposerAnchor.capture(
+      sessionId: sessionId,
+      text: composerText,
+      baseOffset: selectionBase,
+      extentOffset: selectionExtent,
+    );
+
+    _speechTerminalSeen = false;
+    _speechSessionId = sessionId;
+    _speechAnchor = anchor;
+    _speechPartial = null;
+    _speechError = null;
+    _pendingSpeechEdit = null;
+    _speechStatus = PlayLocalSpeechUiStatus.requestingPermission;
+    notifyListeners();
+
+    try {
+      await port.start(sessionId: sessionId);
+      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+        unawaited(port.cancel(sessionId: sessionId));
+        return;
+      }
+      _speechStatus = PlayLocalSpeechUiStatus.listening;
+      _armSpeechListenTimers(generation: generation, sessionId: sessionId);
+      notifyListeners();
+    } on PlayLocalSpeechPermissionDeniedException catch (e) {
+      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+        return;
+      }
+      _resetSpeechSession(
+        status: PlayLocalSpeechUiStatus.permissionDenied,
+        error: e.message.isEmpty
+            ? PlayLocalSpeechLimits.permissionDeniedPt
+            : e.message,
+      );
+    } on PlayLocalSpeechOnDeviceUnavailableException catch (e) {
+      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+        return;
+      }
+      _resetSpeechSession(
+        status: PlayLocalSpeechUiStatus.onDeviceUnavailable,
+        error: e.message.isEmpty
+            ? PlayLocalSpeechLimits.onDeviceUnavailablePt
+            : e.message,
+      );
+    } on PlayLocalSpeechUnsupportedPlatformException catch (e) {
+      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+        return;
+      }
+      _resetSpeechSession(
+        status: PlayLocalSpeechUiStatus.internalFallback,
+        error: e.message.isEmpty
+            ? PlayLocalSpeechLimits.unsupportedPlatformPt
+            : e.message,
+      );
+    } on PlayLocalSpeechBusyException catch (e) {
+      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+        return;
+      }
+      _resetSpeechSession(
+        status: PlayLocalSpeechUiStatus.internalFallback,
+        error: e.message.isEmpty ? PlayLocalSpeechLimits.busyPt : e.message,
+      );
+    } on PlayLocalSpeechEngineException catch (e) {
+      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+        return;
+      }
+      _resetSpeechSession(
+        status: PlayLocalSpeechUiStatus.internalFallback,
+        error: e.message.isEmpty
+            ? PlayLocalSpeechLimits.engineFailedPt
+            : e.message,
+      );
+    } catch (_) {
+      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+        return;
+      }
+      _resetSpeechSession(
+        status: PlayLocalSpeechUiStatus.internalFallback,
+        error: PlayLocalSpeechLimits.genericFailedPt,
+      );
+    }
+  }
+
+  Future<void> finishLocalSpeech() async {
+    final sessionId = _speechSessionId;
+    final port = _speechPort;
+    if (sessionId == null ||
+        port == null ||
+        _speechStatus != PlayLocalSpeechUiStatus.listening) {
+      return;
+    }
+    final generation = _speechGeneration;
+    _speechSilenceTimer?.cancel();
+    _speechListenTimer?.cancel();
+    _speechStatus = PlayLocalSpeechUiStatus.processingFinalResult;
+    notifyListeners();
+    try {
+      await port.finish(sessionId: sessionId);
+    } catch (_) {
+      // Dart finish-wait still owns terminalization.
+    }
+    if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+      return;
+    }
+    _speechFinishTimer?.cancel();
+    _speechFinishTimer = Timer(PlayLocalSpeechLimits.finishWait, () {
+      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+        return;
+      }
+      if (_speechTerminalSeen) return;
+      unawaited(port.cancel(sessionId: sessionId));
+      _resetSpeechSession(
+        status: PlayLocalSpeechUiStatus.timedOut,
+        error: PlayLocalSpeechLimits.timedOutPt,
+      );
+    });
+  }
+
+  Future<void> cancelLocalSpeech() async {
+    await _cancelLocalSpeechInternal(reason: 'user', notify: true);
+  }
+
+  /// Safe cancel for app lifecycle (inactive / paused) and tests.
+  Future<void> cancelLocalSpeechForLifecycle() async {
+    await _cancelLocalSpeechInternal(reason: 'lifecycle', notify: true);
+  }
+
+  /// Presentation consumes the typed edit at most once.
+  PlayLocalSpeechComposerEdit? consumePendingSpeechComposerEdit() {
+    final edit = _pendingSpeechEdit;
+    if (edit == null) return null;
+    if (_lastSpeechEditAppliedSessionId == edit.sessionId) {
+      _pendingSpeechEdit = null;
+      _speechAnchor = null;
+      return null;
+    }
+    _lastSpeechEditAppliedSessionId = edit.sessionId;
+    _pendingSpeechEdit = null;
+    _speechAnchor = null;
+    return edit;
+  }
+
+  void _onSpeechEvent(PlayLocalSpeechEvent event) {
+    if (_aiConsentDisposed) return;
+    final sessionId = _speechSessionId;
+    if (sessionId == null || event.sessionId != sessionId) return;
+    if (_speechTerminalSeen && event.isTerminal) return;
+
+    switch (event.type) {
+      case PlayLocalSpeechEventType.started:
+        if (_speechStatus == PlayLocalSpeechUiStatus.requestingPermission) {
+          _speechStatus = PlayLocalSpeechUiStatus.listening;
+          notifyListeners();
+        }
+      case PlayLocalSpeechEventType.partial:
+        if (_speechStatus != PlayLocalSpeechUiStatus.listening &&
+            _speechStatus != PlayLocalSpeechUiStatus.processingFinalResult) {
+          return;
+        }
+        final sanitized = sanitizeSpeechText(event.text ?? '');
+        if (sanitized.text.isEmpty) {
+          // Empty sanitized partial must not cancel the initial silence timer.
+          notifyListeners();
+          return;
+        }
+        _speechPartial = sanitized.text;
+        _speechSilenceTimer?.cancel();
+        notifyListeners();
+      case PlayLocalSpeechEventType.finalResult:
+        _acceptSpeechTerminal(event);
+      case PlayLocalSpeechEventType.noSpeech:
+        _acceptSpeechTerminal(event);
+      case PlayLocalSpeechEventType.cancelled:
+        _acceptSpeechTerminal(event);
+      case PlayLocalSpeechEventType.failed:
+        _acceptSpeechTerminal(event);
+    }
+  }
+
+  void _acceptSpeechTerminal(PlayLocalSpeechEvent event) {
+    if (_speechTerminalSeen) return;
+    _speechTerminalSeen = true;
+    _clearSpeechTimers();
+    final sessionId = event.sessionId;
+    final generation = _speechGeneration;
+
+    switch (event.type) {
+      case PlayLocalSpeechEventType.finalResult:
+        final raw = event.text ?? '';
+        final sanitized = sanitizeSpeechText(raw);
+        final truncated = sanitized.truncated || event.truncated;
+        if (sanitized.text.isEmpty) {
+          _speechAnchor = null;
+          _resetSpeechSession(
+            status: PlayLocalSpeechUiStatus.noSpeechDetected,
+            error: PlayLocalSpeechLimits.noSpeechDetectedPt,
+          );
+          return;
+        }
+        if (_lastSpeechEditAppliedSessionId != sessionId &&
+            _pendingSpeechEdit == null) {
+          final anchor = _speechAnchor;
+          final offset = anchor == null
+              ? 0
+              : (anchor.hasExpandedSelection
+                    ? anchor.extentOffset
+                    : anchor.cursorOffset);
+          _pendingSpeechEdit = PlayLocalSpeechComposerEdit(
+            sessionId: sessionId,
+            insertText: sanitized.text,
+            insertionOffset: offset,
+            truncated: truncated,
+          );
+        }
+        _speechPartial = null;
+        _speechError = null;
+        _speechSessionId = null;
+        _speechStatus = PlayLocalSpeechUiStatus.ready;
+        if (!_aiConsentDisposed && generation == _speechGeneration) {
+          notifyListeners();
+        }
+      case PlayLocalSpeechEventType.noSpeech:
+        _resetSpeechSession(
+          status: PlayLocalSpeechUiStatus.noSpeechDetected,
+          error: PlayLocalSpeechLimits.noSpeechDetectedPt,
+        );
+      case PlayLocalSpeechEventType.cancelled:
+        _resetSpeechSession(status: PlayLocalSpeechUiStatus.cancelled);
+      case PlayLocalSpeechEventType.failed:
+        final code = event.code ?? '';
+        if (code == 'permissionDenied') {
+          _resetSpeechSession(
+            status: PlayLocalSpeechUiStatus.permissionDenied,
+            error: event.message?.isNotEmpty == true
+                ? event.message
+                : PlayLocalSpeechLimits.permissionDeniedPt,
+          );
+        } else if (code == 'onDeviceUnavailable') {
+          _resetSpeechSession(
+            status: PlayLocalSpeechUiStatus.onDeviceUnavailable,
+            error: event.message?.isNotEmpty == true
+                ? event.message
+                : PlayLocalSpeechLimits.onDeviceUnavailablePt,
+          );
+        } else if (code == 'timedOut') {
+          _resetSpeechSession(
+            status: PlayLocalSpeechUiStatus.timedOut,
+            error: PlayLocalSpeechLimits.timedOutPt,
+          );
+        } else {
+          _resetSpeechSession(
+            status: PlayLocalSpeechUiStatus.internalFallback,
+            error: event.message?.isNotEmpty == true
+                ? event.message
+                : PlayLocalSpeechLimits.genericFailedPt,
+          );
+        }
+      case PlayLocalSpeechEventType.started:
+      case PlayLocalSpeechEventType.partial:
+        break;
+    }
+  }
+
+  Future<void> _cancelLocalSpeechInternal({
+    required String reason,
+    required bool notify,
+  }) async {
+    final sessionId = _speechSessionId;
+    final port = _speechPort;
+    final wasBusy = isSpeechBusy;
+    _speechGeneration++;
+    _clearSpeechTimers();
+    if (sessionId != null && port != null && wasBusy) {
+      try {
+        await port.cancel(sessionId: sessionId);
+      } catch (_) {}
+    }
+    _speechTerminalSeen = true;
+    _speechSessionId = null;
+    _speechAnchor = null;
+    _speechPartial = null;
+    _pendingSpeechEdit = null;
+    _lastSpeechEditAppliedSessionId = null;
+    if (wasBusy || _speechStatus != PlayLocalSpeechUiStatus.idle) {
+      _speechStatus = PlayLocalSpeechUiStatus.cancelled;
+      _speechError = null;
+    }
+    // reason retained for flight invalidation only — never log transcript.
+    assert(() {
+      // ignore: unnecessary_statements
+      reason;
+      return true;
+    }());
+    if (notify && !_aiConsentDisposed) notifyListeners();
+  }
+
+  void _armSpeechListenTimers({
+    required int generation,
+    required String sessionId,
+  }) {
+    _clearSpeechTimers();
+    _speechListenTimer = Timer(PlayLocalSpeechLimits.maxListen, () {
+      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+        return;
+      }
+      if (_speechStatus == PlayLocalSpeechUiStatus.listening) {
+        unawaited(finishLocalSpeech());
+      }
+    });
+    _speechSilenceTimer = Timer(PlayLocalSpeechLimits.initialSilence, () {
+      if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+        return;
+      }
+      if (_speechStatus != PlayLocalSpeechUiStatus.listening) return;
+      if (_speechPartial != null && _speechPartial!.isNotEmpty) return;
+      // Invalidate session before native cancel so a late `cancelled` event
+      // cannot overwrite noSpeechDetected.
+      final port = _speechPort;
+      _speechTerminalSeen = true;
+      _speechGeneration++;
+      _clearSpeechTimers();
+      _speechSessionId = null;
+      _speechAnchor = null;
+      _speechPartial = null;
+      _pendingSpeechEdit = null;
+      if (port != null) {
+        unawaited(port.cancel(sessionId: sessionId));
+      }
+      _speechStatus = PlayLocalSpeechUiStatus.noSpeechDetected;
+      _speechError = PlayLocalSpeechLimits.noSpeechDetectedPt;
+      if (!_aiConsentDisposed) notifyListeners();
+    });
+  }
+
+  void _clearSpeechTimers() {
+    _speechListenTimer?.cancel();
+    _speechSilenceTimer?.cancel();
+    _speechFinishTimer?.cancel();
+    _speechListenTimer = null;
+    _speechSilenceTimer = null;
+    _speechFinishTimer = null;
+  }
+
+  bool _isSpeechFlightCurrent({
+    required int generation,
+    required String sessionId,
+  }) {
+    return !_aiConsentDisposed &&
+        generation == _speechGeneration &&
+        _speechSessionId == sessionId;
+  }
+
+  void _resetSpeechSession({
+    required PlayLocalSpeechUiStatus status,
+    String? error,
+  }) {
+    _clearSpeechTimers();
+    _speechSessionId = null;
+    _speechAnchor = null;
+    _speechPartial = null;
+    _speechStatus = status;
+    _speechError = error;
+    if (!_aiConsentDisposed) notifyListeners();
   }
 
   Future<void> attachLocalPhoto() async {

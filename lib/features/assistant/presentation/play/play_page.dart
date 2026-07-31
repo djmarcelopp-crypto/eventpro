@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
 import '../../domain/play_local_photo/play_local_photo.dart';
+import '../../domain/play_local_speech/play_local_speech.dart';
 import '../../domain/play_quote_summary/play_quote_summary.dart';
 import '../../services/assistant_capabilities.dart';
 import '../../services/play_local_photo_ingest_service.dart';
@@ -26,6 +27,7 @@ class PlayPage extends StatelessWidget {
     this.photoStore,
     this.photoIngest,
     this.photoIdGenerator,
+    this.speechPort,
   });
 
   /// Override for tests; production uses [AssistantCapabilities.localPlayUi].
@@ -41,6 +43,7 @@ class PlayPage extends StatelessWidget {
   final PlayLocalPhotoStorePort? photoStore;
   final PlayLocalPhotoIngestService? photoIngest;
   final PlayLocalPhotoIdGenerator? photoIdGenerator;
+  final PlayLocalSpeechPort? speechPort;
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +75,7 @@ class PlayPage extends StatelessWidget {
         photoStore: photoStore,
         photoIngest: photoIngest,
         photoIdGenerator: photoIdGenerator,
+        speechPort: speechPort,
       ),
     );
   }

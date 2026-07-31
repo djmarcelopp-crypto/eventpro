@@ -72,5 +72,23 @@ void main() {
       expect(same, ui);
       expect(same.hashCode, ui.hashCode);
     });
+
+    test('canPlayLocalSpeechInput default false; localPlayUi on; factory off',
+        () {
+      expect(const AssistantCapabilities().canPlayLocalSpeechInput, isFalse);
+      expect(
+        AssistantCapabilities.localPlayLocalSpeechInput().canPlayLocalSpeechInput,
+        isFalse,
+      );
+      final ui = AssistantCapabilities.localPlayUi();
+      expect(ui.canPlayLocalSpeechInput, isTrue);
+      final copied = ui.copyWith(canPlayLocalSpeechInput: false);
+      expect(copied.canPlayLocalSpeechInput, isFalse);
+      expect(copied == ui, isFalse);
+      expect(copied.hashCode, isNot(ui.hashCode));
+      final same = AssistantCapabilities.localPlayUi();
+      expect(same, ui);
+      expect(same.hashCode, ui.hashCode);
+    });
   });
 }

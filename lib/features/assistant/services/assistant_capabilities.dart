@@ -101,6 +101,7 @@ class AssistantCapabilities {
     this.canPlayAuthorizedLocalModelExecution = false,
     this.canPlayAuthorizedLocalModelExecutionDebug = false,
     this.canPlayLocalPhotoAttach = false,
+    this.canPlayLocalSpeechInput = false,
   });
 
   /// Trust/environment level. ERP mode is reserved for a future approved adapter.
@@ -297,6 +298,9 @@ class AssistantCapabilities {
 
   /// RC-MM-PHOTO-001 — local JPG/PNG attach + thumbnail (no OCR / no transmit).
   final bool canPlayLocalPhotoAttach;
+
+  /// RC-MM-VOICE-001 — local on-device speech → editable composer (macOS).
+  final bool canPlayLocalSpeechInput;
 
   /// Default: planning on for core intents, no read/write executors.
   factory AssistantCapabilities.localDefaults() =>
@@ -536,10 +540,15 @@ class AssistantCapabilities {
     canPlayAuthorizedLocalModelExecution: enableCognitivePanels,
     canPlayAuthorizedLocalModelExecutionDebug: demoFriendly,
     canPlayLocalPhotoAttach: true,
+    canPlayLocalSpeechInput: true,
   );
 
   /// RC-MM-PHOTO-001 — isolated factory remains off by default.
   factory AssistantCapabilities.localPlayLocalPhotoAttach() =>
+      const AssistantCapabilities();
+
+  /// RC-MM-VOICE-001 — isolated factory remains off by default.
+  factory AssistantCapabilities.localPlayLocalSpeechInput() =>
       const AssistantCapabilities();
 
   /// Operational Recommendations (INT-033) — support for PLAY; cap remains false.
@@ -750,6 +759,7 @@ class AssistantCapabilities {
     bool? canPlayAuthorizedLocalModelExecution,
     bool? canPlayAuthorizedLocalModelExecutionDebug,
     bool? canPlayLocalPhotoAttach,
+    bool? canPlayLocalSpeechInput,
   }) {
     return AssistantCapabilities(
       integrationMode: integrationMode ?? this.integrationMode,
@@ -897,6 +907,8 @@ class AssistantCapabilities {
           this.canPlayAuthorizedLocalModelExecutionDebug,
       canPlayLocalPhotoAttach:
           canPlayLocalPhotoAttach ?? this.canPlayLocalPhotoAttach,
+      canPlayLocalSpeechInput:
+          canPlayLocalSpeechInput ?? this.canPlayLocalSpeechInput,
     );
   }
 
@@ -1001,7 +1013,8 @@ class AssistantCapabilities {
                 canPlayAuthorizedLocalModelExecution &&
             other.canPlayAuthorizedLocalModelExecutionDebug ==
                 canPlayAuthorizedLocalModelExecutionDebug &&
-            other.canPlayLocalPhotoAttach == canPlayLocalPhotoAttach;
+            other.canPlayLocalPhotoAttach == canPlayLocalPhotoAttach &&
+            other.canPlayLocalSpeechInput == canPlayLocalSpeechInput;
   }
 
   @override
@@ -1093,5 +1106,6 @@ class AssistantCapabilities {
     canPlayAuthorizedLocalModelExecution,
     canPlayAuthorizedLocalModelExecutionDebug,
     canPlayLocalPhotoAttach,
+    canPlayLocalSpeechInput,
   ]);
 }

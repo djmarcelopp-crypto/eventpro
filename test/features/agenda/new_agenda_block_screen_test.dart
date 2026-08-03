@@ -45,8 +45,12 @@ void main() {
       await tapAgendaSaveButton(tester);
 
       expect(find.text('Bloqueio criado com sucesso'), findsOneWidget);
-      expect(find.text('Ensaio geral'), findsOneWidget);
-      expect(find.byKey(const Key('agenda_occupancy_list')), findsOneWidget);
+      final listFinder = find.byKey(const Key('agenda_occupancy_list'));
+      expect(
+        find.descendant(of: listFinder, matching: find.text('Ensaio geral')),
+        findsOneWidget,
+      );
+      expect(listFinder, findsOneWidget);
     });
 
     testWidgets('protege contra duplo clique ao salvar', (tester) async {
@@ -132,7 +136,13 @@ void main() {
       await tester.pump();
 
       expect(find.text('Bloqueio atualizado com sucesso'), findsOneWidget);
-      expect(find.text('Bloqueio atualizado'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('agenda_occupancy_list')),
+          matching: find.text('Bloqueio atualizado'),
+        ),
+        findsOneWidget,
+      );
     });
   });
 }

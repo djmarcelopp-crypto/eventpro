@@ -55,6 +55,11 @@ Future<ProviderContainer> pumpAgendaApp(
     initialLocation: initialLocation,
     routes: [
       GoRoute(
+        path: '/dashboard',
+        builder: (context, state) =>
+            const Scaffold(body: Text('DASHBOARD_BODY')),
+      ),
+      GoRoute(
         path: '/agenda',
         builder: (context, state) => const AgendaScreen(),
         routes: [

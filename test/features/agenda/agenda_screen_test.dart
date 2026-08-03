@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:eventpro/core/theme/app_colors.dart';
 import 'package:eventpro/features/agenda/data/repositories/agenda_block_repository.dart';
 import 'package:eventpro/features/agenda/models/agenda_block.dart';
 import 'package:eventpro/features/agenda/providers/agenda_block_clock_provider.dart';
@@ -101,23 +102,63 @@ AgendaBlock _sampleBlock({
   );
 }
 
-Future<void> askQuestion(WidgetTester tester, String phrase) async {
-  await tester.ensureVisible(find.byKey(const Key('agenda_query_field')));
+/// Expands the collapsible "Agenda Inteligente" section if it is collapsed.
+/// The section starts collapsed, so every availability query must expand it
+/// first. Expanding never runs a query on its own. Taps the header ListTile
+/// so the gesture always lands on the expand/collapse control regardless of
+/// whether the section is expanded (where the tile's body is tall).
+Future<void> expandIntelligentSection(WidgetTester tester) async {
+  final tile = find.byKey(const Key('agenda_intelligent_section'));
+  await tester.ensureVisible(tile);
   await tester.pumpAndSettle();
+  // When collapsed, the query card is not mounted, so the field is absent.
+  if (find.byKey(const Key('agenda_query_field')).evaluate().isEmpty) {
+    await toggleIntelligentSection(tester);
+  }
+}
+
+Future<void> toggleIntelligentSection(WidgetTester tester) async {
+  await tester.ensureVisible(
+    find.byKey(const Key('agenda_intelligent_section')),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find.descendant(
+      of: find.byKey(const Key('agenda_intelligent_section')),
+      matching: find.byType(ListTile),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> askQuestion(WidgetTester tester, String phrase) async {
+  await expandIntelligentSection(tester);
   await tester.enterText(find.byKey(const Key('agenda_query_field')), phrase);
+  await tester.pumpAndSettle();
+  // The query button may sit below the fold once the section is expanded.
+  await tester.ensureVisible(find.byKey(const Key('agenda_query_button')));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('agenda_query_button')));
   await tester.pumpAndSettle();
 }
 
 void main() {
   group('AgendaScreen', () {
+    testWidgets('back returns to dashboard when opened without history', (
+      tester,
+    ) async {
+      await pumpAgendaApp(tester);
+
+      await tester.tap(find.byTooltip('Voltar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('DASHBOARD_BODY'), findsOneWidget);
+    });
+
     testWidgets('exibe estado vazio quando não há ocupações', (tester) async {
       await pumpAgendaApp(tester);
 
-      expect(
-        find.text('Nenhum evento ou bloqueio na agenda'),
-        findsOneWidget,
-      );
+      expect(find.text('Nenhum evento ou bloqueio na agenda'), findsOneWidget);
       expect(find.text('Novo bloqueio'), findsOneWidget);
     });
 
@@ -148,9 +189,19 @@ void main() {
 
       await pumpAgendaApp(tester, quotes: [quote]);
 
-      expect(find.text('Proposta'), findsOneWidget);
-      expect(find.text('Aniversário Ana'), findsOneWidget);
-      expect(find.byKey(const Key('agenda_occupancy_item_quote-quote-1')), findsOneWidget);
+      final listFinder = find.byKey(const Key('agenda_occupancy_list'));
+      expect(
+        find.descendant(of: listFinder, matching: find.text('Proposta')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: listFinder, matching: find.text('Aniversário Ana')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('agenda_occupancy_item_quote-quote-1')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('exibe orçamento approved como Confirmado', (tester) async {
@@ -163,15 +214,32 @@ void main() {
 
       await pumpAgendaApp(tester, quotes: [quote]);
 
-      expect(find.text('Confirmado'), findsOneWidget);
-      expect(find.text('Casamento Bruno'), findsOneWidget);
+      final listFinder = find.byKey(const Key('agenda_occupancy_list'));
+      expect(
+        find.descendant(of: listFinder, matching: find.text('Confirmado')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: listFinder, matching: find.text('Casamento Bruno')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('exibe bloqueio manual', (tester) async {
       await pumpAgendaApp(tester, blocks: [_sampleBlock()]);
 
-      expect(find.text('Bloqueio'), findsOneWidget);
-      expect(find.text('Montagem de palco'), findsOneWidget);
+      final listFinder = find.byKey(const Key('agenda_occupancy_list'));
+      expect(
+        find.descendant(of: listFinder, matching: find.text('Bloqueio')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: listFinder,
+          matching: find.text('Montagem de palco'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets(
@@ -192,10 +260,7 @@ void main() {
           status: QuoteStatus.sent,
         );
 
-        await pumpAgendaApp(
-          tester,
-          quotes: [rejected, cancelled, noDate],
-        );
+        await pumpAgendaApp(tester, quotes: [rejected, cancelled, noDate]);
 
         expect(
           find.text('Nenhum evento ou bloqueio na agenda'),
@@ -204,7 +269,9 @@ void main() {
       },
     );
 
-    testWidgets('ordena ocupações por data/hora', (tester) async {
+    testWidgets('navega entre meses e atualiza os detalhes do dia', (
+      tester,
+    ) async {
       final later = _quoteWithEvent(
         id: 'quote-later',
         status: QuoteStatus.sent,
@@ -220,17 +287,25 @@ void main() {
 
       await pumpAgendaApp(tester, quotes: [later], blocks: [earlier]);
 
-      final listFinder = find.byKey(const Key('agenda_occupancy_list'));
-      final titles = tester
-          .widgetList<Text>(
-            find.descendant(of: listFinder, matching: find.byType(Text)),
-          )
-          .map((widget) => widget.data)
-          .toList();
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('agenda_occupancy_list')),
+          matching: find.text('Bloqueio de agosto'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('agenda_next_month_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('agenda_day_2026-09-01')));
+      await tester.pumpAndSettle();
 
       expect(
-        titles.indexOf('Bloqueio de agosto'),
-        lessThan(titles.indexOf('Evento de setembro')),
+        find.descendant(
+          of: find.byKey(const Key('agenda_occupancy_list')),
+          matching: find.text('Evento de setembro'),
+        ),
+        findsOneWidget,
       );
     });
 
@@ -263,10 +338,7 @@ void main() {
         ],
       );
 
-      expect(
-        find.text('Não foi possível carregar a agenda.'),
-        findsOneWidget,
-      );
+      expect(find.text('Não foi possível carregar a agenda.'), findsOneWidget);
       expect(find.byKey(const Key('agenda_retry_button')), findsOneWidget);
     });
 
@@ -282,7 +354,12 @@ void main() {
 
       await pumpAgendaApp(tester, quotes: [quote]);
 
-      await tester.tap(find.text('Evento tocável'));
+      final quoteItem = find.descendant(
+        of: find.byKey(const Key('agenda_occupancy_list')),
+        matching: find.text('Evento tocável'),
+      );
+      await tester.ensureVisible(quoteItem);
+      await tester.tap(quoteItem);
       await tester.pumpAndSettle();
 
       expect(find.text('quote-detail-quote-tap'), findsOneWidget);
@@ -293,11 +370,19 @@ void main() {
     ) async {
       await pumpAgendaApp(tester, blocks: [_sampleBlock()]);
 
-      await tester.tap(find.text('Montagem de palco'));
+      final blockItem = find.descendant(
+        of: find.byKey(const Key('agenda_occupancy_list')),
+        matching: find.text('Montagem de palco'),
+      );
+      await tester.ensureVisible(blockItem);
+      await tester.tap(blockItem);
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('agenda_block_edit_button')), findsOneWidget);
-      expect(find.byKey(const Key('agenda_block_delete_button')), findsOneWidget);
+      expect(
+        find.byKey(const Key('agenda_block_delete_button')),
+        findsOneWidget,
+      );
     });
   });
 
@@ -309,14 +394,8 @@ void main() {
 
       await askQuestion(tester, 'Como está minha agenda no dia 20/08/2026?');
 
-      expect(
-        find.text('Sua agenda está livre em 20/08/2026.'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Nenhum evento ou bloqueio na agenda'),
-        findsOneWidget,
-      );
+      expect(find.text('Sua agenda está livre em 20/08/2026.'), findsOneWidget);
+      expect(find.text('Nenhum evento ou bloqueio na agenda'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -401,8 +480,7 @@ void main() {
     testWidgets('impede duplo clique durante a consulta', (tester) async {
       await pumpAgendaApp(tester);
 
-      await tester.ensureVisible(find.byKey(const Key('agenda_query_field')));
-      await tester.pumpAndSettle();
+      await expandIntelligentSection(tester);
       await tester.enterText(
         find.byKey(const Key('agenda_query_field')),
         'Como está minha agenda no dia 20/08/2026?',
@@ -410,14 +488,13 @@ void main() {
       await tester.pumpAndSettle();
 
       final queryButton = find.byKey(const Key('agenda_query_button'));
+      await tester.ensureVisible(queryButton);
+      await tester.pumpAndSettle();
       await tester.tap(queryButton);
       await tester.tap(queryButton, warnIfMissed: false);
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Sua agenda está livre em 20/08/2026.'),
-        findsOneWidget,
-      );
+      expect(find.text('Sua agenda está livre em 20/08/2026.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -427,10 +504,7 @@ void main() {
       await pumpAgendaApp(tester);
 
       await askQuestion(tester, 'Como está minha agenda no dia 20/08/2026?');
-      expect(
-        find.text('Sua agenda está livre em 20/08/2026.'),
-        findsOneWidget,
-      );
+      expect(find.text('Sua agenda está livre em 20/08/2026.'), findsOneWidget);
 
       await tester.enterText(
         find.byKey(const Key('agenda_query_field')),
@@ -438,10 +512,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Sua agenda está livre em 20/08/2026.'),
-        findsNothing,
-      );
+      expect(find.text('Sua agenda está livre em 20/08/2026.'), findsNothing);
       expect(find.byKey(const Key('agenda_query_response')), findsNothing);
     });
 
@@ -452,11 +523,27 @@ void main() {
 
       await askQuestion(tester, 'Como está minha agenda no dia 20/08/2026?');
 
-      expect(find.text('Bloqueio'), findsOneWidget);
-      expect(find.text('Montagem de palco'), findsOneWidget);
-      expect(find.byKey(const Key('agenda_occupancy_list')), findsOneWidget);
+      final listFinder = find.byKey(const Key('agenda_occupancy_list'));
+      expect(
+        find.descendant(of: listFinder, matching: find.text('Bloqueio')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: listFinder,
+          matching: find.text('Montagem de palco'),
+        ),
+        findsOneWidget,
+      );
+      expect(listFinder, findsOneWidget);
 
-      await tester.tap(find.text('Montagem de palco'));
+      final itemText = find.descendant(
+        of: listFinder,
+        matching: find.text('Montagem de palco'),
+      );
+      await tester.ensureVisible(itemText);
+      await tester.pumpAndSettle();
+      await tester.tap(itemText);
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('agenda_block_edit_button')), findsOneWidget);
@@ -506,6 +593,9 @@ void main() {
       (tester) async {
         await pumpAgendaApp(tester, blocks: [_sampleBlock()]);
 
+        // The section starts collapsed; expand it to expose the field/button.
+        await expandIntelligentSection(tester);
+
         expect(find.bySemanticsLabel('Pergunta'), findsOneWidget);
         expect(
           find.byWidgetPredicate(
@@ -526,5 +616,287 @@ void main() {
         expect(responseText, contains('Sua agenda está'));
       },
     );
+  });
+
+  group('AgendaScreen — Correções R1', () {
+    testWidgets('filtros exibem apenas os itens do estado selecionado', (
+      tester,
+    ) async {
+      final confirmed = _quoteWithEvent(
+        id: 'q-confirmed',
+        status: QuoteStatus.approved,
+        date: DateTime(2026, 8, 10),
+        startTime: '09:00',
+        endTime: '11:00',
+        name: 'Evento confirmado',
+      );
+      final proposal = _quoteWithEvent(
+        id: 'q-proposal',
+        status: QuoteStatus.sent,
+        date: DateTime(2026, 8, 10),
+        startTime: '12:00',
+        endTime: '14:00',
+        name: 'Evento proposta',
+      );
+      final block = _sampleBlock(
+        id: 'b-block',
+        title: 'Evento bloqueio',
+        start: DateTime(2026, 8, 10, 15, 0),
+        end: DateTime(2026, 8, 10, 17, 0),
+      );
+
+      await pumpAgendaApp(
+        tester,
+        quotes: [confirmed, proposal],
+        blocks: [block],
+      );
+
+      // Dia 10/08/2026 é o primeiro compromisso → já selecionado.
+      final listFinder = find.byKey(const Key('agenda_occupancy_list'));
+      Finder inList(String text) =>
+          find.descendant(of: listFinder, matching: find.text(text));
+
+      // Todos (default) mostra os três.
+      expect(inList('Evento confirmado'), findsOneWidget);
+      expect(inList('Evento proposta'), findsOneWidget);
+      expect(inList('Evento bloqueio'), findsOneWidget);
+
+      // Confirmados
+      await tester.tap(find.byKey(const Key('agenda_filter_confirmed')));
+      await tester.pumpAndSettle();
+      expect(inList('Evento confirmado'), findsOneWidget);
+      expect(inList('Evento proposta'), findsNothing);
+      expect(inList('Evento bloqueio'), findsNothing);
+
+      // Propostas
+      await tester.tap(find.byKey(const Key('agenda_filter_proposals')));
+      await tester.pumpAndSettle();
+      expect(inList('Evento confirmado'), findsNothing);
+      expect(inList('Evento proposta'), findsOneWidget);
+      expect(inList('Evento bloqueio'), findsNothing);
+
+      // Bloqueios
+      await tester.tap(find.byKey(const Key('agenda_filter_blocks')));
+      await tester.pumpAndSettle();
+      expect(inList('Evento confirmado'), findsNothing);
+      expect(inList('Evento proposta'), findsNothing);
+      expect(inList('Evento bloqueio'), findsOneWidget);
+
+      // Todos
+      await tester.tap(find.byKey(const Key('agenda_filter_all')));
+      await tester.pumpAndSettle();
+      expect(inList('Evento confirmado'), findsOneWidget);
+      expect(inList('Evento proposta'), findsOneWidget);
+      expect(inList('Evento bloqueio'), findsOneWidget);
+    });
+
+    testWidgets('legenda exibe os quatro estados com suas cores', (
+      tester,
+    ) async {
+      await pumpAgendaApp(tester);
+
+      expect(find.text('Confirmado'), findsOneWidget);
+      expect(find.text('Proposta pendente'), findsOneWidget);
+      expect(find.text('Bloqueio'), findsOneWidget);
+      expect(find.text('Conflito de horários'), findsOneWidget);
+
+      // Ícones da legenda com as cores dos estados + conflito.
+      final circleColors = tester
+          .widgetList<Icon>(find.byIcon(Icons.circle))
+          .map((icon) => icon.color)
+          .toList();
+      expect(
+        circleColors,
+        containsAll([
+          AppColors.success,
+          AppColors.warning,
+          const Color(0xFF9E9E9E),
+        ]),
+      );
+      final warningIcon = tester
+          .widgetList<Icon>(find.byIcon(Icons.warning_amber_rounded))
+          .where((icon) => icon.color == AppColors.error);
+      expect(warningIcon, isNotEmpty);
+    });
+
+    testWidgets('conflito entre dois itens do mesmo estado é sinalizado', (
+      tester,
+    ) async {
+      final first = _quoteWithEvent(
+        id: 'q-1',
+        status: QuoteStatus.approved,
+        date: DateTime(2026, 8, 15),
+        startTime: '09:00',
+        endTime: '11:00',
+        name: 'Primeiro confirmado',
+      );
+      final second = _quoteWithEvent(
+        id: 'q-2',
+        status: QuoteStatus.approved,
+        date: DateTime(2026, 8, 15),
+        startTime: '10:00',
+        endTime: '12:00',
+        name: 'Segundo confirmado',
+      );
+
+      await pumpAgendaApp(tester, quotes: [first, second]);
+
+      final listFinder = find.byKey(const Key('agenda_occupancy_list'));
+      expect(
+        find.descendant(
+          of: listFinder,
+          matching: find.text('Primeiro confirmado'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: listFinder,
+          matching: find.text('Segundo confirmado'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Atenção: existem horários sobrepostos neste dia.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('conflito entre estados diferentes é sinalizado', (
+      tester,
+    ) async {
+      final confirmed = _quoteWithEvent(
+        id: 'q-confirmed',
+        status: QuoteStatus.approved,
+        date: DateTime(2026, 8, 15),
+        startTime: '09:00',
+        endTime: '11:00',
+        name: 'Evento confirmado',
+      );
+      final proposal = _quoteWithEvent(
+        id: 'q-proposal',
+        status: QuoteStatus.sent,
+        date: DateTime(2026, 8, 15),
+        startTime: '10:00',
+        endTime: '12:00',
+        name: 'Evento proposta',
+      );
+
+      await pumpAgendaApp(tester, quotes: [confirmed, proposal]);
+
+      final listFinder = find.byKey(const Key('agenda_occupancy_list'));
+      expect(
+        find.descendant(
+          of: listFinder,
+          matching: find.text('Evento confirmado'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: listFinder, matching: find.text('Evento proposta')),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Atenção: existem horários sobrepostos neste dia.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('conflito permanece visível após aplicar um filtro', (
+      tester,
+    ) async {
+      final confirmed = _quoteWithEvent(
+        id: 'q-confirmed',
+        status: QuoteStatus.approved,
+        date: DateTime(2026, 8, 15),
+        startTime: '09:00',
+        endTime: '11:00',
+        name: 'Evento confirmado',
+      );
+      final proposal = _quoteWithEvent(
+        id: 'q-proposal',
+        status: QuoteStatus.sent,
+        date: DateTime(2026, 8, 15),
+        startTime: '10:00',
+        endTime: '12:00',
+        name: 'Evento proposta',
+      );
+
+      await pumpAgendaApp(tester, quotes: [confirmed, proposal]);
+
+      // Filtro "Confirmados": a proposta desaparece da lista, mas o conflito
+      // (que envolve a proposta) deve permanecer sinalizado nos detalhes.
+      await tester.tap(find.byKey(const Key('agenda_filter_confirmed')));
+      await tester.pumpAndSettle();
+
+      final listFinder = find.byKey(const Key('agenda_occupancy_list'));
+      expect(
+        find.descendant(
+          of: listFinder,
+          matching: find.text('Evento confirmado'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: listFinder, matching: find.text('Evento proposta')),
+        findsNothing,
+      );
+      expect(
+        find.text('Atenção: existem horários sobrepostos neste dia.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Agenda Inteligente inicia recolhida e pode ser aberta e '
+        'recolhida', (tester) async {
+      await pumpAgendaApp(tester);
+
+      // Inicia recolhida.
+      expect(find.byKey(const Key('agenda_query_field')), findsNothing);
+
+      // Abrir.
+      await expandIntelligentSection(tester);
+      expect(find.byKey(const Key('agenda_query_field')), findsOneWidget);
+
+      // Recolher.
+      await toggleIntelligentSection(tester);
+      expect(find.byKey(const Key('agenda_query_field')), findsNothing);
+    });
+
+    testWidgets('expandir a seção não dispara consulta automática', (
+      tester,
+    ) async {
+      await pumpAgendaApp(tester);
+
+      await expandIntelligentSection(tester);
+
+      expect(find.byKey(const Key('agenda_query_field')), findsOneWidget);
+      expect(find.byKey(const Key('agenda_query_response')), findsNothing);
+    });
+
+    testWidgets('layout estreito não estoura e segue funcional', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final confirmed = _quoteWithEvent(
+        id: 'q-confirmed',
+        status: QuoteStatus.approved,
+        date: DateTime(2026, 8, 10),
+        startTime: '09:00',
+        endTime: '11:00',
+        name: 'Evento confirmado',
+      );
+
+      await pumpAgendaApp(tester, quotes: [confirmed]);
+
+      expect(find.byKey(const Key('agenda_calendar')), findsOneWidget);
+      expect(find.byKey(const Key('agenda_occupancy_list')), findsOneWidget);
+      // Nenhum overflow de layout.
+      expect(find.textContaining('overflow'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

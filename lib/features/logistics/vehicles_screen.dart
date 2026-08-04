@@ -33,7 +33,9 @@ class VehiclesScreen extends ConsumerWidget {
   }
 
   String _typeName(WidgetRef ref, String typeId) {
-    return ref.read(vehicleTypeProvider).value
+    return ref
+            .read(vehicleTypeProvider)
+            .value
             ?.where((type) => type.id == typeId)
             .map((type) => type.name)
             .firstOrNull ??
@@ -52,7 +54,13 @@ class VehiclesScreen extends ConsumerWidget {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           tooltip: 'Voltar',
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.dashboard);
+            }
+          },
         ),
         title: Text(
           'Logística & Transporte',
@@ -107,8 +115,9 @@ class VehiclesScreen extends ConsumerWidget {
                             onPlateQueryChanged: (query) => ref
                                 .read(vehicleFiltersProvider.notifier)
                                 .setPlateQuery(query),
-                            onClear: () =>
-                                ref.read(vehicleFiltersProvider.notifier).clear(),
+                            onClear: () => ref
+                                .read(vehicleFiltersProvider.notifier)
+                                .clear(),
                           ),
                         ],
                       ),

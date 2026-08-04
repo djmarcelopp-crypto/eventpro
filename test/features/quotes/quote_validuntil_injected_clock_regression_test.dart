@@ -54,6 +54,10 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Caixa de som'));
         await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const Key('quote_catalog_add_selected_button')),
+        );
+        await tester.pumpAndSettle();
 
         await tester.enterText(
           find.byKey(const Key('quote_line_price_line_1')),

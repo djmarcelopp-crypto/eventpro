@@ -32,7 +32,13 @@ void main() {
     expect(find.text('Centro de Operações'), findsOneWidget);
     expect(find.byKey(const Key('dashboard_kpi_grid')), findsOneWidget);
     expect(find.byKey(const Key('dashboard_kpi_events_today')), findsOneWidget);
-    expect(find.byKey(const Key('dashboard_alerts_card')), findsOneWidget);
+    expect(find.byKey(const Key('dashboard_alerts_card')), findsNothing);
+    expect(find.text('Alertas operacionais'), findsNothing);
+    expect(find.text('Agenda dos próximos dias'), findsNothing);
+    expect(find.text('Próximos eventos'), findsNothing);
+    expect(find.text('Últimos contratos'), findsNothing);
+    expect(find.text('Últimos faturamentos'), findsNothing);
+    expect(find.text('Atividades recentes'), findsNothing);
     expect(find.text('Clientes'), findsOneWidget);
   });
 }

@@ -5,14 +5,24 @@ import '../../../core/theme/app_text_styles.dart';
 import '../dashboard_modules.dart';
 
 class DashboardShortcutCard extends StatelessWidget {
-  const DashboardShortcutCard({
-    super.key,
-    required this.module,
-    this.onTap,
-  });
+  const DashboardShortcutCard({super.key, required this.module, this.onTap});
 
   final DashboardModule module;
   final VoidCallback? onTap;
+
+  Color get _accentColor => switch (module.id) {
+    DashboardModuleId.clients => const Color(0xFF6FA8DC),
+    DashboardModuleId.catalog => const Color(0xFFD7A84A),
+    DashboardModuleId.quotes => const Color(0xFFE0B84F),
+    DashboardModuleId.agenda => const Color(0xFF7E9FD4),
+    DashboardModuleId.financial => const Color(0xFF5DBB8A),
+    DashboardModuleId.equipment => const Color(0xFFC9925B),
+    DashboardModuleId.team => const Color(0xFF9B82C4),
+    DashboardModuleId.logistics => const Color(0xFF4FA6A6),
+    DashboardModuleId.contracts => const Color(0xFFB58BC3),
+    DashboardModuleId.billing => const Color(0xFF64A77A),
+    DashboardModuleId.settings => const Color(0xFFA7A7B3),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -36,11 +46,7 @@ class DashboardShortcutCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    module.icon,
-                    size: 32,
-                    color: AppColors.primary,
-                  ),
+                  Icon(module.icon, size: 32, color: _accentColor),
                   const SizedBox(height: 16),
                   Text(
                     module.title,

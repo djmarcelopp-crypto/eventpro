@@ -32,7 +32,9 @@ class TeamScreen extends ConsumerWidget {
   }
 
   String _roleName(WidgetRef ref, String roleId) {
-    return ref.read(teamRoleProvider).value
+    return ref
+            .read(teamRoleProvider)
+            .value
             ?.where((role) => role.id == roleId)
             .map((role) => role.name)
             .firstOrNull ??
@@ -51,7 +53,13 @@ class TeamScreen extends ConsumerWidget {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           tooltip: 'Voltar',
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.dashboard);
+            }
+          },
         ),
         title: Text(
           'Equipe & Escalas',
@@ -127,9 +135,8 @@ class TeamScreen extends ConsumerWidget {
                         child: TeamEmptyState(
                           onNewMember: () => _openNew(context),
                           hasActiveFilters: filters.hasActiveFilters,
-                          onClearFilters: () => ref
-                              .read(teamFiltersProvider.notifier)
-                              .clear(),
+                          onClearFilters: () =>
+                              ref.read(teamFiltersProvider.notifier).clear(),
                         ),
                       ),
                     ),
@@ -152,9 +159,8 @@ class TeamScreen extends ConsumerWidget {
                           child: TeamMemberListItem(
                             member: member,
                             roleName: _roleName(ref, member.roleId),
-                            onTap: () => context.push(
-                              AppRoutes.teamDetail(member.id),
-                            ),
+                            onTap: () =>
+                                context.push(AppRoutes.teamDetail(member.id)),
                           ),
                         ),
                       );

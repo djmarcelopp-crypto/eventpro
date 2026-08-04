@@ -33,6 +33,17 @@ void main() {
     );
   }
 
+  testWidgets('back returns to dashboard when opened without history', (
+    tester,
+  ) async {
+    await pumpFinancialApp(tester);
+
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('DASHBOARD_BODY'), findsOneWidget);
+  });
+
   testWidgets('shows empty state when there are no entries', (tester) async {
     await pumpFinancialApp(tester);
 
@@ -158,7 +169,10 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byKey(const Key('financial_loading_indicator')), findsOneWidget);
+    expect(
+      find.byKey(const Key('financial_loading_indicator')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('opens new entry form from AppBar', (tester) async {
@@ -168,7 +182,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Novo lançamento'), findsOneWidget);
-    expect(find.byKey(const Key('financial_entry_save_button')), findsOneWidget);
+    expect(
+      find.byKey(const Key('financial_entry_save_button')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('creates an entry via notifier and refreshes summary on list', (
@@ -176,7 +193,9 @@ void main() {
   ) async {
     final container = await pumpFinancialApp(tester);
 
-    final result = await container.read(financialEntriesProvider.notifier).addEntry(
+    final result = await container
+        .read(financialEntriesProvider.notifier)
+        .addEntry(
           buildEntry(
             id: '',
             description: 'Buffet do evento',
@@ -207,15 +226,15 @@ void main() {
   ) async {
     await pumpFinancialApp(
       tester,
-      entries: [
-        buildEntry(id: 'e1', description: 'Usa categoria'),
-      ],
+      entries: [buildEntry(id: 'e1', description: 'Usa categoria')],
     );
 
     await tester.tap(find.byKey(const Key('financial_categories_button')));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('financial_category_delete_cat-expense')));
+    await tester.tap(
+      find.byKey(const Key('financial_category_delete_cat-expense')),
+    );
     await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(const Key('financial_category_delete_confirm_button')),
@@ -230,9 +249,7 @@ void main() {
   testWidgets('opens entry detail and confirms delete dialog', (tester) async {
     final container = await pumpFinancialApp(
       tester,
-      entries: [
-        buildEntry(id: 'entry-1', description: 'Para excluir'),
-      ],
+      entries: [buildEntry(id: 'entry-1', description: 'Para excluir')],
     );
 
     final entryItem = find.byKey(const Key('financial_entry_item_entry-1'));

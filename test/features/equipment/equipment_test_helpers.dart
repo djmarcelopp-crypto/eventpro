@@ -112,8 +112,7 @@ Future<ProviderContainer> pumpEquipmentApp(
   DateTime Function()? clock,
   bool awaitEquipment = true,
 }) async {
-  final resolvedCategories =
-      categories ?? [buildTestCategory()];
+  final resolvedCategories = categories ?? [buildTestCategory()];
 
   final equipmentRepo =
       equipmentRepository ??
@@ -154,6 +153,11 @@ Future<ProviderContainer> pumpEquipmentApp(
     initialLocation: initialLocation,
     routes: [
       GoRoute(
+        path: '/dashboard',
+        builder: (context, state) =>
+            const Scaffold(body: Text('DASHBOARD_BODY')),
+      ),
+      GoRoute(
         path: '/equipment',
         builder: (context, state) => const EquipmentScreen(),
         routes: [
@@ -167,15 +171,13 @@ Future<ProviderContainer> pumpEquipmentApp(
           ),
           GoRoute(
             path: ':id',
-            builder: (context, state) => EquipmentDetailScreen(
-              equipmentId: state.pathParameters['id']!,
-            ),
+            builder: (context, state) =>
+                EquipmentDetailScreen(equipmentId: state.pathParameters['id']!),
             routes: [
               GoRoute(
                 path: 'edit',
-                builder: (context, state) => NewEquipmentScreen(
-                  equipmentId: state.pathParameters['id'],
-                ),
+                builder: (context, state) =>
+                    NewEquipmentScreen(equipmentId: state.pathParameters['id']),
               ),
             ],
           ),
@@ -183,9 +185,8 @@ Future<ProviderContainer> pumpEquipmentApp(
       ),
       GoRoute(
         path: '/quotes/:id/equipment',
-        builder: (context, state) => QuoteEquipmentScreen(
-          quoteId: state.pathParameters['id']!,
-        ),
+        builder: (context, state) =>
+            QuoteEquipmentScreen(quoteId: state.pathParameters['id']!),
       ),
     ],
   );

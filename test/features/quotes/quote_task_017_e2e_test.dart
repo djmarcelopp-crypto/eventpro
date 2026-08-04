@@ -645,7 +645,11 @@ void main() {
 
         await tester.tap(find.byTooltip('Voltar'));
         await tester.pumpAndSettle();
-        expect(find.text('Bem-vindo ao EventPro'), findsOneWidget);
+        expect(find.text('Bem-vindo ao'), findsOneWidget);
+        expect(
+          find.byKey(const Key('eventpro_brand_logo_dashboard')),
+          findsOneWidget,
+        );
       },
     );
   });

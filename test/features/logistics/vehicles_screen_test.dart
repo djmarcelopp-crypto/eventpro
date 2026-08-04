@@ -6,6 +6,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'logistics_test_helpers.dart';
 
 void main() {
+  testWidgets('back returns to dashboard when opened without history', (
+    tester,
+  ) async {
+    await pumpLogisticsApp(tester);
+
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('DASHBOARD_BODY'), findsOneWidget);
+  });
+
   testWidgets('shows empty state when there are no vehicles', (tester) async {
     await pumpLogisticsApp(tester);
 
@@ -27,7 +38,10 @@ void main() {
     );
 
     expect(find.byKey(const Key('vehicle_summary_available')), findsOneWidget);
-    expect(find.byKey(const Key('vehicle_summary_maintenance')), findsOneWidget);
+    expect(
+      find.byKey(const Key('vehicle_summary_maintenance')),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('vehicle_summary_types')), findsOneWidget);
     expect(find.byKey(const Key('vehicles_scroll')), findsOneWidget);
     expect(find.text('ABC1D23'), findsOneWidget);
@@ -53,12 +67,14 @@ void main() {
     expect(find.text('ABC1D23'), findsNothing);
   });
 
-  testWidgets('creates vehicle via notifier and refreshes list', (tester) async {
+  testWidgets('creates vehicle via notifier and refreshes list', (
+    tester,
+  ) async {
     final container = await pumpLogisticsApp(tester);
 
-    final result = await container.read(vehicleProvider.notifier).addVehicle(
-          buildTestVehicle(id: '', plate: 'new1a23'),
-        );
+    final result = await container
+        .read(vehicleProvider.notifier)
+        .addVehicle(buildTestVehicle(id: '', plate: 'new1a23'));
     expect(result.isSuccess, isTrue);
 
     await tester.pumpAndSettle();

@@ -6,6 +6,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'equipment_test_helpers.dart';
 
 void main() {
+  testWidgets('back returns to dashboard when opened without history', (
+    tester,
+  ) async {
+    await pumpEquipmentApp(tester);
+
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('DASHBOARD_BODY'), findsOneWidget);
+  });
+
   testWidgets('shows empty state when there is no equipment', (tester) async {
     await pumpEquipmentApp(tester);
 
@@ -56,7 +67,9 @@ void main() {
   ) async {
     final container = await pumpEquipmentApp(tester);
 
-    final result = await container.read(equipmentProvider.notifier).addEquipment(
+    final result = await container
+        .read(equipmentProvider.notifier)
+        .addEquipment(
           buildTestEquipment(id: '', name: 'Subwoofer', totalQuantity: 4),
         );
     expect(result.isSuccess, isTrue);

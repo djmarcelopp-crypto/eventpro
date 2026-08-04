@@ -67,6 +67,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Caixa de som'));
       await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('quote_catalog_add_selected_button')),
+      );
+      await tester.pumpAndSettle();
 
       await tester.enterText(
         find.byKey(const Key('quote_line_price_line_1')),
@@ -134,6 +138,41 @@ void main() {
       final quote = container.read(quotesProvider).single;
       expect(quote.companySnapshot, isNull);
       expect(fakeLogoStorage.copyCallCount, 0);
+    });
+
+    testWidgets('salvar e gerar PDF abre a prévia do orçamento salvo', (
+      tester,
+    ) async {
+      final container = await pumpNewQuoteForm(
+        tester,
+        profile: sampleConfiguredCompanyProfile(
+          timestamp: quoteE2eFixedNow,
+          logoReference: 'settings/logo/profile_save.png',
+        ),
+      );
+
+      final saveAndGeneratePdfButton = find.byKey(
+        const Key('quote_save_and_generate_pdf_button'),
+      );
+      await scrollQuoteFormUntilVisible(tester, saveAndGeneratePdfButton);
+      await tester.tap(saveAndGeneratePdfButton);
+
+      for (var attempt = 0; attempt < 100; attempt++) {
+        await tester.pump(const Duration(milliseconds: 20));
+        if (find
+            .byKey(const Key('quote_pdf_preview_screen'))
+            .evaluate()
+            .isNotEmpty) {
+          break;
+        }
+      }
+
+      final quote = container.read(quotesProvider).single;
+      expect(
+        AppRouter.router.routeInformationProvider.value.uri.path,
+        AppRoutes.quotesPdf(quote.id),
+      );
+      expect(find.byKey(const Key('quote_pdf_preview_screen')), findsOneWidget);
     });
 
     testWidgets('edição preserva snapshot existente', (tester) async {

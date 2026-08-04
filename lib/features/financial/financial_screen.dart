@@ -61,7 +61,9 @@ class FinancialScreen extends ConsumerWidget {
   }
 
   String? _categoryName(WidgetRef ref, String categoryId) {
-    return ref.read(financialCategoriesProvider).value
+    return ref
+        .read(financialCategoriesProvider)
+        .value
         ?.where((category) => category.id == categoryId)
         .map((category) => category.name)
         .firstOrNull;
@@ -95,7 +97,13 @@ class FinancialScreen extends ConsumerWidget {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           tooltip: 'Voltar',
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.dashboard);
+            }
+          },
         ),
         title: Text(
           'Financeiro',
@@ -121,8 +129,7 @@ class FinancialScreen extends ConsumerWidget {
       ),
       body: entriesAsync.when(
         data: (entries) {
-          final summary =
-              summaryAsync.value ?? FinancialGlobalSummary.empty;
+          final summary = summaryAsync.value ?? FinancialGlobalSummary.empty;
           return CustomScrollView(
             key: const Key('financial_scroll'),
             slivers: [
@@ -206,10 +213,7 @@ class FinancialScreen extends ConsumerWidget {
                           child: FinancialEntryListItem(
                             key: Key('financial_entry_item_${entry.id}'),
                             entry: entry,
-                            categoryName: _categoryName(
-                              ref,
-                              entry.categoryId,
-                            ),
+                            categoryName: _categoryName(ref, entry.categoryId),
                             quoteLabel: _quoteLabel(ref, entry.quoteId),
                             onTap: () => context.push(
                               AppRoutes.financialDetail(entry.id),

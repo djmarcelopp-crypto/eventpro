@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:eventpro/app/router/app_router.dart';
 import 'package:eventpro/core/formatting/brazilian_date_format.dart';
 import 'package:eventpro/core/widgets/app_text_field.dart';
-import 'package:eventpro/core/widgets/primary_button.dart';
 import 'package:eventpro/features/quotes/models/quote_company_capture_status.dart';
 import 'package:eventpro/features/quotes/providers/quote_company_logo_storage_provider.dart';
 import 'package:eventpro/features/quotes/providers/quotes_provider.dart';
@@ -74,6 +73,10 @@ void main() {
       await tester.tap(find.byKey(const Key('quote_add_catalog_item_button')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Caixa de som'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('quote_catalog_add_selected_button')),
+      );
       await tester.pumpAndSettle();
 
       await tester.enterText(
@@ -335,9 +338,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final button = tester.widget<PrimaryButton>(saveButton);
-      expect(button.onPressed, isNotNull);
-      button.onPressed!.call();
+      await tester.tap(saveButton);
       await tester.pump();
       await tester.pump();
       await tester.pumpAndSettle();

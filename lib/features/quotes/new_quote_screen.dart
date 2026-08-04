@@ -45,6 +45,7 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/primary_button.dart';
+import '../../core/widgets/secondary_button.dart';
 
 class NewQuoteScreen extends ConsumerStatefulWidget {
   const NewQuoteScreen({super.key, this.quoteId});
@@ -410,22 +411,21 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
     final items = ref.read(catalogProvider);
     final existingIds = {for (final line in _lines) line.catalogItemId};
 
-    final selected = await showQuoteCatalogItemSelector(
+    final selectedItems = await showQuoteCatalogItemSelector(
       context: context,
       items: items,
       existingCatalogItemIds: existingIds,
     );
 
-    if (selected == null || !mounted) {
+    if (selectedItems == null || selectedItems.isEmpty || !mounted) {
       return;
     }
 
-    if (existingIds.contains(selected.id)) {
-      _showMessage('Este item já foi adicionado ao orçamento');
-      return;
+    for (final item in selectedItems) {
+      if (existingIds.add(item.id)) {
+        _addLineFromCatalog(item);
+      }
     }
-
-    _addLineFromCatalog(selected);
   }
 
   void _addLineFromCatalog(CatalogItem item) {
@@ -493,14 +493,6 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
       );
     });
     _markDirty();
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), backgroundColor: AppColors.warning),
-      );
   }
 
   void _onValidUntilChanged(DateTime? date) {
@@ -664,7 +656,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
     return result.items;
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool openPdfAfterSave = false}) async {
     if (_saving) {
       return;
     }
@@ -766,7 +758,11 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
         _saving = false;
       });
 
-      context.pop(true);
+      if (openPdfAfterSave) {
+        context.go(AppRoutes.quotesPdf(quoteId));
+      } else {
+        context.pop(true);
+      }
     } catch (_) {
       if (!_isEditing) {
         await logoCoordinator.rollbackCopiedLogo(copiedLogoReference);
@@ -1066,12 +1062,43 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
                           ),
                         ],
                         const SizedBox(height: 32),
-                        PrimaryButton(
-                          key: const Key('quote_save_button'),
-                          label: _isEditing
-                              ? 'Salvar alterações'
-                              : 'Salvar rascunho',
-                          onPressed: _saving ? null : _save,
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final saveButton = SecondaryButton(
+                              key: const Key('quote_save_button'),
+                              label: _isEditing
+                                  ? 'Salvar alterações'
+                                  : 'Salvar rascunho',
+                              onPressed: _saving ? null : () => _save(),
+                            );
+                            final saveAndGeneratePdfButton = PrimaryButton(
+                              key: const Key(
+                                'quote_save_and_generate_pdf_button',
+                              ),
+                              label: 'Salvar e gerar PDF',
+                              onPressed: _saving
+                                  ? null
+                                  : () => _save(openPdfAfterSave: true),
+                            );
+
+                            if (constraints.maxWidth < 520) {
+                              return Column(
+                                children: [
+                                  saveButton,
+                                  const SizedBox(height: 12),
+                                  saveAndGeneratePdfButton,
+                                ],
+                              );
+                            }
+
+                            return Row(
+                              children: [
+                                Expanded(child: saveButton),
+                                const SizedBox(width: 12),
+                                Expanded(child: saveAndGeneratePdfButton),
+                              ],
+                            );
+                          },
                         ),
                       ],
                     ),

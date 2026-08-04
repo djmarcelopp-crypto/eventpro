@@ -50,8 +50,7 @@ Future<ProviderContainer> pumpFinancialApp(
       ];
 
   final entryRepo =
-      entryRepository ??
-      FakeFinancialEntryRepository(initialEntries: entries);
+      entryRepository ?? FakeFinancialEntryRepository(initialEntries: entries);
   final categoryRepo =
       categoryRepository ??
       FakeFinancialCategoryRepository(initialCategories: resolvedCategories);
@@ -76,6 +75,11 @@ Future<ProviderContainer> pumpFinancialApp(
   final router = GoRouter(
     initialLocation: initialLocation,
     routes: [
+      GoRoute(
+        path: '/dashboard',
+        builder: (context, state) =>
+            const Scaffold(body: Text('DASHBOARD_BODY')),
+      ),
       GoRoute(
         path: '/financial',
         builder: (context, state) => const FinancialScreen(),

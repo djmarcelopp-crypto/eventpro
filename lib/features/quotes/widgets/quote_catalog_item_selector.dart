@@ -33,6 +33,7 @@ class QuoteCatalogItemSelectorSheet extends StatefulWidget {
 class _QuoteCatalogItemSelectorSheetState
     extends State<QuoteCatalogItemSelectorSheet> {
   final _searchController = TextEditingController();
+  final Set<String> _selectedItemIds = {};
   String _query = '';
 
   @override
@@ -43,6 +44,32 @@ class _QuoteCatalogItemSelectorSheetState
 
   List<CatalogItem> get _activeItems {
     return QuoteCatalogSearch.filterActive(widget.items, _query);
+  }
+
+  List<CatalogItem> get _selectedItems {
+    return widget.items
+        .where((item) => _selectedItemIds.contains(item.id))
+        .toList(growable: false);
+  }
+
+  void _toggleItem(CatalogItem item) {
+    if (widget.existingCatalogItemIds.contains(item.id)) {
+      return;
+    }
+
+    setState(() {
+      if (!_selectedItemIds.add(item.id)) {
+        _selectedItemIds.remove(item.id);
+      }
+    });
+  }
+
+  void _confirmSelection() {
+    final selectedItems = _selectedItems;
+    if (selectedItems.isEmpty) {
+      return;
+    }
+    Navigator.of(context).pop(selectedItems);
   }
 
   Future<void> _openNewCatalogItem() async {
@@ -70,7 +97,7 @@ class _QuoteCatalogItemSelectorSheetState
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Adicionar item do cat?logo',
+                'Adicionar itens do catálogo',
                 style: AppTextStyles.titleMedium,
               ),
               const SizedBox(height: 16),
@@ -83,8 +110,8 @@ class _QuoteCatalogItemSelectorSheetState
               const SizedBox(height: 16),
               if (!hasAnyActive) ...[
                 Text(
-                  'Nenhum item ativo no cat?logo. Cadastre um item para '
-                  'continuar o or?amento.',
+                  'Nenhum item ativo no catálogo. Cadastre um item para '
+                  'continuar o orçamento.',
                   style: AppTextStyles.bodyMedium,
                 ),
                 const SizedBox(height: 16),
@@ -98,7 +125,7 @@ class _QuoteCatalogItemSelectorSheetState
                   'Nenhum item encontrado para a busca.',
                   style: AppTextStyles.bodyMedium,
                 ),
-              ] else
+              ] else ...[
                 Expanded(
                   child: ListView.separated(
                     itemCount: activeItems.length,
@@ -106,17 +133,16 @@ class _QuoteCatalogItemSelectorSheetState
                         const SizedBox(height: 8),
                     itemBuilder: (context, index) {
                       final item = activeItems[index];
-                      final isDuplicate =
-                          widget.existingCatalogItemIds.contains(item.id);
+                      final isDuplicate = widget.existingCatalogItemIds
+                          .contains(item.id);
+                      final isSelected = _selectedItemIds.contains(item.id);
 
                       return Material(
                         color: Colors.transparent,
                         child: InkWell(
                           key: Key('quote_catalog_option_${item.id}'),
                           borderRadius: BorderRadius.circular(12),
-                          onTap: isDuplicate
-                              ? null
-                              : () => Navigator.of(context).pop(item),
+                          onTap: isDuplicate ? null : () => _toggleItem(item),
                           child: Opacity(
                             opacity: isDuplicate ? 0.5 : 1,
                             child: Container(
@@ -124,7 +150,12 @@ class _QuoteCatalogItemSelectorSheetState
                               decoration: BoxDecoration(
                                 color: AppColors.surface,
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: AppColors.border),
+                                border: Border.all(
+                                  color: isSelected
+                                      ? AppColors.primary
+                                      : AppColors.border,
+                                  width: isSelected ? 2 : 1,
+                                ),
                               ),
                               child: Row(
                                 children: [
@@ -158,9 +189,9 @@ class _QuoteCatalogItemSelectorSheetState
                                                 ),
                                                 padding:
                                                     const EdgeInsets.symmetric(
-                                                  horizontal: 8,
-                                                  vertical: 2,
-                                                ),
+                                                      horizontal: 8,
+                                                      vertical: 2,
+                                                    ),
                                                 decoration: BoxDecoration(
                                                   color:
                                                       AppColors.surfaceVariant,
@@ -174,15 +205,16 @@ class _QuoteCatalogItemSelectorSheetState
                                                   'Pacote',
                                                   style: AppTextStyles.caption
                                                       .copyWith(
-                                                    color: AppColors.primary,
-                                                  ),
+                                                        color:
+                                                            AppColors.primary,
+                                                      ),
                                                 ),
                                               ),
                                               const SizedBox(width: 8),
                                             ],
                                             Expanded(
                                               child: Text(
-                                                '${item.category.label} ? ${item.type.label}',
+                                                '${item.category.label} • ${item.type.label}',
                                                 style: AppTextStyles.caption,
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
@@ -194,15 +226,16 @@ class _QuoteCatalogItemSelectorSheetState
                                           const SizedBox(height: 4),
                                           Text(
                                             item.components.length == 1
-                                                ? '1 item inclu?do'
-                                                : '${item.components.length} itens inclu?dos',
+                                                ? '1 item incluído'
+                                                : '${item.components.length} itens incluídos',
                                             key: Key(
                                               'quote_catalog_package_summary_${item.id}',
                                             ),
                                             style: AppTextStyles.caption
                                                 .copyWith(
-                                              color: AppColors.secondaryText,
-                                            ),
+                                                  color:
+                                                      AppColors.secondaryText,
+                                                ),
                                           ),
                                         ],
                                         const SizedBox(height: 4),
@@ -213,15 +246,24 @@ class _QuoteCatalogItemSelectorSheetState
                                         if (isDuplicate) ...[
                                           const SizedBox(height: 4),
                                           Text(
-                                            'J? adicionado ao or?amento',
+                                            'Já adicionado ao orçamento',
                                             style: AppTextStyles.caption
                                                 .copyWith(
-                                              color: AppColors.warning,
-                                            ),
+                                                  color: AppColors.warning,
+                                                ),
                                           ),
                                         ],
                                       ],
                                     ),
+                                  ),
+                                  Checkbox(
+                                    key: Key(
+                                      'quote_catalog_checkbox_${item.id}',
+                                    ),
+                                    value: isDuplicate || isSelected,
+                                    onChanged: isDuplicate
+                                        ? null
+                                        : (_) => _toggleItem(item),
                                   ),
                                 ],
                               ),
@@ -232,6 +274,17 @@ class _QuoteCatalogItemSelectorSheetState
                     },
                   ),
                 ),
+                const SizedBox(height: 16),
+                PrimaryButton(
+                  key: const Key('quote_catalog_add_selected_button'),
+                  label: _selectedItemIds.isEmpty
+                      ? 'Selecione os itens'
+                      : 'Adicionar selecionados (${_selectedItemIds.length})',
+                  onPressed: _selectedItemIds.isEmpty
+                      ? null
+                      : _confirmSelection,
+                ),
+              ],
             ],
           ),
         ),
@@ -240,12 +293,12 @@ class _QuoteCatalogItemSelectorSheetState
   }
 }
 
-Future<CatalogItem?> showQuoteCatalogItemSelector({
+Future<List<CatalogItem>?> showQuoteCatalogItemSelector({
   required BuildContext context,
   required List<CatalogItem> items,
   required Set<String> existingCatalogItemIds,
 }) {
-  return showModalBottomSheet<CatalogItem>(
+  return showModalBottomSheet<List<CatalogItem>>(
     context: context,
     isScrollControlled: true,
     backgroundColor: AppColors.surface,

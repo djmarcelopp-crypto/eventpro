@@ -6,6 +6,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'team_test_helpers.dart';
 
 void main() {
+  testWidgets('back returns to dashboard when opened without history', (
+    tester,
+  ) async {
+    await pumpTeamApp(tester);
+
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('DASHBOARD_BODY'), findsOneWidget);
+  });
+
   testWidgets('shows empty state when there are no members', (tester) async {
     await pumpTeamApp(tester);
 
@@ -56,9 +67,9 @@ void main() {
   testWidgets('creates member via notifier and refreshes list', (tester) async {
     final container = await pumpTeamApp(tester);
 
-    final result = await container.read(teamMemberProvider.notifier).addMember(
-          buildTestMember(id: '', name: 'Diego Luz'),
-        );
+    final result = await container
+        .read(teamMemberProvider.notifier)
+        .addMember(buildTestMember(id: '', name: 'Diego Luz'));
     expect(result.isSuccess, isTrue);
 
     await tester.pumpAndSettle();

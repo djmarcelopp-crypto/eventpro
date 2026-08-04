@@ -119,8 +119,7 @@ Future<ProviderContainer> pumpTeamApp(
   final roleRepo =
       roleRepository ?? FakeTeamRoleRepository(initialRoles: resolvedRoles);
   final quoteTeamRepo =
-      quoteTeamRepository ??
-      FakeQuoteTeamRepository(initialItems: quoteTeam);
+      quoteTeamRepository ?? FakeQuoteTeamRepository(initialItems: quoteTeam);
   final quoteRepo =
       quoteRepository ?? FakeQuoteRepository(initialQuotes: quotes);
 
@@ -149,6 +148,11 @@ Future<ProviderContainer> pumpTeamApp(
     initialLocation: initialLocation,
     routes: [
       GoRoute(
+        path: '/dashboard',
+        builder: (context, state) =>
+            const Scaffold(body: Text('DASHBOARD_BODY')),
+      ),
+      GoRoute(
         path: '/team',
         builder: (context, state) => const TeamScreen(),
         routes: [
@@ -162,15 +166,13 @@ Future<ProviderContainer> pumpTeamApp(
           ),
           GoRoute(
             path: ':id',
-            builder: (context, state) => TeamMemberDetailScreen(
-              memberId: state.pathParameters['id']!,
-            ),
+            builder: (context, state) =>
+                TeamMemberDetailScreen(memberId: state.pathParameters['id']!),
             routes: [
               GoRoute(
                 path: 'edit',
-                builder: (context, state) => NewTeamMemberScreen(
-                  memberId: state.pathParameters['id'],
-                ),
+                builder: (context, state) =>
+                    NewTeamMemberScreen(memberId: state.pathParameters['id']),
               ),
             ],
           ),
@@ -178,9 +180,8 @@ Future<ProviderContainer> pumpTeamApp(
       ),
       GoRoute(
         path: '/quotes/:id/team',
-        builder: (context, state) => QuoteTeamScreen(
-          quoteId: state.pathParameters['id']!,
-        ),
+        builder: (context, state) =>
+            QuoteTeamScreen(quoteId: state.pathParameters['id']!),
       ),
     ],
   );

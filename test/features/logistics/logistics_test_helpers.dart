@@ -142,7 +142,8 @@ Future<ProviderContainer> pumpLogisticsApp(
       vehicleRepository ?? FakeVehicleRepository(initialVehicles: vehicles);
   final typeRepo =
       typeRepository ?? FakeVehicleTypeRepository(initialTypes: resolvedTypes);
-  final quoteVehicleRepo = quoteVehicleRepository ??
+  final quoteVehicleRepo =
+      quoteVehicleRepository ??
       FakeQuoteVehicleRepository(initialItems: quoteVehicles);
   final quoteRepo =
       quoteRepository ?? FakeQuoteRepository(initialQuotes: quotes);
@@ -176,6 +177,11 @@ Future<ProviderContainer> pumpLogisticsApp(
     initialLocation: initialLocation,
     routes: [
       GoRoute(
+        path: '/dashboard',
+        builder: (context, state) =>
+            const Scaffold(body: Text('DASHBOARD_BODY')),
+      ),
+      GoRoute(
         path: '/vehicles',
         builder: (context, state) => const VehiclesScreen(),
         routes: [
@@ -189,15 +195,13 @@ Future<ProviderContainer> pumpLogisticsApp(
           ),
           GoRoute(
             path: ':id',
-            builder: (context, state) => VehicleDetailScreen(
-              vehicleId: state.pathParameters['id']!,
-            ),
+            builder: (context, state) =>
+                VehicleDetailScreen(vehicleId: state.pathParameters['id']!),
             routes: [
               GoRoute(
                 path: 'edit',
-                builder: (context, state) => NewVehicleScreen(
-                  vehicleId: state.pathParameters['id'],
-                ),
+                builder: (context, state) =>
+                    NewVehicleScreen(vehicleId: state.pathParameters['id']),
               ),
             ],
           ),
@@ -205,9 +209,8 @@ Future<ProviderContainer> pumpLogisticsApp(
       ),
       GoRoute(
         path: '/quotes/:id/vehicles',
-        builder: (context, state) => QuoteVehiclesScreen(
-          quoteId: state.pathParameters['id']!,
-        ),
+        builder: (context, state) =>
+            QuoteVehiclesScreen(quoteId: state.pathParameters['id']!),
       ),
     ],
   );

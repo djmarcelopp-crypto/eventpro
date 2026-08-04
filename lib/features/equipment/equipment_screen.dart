@@ -34,7 +34,9 @@ class EquipmentScreen extends ConsumerWidget {
   }
 
   String _categoryName(WidgetRef ref, String categoryId) {
-    return ref.read(equipmentCategoryProvider).value
+    return ref
+            .read(equipmentCategoryProvider)
+            .value
             ?.where((category) => category.id == categoryId)
             .map((category) => category.name)
             .firstOrNull ??
@@ -46,15 +48,20 @@ class EquipmentScreen extends ConsumerWidget {
     final itemsAsync = ref.watch(filteredEquipmentProvider);
     final summaryAsync = ref.watch(equipmentListSummaryProvider);
     final filters = ref.watch(equipmentFiltersProvider);
-    final categories =
-        ref.watch(equipmentCategoryProvider).value ?? const [];
+    final categories = ref.watch(equipmentCategoryProvider).value ?? const [];
 
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           tooltip: 'Voltar',
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.dashboard);
+            }
+          },
         ),
         title: Text(
           'Estoque & Equipamentos',

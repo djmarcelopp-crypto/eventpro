@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:eventpro/features/quotes/pdf/models/quote_pdf_background_type.dart';
 import 'package:eventpro/features/quotes/pdf/services/quote_pdf_generator_service.dart';
 import 'package:eventpro/features/quotes/pdf/theme/quote_pdf_fonts.dart';
 import 'package:eventpro/features/quotes/pdf/models/quote_pdf_document_data.dart';
@@ -13,16 +14,20 @@ class FakeQuotePdfGenerator implements QuotePdfGenerator {
   var generateCallCount = 0;
   Uint8List? lastLogoBytes;
   QuotePdfDocumentData? lastDocumentData;
+  QuotePdfBackgroundType lastBackgroundType = QuotePdfBackgroundType.white;
 
   @override
   Future<Uint8List> generate({
     required QuotePdfDocumentData data,
     required QuotePdfFonts fonts,
     Uint8List? logoBytes,
+    QuotePdfBackgroundType backgroundType = QuotePdfBackgroundType.white,
+    Uint8List? paperBackgroundBytes,
   }) async {
     generateCallCount++;
     lastDocumentData = data;
     lastLogoBytes = logoBytes;
+    lastBackgroundType = backgroundType;
 
     if (error != null) {
       throw error!;

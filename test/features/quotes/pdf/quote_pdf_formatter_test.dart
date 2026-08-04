@@ -6,6 +6,24 @@ import 'package:eventpro/features/quotes/pdf/utils/quote_pdf_formatter.dart';
 
 void main() {
   group('QuotePdfFormatter', () {
+    test('apresenta o número canônico em formato amigável ao cliente', () {
+      expect(
+        QuotePdfFormatter.formatClientFacingQuoteNumber('ORC-2026-0007'),
+        'ORÇAMENTO 007 - 2026',
+      );
+      expect(
+        QuotePdfFormatter.formatClientFacingQuoteNumber('ORC-2026-0038'),
+        'ORÇAMENTO 038 - 2026',
+      );
+    });
+
+    test('preserva identificadores não canônicos sem inventar numeração', () {
+      expect(
+        QuotePdfFormatter.formatClientFacingQuoteNumber('  referência livre  '),
+        'referência livre',
+      );
+    });
+
     test('formata data da proposta com acentos', () {
       expect(
         QuotePdfFormatter.formatProposalDate(DateTime(2026, 7, 13)),
@@ -149,31 +167,31 @@ void main() {
           name: 'Maria Silva',
         );
 
-        expect(
-          QuotePdfFormatter.clientInfoLines(client),
-          ['Maria Silva'],
-        );
+        expect(QuotePdfFormatter.clientInfoLines(client), ['Maria Silva']);
       });
 
-      test('inclui contatos, razão social distinta e endereço quando presentes', () {
-        const client = QuotePdfClientSection(
-          typeLabel: 'Pessoa Jurídica',
-          name: 'Festas Premium',
-          legalName: 'Festas Premium Eventos LTDA',
-          documentLabel: 'CNPJ',
-          documentValue: '11.222.333/0001-81',
-          contactLines: ['(67) 99999-8888', 'contato@festas.com'],
-          address: 'Rua das Flores, 100 • Campo Grande - MS',
-        );
+      test(
+        'inclui contatos, razão social distinta e endereço quando presentes',
+        () {
+          const client = QuotePdfClientSection(
+            typeLabel: 'Pessoa Jurídica',
+            name: 'Festas Premium',
+            legalName: 'Festas Premium Eventos LTDA',
+            documentLabel: 'CNPJ',
+            documentValue: '11.222.333/0001-81',
+            contactLines: ['(67) 99999-8888', 'contato@festas.com'],
+            address: 'Rua das Flores, 100 • Campo Grande - MS',
+          );
 
-        expect(QuotePdfFormatter.clientInfoLines(client), [
-          'Festas Premium',
-          'CNPJ: 11.222.333/0001-81',
-          '(67) 99999-8888 • contato@festas.com',
-          'Festas Premium Eventos LTDA',
-          'Rua das Flores, 100 • Campo Grande - MS',
-        ]);
-      });
+          expect(QuotePdfFormatter.clientInfoLines(client), [
+            'Festas Premium',
+            'CNPJ: 11.222.333/0001-81',
+            '(67) 99999-8888 • contato@festas.com',
+            'Festas Premium Eventos LTDA',
+            'Rua das Flores, 100 • Campo Grande - MS',
+          ]);
+        },
+      );
 
       test('omite razão social quando idêntica ao nome exibido', () {
         const client = QuotePdfClientSection(
@@ -182,10 +200,9 @@ void main() {
           legalName: 'Festas Premium Eventos LTDA',
         );
 
-        expect(
-          QuotePdfFormatter.clientInfoLines(client),
-          ['Festas Premium Eventos LTDA'],
-        );
+        expect(QuotePdfFormatter.clientInfoLines(client), [
+          'Festas Premium Eventos LTDA',
+        ]);
       });
     });
   });

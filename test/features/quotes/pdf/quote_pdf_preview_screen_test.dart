@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:eventpro/app/router/app_router.dart';
+import 'package:eventpro/features/quotes/pdf/models/quote_pdf_background_type.dart';
 import 'package:eventpro/features/quotes/pdf/models/quote_pdf_export_result.dart';
 import 'package:eventpro/features/quotes/pdf/providers/quote_pdf_providers.dart';
 import 'package:eventpro/features/quotes/pdf/theme/quote_pdf_fonts.dart';
@@ -118,6 +119,7 @@ void main() {
       await waitForPdfReady(tester);
 
       expect(find.byKey(const Key('quote_pdf_preview_screen')), findsOneWidget);
+      expect(find.text('ORÇAMENTO 001 - 2026'), findsOneWidget);
     });
 
     testWidgets('exibe estado amigável quando orçamento não existe', (
@@ -212,6 +214,59 @@ void main() {
         find.byKey(const Key('quote_pdf_export_error_snackbar')),
         findsNothing,
       );
+    });
+
+    testWidgets('exibe seletor de estilo com Premium selecionado por padrão', (
+      tester,
+    ) async {
+      useWideViewport(tester);
+      await pumpPdfRoute(tester, quoteId: 'quote-pdf-style-default');
+      await waitForPdfReady(tester);
+
+      expect(
+        find.byKey(const Key('quote_pdf_background_selector')),
+        findsOneWidget,
+      );
+      expect(find.text('Estilo do documento'), findsOneWidget);
+      expect(
+        find.byKey(const Key('quote_pdf_background_darkPremium')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('quote_pdf_background_white')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('quote_pdf_background_letterhead')),
+        findsOneWidget,
+      );
+      expect(
+        fakeGenerator.lastBackgroundType,
+        QuotePdfBackgroundType.darkPremium,
+      );
+    });
+
+    testWidgets('trocar de estilo regenera o PDF com o tipo', (tester) async {
+      useWideViewport(tester);
+      await pumpPdfRoute(tester, quoteId: 'quote-pdf-bg');
+      await waitForPdfReady(tester);
+
+      expect(fakeGenerator.lastBackgroundType, QuotePdfBackgroundType.darkPremium);
+      final initialCalls = fakeGenerator.generateCallCount;
+
+      await tester.tap(
+        find.byKey(const Key('quote_pdf_background_letterhead')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await waitForPdfReady(tester);
+
+      expect(
+        fakeGenerator.lastBackgroundType,
+        QuotePdfBackgroundType.letterhead,
+      );
+      expect(fakeGenerator.generateCallCount, greaterThan(initialCalls));
+      expect(find.byKey(const Key('quote_pdf_preview')), findsOneWidget);
     });
   });
 }

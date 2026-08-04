@@ -138,20 +138,18 @@ void main() {
       expect(data.acceptanceSection!.approvedAtLabel, isNull);
     });
 
-    test('empresa com representante legal monta bloco da contratada', () {
+    test('empresa com representante exibe somente empresa e CNPJ', () {
       final data = buildSuccess(buildQuote()).data;
       final acceptance = data.acceptanceSection!;
 
       expect(acceptance.contracteeBlock.roleLabel, 'Contratada');
       expect(acceptance.contracteeBlock.identificationLines, [
-        'Marcelo PP',
-        'CPF 529.982.247-25',
         'Marcelo PP Festas LTDA',
         'CNPJ 11.222.333/0001-81',
       ]);
     });
 
-    test('empresa sem representante usa rótulo Representante da contratada', () {
+    test('empresa sem representante mantém rótulo Contratada', () {
       final company = QuoteCompanySnapshot(
         identification: const QuoteCompanyIdentification(
           tradeName: 'DJ Marcelo PP',
@@ -170,7 +168,7 @@ void main() {
 
       expect(
         data.acceptanceSection!.contracteeBlock.roleLabel,
-        'Representante da contratada',
+        'Contratada',
       );
       expect(data.acceptanceSection!.contracteeBlock.identificationLines, [
         'Marcelo PP Festas LTDA',
@@ -178,7 +176,7 @@ void main() {
       ]);
     });
 
-    test('representante parcial omite campos ausentes', () {
+    test('representante parcial não aparece no bloco da contratada', () {
       final company = QuoteCompanySnapshot(
         identification: const QuoteCompanyIdentification(
           tradeName: 'DJ Marcelo PP',
@@ -200,8 +198,6 @@ void main() {
       ).data;
 
       expect(data.acceptanceSection!.contracteeBlock.identificationLines, [
-        'Marcelo PP',
-        'Procurador',
         'Marcelo PP Festas LTDA',
         'CNPJ 11.222.333/0001-81',
       ]);

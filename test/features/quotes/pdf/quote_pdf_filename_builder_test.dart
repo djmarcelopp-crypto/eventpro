@@ -10,10 +10,30 @@ void main() {
       );
     });
 
-    test('remove caracteres inválidos e espaços', () {
+    test('remove caracteres inválidos e colapsa espaços', () {
       expect(
         QuotePdfFilenameBuilder.build('ORC/2026:0001 teste'),
-        'orcamento_ORC20260001teste.pdf',
+        'orcamento_ORC 2026 0001 teste.pdf',
+      );
+    });
+
+    test('prefere "Nome do Evento - Número" quando o evento está presente', () {
+      expect(
+        QuotePdfFilenameBuilder.build(
+          'ORC-2026-0008',
+          'Casamento Marcelo e Raiane',
+        ),
+        'Casamento Marcelo e Raiane - ORC-2026-0008.pdf',
+      );
+    });
+
+    test('limpa caracteres inválidos no nome do evento mantendo espaços', () {
+      expect(
+        QuotePdfFilenameBuilder.build(
+          'ORC-2026-0008',
+          'Casamento  Marcelo  e  Raiane / Festa',
+        ),
+        'Casamento Marcelo e Raiane Festa - ORC-2026-0008.pdf',
       );
     });
 
@@ -29,6 +49,13 @@ void main() {
       expect(
         QuotePdfFilenameBuilder.build('///'),
         'orcamento_orcamento.pdf',
+      );
+    });
+
+    test('usa fallback padrão quando nome do evento está em branco', () {
+      expect(
+        QuotePdfFilenameBuilder.build('ORC-2026-0001', '   '),
+        'orcamento_ORC-2026-0001.pdf',
       );
     });
   });

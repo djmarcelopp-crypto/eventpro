@@ -7,6 +7,7 @@ class QuotePdfCompanySection {
     this.contactLines = const [],
     this.address,
     this.logoReference,
+    this.whatsAppDigits,
   });
 
   final String tradeName;
@@ -16,4 +17,7 @@ class QuotePdfCompanySection {
   final List<String> contactLines;
   final String? address;
   final String? logoReference;
+
+  /// Raw digits of the company WhatsApp used to build the approval link.
+  final String? whatsAppDigits;
 }

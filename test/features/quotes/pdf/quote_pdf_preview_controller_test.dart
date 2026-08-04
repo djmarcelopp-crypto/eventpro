@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:eventpro/features/quotes/models/quote.dart';
+import 'package:eventpro/features/quotes/pdf/models/quote_pdf_background_type.dart';
 import 'package:eventpro/features/quotes/pdf/models/quote_pdf_export_result.dart';
 import 'package:eventpro/features/quotes/pdf/models/quote_pdf_preview_state.dart';
 import 'package:eventpro/features/quotes/pdf/providers/quote_pdf_preview_controller.dart';
@@ -106,7 +107,7 @@ void main() {
       );
       expect(fakeGenerator.generateCallCount, 1);
       expect((state as QuotePdfPreviewReady).filename,
-          'orcamento_ORC-2026-0001.pdf');
+          'Casamento Ana - ORC-2026-0001.pdf');
     });
 
     test('não regenera bytes em nova leitura do provider', () async {
@@ -204,6 +205,44 @@ void main() {
           .exportPdf();
 
       expect(result, isA<QuotePdfExportFailed>());
+    });
+
+    test('setBackgroundType repassa o tipo e regenera o PDF', () async {
+      final container = await createContainer(seededQuote: eligibleQuote());
+      addTearDown(container.dispose);
+
+      await waitForTerminalState(container, 'quote-pdf-1');
+      expect(fakeGenerator.generateCallCount, 1);
+      expect(
+        fakeGenerator.lastBackgroundType,
+        QuotePdfBackgroundType.darkPremium,
+      );
+
+      final notifier = container.read(
+        quotePdfPreviewControllerProvider('quote-pdf-1').notifier,
+      );
+      await notifier.setBackgroundType(QuotePdfBackgroundType.letterhead);
+
+      final state = await waitForTerminalState(container, 'quote-pdf-1');
+      expect(state, isA<QuotePdfPreviewReady>());
+      expect(fakeGenerator.generateCallCount, 2);
+      expect(
+        fakeGenerator.lastBackgroundType,
+        QuotePdfBackgroundType.letterhead,
+      );
+    });
+
+    test('setBackgroundType com o mesmo tipo não regenera', () async {
+      final container = await createContainer(seededQuote: eligibleQuote());
+      addTearDown(container.dispose);
+
+      await waitForTerminalState(container, 'quote-pdf-1');
+      final notifier = container.read(
+        quotePdfPreviewControllerProvider('quote-pdf-1').notifier,
+      );
+      await notifier.setBackgroundType(QuotePdfBackgroundType.darkPremium);
+
+      expect(fakeGenerator.generateCallCount, 1);
     });
   });
 }

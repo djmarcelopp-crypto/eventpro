@@ -1,6 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/quotes_provider.dart';
+import '../models/quote_pdf_background_type.dart';
 import '../models/quote_pdf_ready_data.dart';
 import '../providers/quote_pdf_providers.dart';
 import '../utils/quote_pdf_document_builder.dart';
@@ -10,6 +13,8 @@ abstract class QuotePdfGenerationCoordinator {
   static Future<QuotePdfGenerationResult> generate({
     required Ref ref,
     required String quoteId,
+    QuotePdfBackgroundType backgroundType = QuotePdfBackgroundType.white,
+    Uint8List? paperBackgroundBytes,
   }) async {
     final quote = ref.read(quotesProvider.notifier).findById(quoteId);
     if (quote == null) {
@@ -32,12 +37,17 @@ abstract class QuotePdfGenerationCoordinator {
             data: success.data,
             fonts: fonts,
             logoBytes: logoBytes,
+            backgroundType: backgroundType,
+            paperBackgroundBytes: paperBackgroundBytes,
           );
 
       return QuotePdfGenerationReady(
         QuotePdfReadyData(
           bytes: bytes,
-          filename: QuotePdfFilenameBuilder.build(quote.number),
+          filename: QuotePdfFilenameBuilder.build(
+            quote.number,
+            quote.eventSnapshot.name,
+          ),
           quoteNumber: quote.number,
         ),
       );

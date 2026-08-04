@@ -101,6 +101,7 @@ abstract class QuotePdfDocumentBuilder {
       contactLines: contactsInline == null ? const [] : [contactsInline],
       address: QuotePdfFormatter.formatCompanyAddress(address),
       logoReference: QuotePdfFormatter.optionalText(companySnapshot.logoReference),
+      whatsAppDigits: contact.whatsAppDigits,
     );
   }
 

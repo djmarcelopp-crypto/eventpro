@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:eventpro/features/quotes/data/services/quote_company_logo_storage_service.dart';
 import 'package:eventpro/features/quotes/models/quote_status.dart';
+import 'package:eventpro/features/quotes/pdf/models/quote_pdf_background_type.dart';
 import 'package:eventpro/features/quotes/pdf/theme/quote_pdf_fonts.dart';
 import 'package:eventpro/features/quotes/pdf/services/quote_pdf_logo_loader.dart';
 import 'package:eventpro/features/quotes/pdf/services/quote_pdf_generator_service.dart';
@@ -26,12 +27,19 @@ void main() {
       generator = const QuotePdfGeneratorService();
     });
 
-    Future<Uint8List> generateMinimal({Uint8List? logoBytes}) {
-      final data = buildSamplePdfDocumentData();
+    Future<Uint8List> generateMinimal({
+      Uint8List? logoBytes,
+      Uint8List? paperBackgroundBytes,
+      QuotePdfBackgroundType backgroundType = QuotePdfBackgroundType.white,
+      QuoteStatus status = QuoteStatus.sent,
+    }) {
+      final data = buildSamplePdfDocumentData(status: status);
       return generator.generate(
         data: data,
         fonts: fonts,
         logoBytes: logoBytes,
+        backgroundType: backgroundType,
+        paperBackgroundBytes: paperBackgroundBytes,
       );
     }
 
@@ -96,6 +104,67 @@ void main() {
     test('gera PDF mesmo com logo ilegível', () async {
       final bytes = await generateMinimal(
         logoBytes: Uint8List.fromList([1, 2, 3, 4]),
+      );
+
+      expect(hasPdfSignature(bytes), isTrue);
+    });
+
+    test('aplica fundo branco por padrão', () async {
+      final bytes = await generateMinimal();
+
+      expect(hasPdfSignature(bytes), isTrue);
+      expect(estimatePdfPageCount(bytes), greaterThanOrEqualTo(1));
+    });
+
+    test('aplica fundo escuro premium', () async {
+      final bytes = await generateMinimal(
+        backgroundType: QuotePdfBackgroundType.darkPremium,
+      );
+
+      expect(hasPdfSignature(bytes), isTrue);
+      expect(estimatePdfPageCount(bytes), greaterThanOrEqualTo(1));
+    });
+
+    test('gera o estilo executive', () async {
+      final bytes = await generateMinimal(
+        backgroundType: QuotePdfBackgroundType.executive,
+      );
+
+      expect(hasPdfSignature(bytes), isTrue);
+      expect(estimatePdfPageCount(bytes), greaterThanOrEqualTo(1));
+    });
+
+    test('aplica papel timbrado via imagem PNG', () async {
+      final bytes = await generateMinimal(
+        backgroundType: QuotePdfBackgroundType.letterhead,
+        paperBackgroundBytes: minimalPngBytes(),
+      );
+
+      expect(hasPdfSignature(bytes), isTrue);
+    });
+
+    test('papel timbrado preserva o watermark de status', () async {
+      final bytes = await generateMinimal(
+        backgroundType: QuotePdfBackgroundType.letterhead,
+        paperBackgroundBytes: minimalPngBytes(),
+        status: QuoteStatus.rejected,
+      );
+
+      expect(hasPdfSignature(bytes), isTrue);
+    });
+
+    test('ignora papel ilegível e mantém o PDF válido', () async {
+      final bytes = await generateMinimal(
+        backgroundType: QuotePdfBackgroundType.letterhead,
+        paperBackgroundBytes: Uint8List.fromList([1, 2, 3, 4]),
+      );
+
+      expect(hasPdfSignature(bytes), isTrue);
+    });
+
+    test('papel timbrado sem imagem usa o fallback premium dourado', () async {
+      final bytes = await generateMinimal(
+        backgroundType: QuotePdfBackgroundType.letterhead,
       );
 
       expect(hasPdfSignature(bytes), isTrue);

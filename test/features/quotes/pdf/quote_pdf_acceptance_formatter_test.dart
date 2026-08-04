@@ -166,7 +166,7 @@ void main() {
     });
 
     group('contratada', () {
-      test('com representante inclui nome, CPF, cargo, empresa e CNPJ', () {
+      test('com representante exibe somente empresa e CNPJ', () {
         final block = QuotePdfFormatter.buildContracteeSignatureBlock(
           companySnapshot(
             tradeName: 'DJ Marcelo PP',
@@ -182,15 +182,12 @@ void main() {
 
         expect(block.roleLabel, 'Contratada');
         expect(block.identificationLines, [
-          'Marcelo PP',
-          'CPF 529.982.247-25',
-          'Sócio administrador',
           'Marcelo PP Festas LTDA',
           'CNPJ 11.222.333/0001-81',
         ]);
       });
 
-      test('representante parcial omite campos ausentes', () {
+      test('representante parcial não aparece na assinatura', () {
         final block = QuotePdfFormatter.buildContracteeSignatureBlock(
           companySnapshot(
             legalName: 'Marcelo PP Festas LTDA',
@@ -201,14 +198,11 @@ void main() {
           ),
         );
 
-        expect(block.identificationLines, [
-          'Marcelo PP',
-          'Procurador',
-          'Marcelo PP Festas LTDA',
-        ]);
+        expect(block.roleLabel, 'Contratada');
+        expect(block.identificationLines, ['Marcelo PP Festas LTDA']);
       });
 
-      test('sem representante usa rótulo Representante da contratada', () {
+      test('sem representante mantém empresa e CNPJ', () {
         final block = QuotePdfFormatter.buildContracteeSignatureBlock(
           companySnapshot(
             tradeName: 'DJ Marcelo PP',
@@ -217,7 +211,7 @@ void main() {
           ),
         );
 
-        expect(block.roleLabel, 'Representante da contratada');
+        expect(block.roleLabel, 'Contratada');
         expect(block.identificationLines, [
           'Marcelo PP Festas LTDA',
           'CNPJ 11.222.333/0001-81',
@@ -229,7 +223,7 @@ void main() {
           companySnapshot(tradeName: 'DJ Marcelo PP'),
         );
 
-        expect(block.roleLabel, 'Representante da contratada');
+        expect(block.roleLabel, 'Contratada');
         expect(block.identificationLines, ['DJ Marcelo PP']);
       });
 
@@ -249,8 +243,8 @@ void main() {
           ),
         );
 
-        expect(block.identificationLines.first, longRepresentative);
-        expect(block.identificationLines, contains(longLegalName));
+        expect(block.identificationLines, [longLegalName]);
+        expect(block.identificationLines, isNot(contains(longRepresentative)));
       });
     });
 

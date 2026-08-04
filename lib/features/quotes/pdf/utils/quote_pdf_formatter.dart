@@ -8,8 +8,28 @@ import '../models/quote_pdf_client_section.dart';
 import '../models/quote_pdf_signature_block.dart';
 
 abstract class QuotePdfFormatter {
+  static final RegExp _canonicalQuoteNumberPattern = RegExp(
+    r'^ORC-(\d{4})-(\d{4})$',
+  );
+
   static const proposalDateLabel = 'Data da proposta';
   static const proposalNotesLabel = 'Observações da proposta';
+
+  /// Builds a wa.me approval link from raw WhatsApp digits. Returns null when
+  /// there is nothing usable.
+  static String? buildApprovalWhatsAppLink(String? whatsAppDigits) {
+    final digits = _digitsOnly(whatsAppDigits);
+    if (digits.isEmpty) {
+      return null;
+    }
+
+    final full = digits.length <= 11 ? '55$digits' : digits;
+    return 'https://wa.me/$full?text='
+        '${Uri.encodeQueryComponent(_approvalMessage)}';
+  }
+
+  static const _approvalMessage =
+      'Quero confirmar e aprovar o orçamento.';
 
   static const acceptanceDeclarationText =
       'Declaro que li e estou de acordo com os itens, valores, '
@@ -24,7 +44,18 @@ abstract class QuotePdfFormatter {
 
   static const contractorRoleLabel = 'Contratante';
   static const contracteeRoleLabel = 'Contratada';
-  static const contracteeRepresentativeRoleLabel = 'Representante da contratada';
+
+  static String formatClientFacingQuoteNumber(String quoteNumber) {
+    final normalized = quoteNumber.trim();
+    final match = _canonicalQuoteNumberPattern.firstMatch(normalized);
+    if (match == null) {
+      return normalized;
+    }
+
+    final year = match.group(1)!;
+    final sequence = int.parse(match.group(2)!).toString().padLeft(3, '0');
+    return 'ORÇAMENTO $sequence - $year';
+  }
 
   static String formatProposalDate(DateTime createdAt) {
     return _formatLongDate(createdAt);
@@ -47,22 +78,8 @@ abstract class QuotePdfFormatter {
   static QuotePdfSignatureBlock buildContracteeSignatureBlock(
     QuoteCompanySnapshot company,
   ) {
-    final representative = company.legalRepresentative;
-    final hasRepresentative =
-        representative != null && !representative.isEmpty;
-
-    if (hasRepresentative) {
-      return QuotePdfSignatureBlock(
-        roleLabel: contracteeRoleLabel,
-        identificationLines: contracteeIdentificationWithRepresentative(
-          company: company,
-          representative: representative,
-        ),
-      );
-    }
-
     return QuotePdfSignatureBlock(
-      roleLabel: contracteeRepresentativeRoleLabel,
+      roleLabel: contracteeRoleLabel,
       identificationLines: contracteeIdentificationWithoutRepresentative(
         company.identification,
       ),
@@ -82,41 +99,14 @@ abstract class QuotePdfFormatter {
           lines.add('CPF $cpf');
         }
       case QuoteClientType.company:
-        final name = optionalText(client.legalName) ?? client.displayName.trim();
+        final name =
+            optionalText(client.legalName) ?? client.displayName.trim();
         lines.add(name);
         final cnpj = _formattedClientDocument(client);
         if (cnpj != null) {
           lines.add('CNPJ $cnpj');
         }
     }
-
-    return List.unmodifiable(lines);
-  }
-
-  static List<String> contracteeIdentificationWithRepresentative({
-    required QuoteCompanySnapshot company,
-    required QuoteCompanyLegalRepresentative representative,
-  }) {
-    final lines = <String>[];
-
-    final representativeName = optionalText(representative.fullName);
-    if (representativeName != null) {
-      lines.add(representativeName);
-    }
-
-    final cpf = _formattedRepresentativeCpf(representative.cpfDigits);
-    if (cpf != null) {
-      lines.add('CPF $cpf');
-    }
-
-    final role = optionalText(representative.role);
-    if (role != null) {
-      lines.add(role);
-    }
-
-    lines.addAll(
-      _companyIdentificationLines(company.identification),
-    );
 
     return List.unmodifiable(lines);
   }
@@ -157,15 +147,6 @@ abstract class QuotePdfFormatter {
     }
 
     return formatted;
-  }
-
-  static String? _formattedRepresentativeCpf(String? digits) {
-    final normalized = digits?.trim() ?? '';
-    if (normalized.isEmpty) {
-      return null;
-    }
-
-    return _maskDigits(normalized, '###.###.###-##');
   }
 
   static String _formatTime(DateTime dateTime) {
@@ -379,10 +360,7 @@ abstract class QuotePdfFormatter {
     };
   }
 
-  static String? formatEventTimeRange({
-    String? startTime,
-    String? endTime,
-  }) {
+  static String? formatEventTimeRange({String? startTime, String? endTime}) {
     final start = startTime?.trim();
     final end = endTime?.trim();
 

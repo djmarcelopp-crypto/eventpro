@@ -18002,6 +18002,375 @@ class InvoiceItemsCompanion extends UpdateCompanion<InvoiceItemRow> {
   }
 }
 
+class $UserFeedbacksTable extends UserFeedbacks
+    with TableInfo<$UserFeedbacksTable, UserFeedbackRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UserFeedbacksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contextKeyMeta = const VerificationMeta(
+    'contextKey',
+  );
+  @override
+  late final GeneratedColumn<String> contextKey = GeneratedColumn<String>(
+    'context_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _reactionMeta = const VerificationMeta(
+    'reaction',
+  );
+  @override
+  late final GeneratedColumn<String> reaction = GeneratedColumn<String>(
+    'reaction',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _commentMeta = const VerificationMeta(
+    'comment',
+  );
+  @override
+  late final GeneratedColumn<String> comment = GeneratedColumn<String>(
+    'comment',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    contextKey,
+    reaction,
+    comment,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'user_feedbacks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UserFeedbackRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('context_key')) {
+      context.handle(
+        _contextKeyMeta,
+        contextKey.isAcceptableOrUnknown(data['context_key']!, _contextKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contextKeyMeta);
+    }
+    if (data.containsKey('reaction')) {
+      context.handle(
+        _reactionMeta,
+        reaction.isAcceptableOrUnknown(data['reaction']!, _reactionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_reactionMeta);
+    }
+    if (data.containsKey('comment')) {
+      context.handle(
+        _commentMeta,
+        comment.isAcceptableOrUnknown(data['comment']!, _commentMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  UserFeedbackRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UserFeedbackRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      contextKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}context_key'],
+      )!,
+      reaction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reaction'],
+      )!,
+      comment: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}comment'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $UserFeedbacksTable createAlias(String alias) {
+    return $UserFeedbacksTable(attachedDatabase, alias);
+  }
+}
+
+class UserFeedbackRow extends DataClass implements Insertable<UserFeedbackRow> {
+  final String id;
+
+  /// A stable key identifying what the feedback is about, e.g. 'quotes_search'.
+  final String contextKey;
+
+  /// 'positive' or 'negative'.
+  final String reaction;
+  final String? comment;
+  final int createdAt;
+  const UserFeedbackRow({
+    required this.id,
+    required this.contextKey,
+    required this.reaction,
+    this.comment,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['context_key'] = Variable<String>(contextKey);
+    map['reaction'] = Variable<String>(reaction);
+    if (!nullToAbsent || comment != null) {
+      map['comment'] = Variable<String>(comment);
+    }
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  UserFeedbacksCompanion toCompanion(bool nullToAbsent) {
+    return UserFeedbacksCompanion(
+      id: Value(id),
+      contextKey: Value(contextKey),
+      reaction: Value(reaction),
+      comment: comment == null && nullToAbsent
+          ? const Value.absent()
+          : Value(comment),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory UserFeedbackRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UserFeedbackRow(
+      id: serializer.fromJson<String>(json['id']),
+      contextKey: serializer.fromJson<String>(json['contextKey']),
+      reaction: serializer.fromJson<String>(json['reaction']),
+      comment: serializer.fromJson<String?>(json['comment']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'contextKey': serializer.toJson<String>(contextKey),
+      'reaction': serializer.toJson<String>(reaction),
+      'comment': serializer.toJson<String?>(comment),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  UserFeedbackRow copyWith({
+    String? id,
+    String? contextKey,
+    String? reaction,
+    Value<String?> comment = const Value.absent(),
+    int? createdAt,
+  }) => UserFeedbackRow(
+    id: id ?? this.id,
+    contextKey: contextKey ?? this.contextKey,
+    reaction: reaction ?? this.reaction,
+    comment: comment.present ? comment.value : this.comment,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  UserFeedbackRow copyWithCompanion(UserFeedbacksCompanion data) {
+    return UserFeedbackRow(
+      id: data.id.present ? data.id.value : this.id,
+      contextKey: data.contextKey.present
+          ? data.contextKey.value
+          : this.contextKey,
+      reaction: data.reaction.present ? data.reaction.value : this.reaction,
+      comment: data.comment.present ? data.comment.value : this.comment,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserFeedbackRow(')
+          ..write('id: $id, ')
+          ..write('contextKey: $contextKey, ')
+          ..write('reaction: $reaction, ')
+          ..write('comment: $comment, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, contextKey, reaction, comment, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UserFeedbackRow &&
+          other.id == this.id &&
+          other.contextKey == this.contextKey &&
+          other.reaction == this.reaction &&
+          other.comment == this.comment &&
+          other.createdAt == this.createdAt);
+}
+
+class UserFeedbacksCompanion extends UpdateCompanion<UserFeedbackRow> {
+  final Value<String> id;
+  final Value<String> contextKey;
+  final Value<String> reaction;
+  final Value<String?> comment;
+  final Value<int> createdAt;
+  final Value<int> rowid;
+  const UserFeedbacksCompanion({
+    this.id = const Value.absent(),
+    this.contextKey = const Value.absent(),
+    this.reaction = const Value.absent(),
+    this.comment = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UserFeedbacksCompanion.insert({
+    required String id,
+    required String contextKey,
+    required String reaction,
+    this.comment = const Value.absent(),
+    required int createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       contextKey = Value(contextKey),
+       reaction = Value(reaction),
+       createdAt = Value(createdAt);
+  static Insertable<UserFeedbackRow> custom({
+    Expression<String>? id,
+    Expression<String>? contextKey,
+    Expression<String>? reaction,
+    Expression<String>? comment,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (contextKey != null) 'context_key': contextKey,
+      if (reaction != null) 'reaction': reaction,
+      if (comment != null) 'comment': comment,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UserFeedbacksCompanion copyWith({
+    Value<String>? id,
+    Value<String>? contextKey,
+    Value<String>? reaction,
+    Value<String?>? comment,
+    Value<int>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return UserFeedbacksCompanion(
+      id: id ?? this.id,
+      contextKey: contextKey ?? this.contextKey,
+      reaction: reaction ?? this.reaction,
+      comment: comment ?? this.comment,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (contextKey.present) {
+      map['context_key'] = Variable<String>(contextKey.value);
+    }
+    if (reaction.present) {
+      map['reaction'] = Variable<String>(reaction.value);
+    }
+    if (comment.present) {
+      map['comment'] = Variable<String>(comment.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserFeedbacksCompanion(')
+          ..write('id: $id, ')
+          ..write('contextKey: $contextKey, ')
+          ..write('reaction: $reaction, ')
+          ..write('comment: $comment, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -18050,6 +18419,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ContractsTable contracts = $ContractsTable(this);
   late final $InvoicesTable invoices = $InvoicesTable(this);
   late final $InvoiceItemsTable invoiceItems = $InvoiceItemsTable(this);
+  late final $UserFeedbacksTable userFeedbacks = $UserFeedbacksTable(this);
   late final Index idxClientsCreatedAt = Index(
     'idx_clients_created_at',
     'CREATE INDEX idx_clients_created_at ON clients (created_at)',
@@ -18226,6 +18596,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_invoice_items_invoice_id',
     'CREATE INDEX idx_invoice_items_invoice_id ON invoice_items (invoice_id)',
   );
+  late final Index idxUserFeedbacksCreatedAt = Index(
+    'idx_user_feedbacks_created_at',
+    'CREATE INDEX idx_user_feedbacks_created_at ON user_feedbacks (created_at)',
+  );
   late final ClientsDao clientsDao = ClientsDao(this as AppDatabase);
   late final CompanyProfilesDao companyProfilesDao = CompanyProfilesDao(
     this as AppDatabase,
@@ -18268,6 +18642,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final InvoiceItemsDao invoiceItemsDao = InvoiceItemsDao(
     this as AppDatabase,
   );
+  late final UserFeedbacksDao userFeedbacksDao = UserFeedbacksDao(
+    this as AppDatabase,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -18301,6 +18678,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     contracts,
     invoices,
     invoiceItems,
+    userFeedbacks,
     idxClientsCreatedAt,
     idxCatalogItemsActive,
     idxCatalogItemsType,
@@ -18345,6 +18723,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxInvoicesStatus,
     idxInvoicesNumber,
     idxInvoiceItemsInvoiceId,
+    idxUserFeedbacksCreatedAt,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -32535,6 +32914,208 @@ typedef $$InvoiceItemsTableProcessedTableManager =
       InvoiceItemRow,
       PrefetchHooks Function({bool invoiceId})
     >;
+typedef $$UserFeedbacksTableCreateCompanionBuilder =
+    UserFeedbacksCompanion Function({
+      required String id,
+      required String contextKey,
+      required String reaction,
+      Value<String?> comment,
+      required int createdAt,
+      Value<int> rowid,
+    });
+typedef $$UserFeedbacksTableUpdateCompanionBuilder =
+    UserFeedbacksCompanion Function({
+      Value<String> id,
+      Value<String> contextKey,
+      Value<String> reaction,
+      Value<String?> comment,
+      Value<int> createdAt,
+      Value<int> rowid,
+    });
+
+class $$UserFeedbacksTableFilterComposer
+    extends Composer<_$AppDatabase, $UserFeedbacksTable> {
+  $$UserFeedbacksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contextKey => $composableBuilder(
+    column: $table.contextKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reaction => $composableBuilder(
+    column: $table.reaction,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get comment => $composableBuilder(
+    column: $table.comment,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$UserFeedbacksTableOrderingComposer
+    extends Composer<_$AppDatabase, $UserFeedbacksTable> {
+  $$UserFeedbacksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contextKey => $composableBuilder(
+    column: $table.contextKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reaction => $composableBuilder(
+    column: $table.reaction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get comment => $composableBuilder(
+    column: $table.comment,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$UserFeedbacksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UserFeedbacksTable> {
+  $$UserFeedbacksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get contextKey => $composableBuilder(
+    column: $table.contextKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reaction =>
+      $composableBuilder(column: $table.reaction, builder: (column) => column);
+
+  GeneratedColumn<String> get comment =>
+      $composableBuilder(column: $table.comment, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$UserFeedbacksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $UserFeedbacksTable,
+          UserFeedbackRow,
+          $$UserFeedbacksTableFilterComposer,
+          $$UserFeedbacksTableOrderingComposer,
+          $$UserFeedbacksTableAnnotationComposer,
+          $$UserFeedbacksTableCreateCompanionBuilder,
+          $$UserFeedbacksTableUpdateCompanionBuilder,
+          (
+            UserFeedbackRow,
+            BaseReferences<_$AppDatabase, $UserFeedbacksTable, UserFeedbackRow>,
+          ),
+          UserFeedbackRow,
+          PrefetchHooks Function()
+        > {
+  $$UserFeedbacksTableTableManager(_$AppDatabase db, $UserFeedbacksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UserFeedbacksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UserFeedbacksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UserFeedbacksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> contextKey = const Value.absent(),
+                Value<String> reaction = const Value.absent(),
+                Value<String?> comment = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UserFeedbacksCompanion(
+                id: id,
+                contextKey: contextKey,
+                reaction: reaction,
+                comment: comment,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String contextKey,
+                required String reaction,
+                Value<String?> comment = const Value.absent(),
+                required int createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => UserFeedbacksCompanion.insert(
+                id: id,
+                contextKey: contextKey,
+                reaction: reaction,
+                comment: comment,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$UserFeedbacksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $UserFeedbacksTable,
+      UserFeedbackRow,
+      $$UserFeedbacksTableFilterComposer,
+      $$UserFeedbacksTableOrderingComposer,
+      $$UserFeedbacksTableAnnotationComposer,
+      $$UserFeedbacksTableCreateCompanionBuilder,
+      $$UserFeedbacksTableUpdateCompanionBuilder,
+      (
+        UserFeedbackRow,
+        BaseReferences<_$AppDatabase, $UserFeedbacksTable, UserFeedbackRow>,
+      ),
+      UserFeedbackRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -32602,6 +33183,8 @@ class $AppDatabaseManager {
       $$InvoicesTableTableManager(_db, _db.invoices);
   $$InvoiceItemsTableTableManager get invoiceItems =>
       $$InvoiceItemsTableTableManager(_db, _db.invoiceItems);
+  $$UserFeedbacksTableTableManager get userFeedbacks =>
+      $$UserFeedbacksTableTableManager(_db, _db.userFeedbacks);
 }
 
 mixin _$ClientsDaoMixin on DatabaseAccessor<AppDatabase> {
@@ -33006,4 +33589,16 @@ class InvoiceItemsDaoManager {
       $$InvoicesTableTableManager(_db.attachedDatabase, _db.invoices);
   $$InvoiceItemsTableTableManager get invoiceItems =>
       $$InvoiceItemsTableTableManager(_db.attachedDatabase, _db.invoiceItems);
+}
+
+mixin _$UserFeedbacksDaoMixin on DatabaseAccessor<AppDatabase> {
+  $UserFeedbacksTable get userFeedbacks => attachedDatabase.userFeedbacks;
+  UserFeedbacksDaoManager get managers => UserFeedbacksDaoManager(this);
+}
+
+class UserFeedbacksDaoManager {
+  final _$UserFeedbacksDaoMixin _db;
+  UserFeedbacksDaoManager(this._db);
+  $$UserFeedbacksTableTableManager get userFeedbacks =>
+      $$UserFeedbacksTableTableManager(_db.attachedDatabase, _db.userFeedbacks);
 }

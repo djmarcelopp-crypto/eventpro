@@ -28,6 +28,7 @@ part 'daos/contract_templates_dao.dart';
 part 'daos/contracts_dao.dart';
 part 'daos/invoices_dao.dart';
 part 'daos/invoice_items_dao.dart';
+part 'daos/user_feedbacks_dao.dart';
 
 @DriftDatabase(
   tables: [
@@ -59,6 +60,7 @@ part 'daos/invoice_items_dao.dart';
     Contracts,
     Invoices,
     InvoiceItems,
+    UserFeedbacks,
   ],
   daos: [
     ClientsDao,
@@ -81,6 +83,7 @@ part 'daos/invoice_items_dao.dart';
     ContractsDao,
     InvoicesDao,
     InvoiceItemsDao,
+    UserFeedbacksDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -95,7 +98,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -178,6 +181,11 @@ class AppDatabase extends _$AppDatabase {
       if (from <= 11 && to >= 12) {
         await migrator.createTable(invoices);
         await migrator.createTable(invoiceItems);
+      }
+      // LOTE 6 — coleta de feedback do usuário. Nenhuma tabela existente é
+      // alterada; apenas `user_feedbacks` é criada.
+      if (from <= 12 && to >= 13) {
+        await migrator.createTable(userFeedbacks);
       }
     },
   );

@@ -674,3 +674,23 @@ class InvoiceItems extends Table {
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
+
+/// User feedback collected from the UI (LOTE 6), e.g. about the quotes
+/// search/filter experience. Kept local so it can be reviewed later.
+@DataClassName('UserFeedbackRow')
+@TableIndex(name: 'idx_user_feedbacks_created_at', columns: {#createdAt})
+class UserFeedbacks extends Table {
+  @override
+  String get tableName => 'user_feedbacks';
+
+  TextColumn get id => text()();
+  /// A stable key identifying what the feedback is about, e.g. 'quotes_search'.
+  TextColumn get contextKey => text()();
+  /// 'positive' or 'negative'.
+  TextColumn get reaction => text()();
+  TextColumn get comment => text().nullable()();
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}

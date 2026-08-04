@@ -70,8 +70,8 @@ void main() {
       }
     });
 
-    test('schemaVersion is 8', () {
-      expect(database.schemaVersion, 12);
+    test('schemaVersion matches the current schema', () {
+      expect(database.schemaVersion, 13);
     });
 
     test('foreign key enforcement is enabled by beforeOpen', () async {

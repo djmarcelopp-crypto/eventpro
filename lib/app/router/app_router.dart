@@ -41,6 +41,7 @@ import '../../features/quotes/pdf/quote_pdf_preview_screen.dart';
 import '../../features/quotes/new_quote_screen.dart';
 import '../../features/quotes/quote_detail_screen.dart';
 import '../../features/quotes/quotes_screen.dart';
+import '../../core/feedback/presentation/user_feedback_list_screen.dart';
 import '../../features/settings/company_profile_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../splash_screen.dart';
@@ -60,6 +61,7 @@ abstract class AppRoutes {
   static const catalog = '/catalog';
   static const quotes = '/quotes';
   static const quotesNew = '/quotes/new';
+  static const quotesFeedback = '/quotes/feedback';
 
   static String quotesDetail(String id) => '$quotes/$id';
 
@@ -204,6 +206,10 @@ abstract class AppRouter {
             GoRoute(
               path: 'new',
               builder: (context, state) => const NewQuoteScreen(),
+            ),
+            GoRoute(
+              path: 'feedback',
+              builder: (context, state) => const UserFeedbackListScreen(),
             ),
             GoRoute(
               path: ':id',

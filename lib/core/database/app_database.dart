@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:drift/drift.dart';
-import 'package:drift_flutter/drift_flutter.dart';
 import 'package:drift/native.dart';
 
 import 'database_path.dart';
@@ -191,12 +190,11 @@ class AppDatabase extends _$AppDatabase {
   );
 
   static QueryExecutor _openConnection() {
-    return driftDatabase(
-      name: 'eventpro',
-      native: DriftNativeOptions(
-        databasePath: () async => (await resolveDatabaseFile()).path,
-      ),
-    );
+    return DatabaseConnection.delayed(Future(() async {
+      return NativeDatabase.createBackgroundConnection(
+        await resolveDatabaseFile(),
+      );
+    }));
   }
 }
 

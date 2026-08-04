@@ -10,7 +10,7 @@ continuidade 018.
 > **Não** é módulo do Planner (`PlayModuleId`).
 > Sem HTTP / SDK / IA externa / migrations / writes / safe actions.
 > Catálogo permanece **225**.
-> `schemaVersion` **12**.
+> `schemaVersion` **13**.
 
 ## Fluxo
 

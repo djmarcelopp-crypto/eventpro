@@ -258,3 +258,57 @@ lib/core/widgets/
 ```
 
 Este documento e os arquivos acima são a fonte oficial do padrão visual do EventPro. Qualquer alteração visual deve ser refletida em ambos.
+
+---
+
+## 11. Tokens do PDF de orçamento — `QuotePdfFinish`
+
+O editor de PDF de orçamento possui identidade própria, independente da paleta da aplicação (que define `AppColors`). Os tokens ficam centralizados em:
+
+```
+lib/features/quotes/pdf/theme/quote_pdf_theme.dart
+  QuotePdfFinish  → paleta/tokens por acabamento (finish)
+  QuotePdfTheme   → estilos tipográficos e layout do documento
+```
+
+O acabamento é selecionado a partir de `QuotePdfBackgroundType` (enum em `lib/features/quotes/pdf/models/quote_pdf_background_type.dart`) via `QuotePdfFinish.forBackground(type)`:
+
+| `QuotePdfBackgroundType` | `QuotePdfFinish` | Uso |
+|---|---|---|
+| `white` | `light` | Branco, sóbrio e clássico |
+| `darkPremium` | `vip` | **Premium VIP** (fundo escuro, acento ciano) |
+| `letterhead` | `goldFinish` | Papel timbrado (champagne/dourado) |
+| `executive` | `executive` | Executivo (claro, editorial) |
+
+### Tokens do Premium VIP (`QuotePdfFinish.vip`)
+
+O **Premium** é o template de referência do produto. Visual escuro com acento **ciano** reservado exclusivamente a destaques (títulos, ícones, linhas, realces), botão de ação **verde** e QR Code sobre **fundo branco**.
+
+| Papel | Cor | Hex | Uso |
+|---|---|---|---|
+| `pageBackground` | Grafite | `#10131B` | Fundo escuro do documento |
+| `darkPanel` / `panel` | Grafite suave | `#161B24` | Cards, gavetas e painéis |
+| `textPrimary` | Branco-gelo | `#F4F6FA` | Títulos e texto de força |
+| `textSecondary` | Cinza-azulado | `#9AA6B6` | Corpo de texto, labels e rodapé |
+| `gold` (acento) | Ciano | `#4FB3E8` | Somente destaques (títulos, ícones, linhas) |
+| `border` | Cinza-azulada | `#232B38` | Bordas e divisores |
+| `zebraBase` | Cinza escuro | `#1D2530` | Linhas alternadas da tabela (zebra) |
+| `actionColor` | Verde | `#16C15D` | Botão primário "Aprovar & Confirmar Reserva" |
+| `onDark` | Branco | `#FFFFFF` | Texto sobre fundos escuros de marca |
+| `onAccent` | Azul-escuro | `#04222E` | Texto sobre o acento ciano (ícones) |
+
+### Regras de uso do Premium
+
+- **Ciano** (`gold` / `#4FB3E8`) apenas em destaques pontuais; nunca em corpo de texto descritivo.
+- **Botão de aprovação** sempre verde (`#16C15D` fixo no `_buildApprovalButton`), nunca ciano.
+- **QR Code** sempre sobre superfície branca para preservar a leitura (o padrão em tons escuros degradaria o escaneamento).
+- **Fundo**: gradiente grafite (`#10131B → #232B38`) aplicado em `_buildPaper` para o `darkPremium`.
+- **Logo**: fundo transparente (nunca container/card branco atrás), `BoxFit.contain`, proporção preservada. Fallback oficial: `assets/branding/eventpro_logo.png`.
+- **Área de aprovação**: única, na última página (`_buildCtaSection`), com botão verde + QR Code lado a lado.
+- **Rodapé sóbrio** com a marca emissora (ex.: Marcelo PP) e contatos em texto discreto, sem cápsulas.
+- **Grid**: respeitar a escala de 4px nos paddings e espaçamentos do template.
+
+### Fonte de verdade
+
+O **código-fonte** (`quote_pdf_theme.dart` + `quote_pdf_generator_service.dart`) prevalece sobre este documento. Divergências reportadas devem ser corrigidas na fonte, não aqui.
+

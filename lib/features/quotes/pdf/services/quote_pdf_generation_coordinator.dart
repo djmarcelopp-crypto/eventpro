@@ -29,14 +29,20 @@ abstract class QuotePdfGenerationCoordinator {
     final success = buildResult as QuotePdfBuildSuccess;
 
     try {
-      final logoBytes = await ref.read(quotePdfLogoLoaderProvider).load(
+      // Issuer logo: strictly the company custom logo (secondary). The
+      // EventPRO identity is always loaded separately and stays primary.
+      final logoBytes = await ref.read(quotePdfLogoLoaderProvider).loadIssuerOnly(
             logoReference: success.data.company.logoReference,
           );
+      final eventProLogoBytes = await ref
+          .read(quotePdfLogoLoaderProvider)
+          .loadEventProOfficial();
       final fonts = await ref.read(quotePdfFontsProvider.future);
       final bytes = await ref.read(quotePdfGeneratorProvider).generate(
             data: success.data,
             fonts: fonts,
             logoBytes: logoBytes,
+            eventProLogoBytes: eventProLogoBytes,
             backgroundType: backgroundType,
             paperBackgroundBytes: paperBackgroundBytes,
           );

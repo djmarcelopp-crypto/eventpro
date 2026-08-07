@@ -51,6 +51,7 @@ dependencies:
   uuid: ^4.5.1
   # HMAC-SHA-256 for assistant audit token fingerprints (AI-015).
   crypto: ^3.0.7
+  barcode: ^2.2.9
 
 dev_dependencies:
   flutter_test:
@@ -78,6 +79,7 @@ flutter:
 
   assets:
     - assets/branding/eventpro_logo.png
+    - assets/images/logo_eventpro_v2.png
     - assets/fonts/Inter-Regular.ttf
     - assets/fonts/Inter-SemiBold.ttf
     - assets/fonts/OFL.txt

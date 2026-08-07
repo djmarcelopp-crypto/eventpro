@@ -32,7 +32,7 @@ class SplashScreen extends ConsumerWidget {
                     child: Image.asset(
                       'assets/branding/eventpro_logo.png',
                       key: const Key('eventpro_brand_logo_splash'),
-                      width: 440,
+                      width: 420,
                       fit: BoxFit.contain,
                       excludeFromSemantics: true,
                     ),

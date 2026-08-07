@@ -13,6 +13,7 @@ class FakeQuotePdfGenerator implements QuotePdfGenerator {
   Duration? delay;
   var generateCallCount = 0;
   Uint8List? lastLogoBytes;
+  Uint8List? lastEventProLogoBytes;
   QuotePdfDocumentData? lastDocumentData;
   QuotePdfBackgroundType lastBackgroundType = QuotePdfBackgroundType.white;
 
@@ -21,12 +22,14 @@ class FakeQuotePdfGenerator implements QuotePdfGenerator {
     required QuotePdfDocumentData data,
     required QuotePdfFonts fonts,
     Uint8List? logoBytes,
+    Uint8List? eventProLogoBytes,
     QuotePdfBackgroundType backgroundType = QuotePdfBackgroundType.white,
     Uint8List? paperBackgroundBytes,
   }) async {
     generateCallCount++;
     lastDocumentData = data;
     lastLogoBytes = logoBytes;
+    lastEventProLogoBytes = eventProLogoBytes;
     lastBackgroundType = backgroundType;
 
     if (error != null) {

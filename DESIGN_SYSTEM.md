@@ -293,18 +293,29 @@ O **Premium** é o template de referência do produto. Visual escuro com acento 
 | `gold` (acento) | Ciano | `#4FB3E8` | Somente destaques (títulos, ícones, linhas) |
 | `border` | Cinza-azulada | `#232B38` | Bordas e divisores |
 | `zebraBase` | Cinza escuro | `#1D2530` | Linhas alternadas da tabela (zebra) |
-| `actionColor` | Verde | `#16C15D` | Botão primário "Aprovar & Confirmar Reserva" |
+| `actionColor` | Verde | `#1B7A44` | Botão primário "Aprovar & Confirmar Reserva" (contraste AA ≥ 4.5:1 com texto branco) |
 | `onDark` | Branco | `#FFFFFF` | Texto sobre fundos escuros de marca |
 | `onAccent` | Azul-escuro | `#04222E` | Texto sobre o acento ciano (ícones) |
 
 ### Regras de uso do Premium
 
-- **Ciano** (`gold` / `#4FB3E8`) apenas em destaques pontuais; nunca em corpo de texto descritivo.
-- **Botão de aprovação** sempre verde (`#16C15D` fixo no `_buildApprovalButton`), nunca ciano.
-- **QR Code** sempre sobre superfície branca para preservar a leitura (o padrão em tons escuros degradaria o escaneamento).
-- **Fundo**: gradiente grafite (`#10131B → #232B38`) aplicado em `_buildPaper` para o `darkPremium`.
-- **Logo**: fundo transparente (nunca container/card branco atrás), `BoxFit.contain`, proporção preservada. Fallback oficial: `assets/branding/eventpro_logo.png`.
-- **Área de aprovação**: única, na última página (`_buildCtaSection`), com botão verde + QR Code lado a lado.
+- **Hierarquia de identidade (regra oficial de todos os PDFs do EventPRO)**: o documento é **autoral da plataforma EventPRO**. A marca EventPRO é fixa, imutável e **sempre a identidade principal** de todo e qualquer documento. A **empresa usuária** (ex.: Marcelo PP) apenas **personaliza a plataforma** — ela **nunca substitui** nem ocupa o espaço institucional da EventPRO.
+  - **Premium**: a EventPRO é exibida no topo do hero via `eventProLogoBytes` (asset `assets/branding/eventpro_logo.png`); a emissora aparece só na identificação do rodapé.
+  - **Branco / Timbrado / Executive**: todo cabeçalho (`_buildFullCompanyHeader`) começa com o **bloco institucional EventPRO** (`_buildBrandIdentityBlock`: logo + "PRODUZIDO POR EVENTPRO"), e a empresa aparece **abaixo** como personalização secundária.
+  - **Rodapé** de todos os estilos encerra com a linha fina "Produzido por EventPRO", reforçando a autoria da plataforma.
+  - Conceito análogo: "o documento continua sendo do EventPRO, mesmo que a empresa seja a Coca-Cola".
+- **Carregamento distinto**: `logoBytes` no coordenador carrega **somente a logo da emissora** (`loadIssuerOnly`, sem fallback); `eventProLogoBytes` carrega **sempre a EventPRO** (`loadEventProOfficial`).
+- **Tratamento automático de logo**: `BoxFit.contain`, dimensões controladas, leve opacidade e ausência de container/card de fundo — integra a logo ao layout sem distorção, sem perda de proporção e sem fundo branco/preto aparente.
+
+- **Ciano** (`gold` / `#4FB3E8`) apenas em destaques pontuais; nunca em corpo de texto descritivo, nem em fundo de cabeçalho de tabela.
+- **Botão de aprovação** sempre verde (`actionColor`, `#1B7A44` via `finish.action` no Premium), nunca ciano. O branco do texto sobre ele atende **contraste AA (5.37:1)**.
+- **QR Code** sempre sobre superfície branca para preservar a leitura (o padrão em tons escuros degradaria o escaneamento). No Premium o card do QR usa radius e padding maiores para um CTA mais convidativo.
+- **Fundo**: gradiente grafite sutil (`#10131B → #191F2B`, `topLeft → bottomRight`) em `_buildPaper` para o `darkPremium`, com filigrana de borda ciano leve (`alpha 0.16`). O degradê **não deve disputar atenção** com o conteúdo.
+- **Hero Premium** (`_buildPremiumHero`): não exibe "PROPOSTA COMERCIAL". Ordem visual: logo EventPRO (identidade, discreta/translúcida) → "Welcome to" (rótulo discreto) → **nome do cliente** (headline grande) → **evento** (subtítulo) → linha ciano fina → metadados únicos (Nº Proposta · Data · Validade). **Sem valor** em destaque na primeira página (reservado à área de fechamento financeiro).
+- **Header da tabela de itens**: no Premium, fundo **grafite-azulado** (`#1A2230`) com títulos brancos (contraste AA), substituindo o texto branco sobre ciano (que falhava em 2.35:1). O subtotal das linhas usa texto primário (mais claro) para leitura.
+- **Logo**: fundo transparente (nunca container/card branco atrás), `BoxFit.contain`, proporção preservada, com leve opacidade opcional para integrar ao grafite. Fallback oficial: `assets/branding/eventpro_logo.png`.
+- **Área de aprovação**: única, na última página (`_buildCtaSection`), com botão verde + QR Code lado a lado. O botão usa `finish.action` (token) no template Premium; os templates claros mantêm o verde WhatsApp `#25D366`.
+- **Logos opacas ou de baixa resolução não distorcem; ao não haver logo customizada, usa-se apenas a identidade EventPRO.**
 - **Rodapé sóbrio** com a marca emissora (ex.: Marcelo PP) e contatos em texto discreto, sem cápsulas.
 - **Grid**: respeitar a escala de 4px nos paddings e espaçamentos do template.
 

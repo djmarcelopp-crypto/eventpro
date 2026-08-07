@@ -39,6 +39,7 @@ import '../../features/financial/financial_screen.dart';
 import '../../features/financial/new_financial_entry_screen.dart';
 import '../../features/quotes/pdf/quote_pdf_preview_screen.dart';
 import '../../features/quotes/new_quote_screen.dart';
+import '../../features/quotes/pick_proposal_template_screen.dart';
 import '../../features/quotes/quote_detail_screen.dart';
 import '../../features/quotes/quotes_screen.dart';
 import '../../core/feedback/presentation/user_feedback_list_screen.dart';
@@ -62,6 +63,7 @@ abstract class AppRoutes {
   static const quotes = '/quotes';
   static const quotesNew = '/quotes/new';
   static const quotesFeedback = '/quotes/feedback';
+  static const proposalType = '/quotes/proposal-type';
 
   static String quotesDetail(String id) => '$quotes/$id';
 
@@ -210,6 +212,10 @@ abstract class AppRouter {
             GoRoute(
               path: 'feedback',
               builder: (context, state) => const UserFeedbackListScreen(),
+            ),
+            GoRoute(
+              path: 'proposal-type',
+              builder: (context, state) => const PickProposalTemplateScreen(),
             ),
             GoRoute(
               path: ':id',

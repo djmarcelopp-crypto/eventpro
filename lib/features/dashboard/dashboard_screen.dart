@@ -79,7 +79,7 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(companyProfileProvider);
     final companyLine = profile == null
-        ? 'DJ Marcelo PP Festas e Eventos'
+        ? 'Personalize sua empresa em Configurações'
         : CompanyProfilePresenter.displayName(profile);
     final operationsAsync = ref.watch(dashboardOperationsProvider);
 
@@ -112,7 +112,7 @@ class DashboardScreen extends ConsumerWidget {
                           Image.asset(
                             'assets/branding/eventpro_logo.png',
                             key: const Key('eventpro_brand_logo_dashboard'),
-                            width: 240,
+                            width: 260,
                             fit: BoxFit.contain,
                             excludeFromSemantics: true,
                           ),

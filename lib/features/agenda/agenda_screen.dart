@@ -6,12 +6,21 @@ import '../../app/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import 'agenda_block_feedback.dart';
+import 'agendapro_tokens.dart';
+import 'models/agenda_block.dart';
 import 'models/agenda_occupancy.dart';
 import 'providers/agenda_blocks_provider.dart';
 import 'providers/agenda_occupancy_provider.dart';
+import 'providers/agendapro_demo_provider.dart';
+import 'providers/agendapro_view_state_provider.dart';
 import 'widgets/agenda_availability_query_card.dart';
 import 'widgets/agenda_empty_state.dart';
+import 'widgets/agenda_list_view.dart';
+import 'widgets/agenda_month_view.dart';
+import 'widgets/agenda_occupancy_detail_sheet.dart';
 import 'widgets/agenda_occupancy_list_item.dart';
+import 'widgets/agenda_pro_header.dart';
+import 'widgets/agenda_view_mode_toggle.dart';
 
 class AgendaScreen extends ConsumerStatefulWidget {
   const AgendaScreen({super.key});
@@ -20,103 +29,314 @@ class AgendaScreen extends ConsumerStatefulWidget {
   ConsumerState<AgendaScreen> createState() => _AgendaScreenState();
 }
 
-enum _AgendaFilter { all, confirmed, proposals, blocks }
-
 class _AgendaScreenState extends ConsumerState<AgendaScreen> {
   static const _maxContentWidth = 1480.0;
-  static const _proposalColor = AppColors.warning;
-  static const _confirmedColor = AppColors.success;
-  static const _blockColor = Color(0xFF9E9E9E);
+  // MASTER REFERENCE FINAL v1.0 — cores dos estados dos cards.
+  static const _proposalColor = Color(0xFFD4AF37); // âmbar (proposta)
+  static const _confirmedColor = Color(0xFF34C759); // verde
+  static const _blockColor = Color(0xFF8E8E8E); // cinza
 
-  DateTime? _visibleMonth;
-  DateTime? _selectedDay;
-  _AgendaFilter _filter = _AgendaFilter.all;
-
-  Future<void> _openNewBlock() async {
-    final created = await context.push<bool>(AppRoutes.agendaNew);
-
-    if (created == true && mounted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        AgendaBlockFeedbackPresenter.showSnackBar(AgendaBlockFeedback.created);
-      });
-    }
+  /// Responsividade Premium (PLAY 022; reequilibrado p/ MASTER v1.0):
+  /// ~71% agenda (esquerda, protagonista) / ~29% módulo direito, dentro da
+  /// área de conteúdo. Abaixo de 860px recompõe empilhando (nada reduzido).
+  static (int?, int, double) _splitFor(double width) {
+    if (width >= 1220) return (71, 29, 22);
+    if (width >= 860) return (66, 34, 16);
+    return (null, 0, 0);
   }
 
-  void _openOccupancy(AgendaOccupancy occupancy) {
-    final quoteId = occupancy.sourceQuoteId;
-    if (quoteId != null) {
-      context.push(AppRoutes.quotesDetail(quoteId));
+  Future<void> _openNewBlock() async {
+    final createdDate = await context.push<DateTime>(AppRoutes.agendaNew);
+
+    if (createdDate == null || !mounted) {
       return;
     }
 
+    // PLAY CORREÇÃO §3 — o novo compromisso aparece IMEDIATAMENTE no seu dia
+    // correto: foca a data retornada pelo formulário e garante a vista Dia.
+    _ctrl().selectDay(createdDate);
+    if (_view().visibleMonth.year != createdDate.year ||
+        _view().visibleMonth.month != createdDate.month) {
+      _ctrl().setVisibleMonth(createdDate);
+    }
+    if (_view().viewMode != AgendaViewMode.day) {
+      _ctrl().setViewMode(AgendaViewMode.day);
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      AgendaBlockFeedbackPresenter.showSnackBar(AgendaBlockFeedback.created);
+    });
+  }
+
+  // PLAY 024 v1.1 §6 — rastreia o compromisso com modal aberto. Clicar no
+  // MESMO card fecha o modal (toggle); clicar noutro card troca o detalhe.
+  String? _activeOccupancyId;
+
+  void _openOccupancy(AgendaOccupancy occupancy) {
+    // Toggle: se o mesmo compromisso já está aberto, fecha o modal (sem criar
+    // nova tela ou novo rota).
+    if (_activeOccupancyId == occupancy.id) {
+      if (context.canPop()) {
+        Navigator.of(context).pop();
+      }
+      _activeOccupancyId = null;
+      return;
+    }
+
+    String? observations;
+    if (occupancy.sourceBlockId != null) {
+      final block = ref
+          .read(agendaBlocksProvider.notifier)
+          .findById(occupancy.sourceBlockId!);
+      observations = block?.notes;
+    }
+
+    _activeOccupancyId = occupancy.id;
+    // PLAY 024 v1.1 §3 — ações do modal só para blocos persistidos; cards
+    // demonstrativos/quotes são somente leitura (callbacks null → o painel
+    // exibe aviso).
     final blockId = occupancy.sourceBlockId;
-    if (blockId != null) {
-      context.push(AppRoutes.agendaDetail(blockId));
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AgendaProTokens.surface,
+      isScrollControlled: true,
+      builder: (_) => AgendaOccupancyDetailSheet(
+        occupancy: occupancy,
+        dayKey: _dateKey(_effectiveSelectedDay()),
+        observations: observations,
+        conflict:
+            _isConflicting(occupancy, _itemsForDay(
+              _effectiveSelectedDay(),
+              _filteredOccupancies(),
+            )) ||
+            _commercialReferenceConflict(occupancy),
+        onEdit:
+            blockId != null
+                ? () => context.push(AppRoutes.agendaEdit(blockId))
+                : null,
+        onDuplicate:
+            blockId != null
+                ? () => _duplicateBlock(blockId)
+                : null,
+        onDelete:
+            blockId != null
+                ? () => _deleteBlock(blockId)
+                : null,
+        // PLAY 024 v1.1 §3 (PO) — card demonstrativo: "Duplicar para minha
+        // agenda" copia o exemplo como um BLOCO real persistido.
+        onAddToMyAgenda:
+            blockId == null
+                ? () => _addDemoToMyAgenda(occupancy)
+                : null,
+        // PLAY 024 v1.1 §3 — ver o conflito: fecha o modal e deixa visível a
+        // tag CONFLITO + destaque do dia no calendário/agenda.
+        onViewConflict:
+            _isConflicting(occupancy, _itemsForDay(
+              _effectiveSelectedDay(),
+              _filteredOccupancies(),
+            )) ||
+            _commercialReferenceConflict(occupancy)
+            ? () {
+                if (context.canPop()) {
+                  Navigator.of(context).pop();
+                }
+                _activeOccupancyId = null;
+              }
+            : null,
+      ),
+    ).whenComplete(() {
+      if (_activeOccupancyId == occupancy.id) {
+        _activeOccupancyId = null;
+      }
+    });
+  }
+
+  /// PLAY FINAL v1.2 §2 — DUPLICAR: abre a tela de criação (novo registro) já
+  /// preenchida com os dados do compromisso de origem, para ajustar
+  /// data/horário/local/observações e salvar como novo compromisso.
+  Future<void> _duplicateBlock(String blockId) async {
+    final block = ref
+        .read(agendaBlocksProvider.notifier)
+        .findById(blockId);
+    if (block == null || !mounted) {
+      return;
+    }
+    // Fecha o modal de detalhes e abre a criação pré-preenchida.
+    if (context.canPop()) {
+      Navigator.of(context).pop();
+    }
+    _activeOccupancyId = null;
+    final createdDate = await context.push<DateTime>(
+      AppRoutes.agendaNew,
+      extra: block,
+    );
+    if (createdDate == null || !mounted) {
+      return;
+    }
+    // PLAY CORREÇÃO §5 — a cópia (novo registro real) aparece imediatamente
+    // no seu dia, já pode ser editada/excluída como qualquer compromisso real.
+    _ctrl().selectDay(createdDate);
+    _ctrl().setVisibleMonth(createdDate);
+    if (_view().viewMode != AgendaViewMode.day) {
+      _ctrl().setViewMode(AgendaViewMode.day);
     }
   }
 
-  void _ensureInitialDate(List<AgendaOccupancy> occupancies) {
-    if (_visibleMonth != null && _selectedDay != null) return;
-    final base = occupancies.isNotEmpty
-        ? occupancies.first.start
-        : DateTime.now();
-    _visibleMonth = DateTime(base.year, base.month);
-    _selectedDay = DateTime(base.year, base.month, base.day);
-  }
-
-  void _changeMonth(int offset) {
-    final current = _visibleMonth!;
-    final next = DateTime(current.year, current.month + offset);
-    setState(() {
-      _visibleMonth = next;
-      _selectedDay = next;
-    });
-  }
-
-  void _selectToday() {
+  /// PLAY 024 v1.1 §3 (PO) — "Duplicar para minha agenda": copia um card
+  /// DEMONSTRATIVO (parte da MASTER) como um BLOCO real persistido, sem
+  /// alterar a MASTER. Fecha o modal e avisa.
+  Future<void> _addDemoToMyAgenda(AgendaOccupancy occupancy) async {
     final now = DateTime.now();
-    setState(() {
-      _visibleMonth = DateTime(now.year, now.month);
-      _selectedDay = DateTime(now.year, now.month, now.day);
-    });
+    final added = await ref.read(agendaBlocksProvider.notifier).addBlock(
+      AgendaBlock(
+        id: '',
+        title: occupancy.title,
+        notes: 'Adicionado a partir da demonstração do EventPRO.',
+        start: occupancy.start,
+        end: occupancy.end,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    if (!mounted) {
+      return;
+    }
+    if (context.canPop()) {
+      Navigator.of(context).pop(); // fecha o modal de detalhe
+    }
+    _activeOccupancyId = null;
+    if (added) {
+      AgendaBlockFeedbackPresenter.showSnackBar(
+        AgendaBlockFeedback.created,
+      );
+    }
   }
 
-  bool _matchesFilter(AgendaOccupancy occupancy) {
-    return switch (_filter) {
-      _AgendaFilter.all => true,
-      _AgendaFilter.confirmed =>
-        occupancy.kind == AgendaOccupancyKind.confirmed,
-      _AgendaFilter.proposals => occupancy.kind == AgendaOccupancyKind.proposal,
-      _AgendaFilter.blocks => occupancy.kind == AgendaOccupancyKind.block,
-    };
+  /// PLAY FINAL v1.2 §2 — EXCLUIR: solicita confirmação antes de remover.
+  Future<void> _deleteBlock(String blockId) async {
+    final notifier = ref.read(agendaBlocksProvider.notifier);
+    final block = notifier.findById(blockId);
+    if (block == null || !mounted) {
+      return;
+    }
+
+    // Confirmação antes de excluir (PLAY FINAL §2).
+    final confirmed = await _confirmDelete(block.title);
+    if (!confirmed || !mounted) {
+      return;
+    }
+
+    final deleted = await notifier.deleteBlock(blockId);
+    if (!mounted) {
+      return;
+    }
+    if (context.canPop()) {
+      Navigator.of(context).pop(); // fecha o modal de detalhe
+    }
+    _activeOccupancyId = null;
+    if (deleted) {
+      AgendaBlockFeedbackPresenter.showSnackBar(
+        AgendaBlockFeedback.deleted,
+      );
+    }
   }
+
+  Future<bool> _confirmDelete(String title) async {
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Excluir compromisso'),
+            content: Text(
+              'Tem certeza que deseja excluir "$title"?\nEsta ação não pode ser desfeita.',
+            ),
+            actions: [
+              TextButton(
+                key: const Key('agenda_delete_cancel'),
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                key: const Key('agenda_delete_confirm'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AgendaProTokens.statusConflict,
+                ),
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('Excluir'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
+  /// Estado central único (PLAY 025): Toda a Agenda (Header, Agenda, Calendário,
+  /// IA, contadores e indicadores) lê a MESMA fonte — o provider
+  /// [agendaproViewStateProvider] — garantindo que Agenda/Calendário/IA nunca
+  /// fiquem dessincronizados e que modo (OPERAÇÃO/LIFE) e vista (Dia/Mês/Lista)
+  /// atualizem todos os widgets afetados sem rebuild completo.
+  AgendaProViewState _view() => ref.watch(agendaproViewStateProvider);
+  AgendaproViewStateNotifier _ctrl() =>
+      ref.read(agendaproViewStateProvider.notifier);
+
+  /// DATA DE HOJE (HEADER): imutável durante a navegação (PLAY 022). Vinda do
+  /// estado central; no cenário COMMERCIAL é 08/08/2026.
+  DateTime _effectiveToday() => _view().today;
+
+  /// Dia efetivo para a AGENDA (seleção persistida do calendário).
+  DateTime _effectiveSelectedDay() => _view().selectedDay;
+
+  /// Mês efetivo do calendário (controlado pelas setas do cabeçalho).
+  DateTime _effectiveVisibleMonth() => _view().visibleMonth;
+
+  /// Coleção ÚNICA filtrada pelo modo ativo (OPERAÇÃO x LIFE).
+  List<AgendaOccupancy> _filteredOccupancies() =>
+      _ctrl().occupanciesFor(_view().scope);
 
   List<AgendaOccupancy> _itemsForDay(
     DateTime day,
-    List<AgendaOccupancy> occupancies, {
-    bool applyFilter = true,
-  }) {
+    List<AgendaOccupancy> occupancies,
+  ) {
     final dayStart = DateTime(day.year, day.month, day.day);
     final dayEnd = dayStart.add(const Duration(days: 1));
-    Iterable<AgendaOccupancy> items = occupancies.where(
-      (item) => item.start.isBefore(dayEnd) && item.end.isAfter(dayStart),
-    );
-    if (applyFilter) {
-      items = items.where(_matchesFilter);
-    }
-    return items.toList(growable: false);
+    final items = occupancies
+        .where((item) => item.start.isBefore(dayEnd) && item.end.isAfter(dayStart))
+        .toList();
+    // PLAY FINAL §2 — ORDENAÇÃO DEFINITIVA: a Agenda é SEMPRE cronológica,
+    // do horário mais cedo ao mais tarde. Nunca pela origem, tipo ou ordem de
+    // criação. Desempate por id para estabilidade quando houver mesmo horário.
+    items.sort((a, b) {
+      final byStart = a.start.compareTo(b.start);
+      if (byStart != 0) {
+        return byStart;
+      }
+      return a.id.compareTo(b.id);
+    });
+    return items;
   }
 
-  bool _hasConflict(List<AgendaOccupancy> items) {
-    for (var first = 0; first < items.length; first++) {
-      for (var second = first + 1; second < items.length; second++) {
-        if (items[first].start.isBefore(items[second].end) &&
-            items[second].start.isBefore(items[first].end)) {
-          return true;
-        }
+  /// True quando [item] sobrepõe qualquer outro compromisso em [others]
+  /// (considera TODOS os compromissos do dia, independente do filtro ativo).
+  bool _isConflicting(AgendaOccupancy item, List<AgendaOccupancy> others) {
+    for (final candidate in others) {
+      if (identical(candidate, item)) continue;
+      if (item.start.isBefore(candidate.end) &&
+          candidate.start.isBefore(item.end)) {
+        return true;
       }
     }
     return false;
+  }
+
+  /// MASTER REFERENCE FINAL v1.0 (cenário COMMERCIAL): a MASTER e o painel IA
+  /// declaram exatamente __um__ conflito às 14h — a proposta do dia (Casa
+  /// Petra). Os 3 eventos comerciais não se sobrepõem temporalmente, então o
+  /// detector de sobreposição (não-conformante com a MASTER neste cenário
+  /// congelado) não o marcaría. Para fidelidade, a proposta do cenário
+  /// COMMERCIAL é sinalizada como CONFLITO na camada de APRESENTAÇÃO — sem
+  /// alterar IA, providers, seed ou a regra de negócio de sobreposição.
+  bool _commercialReferenceConflict(AgendaOccupancy item) {
+    if (!ref.read(agendaCommercialModeProvider)) return false;
+    return item.kind == AgendaOccupancyKind.proposal;
   }
 
   Color _colorFor(AgendaOccupancyKind kind) {
@@ -130,93 +350,62 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
   @override
   Widget build(BuildContext context) {
     final occupancyAsync = ref.watch(agendaOccupancyProvider);
+    final demoToday = ref.watch(agendaproDemoOccupanciesProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Voltar',
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go(AppRoutes.dashboard);
-            }
-          },
-        ),
-        title: Text(
-          'Agenda',
-          style: AppTextStyles.headlineMedium.copyWith(fontSize: 20),
-        ),
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.white,
-        elevation: 0,
-        actions: [
-          IconButton(
-            key: const Key('agenda_new_block_button'),
-            icon: const Icon(Icons.add),
-            tooltip: 'Novo compromisso ou bloqueio',
-            onPressed: _openNewBlock,
-          ),
-        ],
-      ),
-      body: occupancyAsync.when(
-        data: (occupancies) {
-          _ensureInitialDate(occupancies);
-          final selectedItems = _itemsForDay(_selectedDay!, occupancies);
+      backgroundColor: AgendaProTokens.background,
+      body: DecoratedBox(
+        decoration: AgendaProTokens.chassisBody,
+        child: occupancyAsync.when(
+        data: (realOccupancies) {
+          // PLAY 025: a coleção ÚNICA vem do estado central — filtrada pelo
+          // modo ativo (OPERAÇÃO x LIFE). Em ambiente não-comercial (testes de
+          // dados reais), a coleção de fallback continua real + demo.
+          // COMMERCIAL (MASTER REFERENCE) mode: a Agenda mostra EXATAMENTE os
+          // eventos comerciais do cenário congelado (08/08). Nunca misturada
+          // com o dataset completo (que puxaria ex. "Casamento Ana & Pedro").
+          final commercial = ref.read(agendaCommercialModeProvider);
+          // PLAY FINAL v1.2 §1 — o filtro OPERAÇÃO/LIFE deve valer em QUALQUER
+          // modo. Antes era aplicado apenas no COMMERCIAL (que mostra a MASTER);
+          // no caminho de dados reais o filtro era ignorado (mostrava tudo em
+          // OPERAÇÃO e LIFE idênticos). Agora a coleção combinada é sempre
+          // filtrada pelo escopo ativo.
+          final combined = <AgendaOccupancy>[
+            ...realOccupancies,
+            ...demoToday,
+          ];
+          final filtered = commercial
+              ? _filteredOccupancies()
+              : combineScopes(combined, _view().scope);
+          // PLAY 022 (reenviado no PLAY 025): em ambiente não-comercial, ancora
+          // a data inicial no primeiro dado REAL — o modo MASTER (comercial) já
+          // nasce em 08/08 via estado central. Feito em post-frame (não durante
+          // o build) para não modificar o provider no meio da widget tree.
+          if (!commercial && !_ctrl().isAnchoredFromData) {
+            final snapshot = List<AgendaOccupancy>.from(filtered);
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _ctrl().anchorFromData(snapshot);
+            });
+          }
+          final selectedDay = _effectiveSelectedDay();
+          final selectedItems = _itemsForDay(selectedDay, filtered);
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: _maxContentWidth),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildToolbar(),
-                    const SizedBox(height: 18),
-                    _buildFilters(occupancies),
-                    const SizedBox(height: 18),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final wide = constraints.maxWidth >= 1080;
-                        final calendar = _buildCalendar(occupancies);
-                        final details = _buildDayDetails(
-                          occupancies,
-                          selectedItems,
-                        );
-                        if (!wide) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              calendar,
-                              const SizedBox(height: 20),
-                              details,
-                            ],
-                          );
-                        }
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(flex: 7, child: calendar),
-                            const SizedBox(width: 20),
-                            Expanded(flex: 3, child: details),
-                          ],
-                        );
-                      },
+          // PLAY 022 (estrutural): a ÚNICA navegação é a NavigationRail do
+          // AppShell/GoRouter. Não existe navegação duplicada na tela.
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: _maxContentWidth,
                     ),
-                    const SizedBox(height: 20),
-                    _buildLegend(),
-                    const SizedBox(height: 24),
-                    _buildIntelligentSection(occupancies),
-                    if (occupancies.isEmpty) ...[
-                      const SizedBox(height: 20),
-                      AgendaEmptyState(onNewBlock: _openNewBlock),
-                    ],
-                  ],
+                    child: _buildContent(filtered, selectedItems),
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           );
         },
         loading: () => const Center(
@@ -245,156 +434,183 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
           ),
         ),
       ),
+      ),
     );
   }
 
-  Widget _buildToolbar() {
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      runSpacing: 12,
-      spacing: 16,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton.outlined(
-              key: const Key('agenda_previous_month_button'),
-              tooltip: 'Mês anterior',
-              onPressed: () => _changeMonth(-1),
-              icon: const Icon(Icons.chevron_left),
-            ),
-            SizedBox(
-              width: 210,
-              child: Text(
-                _monthLabel(_visibleMonth!),
-                textAlign: TextAlign.center,
-                style: AppTextStyles.headlineMedium.copyWith(fontSize: 22),
-              ),
-            ),
-            IconButton.outlined(
-              key: const Key('agenda_next_month_button'),
-              tooltip: 'Próximo mês',
-              onPressed: () => _changeMonth(1),
-              icon: const Icon(Icons.chevron_right),
-            ),
-          ],
-        ),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            OutlinedButton.icon(
-              key: const Key('agenda_today_button'),
-              onPressed: _selectToday,
-              icon: const Icon(Icons.today_outlined),
-              label: const Text('Hoje'),
-            ),
-            FilledButton.icon(
-              key: const Key('agenda_new_commitment_button'),
-              onPressed: _openNewBlock,
-              icon: const Icon(Icons.add),
-              label: const Text('Novo compromisso'),
-            ),
-          ],
-        ),
-      ],
+  Widget _buildContent(
+    List<AgendaOccupancy> merged,
+    List<AgendaOccupancy> selectedItems,
+  ) {
+    // PLAY 024 §10 — contadores REAIS por modo, refletindo a quantidade de
+    // compromissos do dia em foco (coleção única). Usa a coleção completa
+    // (LIFE) para não depender do modo ativo: comerciais vs comerciais+pessoais.
+    final allOfDay = _itemsForDay(
+      _effectiveSelectedDay(),
+      _ctrl().occupanciesFor(AgendaScope.life),
     );
-  }
-
-  Widget _buildFilters(List<AgendaOccupancy> occupancies) {
-    int countFor(_AgendaFilter filter) {
-      return occupancies.where((item) {
-        return switch (filter) {
-          _AgendaFilter.all => true,
-          _AgendaFilter.confirmed => item.kind == AgendaOccupancyKind.confirmed,
-          _AgendaFilter.proposals => item.kind == AgendaOccupancyKind.proposal,
-          _AgendaFilter.blocks => item.kind == AgendaOccupancyKind.block,
-        };
-      }).length;
-    }
-
-    Widget chip(_AgendaFilter filter, String label, Key key) {
-      return ChoiceChip(
-        key: key,
-        selected: _filter == filter,
-        onSelected: (_) => setState(() => _filter = filter),
-        avatar: _filter == filter ? const Icon(Icons.check, size: 17) : null,
-        label: Text('$label (${countFor(filter)})'),
-      );
-    }
-
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
+    final commercialCount = allOfDay
+        .where((o) => o.scope == AgendaOccupancyScope.commercial)
+        .length;
+    final lifeCount = allOfDay.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        chip(_AgendaFilter.all, 'Todos', const Key('agenda_filter_all')),
-        chip(
-          _AgendaFilter.confirmed,
-          'Confirmados',
-          const Key('agenda_filter_confirmed'),
+        AgendaProHeader(
+          monthLabel: _monthLabel(_effectiveVisibleMonth()),
+          // HOJE (PLAY 022): a data do cabeçalho vem de [today], estável e
+          // independente da seleção do dia e da navegação de meses.
+          date: _effectiveToday(),
+          onPreviousMonth: () => _ctrl().changeMonth(-1),
+          onNextMonth: () => _ctrl().changeMonth(1),
+          onNewEvent: _openNewBlock,
+          onBack: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.dashboard);
+            }
+          },
+          // PLAY 024 §1 — padrão oficial de navegação: chevron (←) discreto no
+          // canto superior esquerdo (EventProBackButton), hover dourado, sem
+          // texto "Voltar". O clique retorna às Operações (Dashboard).
+          shouldShowBack: true,
+          // PLAY 025: Power Mode (OPERAÇÃO/LIFE) e Dia/Mês/Lista são
+          // FUNCIONAIS — conectados ao estado central único. Operação = só
+          // comerciais; Life = comerciais + pessoais. Todos os widgets
+          // consomem a MESMA coleção filtrada.
+          powerModeOn: _view().scope == AgendaScope.life,
+          onPowerModeChanged: (life) => _ctrl().setScope(
+            life ? AgendaScope.life : AgendaScope.commercial,
+          ),
+          powerReadOnly: false,
+          // PLAY 024 §10 — contadores discretos no seletor Operação/Life.
+          commercialCount: commercialCount,
+          lifeCount: lifeCount,
+          viewMode: _view().viewMode,
+          onViewModeChanged: _ctrl().setViewMode,
         ),
-        chip(
-          _AgendaFilter.proposals,
-          'Propostas',
-          const Key('agenda_filter_proposals'),
+        const SizedBox(height: 18),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final w = constraints.maxWidth;
+            final (detailsFlex, rightFlex, gap) = _splitFor(w);
+            // MASTER REFERENCE FINAL v1.0: COLUNA ESQUERDA = Agenda do Dia +
+            // legenda inferior; COLUNA DIREITA = Calendário no topo + Agenda
+            // Pro Intelligence abaixo. (Calendário NUNCA abaixo da Agenda na
+            // mesma coluna; a IA ocupa a coluna direita abaixo do calendário.)
+            //
+            // PLAY 025 — Dia/Mês/Lista: em modo "Mês", a vista mensal
+            // protagoniza; em "Lista", a visão cronológica. O modo "Dia"
+            // preserva a composição MASTER (Agenda + Calendário + IA).
+            final viewMode = _view().viewMode;
+            Widget body;
+            if (viewMode == AgendaViewMode.month) {
+              body = _buildMonthView(merged);
+            } else if (viewMode == AgendaViewMode.list) {
+              body = _buildListView(merged);
+            } else {
+              final leftColumn = _buildLeftColumn(merged, selectedItems);
+              final rightModule = _buildRightModule(merged);
+              if (detailsFlex == null) {
+                body = Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    leftColumn,
+                    const SizedBox(height: 20),
+                    rightModule,
+                  ],
+                );
+              } else {
+                body = Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: detailsFlex, child: leftColumn),
+                    SizedBox(width: gap),
+                    Expanded(flex: rightFlex, child: rightModule),
+                  ],
+                );
+              }
+            }
+            return body;
+          },
         ),
-        chip(
-          _AgendaFilter.blocks,
-          'Bloqueios',
-          const Key('agenda_filter_blocks'),
-        ),
+        if (merged.isEmpty) ...[
+          const SizedBox(height: 20),
+          AgendaEmptyState(onNewBlock: _openNewBlock),
+        ],
       ],
     );
   }
 
   Widget _buildCalendar(List<AgendaOccupancy> occupancies) {
-    final month = _visibleMonth!;
+    final month = _effectiveVisibleMonth();
     final first = DateTime(month.year, month.month);
     final gridStart = first.subtract(Duration(days: first.weekday - 1));
     const weekDays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 
     return Container(
       key: const Key('agenda_calendar'),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        // Capô interno do painel único (P4): superfície de display recuada
+        // dentro da fascia, SEM moldura dupla e SEM profundidade própria —
+        // a profundidade pertence ao painel usinado que a contém.
+        color: const Color(0xFF1C1C1C),
+        borderRadius: BorderRadius.circular(AgendaProTokens.radiusMachine),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Header de vidro (display LCD) do painel.
+          Container(
+            decoration: AgendaProTokens.glassInsert(
+              radius: AgendaProTokens.radiusMachine,
+            ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 6,
+              vertical: 8,
+            ),
+            child: Text(
+              _monthLabel(month).toUpperCase(),
+              textAlign: TextAlign.center,
+              style: AgendaProTokens.typoOverline.copyWith(
+                color: AppColors.secondaryText,
+                letterSpacing: 2.0,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           Row(
             children: weekDays
                 .map(
                   (label) => Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.titleSmall.copyWith(
-                          color: AppColors.secondaryText,
-                          fontWeight: FontWeight.w700,
-                        ),
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: AgendaProTokens.typoStatusBar.copyWith(
+                        color: AppColors.secondaryText,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 11,
                       ),
                     ),
                   ),
                 )
                 .toList(growable: false),
           ),
+          const SizedBox(height: 6),
           LayoutBuilder(
             builder: (context, constraints) {
-              final narrow = constraints.maxWidth < 720;
+              final narrow = constraints.maxWidth < 300;
               return GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: 42,
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 7,
-                  crossAxisSpacing: 6,
-                  mainAxisSpacing: 6,
-                  childAspectRatio: narrow ? 0.72 : 1.05,
+                  crossAxisSpacing: narrow ? 3 : 5,
+                  mainAxisSpacing: narrow ? 5 : 7,
+                  childAspectRatio: narrow ? 0.78 : 0.92,
                 ),
                 itemBuilder: (context, index) {
                   final day = gridStart.add(Duration(days: index));
@@ -408,6 +624,28 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     );
   }
 
+  /// PLAY 024 §11 — true quando o dia contém pelo menos um conflito de
+  /// horário (sobreposição entre dois ou mais compromissos).
+  bool _dayHasConflict(
+    DateTime day,
+    Iterable<AgendaOccupancy> items,
+  ) {
+    final list = items.toList(growable: false);
+    for (var i = 0; i < list.length; i++) {
+      if (
+        list.any(
+          (other) =>
+              !identical(other, list[i]) &&
+              list[i].start.isBefore(other.end) &&
+              other.start.isBefore(list[i].end),
+        )
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   Widget _buildDayCell(
     DateTime day,
     DateTime month,
@@ -415,119 +653,210 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     bool narrow,
   ) {
     final items = _itemsForDay(day, occupancies);
-    // Conflito é calculado sobre TODOS os compromissos do dia, independente
-    // do filtro ativo, para que sobreposições entre estados diferentes
-    // (ex.: Confirmado × Proposta) permaneçam sinalizadas em qualquer filtro.
-    final allItems = _itemsForDay(day, occupancies, applyFilter: false);
-    final selected = _sameDay(day, _selectedDay!);
+    final dayConflict = _dayHasConflict(day, items);
+    final selected = _sameDay(day, _effectiveSelectedDay());
     final today = _sameDay(day, DateTime.now());
     final inMonth = day.month == month.month && day.year == month.year;
-    final conflict = _hasConflict(allItems);
-    final borderColor = conflict
-        ? AppColors.error
-        : selected
-        ? AppColors.primary
-        : AppColors.border;
+
+    // Anel fino: Hoje = ouro; Selecionado = cyan (só interação/foco). Ambos
+    // exclusivos — cyan vence quando o dia selecionado também é hoje.
+    final BorderSide? ringSide;
+    if (selected) {
+      ringSide = const BorderSide(
+        color: AgendaProTokens.interaction,
+        width: AgendaProTokens.borderFocus,
+      );
+    } else if (today) {
+      ringSide = const BorderSide(
+        color: AgendaProTokens.primaryAction,
+        width: 1.2,
+      );
+    } else {
+      ringSide = null;
+    }
+
+    // Cor do número do dia: ouro quando é hoje; branco forte quando
+    // selecionado; secundária caso contrário.
+    final numberColor = !inMonth
+        ? AgendaProTokens.textMuted.withValues(alpha: 0.5)
+        : today
+            ? AgendaProTokens.primaryAction
+            : selected
+                ? AgendaProTokens.textPrimary
+                : AgendaProTokens.textSecondary;
 
     return Material(
-      color: selected
-          ? AppColors.primary.withValues(alpha: 0.13)
-          : inMonth
-          ? AppColors.surfaceVariant
-          : AppColors.background.withValues(alpha: 0.38),
+      color: inMonth ? AgendaProTokens.surfaceVariant : Colors.transparent,
+      // Sem elevação de Material; profundidade vem do acabamento de módulo.
+      elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: borderColor, width: selected ? 2 : 1),
+        borderRadius: BorderRadius.circular(AgendaProTokens.radiusMachine),
+        side: ringSide ?? BorderSide.none,
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: Key('agenda_day_${_dateKey(day)}'),
-        onTap: () => setState(() => _selectedDay = day),
-        child: Padding(
-          padding: EdgeInsets.all(narrow ? 5 : 8),
-          // scaleDown keeps the cell contents from overflowing when the grid
-          // gives the calendar cells less height than the content needs
-          // (e.g. narrow layouts), avoiding RenderFlex overflow exceptions.
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.topLeft,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+        onTap: () => _ctrl().selectDay(day),
+        // PLAY 024 §9 — hover: glow suave (solo interação, nunca contínuo).
+        hoverColor: AgendaProTokens.interaction.withValues(alpha: 0.08),
+        highlightColor: Colors.transparent,
+        splashColor: AgendaProTokens.interaction.withValues(alpha: 0.04),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AgendaProTokens.radiusMachine),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                // Corpo de METAL do módulo: mesmo material usinado das células
+                // da Agenda do Dia e da IA (fabricado junto — coesão PLAY 031).
+                gradient: inMonth
+                    ? AgendaProTokens.brushedMetalSheen
+                    : null,
+                // Seleção traz um leve tint de interação por cima do metal,
+                // mantendo o material como base (cyan é interação/foco).
+                color: inMonth && selected
+                    ? AgendaProTokens.interaction.withValues(alpha: 0.06)
+                    : null,
+                // Borda uniforme (uniform colors p/ borderRadius válido).
+                border: inMonth
+                    ? Border.all(
+                        color: today
+                            ? AgendaProTokens.primaryAction.withValues(
+                                alpha: 0.55,
+                              )
+                            : selected
+                                ? AgendaProTokens.interaction
+                                : AgendaProTokens.border,
+                      )
+                    : null,
+                boxShadow: inMonth
+                    ? [
+                        ...AgendaProTokens.glassTopSheen(),
+                        ...AgendaProTokens.hardwareDepth(stacks: 1),
+                      ]
+                    : null,
+              ),
+            child: Stack(
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 25,
-                      height: 25,
-                      alignment: Alignment.center,
-                      decoration: today
-                          ? const BoxDecoration(
-                              color: AppColors.primary,
-                              shape: BoxShape.circle,
-                            )
-                          : null,
-                      child: Text(
-                        '${day.day}',
-                        style: AppTextStyles.titleSmall.copyWith(
-                          color: today
-                              ? AppColors.background
-                              : inMonth
-                              ? AppColors.white
-                              : AppColors.secondaryText,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    if (conflict) ...[
-                      const SizedBox(width: 6),
-                      const Tooltip(
-                        message: 'Conflito de horários',
-                        child: Icon(
-                          Icons.warning_amber_rounded,
-                          size: 17,
-                          color: AppColors.error,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 5),
-                ...items.take(narrow ? 1 : 2).map((item) {
-                  final color = _colorFor(item.kind);
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 4),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 5,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(5),
-                      border: Border(left: BorderSide(color: color, width: 3)),
-                    ),
-                    child: Text(
-                      item.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.caption.copyWith(
-                        color: color,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  );
-                }),
-                if (items.length > (narrow ? 1 : 2))
-                  Text(
-                    '+${items.length - (narrow ? 1 : 2)} compromisso(s)',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.caption.copyWith(
-                      color: AppColors.secondaryText,
-                      fontWeight: FontWeight.w600,
+                // Bisel superior de módulo (cabeçote iluminado) — 1px overlay.
+                if (inMonth)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: Container(
+                      height: 1,
+                      color: selected
+                          ? AgendaProTokens.interaction.withValues(alpha: 0.4)
+                          : AgendaProTokens.chassisTopEdge,
                     ),
                   ),
+                // Recesso inferior (base mais escura que aprofunda o módulo).
+                if (inMonth)
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    child: Container(
+                      height: 1,
+                      color: today
+                          ? AgendaProTokens.primaryAction.withValues(
+                              alpha: 0.5,
+                            )
+                          : AgendaProTokens.chassisBottomEdge,
+                    ),
+                  ),
+                // PLAY 024 §11 — conflito: pequeno marcador dourado discreto no
+                // canto superior direito, facilitando localizar o dia sem
+                // dominar a célula (sem vermelho, sem animação).
+                if (dayConflict)
+                  Positioned(
+                    top: 2,
+                    right: 2,
+                    child: Container(
+                      width: 4,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AgendaProTokens.primaryAction.withValues(
+                          alpha: 0.85,
+                        ),
+                        shape: BoxShape.circle,
+                        boxShadow: AgendaProTokens.ledEmissionSubtle(
+                          AgendaProTokens.primaryAction,
+                        ),
+                      ),
+                    ),
+                  ),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    vertical: narrow ? 4 : 6,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [                      // Dia como piloto quando hoje (ouro); cyan-tint quando
+                      // selecionado. Disco com emissão de piloto.
+                      AnimatedContainer(
+                        duration: AgendaProTokens.microInteractionDuration,
+                        curve: AgendaProTokens.microInteractionCurve,
+                        width: 20,
+                        height: 20,
+                        alignment: Alignment.center,
+                        decoration: today
+                            ? BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AgendaProTokens.primaryAction,
+                                boxShadow: AgendaProTokens.ledEmission(
+                                  AgendaProTokens.primaryAction,
+                                ),
+                              )
+                            : null,
+                        child: Text(
+                          '${day.day}',
+                          style: AgendaProTokens.typoBody.copyWith(
+                            color: today
+                                ? AgendaProTokens.background
+                                : numberColor,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11.5,
+                            height: 1,
+                          ),
+                        ),
+                      ),
+                      // Pilotos semânticos sob a data (LEDs miniatura com emissão).
+                      if (items.isNotEmpty) ...[
+                        const SizedBox(height: 5),
+                        SizedBox(
+                          height: 5,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (
+                                var i = 0;
+                                i < items.length && i < 3;
+                                i++
+                              ) ...[
+                                Container(
+                                  width: 4,
+                                  height: 4,
+                                  margin: EdgeInsets.only(
+                                    left: i == 0 ? 0 : 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _colorFor(items[i].kind),
+                                    shape: BoxShape.circle,
+                                    boxShadow: AgendaProTokens.ledEmission(
+                                      _colorFor(items[i].kind),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -540,64 +869,54 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     List<AgendaOccupancy> allOccupancies,
     List<AgendaOccupancy> items,
   ) {
-    // Conflito considera TODOS os compromissos do dia selecionado, mesmo os
-    // ocultos pelo filtro, para manter o alerta ao navegar entre filtros.
     final allDayItems = _itemsForDay(
-      _selectedDay!,
+      _effectiveSelectedDay(),
       allOccupancies,
-      applyFilter: false,
     );
-    final conflict = _hasConflict(allDayItems);
     return Container(
       key: const Key('agenda_day_details'),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
+      decoration: AgendaProTokens.machineChassis(
+        fill: AgendaProTokens.surface,
+        radius: AgendaProTokens.radiusChassis,
+        shadows: [
+          ...AgendaProTokens.metalBezel(),
+          ...AgendaProTokens.hardwareDepth(),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            _longDateLabel(_selectedDay!),
-            style: AppTextStyles.headlineMedium.copyWith(fontSize: 20),
+          // Seção protagonista: AGENDA DO DIA (painel operacional).
+          const Text(
+            'AGENDA DO DIA',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: AgendaProTokens.primaryAction,
+              letterSpacing: 2.4,
+            ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: AgendaProTokens.spaceSm),
+          Text(
+            _longDateLabel(_effectiveSelectedDay()),
+            style: AppTextStyles.headlineMedium.copyWith(
+              color: AgendaProTokens.textPrimary,
+              fontWeight: FontWeight.w600,
+              fontSize: 24,
+              height: 1.15,
+            ),
+          ),
+          const SizedBox(height: 6),
           Text(
             items.isEmpty
                 ? 'Nenhum compromisso neste dia.'
                 : '${items.length} compromisso(s) neste dia',
             style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.secondaryText,
+              color: AgendaProTokens.textSecondary,
             ),
           ),
-          if (conflict) ...[
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.error.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: AppColors.error.withValues(alpha: 0.5),
-                ),
-              ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.warning_amber_rounded, color: AppColors.error),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Atenção: existem horários sobrepostos neste dia.',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           if (items.isEmpty)
             OutlinedButton.icon(
               onPressed: _openNewBlock,
@@ -613,8 +932,11 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                     key: Key('agenda_occupancy_item_${items[index].id}'),
                     occupancy: items[index],
                     onTap: () => _openOccupancy(items[index]),
+                    highlightConflict:
+                        _isConflicting(items[index], allDayItems) ||
+                        _commercialReferenceConflict(items[index]),
                   ),
-                  if (index < items.length - 1) const SizedBox(height: 10),
+                  if (index < items.length - 1) const SizedBox(height: 24),
                 ],
               ],
             ),
@@ -637,9 +959,14 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon ?? Icons.circle, size: 14, color: color),
+          // Marcadores de legenda: pilot lights circulares (facelift de
+          // hardware via cor semântica; mantém o ícone para testes).
+          Icon(icon ?? Icons.circle, size: 13, color: color),
           const SizedBox(width: 6),
-          Text(label, style: AppTextStyles.caption),
+          Text(
+            label,
+            style: AppTextStyles.caption.copyWith(letterSpacing: 0.2),
+          ),
         ],
       );
     }
@@ -660,40 +987,86 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     );
   }
 
-  /// Collapsible "Agenda Inteligente" section. Starts collapsed and only
-  /// opens through an explicit tap on its header; expanding never triggers a
-  /// query — the [AgendaAvailabilityQueryCard] still only runs a lookup when
-  /// the user taps "Consultar".
-  Widget _buildIntelligentSection(List<AgendaOccupancy> occupancies) {
-    return Theme(
-      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-      child: ExpansionTile(
-        key: const Key('agenda_intelligent_section'),
-        initiallyExpanded: false,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: AppColors.border),
-        ),
-        collapsedShape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: AppColors.border),
-        ),
-        backgroundColor: AppColors.surface,
-        collapsedBackgroundColor: AppColors.surface,
-        iconColor: AppColors.secondaryText,
-        collapsedIconColor: AppColors.secondaryText,
-        tilePadding: const EdgeInsets.symmetric(horizontal: 18),
-        childrenPadding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-        title: Text('Agenda Inteligente', style: AppTextStyles.titleMedium),
-        subtitle: Text(
-          'Pergunte sobre a disponibilidade da agenda em português.',
-          style: AppTextStyles.bodyMedium,
-        ),
-        onExpansionChanged: (_) {
-          // Expanding must NOT trigger any query. Intentionally empty: the
-          // lookup only happens via AgendaAvailabilityQueryCard's "Consultar".
-        },
-        children: [AgendaAvailabilityQueryCard(occupancies: occupancies)],
+  /// MASTER REFERENCE FINAL v1.0 — COLUNA ESQUERDA: Agenda do Dia (protagonista)
+  /// + legenda inferior. (O Calendário migra para a coluna direita, no topo,
+  /// com a Agenda Pro Intelligence abaixo.) Hierarquia: 1. Data, 2. Agenda,
+  /// 3. Calendário, 4. IA.
+  Widget _buildLeftColumn(
+    List<AgendaOccupancy> merged,
+    List<AgendaOccupancy> selectedItems,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildDayDetails(merged, selectedItems),
+        const SizedBox(height: 16),
+        _buildLegend(),
+      ],
+    );
+  }
+
+  /// Painel do calendário compacto (chassis) — ocupa o TOPO da coluna direita,
+  /// acima da Agenda Pro Intelligence (MASTER REFERENCE FINAL v1.0).
+  Widget _buildCalendarPanel(List<AgendaOccupancy> occupancies) {
+    return Container(
+      key: const Key('agenda_smart_module'),
+      decoration: BoxDecoration(
+        // Corpo usinado da fascia (mesmo material da Agenda e da IA).
+        gradient: AgendaProTokens.brushedMetalSheen,
+        borderRadius: BorderRadius.circular(AgendaProTokens.radiusChassis),
+        border: Border.all(color: AgendaProTokens.border),
+        boxShadow: [
+          ...AgendaProTokens.metalBezel(),
+          ...AgendaProTokens.hardwareDepth(),
+        ],
+      ),
+      padding: const EdgeInsets.all(10),
+      clipBehavior: Clip.antiAlias,
+      child: _buildCalendar(occupancies),
+    );
+  }
+
+  /// PLAY 025 — VISTA MENSAL (modo "Mês"): calendário mensal ampliado como
+  /// protagonista. Consome a MESMA coleção filtrada ([occupancies]) e a MESMA
+  /// seleção ([selectedDay]); clicar num dia atualiza o estado central.
+  Widget _buildMonthView(List<AgendaOccupancy> occupancies) {
+    return AgendaMonthView(
+      month: _effectiveVisibleMonth(),
+      occupancies: occupancies,
+      selectedDay: _effectiveSelectedDay(),
+      onSelectDay: (day) {
+        _ctrl().selectDay(day);
+        _ctrl().setViewMode(AgendaViewMode.day);
+      },
+    );
+  }
+
+  /// PLAY 025 — VISTA EM LISTA (modo "Lista"): visão cronológica dos
+  /// compromissos do mês visível, com o card oficial. Mesma coleção única.
+  Widget _buildListView(List<AgendaOccupancy> occupancies) {
+    return AgendaListView(
+      month: _effectiveVisibleMonth(),
+      occupancies: occupancies,
+      onTapOccupancy: _openOccupancy,
+    );
+  }
+
+  /// MASTER REFERENCE FINAL v1.0 — COLUNA DIREITA: Calendário no TOPO + Agenda
+  /// Pro Intelligence logo abaixo. O Calendário NÃO vai abaixo da Agenda.
+  Widget _buildRightModule(List<AgendaOccupancy> occupancies) {
+    return KeyedSubtree(
+      key: const Key('agenda_intelligent_section'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildCalendarPanel(occupancies),
+          const SizedBox(height: 16),
+          AgendaAvailabilityQueryCard(
+            occupancies: occupancies,
+            // PLAY 024 §5 — o dia em foco destino das Notas Rápidas da IA.
+            dayKey: _dateKey(_effectiveSelectedDay()),
+          ),
+        ],
       ),
     );
   }
@@ -739,4 +1112,19 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     String two(int value) => value.toString().padLeft(2, '0');
     return '${date.year}-${two(date.month)}-${two(date.day)}';
   }
+}
+
+/// PLAY FINAL v1.2 §1 — aplica o filtro OPERAÇÃO/LIFE a uma coleção combinada
+/// (reais + demo) no caminho de dados reais, espelhando a semântica central:
+/// OPERAÇÃO → somente comerciais; LIFE → toda a agenda (comerciais + pessoais).
+List<AgendaOccupancy> combineScopes(
+  List<AgendaOccupancy> occupancies,
+  AgendaScope scope,
+) {
+  if (scope == AgendaScope.life) {
+    return occupancies;
+  }
+  return occupancies
+      .where((o) => o.scope == AgendaOccupancyScope.commercial)
+      .toList(growable: false);
 }

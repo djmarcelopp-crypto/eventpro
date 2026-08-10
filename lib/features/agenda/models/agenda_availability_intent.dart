@@ -30,4 +30,9 @@ enum AgendaAvailabilityIntent {
   /// A specific civil day narrowed to a time-of-day interval
   /// (e.g. "entre 14h e 18h").
   timeRange,
+
+  /// PLAY 024 §5 — pedido de NOTA RÁPIDA em linguagem natural ("me lembra de
+  /// abastecer", "comprar gelo", "buscar Ana na escola"). A nota NÃO cria
+  /// evento; o texto fica em `AgendaAvailabilityRequest.noteText`.
+  note,
 }

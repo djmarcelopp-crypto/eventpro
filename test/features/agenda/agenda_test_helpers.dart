@@ -4,15 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:eventpro/core/widgets/app_date_field.dart';
 import 'package:eventpro/features/agenda/agenda_block_detail_screen.dart';
 import 'package:eventpro/features/agenda/agenda_screen.dart';
 import 'package:eventpro/features/agenda/data/repositories/agenda_block_repository.dart';
 import 'package:eventpro/features/agenda/models/agenda_block.dart';
 import 'package:eventpro/features/agenda/new_agenda_block_screen.dart';
 import 'package:eventpro/features/agenda/providers/agenda_blocks_provider.dart';
+import 'package:eventpro/features/agenda/providers/agendapro_demo_provider.dart';
 import 'package:eventpro/features/quotes/models/quote.dart';
 import 'package:eventpro/features/quotes/providers/quotes_provider.dart';
+import 'package:eventpro/core/theme/app_theme.dart';
 import 'package:eventpro/main.dart';
 
 import 'fakes/agenda_block_repository_test_overrides.dart';
@@ -33,12 +34,19 @@ Future<ProviderContainer> pumpAgendaApp(
   List<Override> extraOverrides = const [],
   bool hydrateBlocks = true,
   bool settleAfterPump = true,
+  ThemeData? theme,
+  // Defaults to false so existing functional tests exercise real data. The
+  // runtime default of the AgendaPRO is COMMERCIAL (MASTER); tests that need
+  // the locked 08/08 scenario pass [commercialMode: true].
+  bool commercialMode = false,
 }) async {
   final container = ProviderContainer(
     overrides: [
+      agendaCommercialModeProvider.overrideWith((ref) => commercialMode),
       ...agendaBlockRepositoryOverrides(
-        repository:
-            repository ?? FakeAgendaBlockRepository(initialBlocks: blocks),
+        repository: repository ?? FakeAgendaBlockRepository(
+          initialBlocks: blocks,
+        ),
       ),
       ...extraOverrides,
     ],
@@ -51,13 +59,14 @@ Future<ProviderContainer> pumpAgendaApp(
     container.read(agendaBlocksProvider.notifier).hydrate(blocks);
   }
 
-  final router = GoRouter(
+    final router = GoRouter(
     initialLocation: initialLocation,
     routes: [
       GoRoute(
         path: '/dashboard',
-        builder: (context, state) =>
-            const Scaffold(body: Text('DASHBOARD_BODY')),
+        builder: (context, state) => const Scaffold(
+          body: Center(child: Text('dashboard-placeholder')),
+        ),
       ),
       GoRoute(
         path: '/agenda',
@@ -65,17 +74,23 @@ Future<ProviderContainer> pumpAgendaApp(
         routes: [
           GoRoute(
             path: 'new',
-            builder: (context, state) => const NewAgendaBlockScreen(),
+            builder: (context, state) => NewAgendaBlockScreen(
+              duplicateSource: state.extra is AgendaBlock
+                  ? (state.extra as AgendaBlock)
+                  : null,
+            ),
           ),
           GoRoute(
             path: ':id',
-            builder: (context, state) =>
-                AgendaBlockDetailScreen(blockId: state.pathParameters['id']!),
+            builder: (context, state) => AgendaBlockDetailScreen(
+              blockId: state.pathParameters['id']!,
+            ),
             routes: [
               GoRoute(
                 path: 'edit',
-                builder: (context, state) =>
-                    NewAgendaBlockScreen(blockId: state.pathParameters['id']),
+                builder: (context, state) => NewAgendaBlockScreen(
+                  blockId: state.pathParameters['id'],
+                ),
               ),
             ],
           ),
@@ -83,8 +98,9 @@ Future<ProviderContainer> pumpAgendaApp(
       ),
       GoRoute(
         path: '/quotes/:id',
-        builder: (context, state) =>
-            Scaffold(body: Text('quote-detail-${state.pathParameters['id']}')),
+        builder: (context, state) => Scaffold(
+          body: Text('quote-detail-${state.pathParameters['id']}'),
+        ),
       ),
     ],
   );
@@ -95,6 +111,7 @@ Future<ProviderContainer> pumpAgendaApp(
       child: MaterialApp.router(
         scaffoldMessengerKey: EventProApp.scaffoldMessengerKey,
         routerConfig: router,
+        theme: theme ?? AppTheme.darkTheme,
         locale: _locale,
         supportedLocales: const [_locale],
         localizationsDelegates: const [
@@ -142,8 +159,8 @@ Future<void> fillAgendaBlockForm(
 Future<void> _pickDefault(WidgetTester tester, Key fieldKey) async {
   await tester.tap(find.byKey(fieldKey));
   await tester.pumpAndSettle();
-  expect(find.byType(AppDatePickerDialog), findsOneWidget);
-  await tester.tap(find.byKey(const Key('app_date_picker_dialog_confirm')));
+  expect(find.byType(DatePickerDialog), findsOneWidget);
+  await tester.tap(find.text('OK'));
   await tester.pumpAndSettle();
   expect(find.byType(TimePickerDialog), findsOneWidget);
   await tester.tap(find.text('OK'));

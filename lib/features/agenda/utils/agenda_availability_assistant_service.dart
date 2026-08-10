@@ -34,6 +34,20 @@ class AgendaAvailabilityAssistantService {
     final request = parseResult.request!;
 
     switch (request.intent) {
+      // PLAY 024 §5 — NOTA RÁPIDA: a IA não cria a nota em si (camada pura),
+      // devolve a intenção + texto no response; a UI (card) persiste o
+      // lembrete vinculado ao compromisso em foco.
+      case AgendaAvailabilityIntent.note:
+        final note = (request.noteText ?? '').trim();
+        final message = note.isEmpty
+            ? 'Entendi que você quer anotar algo. Pode me dizer o que devo lembrar?'
+            : 'Pronto, anotei: "$note". Posso adicionar outra nota ou ajudar com a agenda?';
+        return AgendaAvailabilityResponse(
+          kind: AgendaAvailabilityResponseKind.success,
+          message: message,
+          noteText: note.isEmpty ? null : note,
+        );
+
       case AgendaAvailabilityIntent.today:
       case AgendaAvailabilityIntent.tomorrow:
       case AgendaAvailabilityIntent.specificDay:

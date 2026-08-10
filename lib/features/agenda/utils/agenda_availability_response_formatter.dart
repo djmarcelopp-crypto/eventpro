@@ -174,8 +174,11 @@ abstract class AgendaAvailabilityResponseFormatter {
       case AgendaAvailabilityIntent.tomorrow:
       case AgendaAvailabilityIntent.specificDay:
       case AgendaAvailabilityIntent.timeRange:
+      // PLAY 024 §5 — nota rápida nunca passa por formatPeriod.
+      case AgendaAvailabilityIntent.note:
         throw ArgumentError(
-          'intent $intent is a single-day intent; use formatDay instead',
+          'intent $intent is a single-day/note intent; use formatDay or a '
+          'quick-note response instead',
         );
     }
   }

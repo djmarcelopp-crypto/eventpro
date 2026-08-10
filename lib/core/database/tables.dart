@@ -694,3 +694,38 @@ class UserFeedbacks extends Table {
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
+
+/// Notas rápidas vinculadas a um compromisso da Agenda (PLAY 024 §4/§5).
+///
+/// São lembretes operacionais ("abastecer", "comprar gelo", "buscar Ana"…)
+/// associados ao `id` estável de um [AgendaOccupancy] (`quote-*`, `block-*`
+/// ou `demo-ref-*`). NÃO criam evento; aparecem apenas no painel de detalhes
+/// do compromisso. Podem ser marcadas como concluídas.
+@DataClassName('AgendaQuickNoteRow')
+@TableIndex(name: 'idx_agenda_quick_notes_occupancy', columns: {#occupancyId})
+class AgendaQuickNotes extends Table {
+  @override
+  String get tableName => 'agenda_quick_notes';
+
+  TextColumn get id => text()();
+
+  /// Dia civil (ISO `YYYY-MM-DD`) ao qual a nota pertence — sempre presente,
+  /// permite notas criadas pela IA sem compromisso explícito (§5). Default
+  /// vazio apenas para permitir o `addColumn` na migração v14→v15 (dados
+  /// dessa versão são só de desenvolvimento).
+  TextColumn get dayKey => text().withDefault(const Constant(''))();
+
+  /// `AgendaOccupancy.id` estável DO compromisso ao qual a nota pertence,
+  /// quando criada a partir do painel de detalhes (§4). Opcional: uma nota
+  /// pode pertencer apenas ao dia.
+  TextColumn get occupancyId => text().nullable()();
+
+  /// Conteúdo da nota rápida ("abastecer", "comprar gelo"…). Não pode
+  /// chamar-se `text` (entra em conflito com o construtor `Table.text`).
+  TextColumn get noteText => text()();
+  BoolColumn get done => boolean()();
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}

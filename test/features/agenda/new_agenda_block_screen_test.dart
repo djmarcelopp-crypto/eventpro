@@ -38,19 +38,16 @@ void main() {
     ) async {
       await pumpAgendaApp(tester, initialLocation: '/agenda');
 
-      await tester.tap(find.byKey(const Key('agenda_new_block_button')));
+      await tester.tap(find.byKey(const Key('agenda_new_commitment_button')));
       await tester.pumpAndSettle();
 
       await fillAgendaBlockForm(tester, title: 'Ensaio geral');
       await tapAgendaSaveButton(tester);
 
       expect(find.text('Bloqueio criado com sucesso'), findsOneWidget);
-      final listFinder = find.byKey(const Key('agenda_occupancy_list'));
-      expect(
-        find.descendant(of: listFinder, matching: find.text('Ensaio geral')),
-        findsOneWidget,
-      );
-      expect(listFinder, findsOneWidget);
+      expect(find.text('Ensaio geral'), findsOneWidget);
+      // A Agenda do Dia (cards) + a assistente conversacional estão presentes.
+      expect(find.byKey(const Key('agenda_query_field')), findsOneWidget);
     });
 
     testWidgets('protege contra duplo clique ao salvar', (tester) async {
@@ -95,7 +92,9 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const Key('agenda_block_title_field')), findsOneWidget);
-      expect(find.byKey(const Key('agenda_occupancy_list')), findsNothing);
+      // Permanecer no formulário: a Central de Operações (assistente IA da
+      // agenda) não é exibida.
+      expect(find.byKey(const Key('agenda_query_field')), findsNothing);
     });
   });
 
@@ -136,13 +135,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('Bloqueio atualizado com sucesso'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('agenda_occupancy_list')),
-          matching: find.text('Bloqueio atualizado'),
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Bloqueio atualizado'), findsOneWidget);
     });
   });
 }

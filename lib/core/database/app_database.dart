@@ -28,6 +28,7 @@ part 'daos/contracts_dao.dart';
 part 'daos/invoices_dao.dart';
 part 'daos/invoice_items_dao.dart';
 part 'daos/user_feedbacks_dao.dart';
+part 'daos/agenda_quick_notes_dao.dart';
 
 @DriftDatabase(
   tables: [
@@ -60,6 +61,7 @@ part 'daos/user_feedbacks_dao.dart';
     Invoices,
     InvoiceItems,
     UserFeedbacks,
+    AgendaQuickNotes,
   ],
   daos: [
     ClientsDao,
@@ -83,6 +85,7 @@ part 'daos/user_feedbacks_dao.dart';
     InvoicesDao,
     InvoiceItemsDao,
     UserFeedbacksDao,
+    AgendaQuickNotesDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -97,7 +100,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -185,6 +188,17 @@ class AppDatabase extends _$AppDatabase {
       // alterada; apenas `user_feedbacks` é criada.
       if (from <= 12 && to >= 13) {
         await migrator.createTable(userFeedbacks);
+      }
+      // PLAY 024 — Notas rápidas da Agenda. Apenas `agenda_quick_notes` é
+      // criada; nenhuma tabela existente é alterada.
+      if (from <= 13 && to >= 14) {
+        await migrator.createTable(agendaQuickNotes);
+      }
+      // PLAY 024 — as notas passam a pertencer a um DIA (dayKey) e
+      // opcionalmente a um compromisso (occupancyId). Quem criou a tabela na
+      // v14 (only occupancyId) ganha a coluna `dayKey`.
+      if (from == 14 && to >= 15) {
+        await migrator.addColumn(agendaQuickNotes, agendaQuickNotes.dayKey);
       }
     },
   );

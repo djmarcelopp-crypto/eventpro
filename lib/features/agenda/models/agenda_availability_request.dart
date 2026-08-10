@@ -8,6 +8,7 @@ class AgendaAvailabilityRequest {
     required this.query,
     this.periodStart,
     this.periodEnd,
+    this.noteText,
   });
 
   final AgendaAvailabilityIntent intent;
@@ -22,6 +23,11 @@ class AgendaAvailabilityRequest {
   /// single day to a specific time-of-day interval.
   final DateTime? periodStart;
   final DateTime? periodEnd;
+
+  /// PLAY 024 §5 — para [AgendaAvailabilityIntent.note]: o texto extraído da
+  /// frase de NOTA RÁPIDA ("abastecer", "comprar gelo"…). Nulo nos demais
+  /// intents.
+  final String? noteText;
 }
 
 /// Reason why `AgendaAvailabilityRequestParser` could not resolve a phrase

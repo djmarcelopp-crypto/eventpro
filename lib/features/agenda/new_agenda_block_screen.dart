@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
-import '../../core/widgets/app_date_field.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/primary_button.dart';
 import 'agenda_block_feedback.dart';
@@ -15,9 +14,14 @@ import 'utils/agenda_block_validator.dart';
 import 'utils/agenda_occupancy_presenter.dart';
 
 class NewAgendaBlockScreen extends ConsumerStatefulWidget {
-  const NewAgendaBlockScreen({super.key, this.blockId});
+  const NewAgendaBlockScreen({super.key, this.blockId, this.duplicateSource});
 
   final String? blockId;
+
+  /// PLAY FINAL v1.2 §2 — DUPLICAR: quando presente, a tela abre em modo de
+  /// criação (novo registro) com os campos preenchidos a partir de um
+  /// compromisso de origem, permitindo ajustar data/horário/local/obs.
+  final AgendaBlock? duplicateSource;
 
   @override
   ConsumerState<NewAgendaBlockScreen> createState() =>
@@ -50,6 +54,29 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
         _initializeForEditIfNeeded();
       });
     }
+    if (!_isEditing && widget.duplicateSource != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _initializeForDuplicate();
+      });
+    }
+  }
+
+  bool _duplicateInitialized = false;
+
+  void _initializeForDuplicate() {
+    if (_duplicateInitialized || widget.duplicateSource == null) {
+      return;
+    }
+    final src = widget.duplicateSource!;
+    setState(() {
+      _titleController.text = src.title;
+      _notesController.text = src.notes ?? '';
+      _start = src.start;
+      _end = src.end;
+      _startController.text = AgendaDateFormatter.formatDateTime(src.start);
+      _endController.text = AgendaDateFormatter.formatDateTime(src.end);
+      _duplicateInitialized = true;
+    });
   }
 
   @override
@@ -104,8 +131,9 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
   Future<void> _pickDateTime({required bool isStart}) async {
     final base = isStart ? _defaultBaseForStart : _defaultBaseForEnd;
 
-    final pickedDate = await showAppDatePicker(
+    final pickedDate = await showDatePicker(
       context: context,
+      locale: const Locale('pt', 'BR'),
       initialDate: base,
       firstDate: DateTime(base.year - 5),
       lastDate: DateTime(base.year + 5),
@@ -223,7 +251,10 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
         return;
       }
 
-      context.pop(true);
+      // PLAY CORREÇÃO §3 — retorna a DATA do novo compromisso para que a
+      // Agenda foque imediatamente o dia correto (aparece "na data correta"
+      // sem exigir navegação manual). Criação é sempre um NOVO registro.
+      context.pop(_start);
     } finally {
       if (mounted) {
         setState(() => _isSaving = false);

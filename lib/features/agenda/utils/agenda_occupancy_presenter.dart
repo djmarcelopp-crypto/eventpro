@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../agendapro_tokens.dart';
 import '../models/agenda_occupancy.dart';
 
 extension AgendaOccupancyKindPresentation on AgendaOccupancyKind {
@@ -15,14 +15,15 @@ extension AgendaOccupancyKindPresentation on AgendaOccupancyKind {
     }
   }
 
+  /// MASTER REFERENCE FINAL v1.0 — cores oficiais dos estados.
   Color get color {
     switch (this) {
       case AgendaOccupancyKind.proposal:
-        return AppColors.warning;
+        return AgendaProTokens.statusCardProposal; // âmbar #D4AF37
       case AgendaOccupancyKind.confirmed:
-        return AppColors.success;
+        return AgendaProTokens.statusCardConfirmed; // verde #34C759
       case AgendaOccupancyKind.block:
-        return AppColors.secondaryText;
+        return AgendaProTokens.statusCardBlock; // cinza #8E8E8E
     }
   }
 }

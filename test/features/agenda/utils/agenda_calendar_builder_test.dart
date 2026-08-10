@@ -1,0 +1,154 @@
+import 'package:eventpro/features/agenda/models/agenda_occupancy.dart';
+import 'package:eventpro/features/agenda/utils/agenda_calendar_builder.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+AgendaOccupancy _occupancy({
+  required String id,
+  required DateTime start,
+  required DateTime end,
+  AgendaOccupancyKind kind = AgendaOccupancyKind.block,
+}) {
+  return AgendaOccupancy(
+    id: id,
+    kind: kind,
+    title: id,
+    start: start,
+    end: end,
+  );
+}
+
+void main() {
+  group('AgendaCalendarBuilder.buildForMonth', () {
+    test('gera 42 células (6 semanas) para qualquer mês', () {
+      final cells = AgendaCalendarBuilder.buildForMonth(
+        reference: DateTime(2026, 8),
+        occupancies: const [],
+      );
+
+      expect(cells.length, AgendaCalendarBuilder.gridSize);
+      expect(cells.length, 42);
+    });
+
+    test('agosto de 2026 começa em sábado e dia 1 fica na 7ª coluna', () {
+      // 01/08/2026 é sábado → offset 6 (sábado) considerando domingo=7.
+      final cells = AgendaCalendarBuilder.buildForMonth(
+        reference: DateTime(2026, 8),
+        occupancies: const [],
+      );
+
+      final firstCell = cells.first.date;
+      expect(firstCell.day, 26); // 26/07/2026 (domingo anterior)
+      expect(firstCell.month, 7);
+      // Dia 1 → índice 6
+      expect(cells[6].date.day, 1);
+      expect(cells[6].date.month, 8);
+      expect(cells[6].isInMonth, isTrue);
+    });
+
+    test('marca como fora do mês as células de alinhamento', () {
+      final cells = AgendaCalendarBuilder.buildForMonth(
+        reference: DateTime(2026, 8),
+        occupancies: const [],
+      );
+
+      expect(cells[0].isInMonth, isFalse);
+      expect(cells[6].isInMonth, isTrue);
+    });
+
+    test('indexa ocupação pelo dia civil do início', () {
+      final cells = AgendaCalendarBuilder.buildForMonth(
+        reference: DateTime(2026, 8),
+        occupancies: [
+          _occupancy(
+            id: 'oc1',
+            start: DateTime(2026, 8, 10, 9, 0),
+            end: DateTime(2026, 8, 10, 11, 0),
+          ),
+        ],
+      );
+
+      final day10 = cells.firstWhere((c) => c.date.day == 10 && c.isInMonth);
+      expect(day10.occupancies.single.title, 'oc1');
+    });
+
+    test('ignora ocupações de outros meses', () {
+      final cells = AgendaCalendarBuilder.buildForMonth(
+        reference: DateTime(2026, 8),
+        occupancies: [
+          _occupancy(
+            id: 'julho',
+            start: DateTime(2026, 7, 10, 9, 0),
+            end: DateTime(2026, 7, 10, 11, 0),
+          ),
+          _occupancy(
+            id: 'setembro',
+            start: DateTime(2026, 9, 10, 9, 0),
+            end: DateTime(2026, 9, 10, 11, 0),
+          ),
+        ],
+      );
+
+      final daysWithEvents =
+          cells.where((c) => c.isInMonth && c.occupancies.isNotEmpty);
+      expect(daysWithEvents, isEmpty);
+    });
+
+    test('detecta conflito quando duas ocupações se sobrepõem', () {
+      final cells = AgendaCalendarBuilder.buildForMonth(
+        reference: DateTime(2026, 8),
+        occupancies: [
+          _occupancy(
+            id: 'a',
+            start: DateTime(2026, 8, 12, 9, 0),
+            end: DateTime(2026, 8, 12, 12, 0),
+          ),
+          _occupancy(
+            id: 'b',
+            start: DateTime(2026, 8, 12, 10, 0),
+            end: DateTime(2026, 8, 12, 14, 0),
+          ),
+        ],
+      );
+
+      final day12 = cells.firstWhere((c) => c.date.day == 12 && c.isInMonth);
+      expect(day12.hasConflict, isTrue);
+    });
+
+    test('não detecta conflito quando ocupaões são sequenciais', () {
+      final cells = AgendaCalendarBuilder.buildForMonth(
+        reference: DateTime(2026, 8),
+        occupancies: [
+          _occupancy(
+            id: 'a',
+            start: DateTime(2026, 8, 12, 9, 0),
+            end: DateTime(2026, 8, 12, 10, 0),
+          ),
+          _occupancy(
+            id: 'b',
+            start: DateTime(2026, 8, 12, 10, 0),
+            end: DateTime(2026, 8, 12, 11, 0),
+          ),
+        ],
+      );
+
+      final day12 = cells.firstWhere((c) => c.date.day == 12 && c.isInMonth);
+      expect(day12.hasConflict, isFalse);
+      expect(day12.occupancies.length, 2);
+    });
+
+    test('suporta primeira-feira da semana (segunda-feira = 1)', () {
+      // 01/08/2026 é sábado → offset 5 (sábado) considerando segunda=1.
+      final cells = AgendaCalendarBuilder.buildForMonth(
+        reference: DateTime(2026, 8),
+        occupancies: const [],
+        firstDayOfWeek: DateTime.monday,
+      );
+
+      // Dia 1 deve estar na 6ª coluna (índice 5).
+      final dayOne = cells.indexWhere(
+        (c) => c.date.day == 1 && c.date.month == 8,
+      );
+      expect(dayOne, 5);
+    });
+  });
+}

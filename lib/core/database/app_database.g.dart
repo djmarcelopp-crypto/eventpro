@@ -18371,6 +18371,432 @@ class UserFeedbacksCompanion extends UpdateCompanion<UserFeedbackRow> {
   }
 }
 
+class $AgendaQuickNotesTable extends AgendaQuickNotes
+    with TableInfo<$AgendaQuickNotesTable, AgendaQuickNoteRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AgendaQuickNotesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayKeyMeta = const VerificationMeta('dayKey');
+  @override
+  late final GeneratedColumn<String> dayKey = GeneratedColumn<String>(
+    'day_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _occupancyIdMeta = const VerificationMeta(
+    'occupancyId',
+  );
+  @override
+  late final GeneratedColumn<String> occupancyId = GeneratedColumn<String>(
+    'occupancy_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteTextMeta = const VerificationMeta(
+    'noteText',
+  );
+  @override
+  late final GeneratedColumn<String> noteText = GeneratedColumn<String>(
+    'note_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _doneMeta = const VerificationMeta('done');
+  @override
+  late final GeneratedColumn<bool> done = GeneratedColumn<bool>(
+    'done',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("done" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    dayKey,
+    occupancyId,
+    noteText,
+    done,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'agenda_quick_notes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AgendaQuickNoteRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('day_key')) {
+      context.handle(
+        _dayKeyMeta,
+        dayKey.isAcceptableOrUnknown(data['day_key']!, _dayKeyMeta),
+      );
+    }
+    if (data.containsKey('occupancy_id')) {
+      context.handle(
+        _occupancyIdMeta,
+        occupancyId.isAcceptableOrUnknown(
+          data['occupancy_id']!,
+          _occupancyIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('note_text')) {
+      context.handle(
+        _noteTextMeta,
+        noteText.isAcceptableOrUnknown(data['note_text']!, _noteTextMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_noteTextMeta);
+    }
+    if (data.containsKey('done')) {
+      context.handle(
+        _doneMeta,
+        done.isAcceptableOrUnknown(data['done']!, _doneMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_doneMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AgendaQuickNoteRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AgendaQuickNoteRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      dayKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day_key'],
+      )!,
+      occupancyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}occupancy_id'],
+      ),
+      noteText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note_text'],
+      )!,
+      done: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}done'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AgendaQuickNotesTable createAlias(String alias) {
+    return $AgendaQuickNotesTable(attachedDatabase, alias);
+  }
+}
+
+class AgendaQuickNoteRow extends DataClass
+    implements Insertable<AgendaQuickNoteRow> {
+  final String id;
+
+  /// Dia civil (ISO `YYYY-MM-DD`) ao qual a nota pertence — sempre presente,
+  /// permite notas criadas pela IA sem compromisso explícito (§5). Default
+  /// vazio apenas para permitir o `addColumn` na migração v14→v15 (dados
+  /// dessa versão são só de desenvolvimento).
+  final String dayKey;
+
+  /// `AgendaOccupancy.id` estável DO compromisso ao qual a nota pertence,
+  /// quando criada a partir do painel de detalhes (§4). Opcional: uma nota
+  /// pode pertencer apenas ao dia.
+  final String? occupancyId;
+
+  /// Conteúdo da nota rápida ("abastecer", "comprar gelo"…). Não pode
+  /// chamar-se `text` (entra em conflito com o construtor `Table.text`).
+  final String noteText;
+  final bool done;
+  final int createdAt;
+  const AgendaQuickNoteRow({
+    required this.id,
+    required this.dayKey,
+    this.occupancyId,
+    required this.noteText,
+    required this.done,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['day_key'] = Variable<String>(dayKey);
+    if (!nullToAbsent || occupancyId != null) {
+      map['occupancy_id'] = Variable<String>(occupancyId);
+    }
+    map['note_text'] = Variable<String>(noteText);
+    map['done'] = Variable<bool>(done);
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  AgendaQuickNotesCompanion toCompanion(bool nullToAbsent) {
+    return AgendaQuickNotesCompanion(
+      id: Value(id),
+      dayKey: Value(dayKey),
+      occupancyId: occupancyId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(occupancyId),
+      noteText: Value(noteText),
+      done: Value(done),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory AgendaQuickNoteRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AgendaQuickNoteRow(
+      id: serializer.fromJson<String>(json['id']),
+      dayKey: serializer.fromJson<String>(json['dayKey']),
+      occupancyId: serializer.fromJson<String?>(json['occupancyId']),
+      noteText: serializer.fromJson<String>(json['noteText']),
+      done: serializer.fromJson<bool>(json['done']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'dayKey': serializer.toJson<String>(dayKey),
+      'occupancyId': serializer.toJson<String?>(occupancyId),
+      'noteText': serializer.toJson<String>(noteText),
+      'done': serializer.toJson<bool>(done),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  AgendaQuickNoteRow copyWith({
+    String? id,
+    String? dayKey,
+    Value<String?> occupancyId = const Value.absent(),
+    String? noteText,
+    bool? done,
+    int? createdAt,
+  }) => AgendaQuickNoteRow(
+    id: id ?? this.id,
+    dayKey: dayKey ?? this.dayKey,
+    occupancyId: occupancyId.present ? occupancyId.value : this.occupancyId,
+    noteText: noteText ?? this.noteText,
+    done: done ?? this.done,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  AgendaQuickNoteRow copyWithCompanion(AgendaQuickNotesCompanion data) {
+    return AgendaQuickNoteRow(
+      id: data.id.present ? data.id.value : this.id,
+      dayKey: data.dayKey.present ? data.dayKey.value : this.dayKey,
+      occupancyId: data.occupancyId.present
+          ? data.occupancyId.value
+          : this.occupancyId,
+      noteText: data.noteText.present ? data.noteText.value : this.noteText,
+      done: data.done.present ? data.done.value : this.done,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AgendaQuickNoteRow(')
+          ..write('id: $id, ')
+          ..write('dayKey: $dayKey, ')
+          ..write('occupancyId: $occupancyId, ')
+          ..write('noteText: $noteText, ')
+          ..write('done: $done, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, dayKey, occupancyId, noteText, done, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AgendaQuickNoteRow &&
+          other.id == this.id &&
+          other.dayKey == this.dayKey &&
+          other.occupancyId == this.occupancyId &&
+          other.noteText == this.noteText &&
+          other.done == this.done &&
+          other.createdAt == this.createdAt);
+}
+
+class AgendaQuickNotesCompanion extends UpdateCompanion<AgendaQuickNoteRow> {
+  final Value<String> id;
+  final Value<String> dayKey;
+  final Value<String?> occupancyId;
+  final Value<String> noteText;
+  final Value<bool> done;
+  final Value<int> createdAt;
+  final Value<int> rowid;
+  const AgendaQuickNotesCompanion({
+    this.id = const Value.absent(),
+    this.dayKey = const Value.absent(),
+    this.occupancyId = const Value.absent(),
+    this.noteText = const Value.absent(),
+    this.done = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AgendaQuickNotesCompanion.insert({
+    required String id,
+    this.dayKey = const Value.absent(),
+    this.occupancyId = const Value.absent(),
+    required String noteText,
+    required bool done,
+    required int createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       noteText = Value(noteText),
+       done = Value(done),
+       createdAt = Value(createdAt);
+  static Insertable<AgendaQuickNoteRow> custom({
+    Expression<String>? id,
+    Expression<String>? dayKey,
+    Expression<String>? occupancyId,
+    Expression<String>? noteText,
+    Expression<bool>? done,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (dayKey != null) 'day_key': dayKey,
+      if (occupancyId != null) 'occupancy_id': occupancyId,
+      if (noteText != null) 'note_text': noteText,
+      if (done != null) 'done': done,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AgendaQuickNotesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? dayKey,
+    Value<String?>? occupancyId,
+    Value<String>? noteText,
+    Value<bool>? done,
+    Value<int>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return AgendaQuickNotesCompanion(
+      id: id ?? this.id,
+      dayKey: dayKey ?? this.dayKey,
+      occupancyId: occupancyId ?? this.occupancyId,
+      noteText: noteText ?? this.noteText,
+      done: done ?? this.done,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (dayKey.present) {
+      map['day_key'] = Variable<String>(dayKey.value);
+    }
+    if (occupancyId.present) {
+      map['occupancy_id'] = Variable<String>(occupancyId.value);
+    }
+    if (noteText.present) {
+      map['note_text'] = Variable<String>(noteText.value);
+    }
+    if (done.present) {
+      map['done'] = Variable<bool>(done.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AgendaQuickNotesCompanion(')
+          ..write('id: $id, ')
+          ..write('dayKey: $dayKey, ')
+          ..write('occupancyId: $occupancyId, ')
+          ..write('noteText: $noteText, ')
+          ..write('done: $done, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -18420,6 +18846,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $InvoicesTable invoices = $InvoicesTable(this);
   late final $InvoiceItemsTable invoiceItems = $InvoiceItemsTable(this);
   late final $UserFeedbacksTable userFeedbacks = $UserFeedbacksTable(this);
+  late final $AgendaQuickNotesTable agendaQuickNotes = $AgendaQuickNotesTable(
+    this,
+  );
   late final Index idxClientsCreatedAt = Index(
     'idx_clients_created_at',
     'CREATE INDEX idx_clients_created_at ON clients (created_at)',
@@ -18600,6 +19029,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_user_feedbacks_created_at',
     'CREATE INDEX idx_user_feedbacks_created_at ON user_feedbacks (created_at)',
   );
+  late final Index idxAgendaQuickNotesOccupancy = Index(
+    'idx_agenda_quick_notes_occupancy',
+    'CREATE INDEX idx_agenda_quick_notes_occupancy ON agenda_quick_notes (occupancy_id)',
+  );
   late final ClientsDao clientsDao = ClientsDao(this as AppDatabase);
   late final CompanyProfilesDao companyProfilesDao = CompanyProfilesDao(
     this as AppDatabase,
@@ -18645,6 +19078,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final UserFeedbacksDao userFeedbacksDao = UserFeedbacksDao(
     this as AppDatabase,
   );
+  late final AgendaQuickNotesDao agendaQuickNotesDao = AgendaQuickNotesDao(
+    this as AppDatabase,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -18679,6 +19115,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     invoices,
     invoiceItems,
     userFeedbacks,
+    agendaQuickNotes,
     idxClientsCreatedAt,
     idxCatalogItemsActive,
     idxCatalogItemsType,
@@ -18724,6 +19161,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxInvoicesNumber,
     idxInvoiceItemsInvoiceId,
     idxUserFeedbacksCreatedAt,
+    idxAgendaQuickNotesOccupancy,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -33116,6 +33554,237 @@ typedef $$UserFeedbacksTableProcessedTableManager =
       UserFeedbackRow,
       PrefetchHooks Function()
     >;
+typedef $$AgendaQuickNotesTableCreateCompanionBuilder =
+    AgendaQuickNotesCompanion Function({
+      required String id,
+      Value<String> dayKey,
+      Value<String?> occupancyId,
+      required String noteText,
+      required bool done,
+      required int createdAt,
+      Value<int> rowid,
+    });
+typedef $$AgendaQuickNotesTableUpdateCompanionBuilder =
+    AgendaQuickNotesCompanion Function({
+      Value<String> id,
+      Value<String> dayKey,
+      Value<String?> occupancyId,
+      Value<String> noteText,
+      Value<bool> done,
+      Value<int> createdAt,
+      Value<int> rowid,
+    });
+
+class $$AgendaQuickNotesTableFilterComposer
+    extends Composer<_$AppDatabase, $AgendaQuickNotesTable> {
+  $$AgendaQuickNotesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dayKey => $composableBuilder(
+    column: $table.dayKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get occupancyId => $composableBuilder(
+    column: $table.occupancyId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get noteText => $composableBuilder(
+    column: $table.noteText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get done => $composableBuilder(
+    column: $table.done,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AgendaQuickNotesTableOrderingComposer
+    extends Composer<_$AppDatabase, $AgendaQuickNotesTable> {
+  $$AgendaQuickNotesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dayKey => $composableBuilder(
+    column: $table.dayKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get occupancyId => $composableBuilder(
+    column: $table.occupancyId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get noteText => $composableBuilder(
+    column: $table.noteText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get done => $composableBuilder(
+    column: $table.done,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AgendaQuickNotesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AgendaQuickNotesTable> {
+  $$AgendaQuickNotesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get dayKey =>
+      $composableBuilder(column: $table.dayKey, builder: (column) => column);
+
+  GeneratedColumn<String> get occupancyId => $composableBuilder(
+    column: $table.occupancyId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get noteText =>
+      $composableBuilder(column: $table.noteText, builder: (column) => column);
+
+  GeneratedColumn<bool> get done =>
+      $composableBuilder(column: $table.done, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$AgendaQuickNotesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AgendaQuickNotesTable,
+          AgendaQuickNoteRow,
+          $$AgendaQuickNotesTableFilterComposer,
+          $$AgendaQuickNotesTableOrderingComposer,
+          $$AgendaQuickNotesTableAnnotationComposer,
+          $$AgendaQuickNotesTableCreateCompanionBuilder,
+          $$AgendaQuickNotesTableUpdateCompanionBuilder,
+          (
+            AgendaQuickNoteRow,
+            BaseReferences<
+              _$AppDatabase,
+              $AgendaQuickNotesTable,
+              AgendaQuickNoteRow
+            >,
+          ),
+          AgendaQuickNoteRow,
+          PrefetchHooks Function()
+        > {
+  $$AgendaQuickNotesTableTableManager(
+    _$AppDatabase db,
+    $AgendaQuickNotesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AgendaQuickNotesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AgendaQuickNotesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AgendaQuickNotesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> dayKey = const Value.absent(),
+                Value<String?> occupancyId = const Value.absent(),
+                Value<String> noteText = const Value.absent(),
+                Value<bool> done = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AgendaQuickNotesCompanion(
+                id: id,
+                dayKey: dayKey,
+                occupancyId: occupancyId,
+                noteText: noteText,
+                done: done,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String> dayKey = const Value.absent(),
+                Value<String?> occupancyId = const Value.absent(),
+                required String noteText,
+                required bool done,
+                required int createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => AgendaQuickNotesCompanion.insert(
+                id: id,
+                dayKey: dayKey,
+                occupancyId: occupancyId,
+                noteText: noteText,
+                done: done,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AgendaQuickNotesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AgendaQuickNotesTable,
+      AgendaQuickNoteRow,
+      $$AgendaQuickNotesTableFilterComposer,
+      $$AgendaQuickNotesTableOrderingComposer,
+      $$AgendaQuickNotesTableAnnotationComposer,
+      $$AgendaQuickNotesTableCreateCompanionBuilder,
+      $$AgendaQuickNotesTableUpdateCompanionBuilder,
+      (
+        AgendaQuickNoteRow,
+        BaseReferences<
+          _$AppDatabase,
+          $AgendaQuickNotesTable,
+          AgendaQuickNoteRow
+        >,
+      ),
+      AgendaQuickNoteRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -33185,6 +33854,8 @@ class $AppDatabaseManager {
       $$InvoiceItemsTableTableManager(_db, _db.invoiceItems);
   $$UserFeedbacksTableTableManager get userFeedbacks =>
       $$UserFeedbacksTableTableManager(_db, _db.userFeedbacks);
+  $$AgendaQuickNotesTableTableManager get agendaQuickNotes =>
+      $$AgendaQuickNotesTableTableManager(_db, _db.agendaQuickNotes);
 }
 
 mixin _$ClientsDaoMixin on DatabaseAccessor<AppDatabase> {
@@ -33601,4 +34272,20 @@ class UserFeedbacksDaoManager {
   UserFeedbacksDaoManager(this._db);
   $$UserFeedbacksTableTableManager get userFeedbacks =>
       $$UserFeedbacksTableTableManager(_db.attachedDatabase, _db.userFeedbacks);
+}
+
+mixin _$AgendaQuickNotesDaoMixin on DatabaseAccessor<AppDatabase> {
+  $AgendaQuickNotesTable get agendaQuickNotes =>
+      attachedDatabase.agendaQuickNotes;
+  AgendaQuickNotesDaoManager get managers => AgendaQuickNotesDaoManager(this);
+}
+
+class AgendaQuickNotesDaoManager {
+  final _$AgendaQuickNotesDaoMixin _db;
+  AgendaQuickNotesDaoManager(this._db);
+  $$AgendaQuickNotesTableTableManager get agendaQuickNotes =>
+      $$AgendaQuickNotesTableTableManager(
+        _db.attachedDatabase,
+        _db.agendaQuickNotes,
+      );
 }

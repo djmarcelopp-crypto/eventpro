@@ -52,6 +52,9 @@ dependencies:
   # HMAC-SHA-256 for assistant audit token fingerprints (AI-015).
   crypto: ^3.0.7
   barcode: ^2.2.9
+  # PLAY 024 v1.1 §2 — captura de voz (speech-to-text) para o microfone da IA
+  # da Agenda (estados Idle/Escutando/Processando/Respondendo).
+  speech_to_text: ^7.0.2
 
 dev_dependencies:
   flutter_test:
@@ -76,6 +79,17 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+    - family: Playfair Display
+      fonts:
+        - asset: assets/fonts/PlayfairDisplay.ttf
+
 
   assets:
     - assets/branding/eventpro_logo.png

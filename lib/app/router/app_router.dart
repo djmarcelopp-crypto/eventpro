@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/agenda/agenda_block_detail_screen.dart';
 import '../../features/agenda/agenda_screen.dart';
+import '../../features/agenda/models/agenda_block.dart';
 import '../../features/agenda/new_agenda_block_screen.dart';
 import '../../features/catalog/catalog_item_detail_screen.dart';
 import '../../features/catalog/catalog_screen.dart';
@@ -309,7 +310,13 @@ abstract class AppRouter {
           routes: [
             GoRoute(
               path: 'new',
-              builder: (context, state) => const NewAgendaBlockScreen(),
+              builder: (context, state) => NewAgendaBlockScreen(
+                // PLAY FINAL v1.2 §2 — DUPLICAR: prefilled source para abrir
+                // em modo edição e salvar como novo compromisso.
+                duplicateSource: state.extra is AgendaBlock
+                    ? (state.extra as AgendaBlock)
+                    : null,
+              ),
             ),
             GoRoute(
               path: ':id',

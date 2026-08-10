@@ -56,6 +56,21 @@ class AgendaAvailabilityRequestParser {
   /// or not supported.
   AgendaAvailabilityParseResult parse(String phrase) {
     final normalized = _normalize(phrase);
+
+    // PLAY 024 §5 — NOTA RÁPIDA em linguagem natural. Detectado ANTES da
+    // lógica de datas: frases de lembrete imperativo ("me lembra de X",
+    // "não esquecer de X", "comprar gelo") não são perguntas de agenda.
+    final noteText = _extractQuickNote(normalized);
+    if (noteText != null) {
+      return AgendaAvailabilityParseResult.success(
+        AgendaAvailabilityRequest(
+          intent: AgendaAvailabilityIntent.note,
+          query: AgendaQuery.day(clock()),
+          noteText: noteText,
+        ),
+      );
+    }
+
     final now = clock();
 
     final explicitDates = _datePattern
@@ -307,4 +322,96 @@ class AgendaAvailabilityRequestParser {
       endMinute: match.group(4) == null ? 0 : int.parse(match.group(4)!),
     );
   }
+
+  /// PLAY 024 §5 — extrai o texto de uma NOTA RÁPIDA a partir de uma frase
+  /// de lembrete imperativo, quando reconhecida. Retorna o texto limpo ou
+  /// `null` quando a frase não é um pedido de nota.
+  ///
+  /// Reconhece prefixos ("me lembra de", "me lembre para", "anotar",
+  /// "não esquecer de") e, como fallback, comandos curtos imperativos comuns
+  /// das Notas Rápidas (abastecer, comprar, buscar, pegar, fazer, passar na).
+  static String? _extractQuickNote(String normalized) {
+    String text = normalized.trim();
+    if (text.isEmpty) {
+      return null;
+    }
+
+    // Prefixos explícitos de lembrete.
+    final prefixes = <String>[
+      'me lembra de ',
+      'me lembra pra ',
+      'me lembre de ',
+      'me lembre para ',
+      'me lembrar de ',
+      'não esquecer de ',
+      'nao esquecer de ',
+      'anonte ',
+      'anotar ',
+      'nota: ',
+      'lembrar de ',
+    ];
+    for (final prefix in prefixes) {
+      if (text.startsWith(prefix)) {
+        return _cleanNote(_stripTrailing(text.substring(prefix.length)));
+      }
+    }
+    for (final p in prefixes) {
+      if (text.contains(p)) {
+        final idx = text.indexOf(p) + p.length;
+        final candidate = text.substring(idx).trim();
+        if (candidate.length >= 3) {
+          return _cleanNote(_stripTrailing(candidate));
+        }
+      }
+    }
+
+    // Palavras de virada após o prefixo (ex.: "me lembra que amanhã abastecer").
+    const turners = ['que ', 'para ', 'pra '];
+    // Fallback: comando curto e imperativo (começa com verbo de ação).
+    const actionVerbs = [
+      'abastecer',
+      'comprar',
+      'buscar',
+      'pegar',
+      'fazer',
+      'passar na',
+      'passar no',
+      'levar',
+      'trazer',
+      'retirar',
+      'agendar',
+      'pagar',
+      'reservar',
+      'atender',
+      'enviar',
+      'verificar',
+    ];
+    for (final verb in actionVerbs) {
+      if (text.startsWith(verb)) {
+        for (final t in turners) {
+          if (text.startsWith(t, verb.length)) {
+            return _cleanNote(
+              _stripTrailing(text.substring(verb.length + t.length)),
+            );
+          }
+        }
+        return _cleanNote(_stripTrailing(text.substring(verb.length)));
+      }
+    }
+
+    // Evita confundir perguntas de agenda que contêm "comprar" etc.
+    return null;
+  }
+
+  static String _cleanNote(String value) {
+    final trimmed = value.trim();
+    // Remove pontuação/acentuação de fecho e marcadores de pergunta.
+    var out = trimmed.replaceAll(RegExp(r'[?!.]+$'), '').trim();
+    while (out.endsWith(' de ') || out.endsWith(' para ')) {
+      out = out.substring(0, out.length - ' de '.length).trim();
+    }
+    return out;
+  }
+
+  static String _stripTrailing(String value) => value.trim();
 }

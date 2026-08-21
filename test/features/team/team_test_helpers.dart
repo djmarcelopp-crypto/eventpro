@@ -84,6 +84,16 @@ TeamMember buildTestMember({
   String roleId = 'role-dj',
   int dailyRate = 25_000,
   TeamMemberStatus status = TeamMemberStatus.active,
+  String? email,
+  String? photoReference,
+  String? pix,
+  String? pixHolderName,
+  String? bank,
+  String? agency,
+  String? account,
+  TeamMemberAccountType? accountType,
+  TeamMemberAccountHolderType? accountHolderType,
+  int? professionalRating,
 }) {
   final now = DateTime(2026, 1, 1);
   return TeamMember(
@@ -93,6 +103,16 @@ TeamMember buildTestMember({
     roleId: roleId,
     dailyRate: dailyRate,
     status: status,
+    email: email,
+    photoReference: photoReference,
+    pix: pix,
+    pixHolderName: pixHolderName,
+    bank: bank,
+    agency: agency,
+    account: account,
+    accountType: accountType,
+    accountHolderType: accountHolderType,
+    professionalRating: professionalRating,
     createdAt: now,
     updatedAt: now,
   );

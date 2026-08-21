@@ -3932,6 +3932,40 @@ class $QuotesTable extends Quotes with TableInfo<$QuotesTable, QuoteRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
+    'revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _responsibleNameMeta = const VerificationMeta(
+    'responsibleName',
+  );
+  @override
+  late final GeneratedColumn<String> responsibleName = GeneratedColumn<String>(
+    'responsible_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paymentTermsMeta = const VerificationMeta(
+    'paymentTerms',
+  );
+  @override
+  late final GeneratedColumn<String> paymentTerms = GeneratedColumn<String>(
+    'payment_terms',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -3977,6 +4011,9 @@ class $QuotesTable extends Quotes with TableInfo<$QuotesTable, QuoteRow> {
     validUntil,
     notes,
     internalNotes,
+    revision,
+    responsibleName,
+    paymentTerms,
     createdAt,
     updatedAt,
     approvedAt,
@@ -4076,6 +4113,30 @@ class $QuotesTable extends Quotes with TableInfo<$QuotesTable, QuoteRow> {
         ),
       );
     }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    }
+    if (data.containsKey('responsible_name')) {
+      context.handle(
+        _responsibleNameMeta,
+        responsibleName.isAcceptableOrUnknown(
+          data['responsible_name']!,
+          _responsibleNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payment_terms')) {
+      context.handle(
+        _paymentTermsMeta,
+        paymentTerms.isAcceptableOrUnknown(
+          data['payment_terms']!,
+          _paymentTermsMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -4147,6 +4208,18 @@ class $QuotesTable extends Quotes with TableInfo<$QuotesTable, QuoteRow> {
         DriftSqlType.string,
         data['${effectivePrefix}internal_notes'],
       ),
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}revision'],
+      )!,
+      responsibleName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}responsible_name'],
+      ),
+      paymentTerms: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payment_terms'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
@@ -4179,6 +4252,19 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
   final String? validUntil;
   final String? notes;
   final String? internalNotes;
+
+  /// Revision counter (FASE 3 — Orçamentos, Etapa 1). Starts at 1 and is
+  /// bumped every time a post-approval change is accepted. Default 1 keeps
+  /// existing drafts/sent quotes on revision 1 after migration.
+  final int revision;
+
+  /// Free-text name of the person responsible for the quote (FASE 3).
+  /// Optional; no user system is wired yet.
+  final String? responsibleName;
+
+  /// Commercial/payment terms of the quote (FASE 3). Optional; separate from
+  /// the company snapshot payment terms so each quote can carry its own.
+  final String? paymentTerms;
   final int createdAt;
   final int updatedAt;
   final int? approvedAt;
@@ -4193,6 +4279,9 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
     this.validUntil,
     this.notes,
     this.internalNotes,
+    required this.revision,
+    this.responsibleName,
+    this.paymentTerms,
     required this.createdAt,
     required this.updatedAt,
     this.approvedAt,
@@ -4215,6 +4304,13 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
     }
     if (!nullToAbsent || internalNotes != null) {
       map['internal_notes'] = Variable<String>(internalNotes);
+    }
+    map['revision'] = Variable<int>(revision);
+    if (!nullToAbsent || responsibleName != null) {
+      map['responsible_name'] = Variable<String>(responsibleName);
+    }
+    if (!nullToAbsent || paymentTerms != null) {
+      map['payment_terms'] = Variable<String>(paymentTerms);
     }
     map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
@@ -4242,6 +4338,13 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
       internalNotes: internalNotes == null && nullToAbsent
           ? const Value.absent()
           : Value(internalNotes),
+      revision: Value(revision),
+      responsibleName: responsibleName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(responsibleName),
+      paymentTerms: paymentTerms == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paymentTerms),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       approvedAt: approvedAt == null && nullToAbsent
@@ -4266,6 +4369,9 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
       validUntil: serializer.fromJson<String?>(json['validUntil']),
       notes: serializer.fromJson<String?>(json['notes']),
       internalNotes: serializer.fromJson<String?>(json['internalNotes']),
+      revision: serializer.fromJson<int>(json['revision']),
+      responsibleName: serializer.fromJson<String?>(json['responsibleName']),
+      paymentTerms: serializer.fromJson<String?>(json['paymentTerms']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
       approvedAt: serializer.fromJson<int?>(json['approvedAt']),
@@ -4285,6 +4391,9 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
       'validUntil': serializer.toJson<String?>(validUntil),
       'notes': serializer.toJson<String?>(notes),
       'internalNotes': serializer.toJson<String?>(internalNotes),
+      'revision': serializer.toJson<int>(revision),
+      'responsibleName': serializer.toJson<String?>(responsibleName),
+      'paymentTerms': serializer.toJson<String?>(paymentTerms),
       'createdAt': serializer.toJson<int>(createdAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
       'approvedAt': serializer.toJson<int?>(approvedAt),
@@ -4302,6 +4411,9 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
     Value<String?> validUntil = const Value.absent(),
     Value<String?> notes = const Value.absent(),
     Value<String?> internalNotes = const Value.absent(),
+    int? revision,
+    Value<String?> responsibleName = const Value.absent(),
+    Value<String?> paymentTerms = const Value.absent(),
     int? createdAt,
     int? updatedAt,
     Value<int?> approvedAt = const Value.absent(),
@@ -4318,6 +4430,11 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
     internalNotes: internalNotes.present
         ? internalNotes.value
         : this.internalNotes,
+    revision: revision ?? this.revision,
+    responsibleName: responsibleName.present
+        ? responsibleName.value
+        : this.responsibleName,
+    paymentTerms: paymentTerms.present ? paymentTerms.value : this.paymentTerms,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     approvedAt: approvedAt.present ? approvedAt.value : this.approvedAt,
@@ -4346,6 +4463,13 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
       internalNotes: data.internalNotes.present
           ? data.internalNotes.value
           : this.internalNotes,
+      revision: data.revision.present ? data.revision.value : this.revision,
+      responsibleName: data.responsibleName.present
+          ? data.responsibleName.value
+          : this.responsibleName,
+      paymentTerms: data.paymentTerms.present
+          ? data.paymentTerms.value
+          : this.paymentTerms,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       approvedAt: data.approvedAt.present
@@ -4367,6 +4491,9 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
           ..write('validUntil: $validUntil, ')
           ..write('notes: $notes, ')
           ..write('internalNotes: $internalNotes, ')
+          ..write('revision: $revision, ')
+          ..write('responsibleName: $responsibleName, ')
+          ..write('paymentTerms: $paymentTerms, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('approvedAt: $approvedAt')
@@ -4386,6 +4513,9 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
     validUntil,
     notes,
     internalNotes,
+    revision,
+    responsibleName,
+    paymentTerms,
     createdAt,
     updatedAt,
     approvedAt,
@@ -4404,6 +4534,9 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
           other.validUntil == this.validUntil &&
           other.notes == this.notes &&
           other.internalNotes == this.internalNotes &&
+          other.revision == this.revision &&
+          other.responsibleName == this.responsibleName &&
+          other.paymentTerms == this.paymentTerms &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.approvedAt == this.approvedAt);
@@ -4420,6 +4553,9 @@ class QuotesCompanion extends UpdateCompanion<QuoteRow> {
   final Value<String?> validUntil;
   final Value<String?> notes;
   final Value<String?> internalNotes;
+  final Value<int> revision;
+  final Value<String?> responsibleName;
+  final Value<String?> paymentTerms;
   final Value<int> createdAt;
   final Value<int> updatedAt;
   final Value<int?> approvedAt;
@@ -4435,6 +4571,9 @@ class QuotesCompanion extends UpdateCompanion<QuoteRow> {
     this.validUntil = const Value.absent(),
     this.notes = const Value.absent(),
     this.internalNotes = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.responsibleName = const Value.absent(),
+    this.paymentTerms = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.approvedAt = const Value.absent(),
@@ -4451,6 +4590,9 @@ class QuotesCompanion extends UpdateCompanion<QuoteRow> {
     this.validUntil = const Value.absent(),
     this.notes = const Value.absent(),
     this.internalNotes = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.responsibleName = const Value.absent(),
+    this.paymentTerms = const Value.absent(),
     required int createdAt,
     required int updatedAt,
     this.approvedAt = const Value.absent(),
@@ -4475,6 +4617,9 @@ class QuotesCompanion extends UpdateCompanion<QuoteRow> {
     Expression<String>? validUntil,
     Expression<String>? notes,
     Expression<String>? internalNotes,
+    Expression<int>? revision,
+    Expression<String>? responsibleName,
+    Expression<String>? paymentTerms,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
     Expression<int>? approvedAt,
@@ -4491,6 +4636,9 @@ class QuotesCompanion extends UpdateCompanion<QuoteRow> {
       if (validUntil != null) 'valid_until': validUntil,
       if (notes != null) 'notes': notes,
       if (internalNotes != null) 'internal_notes': internalNotes,
+      if (revision != null) 'revision': revision,
+      if (responsibleName != null) 'responsible_name': responsibleName,
+      if (paymentTerms != null) 'payment_terms': paymentTerms,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (approvedAt != null) 'approved_at': approvedAt,
@@ -4509,6 +4657,9 @@ class QuotesCompanion extends UpdateCompanion<QuoteRow> {
     Value<String?>? validUntil,
     Value<String?>? notes,
     Value<String?>? internalNotes,
+    Value<int>? revision,
+    Value<String?>? responsibleName,
+    Value<String?>? paymentTerms,
     Value<int>? createdAt,
     Value<int>? updatedAt,
     Value<int?>? approvedAt,
@@ -4525,6 +4676,9 @@ class QuotesCompanion extends UpdateCompanion<QuoteRow> {
       validUntil: validUntil ?? this.validUntil,
       notes: notes ?? this.notes,
       internalNotes: internalNotes ?? this.internalNotes,
+      revision: revision ?? this.revision,
+      responsibleName: responsibleName ?? this.responsibleName,
+      paymentTerms: paymentTerms ?? this.paymentTerms,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       approvedAt: approvedAt ?? this.approvedAt,
@@ -4565,6 +4719,15 @@ class QuotesCompanion extends UpdateCompanion<QuoteRow> {
     if (internalNotes.present) {
       map['internal_notes'] = Variable<String>(internalNotes.value);
     }
+    if (revision.present) {
+      map['revision'] = Variable<int>(revision.value);
+    }
+    if (responsibleName.present) {
+      map['responsible_name'] = Variable<String>(responsibleName.value);
+    }
+    if (paymentTerms.present) {
+      map['payment_terms'] = Variable<String>(paymentTerms.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
@@ -4593,6 +4756,9 @@ class QuotesCompanion extends UpdateCompanion<QuoteRow> {
           ..write('validUntil: $validUntil, ')
           ..write('notes: $notes, ')
           ..write('internalNotes: $internalNotes, ')
+          ..write('revision: $revision, ')
+          ..write('responsibleName: $responsibleName, ')
+          ..write('paymentTerms: $paymentTerms, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('approvedAt: $approvedAt, ')
@@ -9318,6 +9484,707 @@ class QuoteNumberSequencesCompanion
   }
 }
 
+class $QuoteRevisionChangesTable extends QuoteRevisionChanges
+    with TableInfo<$QuoteRevisionChangesTable, QuoteRevisionChangeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuoteRevisionChangesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quoteIdMeta = const VerificationMeta(
+    'quoteId',
+  );
+  @override
+  late final GeneratedColumn<String> quoteId = GeneratedColumn<String>(
+    'quote_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES quotes (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fieldNameMeta = const VerificationMeta(
+    'fieldName',
+  );
+  @override
+  late final GeneratedColumn<String> fieldName = GeneratedColumn<String>(
+    'field_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _beforeValueMeta = const VerificationMeta(
+    'beforeValue',
+  );
+  @override
+  late final GeneratedColumn<String> beforeValue = GeneratedColumn<String>(
+    'before_value',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _afterValueMeta = const VerificationMeta(
+    'afterValue',
+  );
+  @override
+  late final GeneratedColumn<String> afterValue = GeneratedColumn<String>(
+    'after_value',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _changedAtMeta = const VerificationMeta(
+    'changedAt',
+  );
+  @override
+  late final GeneratedColumn<int> changedAt = GeneratedColumn<int>(
+    'changed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _reviewedMeta = const VerificationMeta(
+    'reviewed',
+  );
+  @override
+  late final GeneratedColumn<bool> reviewed = GeneratedColumn<bool>(
+    'reviewed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("reviewed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _reviewedAtMeta = const VerificationMeta(
+    'reviewedAt',
+  );
+  @override
+  late final GeneratedColumn<int> reviewedAt = GeneratedColumn<int>(
+    'reviewed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    quoteId,
+    sortOrder,
+    kind,
+    description,
+    fieldName,
+    beforeValue,
+    afterValue,
+    changedAt,
+    reviewed,
+    reviewedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'quote_revision_changes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<QuoteRevisionChangeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('quote_id')) {
+      context.handle(
+        _quoteIdMeta,
+        quoteId.isAcceptableOrUnknown(data['quote_id']!, _quoteIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_quoteIdMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sortOrderMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_descriptionMeta);
+    }
+    if (data.containsKey('field_name')) {
+      context.handle(
+        _fieldNameMeta,
+        fieldName.isAcceptableOrUnknown(data['field_name']!, _fieldNameMeta),
+      );
+    }
+    if (data.containsKey('before_value')) {
+      context.handle(
+        _beforeValueMeta,
+        beforeValue.isAcceptableOrUnknown(
+          data['before_value']!,
+          _beforeValueMeta,
+        ),
+      );
+    }
+    if (data.containsKey('after_value')) {
+      context.handle(
+        _afterValueMeta,
+        afterValue.isAcceptableOrUnknown(data['after_value']!, _afterValueMeta),
+      );
+    }
+    if (data.containsKey('changed_at')) {
+      context.handle(
+        _changedAtMeta,
+        changedAt.isAcceptableOrUnknown(data['changed_at']!, _changedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_changedAtMeta);
+    }
+    if (data.containsKey('reviewed')) {
+      context.handle(
+        _reviewedMeta,
+        reviewed.isAcceptableOrUnknown(data['reviewed']!, _reviewedMeta),
+      );
+    }
+    if (data.containsKey('reviewed_at')) {
+      context.handle(
+        _reviewedAtMeta,
+        reviewedAt.isAcceptableOrUnknown(data['reviewed_at']!, _reviewedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  QuoteRevisionChangeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuoteRevisionChangeRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      quoteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quote_id'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
+      fieldName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}field_name'],
+      ),
+      beforeValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}before_value'],
+      ),
+      afterValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}after_value'],
+      ),
+      changedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}changed_at'],
+      )!,
+      reviewed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}reviewed'],
+      )!,
+      reviewedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reviewed_at'],
+      ),
+    );
+  }
+
+  @override
+  $QuoteRevisionChangesTable createAlias(String alias) {
+    return $QuoteRevisionChangesTable(attachedDatabase, alias);
+  }
+}
+
+class QuoteRevisionChangeRow extends DataClass
+    implements Insertable<QuoteRevisionChangeRow> {
+  final String id;
+  final String quoteId;
+
+  /// Ordena as alterações dentro de um orçamento (0, 1, 2…).
+  final int sortOrder;
+
+  /// Tipo canônico da alteração (ex.: `item_quantity_changed`,
+  /// `discount_changed`). Persistido como texto; veja
+  /// `QuoteRevisionChangeKind.storageName`.
+  final String kind;
+
+  /// Descrição legível e auto-explicativa ("Quantidade de Caixa de som
+  /// alterada de 1 para 2") para exibição sem lógica extra.
+  final String description;
+
+  /// Nome do campo afetado quando a alteração é atômica (ex.: `quantity`,
+  /// `unit_price_cents`, `discount_cents`, `payment_terms`).
+  final String? fieldName;
+
+  /// Valor anterior serializado (para diffs), quando aplicável.
+  final String? beforeValue;
+
+  /// Valor novo serializado (para diffs), quando aplicável.
+  final String? afterValue;
+
+  /// Quando a alteração foi registrada.
+  final int changedAt;
+
+  /// Se a alteração já foi revisada/aprovada pelo fluxo pós-aprovação.
+  /// Default false — nenhum fluxo ativo na Etapa 1.
+  final bool reviewed;
+
+  /// Quando a alteração foi revisada, se já tiver sido.
+  final int? reviewedAt;
+  const QuoteRevisionChangeRow({
+    required this.id,
+    required this.quoteId,
+    required this.sortOrder,
+    required this.kind,
+    required this.description,
+    this.fieldName,
+    this.beforeValue,
+    this.afterValue,
+    required this.changedAt,
+    required this.reviewed,
+    this.reviewedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['quote_id'] = Variable<String>(quoteId);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['kind'] = Variable<String>(kind);
+    map['description'] = Variable<String>(description);
+    if (!nullToAbsent || fieldName != null) {
+      map['field_name'] = Variable<String>(fieldName);
+    }
+    if (!nullToAbsent || beforeValue != null) {
+      map['before_value'] = Variable<String>(beforeValue);
+    }
+    if (!nullToAbsent || afterValue != null) {
+      map['after_value'] = Variable<String>(afterValue);
+    }
+    map['changed_at'] = Variable<int>(changedAt);
+    map['reviewed'] = Variable<bool>(reviewed);
+    if (!nullToAbsent || reviewedAt != null) {
+      map['reviewed_at'] = Variable<int>(reviewedAt);
+    }
+    return map;
+  }
+
+  QuoteRevisionChangesCompanion toCompanion(bool nullToAbsent) {
+    return QuoteRevisionChangesCompanion(
+      id: Value(id),
+      quoteId: Value(quoteId),
+      sortOrder: Value(sortOrder),
+      kind: Value(kind),
+      description: Value(description),
+      fieldName: fieldName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fieldName),
+      beforeValue: beforeValue == null && nullToAbsent
+          ? const Value.absent()
+          : Value(beforeValue),
+      afterValue: afterValue == null && nullToAbsent
+          ? const Value.absent()
+          : Value(afterValue),
+      changedAt: Value(changedAt),
+      reviewed: Value(reviewed),
+      reviewedAt: reviewedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reviewedAt),
+    );
+  }
+
+  factory QuoteRevisionChangeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuoteRevisionChangeRow(
+      id: serializer.fromJson<String>(json['id']),
+      quoteId: serializer.fromJson<String>(json['quoteId']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      kind: serializer.fromJson<String>(json['kind']),
+      description: serializer.fromJson<String>(json['description']),
+      fieldName: serializer.fromJson<String?>(json['fieldName']),
+      beforeValue: serializer.fromJson<String?>(json['beforeValue']),
+      afterValue: serializer.fromJson<String?>(json['afterValue']),
+      changedAt: serializer.fromJson<int>(json['changedAt']),
+      reviewed: serializer.fromJson<bool>(json['reviewed']),
+      reviewedAt: serializer.fromJson<int?>(json['reviewedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'quoteId': serializer.toJson<String>(quoteId),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'kind': serializer.toJson<String>(kind),
+      'description': serializer.toJson<String>(description),
+      'fieldName': serializer.toJson<String?>(fieldName),
+      'beforeValue': serializer.toJson<String?>(beforeValue),
+      'afterValue': serializer.toJson<String?>(afterValue),
+      'changedAt': serializer.toJson<int>(changedAt),
+      'reviewed': serializer.toJson<bool>(reviewed),
+      'reviewedAt': serializer.toJson<int?>(reviewedAt),
+    };
+  }
+
+  QuoteRevisionChangeRow copyWith({
+    String? id,
+    String? quoteId,
+    int? sortOrder,
+    String? kind,
+    String? description,
+    Value<String?> fieldName = const Value.absent(),
+    Value<String?> beforeValue = const Value.absent(),
+    Value<String?> afterValue = const Value.absent(),
+    int? changedAt,
+    bool? reviewed,
+    Value<int?> reviewedAt = const Value.absent(),
+  }) => QuoteRevisionChangeRow(
+    id: id ?? this.id,
+    quoteId: quoteId ?? this.quoteId,
+    sortOrder: sortOrder ?? this.sortOrder,
+    kind: kind ?? this.kind,
+    description: description ?? this.description,
+    fieldName: fieldName.present ? fieldName.value : this.fieldName,
+    beforeValue: beforeValue.present ? beforeValue.value : this.beforeValue,
+    afterValue: afterValue.present ? afterValue.value : this.afterValue,
+    changedAt: changedAt ?? this.changedAt,
+    reviewed: reviewed ?? this.reviewed,
+    reviewedAt: reviewedAt.present ? reviewedAt.value : this.reviewedAt,
+  );
+  QuoteRevisionChangeRow copyWithCompanion(QuoteRevisionChangesCompanion data) {
+    return QuoteRevisionChangeRow(
+      id: data.id.present ? data.id.value : this.id,
+      quoteId: data.quoteId.present ? data.quoteId.value : this.quoteId,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      fieldName: data.fieldName.present ? data.fieldName.value : this.fieldName,
+      beforeValue: data.beforeValue.present
+          ? data.beforeValue.value
+          : this.beforeValue,
+      afterValue: data.afterValue.present
+          ? data.afterValue.value
+          : this.afterValue,
+      changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
+      reviewed: data.reviewed.present ? data.reviewed.value : this.reviewed,
+      reviewedAt: data.reviewedAt.present
+          ? data.reviewedAt.value
+          : this.reviewedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuoteRevisionChangeRow(')
+          ..write('id: $id, ')
+          ..write('quoteId: $quoteId, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('kind: $kind, ')
+          ..write('description: $description, ')
+          ..write('fieldName: $fieldName, ')
+          ..write('beforeValue: $beforeValue, ')
+          ..write('afterValue: $afterValue, ')
+          ..write('changedAt: $changedAt, ')
+          ..write('reviewed: $reviewed, ')
+          ..write('reviewedAt: $reviewedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    quoteId,
+    sortOrder,
+    kind,
+    description,
+    fieldName,
+    beforeValue,
+    afterValue,
+    changedAt,
+    reviewed,
+    reviewedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuoteRevisionChangeRow &&
+          other.id == this.id &&
+          other.quoteId == this.quoteId &&
+          other.sortOrder == this.sortOrder &&
+          other.kind == this.kind &&
+          other.description == this.description &&
+          other.fieldName == this.fieldName &&
+          other.beforeValue == this.beforeValue &&
+          other.afterValue == this.afterValue &&
+          other.changedAt == this.changedAt &&
+          other.reviewed == this.reviewed &&
+          other.reviewedAt == this.reviewedAt);
+}
+
+class QuoteRevisionChangesCompanion
+    extends UpdateCompanion<QuoteRevisionChangeRow> {
+  final Value<String> id;
+  final Value<String> quoteId;
+  final Value<int> sortOrder;
+  final Value<String> kind;
+  final Value<String> description;
+  final Value<String?> fieldName;
+  final Value<String?> beforeValue;
+  final Value<String?> afterValue;
+  final Value<int> changedAt;
+  final Value<bool> reviewed;
+  final Value<int?> reviewedAt;
+  final Value<int> rowid;
+  const QuoteRevisionChangesCompanion({
+    this.id = const Value.absent(),
+    this.quoteId = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.description = const Value.absent(),
+    this.fieldName = const Value.absent(),
+    this.beforeValue = const Value.absent(),
+    this.afterValue = const Value.absent(),
+    this.changedAt = const Value.absent(),
+    this.reviewed = const Value.absent(),
+    this.reviewedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  QuoteRevisionChangesCompanion.insert({
+    required String id,
+    required String quoteId,
+    required int sortOrder,
+    required String kind,
+    required String description,
+    this.fieldName = const Value.absent(),
+    this.beforeValue = const Value.absent(),
+    this.afterValue = const Value.absent(),
+    required int changedAt,
+    this.reviewed = const Value.absent(),
+    this.reviewedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       quoteId = Value(quoteId),
+       sortOrder = Value(sortOrder),
+       kind = Value(kind),
+       description = Value(description),
+       changedAt = Value(changedAt);
+  static Insertable<QuoteRevisionChangeRow> custom({
+    Expression<String>? id,
+    Expression<String>? quoteId,
+    Expression<int>? sortOrder,
+    Expression<String>? kind,
+    Expression<String>? description,
+    Expression<String>? fieldName,
+    Expression<String>? beforeValue,
+    Expression<String>? afterValue,
+    Expression<int>? changedAt,
+    Expression<bool>? reviewed,
+    Expression<int>? reviewedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (quoteId != null) 'quote_id': quoteId,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (kind != null) 'kind': kind,
+      if (description != null) 'description': description,
+      if (fieldName != null) 'field_name': fieldName,
+      if (beforeValue != null) 'before_value': beforeValue,
+      if (afterValue != null) 'after_value': afterValue,
+      if (changedAt != null) 'changed_at': changedAt,
+      if (reviewed != null) 'reviewed': reviewed,
+      if (reviewedAt != null) 'reviewed_at': reviewedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  QuoteRevisionChangesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? quoteId,
+    Value<int>? sortOrder,
+    Value<String>? kind,
+    Value<String>? description,
+    Value<String?>? fieldName,
+    Value<String?>? beforeValue,
+    Value<String?>? afterValue,
+    Value<int>? changedAt,
+    Value<bool>? reviewed,
+    Value<int?>? reviewedAt,
+    Value<int>? rowid,
+  }) {
+    return QuoteRevisionChangesCompanion(
+      id: id ?? this.id,
+      quoteId: quoteId ?? this.quoteId,
+      sortOrder: sortOrder ?? this.sortOrder,
+      kind: kind ?? this.kind,
+      description: description ?? this.description,
+      fieldName: fieldName ?? this.fieldName,
+      beforeValue: beforeValue ?? this.beforeValue,
+      afterValue: afterValue ?? this.afterValue,
+      changedAt: changedAt ?? this.changedAt,
+      reviewed: reviewed ?? this.reviewed,
+      reviewedAt: reviewedAt ?? this.reviewedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (quoteId.present) {
+      map['quote_id'] = Variable<String>(quoteId.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (fieldName.present) {
+      map['field_name'] = Variable<String>(fieldName.value);
+    }
+    if (beforeValue.present) {
+      map['before_value'] = Variable<String>(beforeValue.value);
+    }
+    if (afterValue.present) {
+      map['after_value'] = Variable<String>(afterValue.value);
+    }
+    if (changedAt.present) {
+      map['changed_at'] = Variable<int>(changedAt.value);
+    }
+    if (reviewed.present) {
+      map['reviewed'] = Variable<bool>(reviewed.value);
+    }
+    if (reviewedAt.present) {
+      map['reviewed_at'] = Variable<int>(reviewedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuoteRevisionChangesCompanion(')
+          ..write('id: $id, ')
+          ..write('quoteId: $quoteId, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('kind: $kind, ')
+          ..write('description: $description, ')
+          ..write('fieldName: $fieldName, ')
+          ..write('beforeValue: $beforeValue, ')
+          ..write('afterValue: $afterValue, ')
+          ..write('changedAt: $changedAt, ')
+          ..write('reviewed: $reviewed, ')
+          ..write('reviewedAt: $reviewedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $AgendaBlocksTable extends AgendaBlocks
     with TableInfo<$AgendaBlocksTable, AgendaBlockRow> {
   @override
@@ -11324,6 +12191,17 @@ class $EquipmentsTable extends Equipments
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _barcodeMeta = const VerificationMeta(
+    'barcode',
+  );
+  @override
+  late final GeneratedColumn<String> barcode = GeneratedColumn<String>(
+    'barcode',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _totalQuantityMeta = const VerificationMeta(
     'totalQuantity',
   );
@@ -11334,6 +12212,17 @@ class $EquipmentsTable extends Equipments
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _imageReferenceMeta = const VerificationMeta(
+    'imageReference',
+  );
+  @override
+  late final GeneratedColumn<String> imageReference = GeneratedColumn<String>(
+    'image_reference',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
@@ -11373,7 +12262,9 @@ class $EquipmentsTable extends Equipments
     description,
     categoryId,
     serialNumber,
+    barcode,
     totalQuantity,
+    imageReference,
     status,
     createdAt,
     updatedAt,
@@ -11431,6 +12322,12 @@ class $EquipmentsTable extends Equipments
         ),
       );
     }
+    if (data.containsKey('barcode')) {
+      context.handle(
+        _barcodeMeta,
+        barcode.isAcceptableOrUnknown(data['barcode']!, _barcodeMeta),
+      );
+    }
     if (data.containsKey('total_quantity')) {
       context.handle(
         _totalQuantityMeta,
@@ -11441,6 +12338,15 @@ class $EquipmentsTable extends Equipments
       );
     } else if (isInserting) {
       context.missing(_totalQuantityMeta);
+    }
+    if (data.containsKey('image_reference')) {
+      context.handle(
+        _imageReferenceMeta,
+        imageReference.isAcceptableOrUnknown(
+          data['image_reference']!,
+          _imageReferenceMeta,
+        ),
+      );
     }
     if (data.containsKey('status')) {
       context.handle(
@@ -11495,10 +12401,18 @@ class $EquipmentsTable extends Equipments
         DriftSqlType.string,
         data['${effectivePrefix}serial_number'],
       ),
+      barcode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}barcode'],
+      ),
       totalQuantity: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}total_quantity'],
       )!,
+      imageReference: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image_reference'],
+      ),
       status: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}status'],
@@ -11526,7 +12440,18 @@ class EquipmentRow extends DataClass implements Insertable<EquipmentRow> {
   final String description;
   final String categoryId;
   final String? serialNumber;
+
+  /// Optional barcode code, filled by manual typing or by a physical HID
+  /// reader (USB/Bluetooth) that behaves like a keyboard. `null` when the
+  /// item has no barcode.
+  final String? barcode;
   final int totalQuantity;
+
+  /// Optional reference to the committed equipment photo stored via the local
+  /// app image storage (equipment/images/...). `null` when the item has no
+  /// photo. Persisted as a path reference — the bytes live on disk, not in
+  /// SQLite (offline-first, consistent with Catalog items).
+  final String? imageReference;
 
   /// Serialized [EquipmentStatus] name (`available`, `reserved`, …).
   final String status;
@@ -11538,7 +12463,9 @@ class EquipmentRow extends DataClass implements Insertable<EquipmentRow> {
     required this.description,
     required this.categoryId,
     this.serialNumber,
+    this.barcode,
     required this.totalQuantity,
+    this.imageReference,
     required this.status,
     required this.createdAt,
     required this.updatedAt,
@@ -11553,7 +12480,13 @@ class EquipmentRow extends DataClass implements Insertable<EquipmentRow> {
     if (!nullToAbsent || serialNumber != null) {
       map['serial_number'] = Variable<String>(serialNumber);
     }
+    if (!nullToAbsent || barcode != null) {
+      map['barcode'] = Variable<String>(barcode);
+    }
     map['total_quantity'] = Variable<int>(totalQuantity);
+    if (!nullToAbsent || imageReference != null) {
+      map['image_reference'] = Variable<String>(imageReference);
+    }
     map['status'] = Variable<String>(status);
     map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
@@ -11569,7 +12502,13 @@ class EquipmentRow extends DataClass implements Insertable<EquipmentRow> {
       serialNumber: serialNumber == null && nullToAbsent
           ? const Value.absent()
           : Value(serialNumber),
+      barcode: barcode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(barcode),
       totalQuantity: Value(totalQuantity),
+      imageReference: imageReference == null && nullToAbsent
+          ? const Value.absent()
+          : Value(imageReference),
       status: Value(status),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -11587,7 +12526,9 @@ class EquipmentRow extends DataClass implements Insertable<EquipmentRow> {
       description: serializer.fromJson<String>(json['description']),
       categoryId: serializer.fromJson<String>(json['categoryId']),
       serialNumber: serializer.fromJson<String?>(json['serialNumber']),
+      barcode: serializer.fromJson<String?>(json['barcode']),
       totalQuantity: serializer.fromJson<int>(json['totalQuantity']),
+      imageReference: serializer.fromJson<String?>(json['imageReference']),
       status: serializer.fromJson<String>(json['status']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
@@ -11602,7 +12543,9 @@ class EquipmentRow extends DataClass implements Insertable<EquipmentRow> {
       'description': serializer.toJson<String>(description),
       'categoryId': serializer.toJson<String>(categoryId),
       'serialNumber': serializer.toJson<String?>(serialNumber),
+      'barcode': serializer.toJson<String?>(barcode),
       'totalQuantity': serializer.toJson<int>(totalQuantity),
+      'imageReference': serializer.toJson<String?>(imageReference),
       'status': serializer.toJson<String>(status),
       'createdAt': serializer.toJson<int>(createdAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
@@ -11615,7 +12558,9 @@ class EquipmentRow extends DataClass implements Insertable<EquipmentRow> {
     String? description,
     String? categoryId,
     Value<String?> serialNumber = const Value.absent(),
+    Value<String?> barcode = const Value.absent(),
     int? totalQuantity,
+    Value<String?> imageReference = const Value.absent(),
     String? status,
     int? createdAt,
     int? updatedAt,
@@ -11625,7 +12570,11 @@ class EquipmentRow extends DataClass implements Insertable<EquipmentRow> {
     description: description ?? this.description,
     categoryId: categoryId ?? this.categoryId,
     serialNumber: serialNumber.present ? serialNumber.value : this.serialNumber,
+    barcode: barcode.present ? barcode.value : this.barcode,
     totalQuantity: totalQuantity ?? this.totalQuantity,
+    imageReference: imageReference.present
+        ? imageReference.value
+        : this.imageReference,
     status: status ?? this.status,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -11643,9 +12592,13 @@ class EquipmentRow extends DataClass implements Insertable<EquipmentRow> {
       serialNumber: data.serialNumber.present
           ? data.serialNumber.value
           : this.serialNumber,
+      barcode: data.barcode.present ? data.barcode.value : this.barcode,
       totalQuantity: data.totalQuantity.present
           ? data.totalQuantity.value
           : this.totalQuantity,
+      imageReference: data.imageReference.present
+          ? data.imageReference.value
+          : this.imageReference,
       status: data.status.present ? data.status.value : this.status,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -11660,7 +12613,9 @@ class EquipmentRow extends DataClass implements Insertable<EquipmentRow> {
           ..write('description: $description, ')
           ..write('categoryId: $categoryId, ')
           ..write('serialNumber: $serialNumber, ')
+          ..write('barcode: $barcode, ')
           ..write('totalQuantity: $totalQuantity, ')
+          ..write('imageReference: $imageReference, ')
           ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -11675,7 +12630,9 @@ class EquipmentRow extends DataClass implements Insertable<EquipmentRow> {
     description,
     categoryId,
     serialNumber,
+    barcode,
     totalQuantity,
+    imageReference,
     status,
     createdAt,
     updatedAt,
@@ -11689,7 +12646,9 @@ class EquipmentRow extends DataClass implements Insertable<EquipmentRow> {
           other.description == this.description &&
           other.categoryId == this.categoryId &&
           other.serialNumber == this.serialNumber &&
+          other.barcode == this.barcode &&
           other.totalQuantity == this.totalQuantity &&
+          other.imageReference == this.imageReference &&
           other.status == this.status &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -11701,7 +12660,9 @@ class EquipmentsCompanion extends UpdateCompanion<EquipmentRow> {
   final Value<String> description;
   final Value<String> categoryId;
   final Value<String?> serialNumber;
+  final Value<String?> barcode;
   final Value<int> totalQuantity;
+  final Value<String?> imageReference;
   final Value<String> status;
   final Value<int> createdAt;
   final Value<int> updatedAt;
@@ -11712,7 +12673,9 @@ class EquipmentsCompanion extends UpdateCompanion<EquipmentRow> {
     this.description = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.serialNumber = const Value.absent(),
+    this.barcode = const Value.absent(),
     this.totalQuantity = const Value.absent(),
+    this.imageReference = const Value.absent(),
     this.status = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -11724,7 +12687,9 @@ class EquipmentsCompanion extends UpdateCompanion<EquipmentRow> {
     required String description,
     required String categoryId,
     this.serialNumber = const Value.absent(),
+    this.barcode = const Value.absent(),
     required int totalQuantity,
+    this.imageReference = const Value.absent(),
     required String status,
     required int createdAt,
     required int updatedAt,
@@ -11743,7 +12708,9 @@ class EquipmentsCompanion extends UpdateCompanion<EquipmentRow> {
     Expression<String>? description,
     Expression<String>? categoryId,
     Expression<String>? serialNumber,
+    Expression<String>? barcode,
     Expression<int>? totalQuantity,
+    Expression<String>? imageReference,
     Expression<String>? status,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
@@ -11755,7 +12722,9 @@ class EquipmentsCompanion extends UpdateCompanion<EquipmentRow> {
       if (description != null) 'description': description,
       if (categoryId != null) 'category_id': categoryId,
       if (serialNumber != null) 'serial_number': serialNumber,
+      if (barcode != null) 'barcode': barcode,
       if (totalQuantity != null) 'total_quantity': totalQuantity,
+      if (imageReference != null) 'image_reference': imageReference,
       if (status != null) 'status': status,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -11769,7 +12738,9 @@ class EquipmentsCompanion extends UpdateCompanion<EquipmentRow> {
     Value<String>? description,
     Value<String>? categoryId,
     Value<String?>? serialNumber,
+    Value<String?>? barcode,
     Value<int>? totalQuantity,
+    Value<String?>? imageReference,
     Value<String>? status,
     Value<int>? createdAt,
     Value<int>? updatedAt,
@@ -11781,7 +12752,9 @@ class EquipmentsCompanion extends UpdateCompanion<EquipmentRow> {
       description: description ?? this.description,
       categoryId: categoryId ?? this.categoryId,
       serialNumber: serialNumber ?? this.serialNumber,
+      barcode: barcode ?? this.barcode,
       totalQuantity: totalQuantity ?? this.totalQuantity,
+      imageReference: imageReference ?? this.imageReference,
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -11807,8 +12780,14 @@ class EquipmentsCompanion extends UpdateCompanion<EquipmentRow> {
     if (serialNumber.present) {
       map['serial_number'] = Variable<String>(serialNumber.value);
     }
+    if (barcode.present) {
+      map['barcode'] = Variable<String>(barcode.value);
+    }
     if (totalQuantity.present) {
       map['total_quantity'] = Variable<int>(totalQuantity.value);
+    }
+    if (imageReference.present) {
+      map['image_reference'] = Variable<String>(imageReference.value);
     }
     if (status.present) {
       map['status'] = Variable<String>(status.value);
@@ -11833,7 +12812,9 @@ class EquipmentsCompanion extends UpdateCompanion<EquipmentRow> {
           ..write('description: $description, ')
           ..write('categoryId: $categoryId, ')
           ..write('serialNumber: $serialNumber, ')
+          ..write('barcode: $barcode, ')
           ..write('totalQuantity: $totalQuantity, ')
+          ..write('imageReference: $imageReference, ')
           ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -12765,6 +13746,99 @@ class $TeamMembersTable extends TeamMembers
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _photoReferenceMeta = const VerificationMeta(
+    'photoReference',
+  );
+  @override
+  late final GeneratedColumn<String> photoReference = GeneratedColumn<String>(
+    'photo_reference',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pixMeta = const VerificationMeta('pix');
+  @override
+  late final GeneratedColumn<String> pix = GeneratedColumn<String>(
+    'pix',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pixHolderNameMeta = const VerificationMeta(
+    'pixHolderName',
+  );
+  @override
+  late final GeneratedColumn<String> pixHolderName = GeneratedColumn<String>(
+    'pix_holder_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bankMeta = const VerificationMeta('bank');
+  @override
+  late final GeneratedColumn<String> bank = GeneratedColumn<String>(
+    'bank',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _agencyMeta = const VerificationMeta('agency');
+  @override
+  late final GeneratedColumn<String> agency = GeneratedColumn<String>(
+    'agency',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _accountMeta = const VerificationMeta(
+    'account',
+  );
+  @override
+  late final GeneratedColumn<String> account = GeneratedColumn<String>(
+    'account',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _accountTypeMeta = const VerificationMeta(
+    'accountType',
+  );
+  @override
+  late final GeneratedColumn<String> accountType = GeneratedColumn<String>(
+    'account_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _accountHolderTypeMeta = const VerificationMeta(
+    'accountHolderType',
+  );
+  @override
+  late final GeneratedColumn<String> accountHolderType =
+      GeneratedColumn<String>(
+        'account_holder_type',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _professionalRatingMeta =
+      const VerificationMeta('professionalRating');
+  @override
+  late final GeneratedColumn<int> professionalRating = GeneratedColumn<int>(
+    'professional_rating',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -12797,6 +13871,15 @@ class $TeamMembersTable extends TeamMembers
     observations,
     dailyRate,
     status,
+    photoReference,
+    pix,
+    pixHolderName,
+    bank,
+    agency,
+    account,
+    accountType,
+    accountHolderType,
+    professionalRating,
     createdAt,
     updatedAt,
   ];
@@ -12872,6 +13955,75 @@ class $TeamMembersTable extends TeamMembers
     } else if (isInserting) {
       context.missing(_statusMeta);
     }
+    if (data.containsKey('photo_reference')) {
+      context.handle(
+        _photoReferenceMeta,
+        photoReference.isAcceptableOrUnknown(
+          data['photo_reference']!,
+          _photoReferenceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pix')) {
+      context.handle(
+        _pixMeta,
+        pix.isAcceptableOrUnknown(data['pix']!, _pixMeta),
+      );
+    }
+    if (data.containsKey('pix_holder_name')) {
+      context.handle(
+        _pixHolderNameMeta,
+        pixHolderName.isAcceptableOrUnknown(
+          data['pix_holder_name']!,
+          _pixHolderNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('bank')) {
+      context.handle(
+        _bankMeta,
+        bank.isAcceptableOrUnknown(data['bank']!, _bankMeta),
+      );
+    }
+    if (data.containsKey('agency')) {
+      context.handle(
+        _agencyMeta,
+        agency.isAcceptableOrUnknown(data['agency']!, _agencyMeta),
+      );
+    }
+    if (data.containsKey('account')) {
+      context.handle(
+        _accountMeta,
+        account.isAcceptableOrUnknown(data['account']!, _accountMeta),
+      );
+    }
+    if (data.containsKey('account_type')) {
+      context.handle(
+        _accountTypeMeta,
+        accountType.isAcceptableOrUnknown(
+          data['account_type']!,
+          _accountTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('account_holder_type')) {
+      context.handle(
+        _accountHolderTypeMeta,
+        accountHolderType.isAcceptableOrUnknown(
+          data['account_holder_type']!,
+          _accountHolderTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('professional_rating')) {
+      context.handle(
+        _professionalRatingMeta,
+        professionalRating.isAcceptableOrUnknown(
+          data['professional_rating']!,
+          _professionalRatingMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -12929,6 +14081,42 @@ class $TeamMembersTable extends TeamMembers
         DriftSqlType.string,
         data['${effectivePrefix}status'],
       )!,
+      photoReference: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_reference'],
+      ),
+      pix: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pix'],
+      ),
+      pixHolderName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pix_holder_name'],
+      ),
+      bank: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bank'],
+      ),
+      agency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}agency'],
+      ),
+      account: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account'],
+      ),
+      accountType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_type'],
+      ),
+      accountHolderType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_holder_type'],
+      ),
+      professionalRating: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}professional_rating'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
@@ -12957,6 +14145,32 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
 
   /// Serialized [TeamMemberStatus] name (`active`, `unavailable`, `inactive`).
   final String status;
+
+  /// Committed photo reference (local documents path), `null` when the member
+  /// has no photo — avatar with initials is shown instead.
+  final String? photoReference;
+
+  /// Optional payment information. Cadastral only — never linked to the
+  /// Financial module.
+  final String? pix;
+
+  /// Name of the PIX key holder. The registered member name may differ from
+  /// the person who owns the PIX key; this facilitates payment reconciliation.
+  final String? pixHolderName;
+  final String? bank;
+  final String? agency;
+  final String? account;
+
+  /// Serialized account type (`checking`, `savings`) or `null`.
+  final String? accountType;
+
+  /// Serialized account holder type (`individual`, `legal`) or `null`.
+  /// Independent from [accountType] — a legal entity can also hold a
+  /// checking account. Cadastral only.
+  final String? accountHolderType;
+
+  /// Professional rating from 1 to 5, `null` when not evaluated.
+  final int? professionalRating;
   final int createdAt;
   final int updatedAt;
   const TeamMemberRow({
@@ -12968,6 +14182,15 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
     this.observations,
     required this.dailyRate,
     required this.status,
+    this.photoReference,
+    this.pix,
+    this.pixHolderName,
+    this.bank,
+    this.agency,
+    this.account,
+    this.accountType,
+    this.accountHolderType,
+    this.professionalRating,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -12986,6 +14209,33 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
     }
     map['daily_rate'] = Variable<int>(dailyRate);
     map['status'] = Variable<String>(status);
+    if (!nullToAbsent || photoReference != null) {
+      map['photo_reference'] = Variable<String>(photoReference);
+    }
+    if (!nullToAbsent || pix != null) {
+      map['pix'] = Variable<String>(pix);
+    }
+    if (!nullToAbsent || pixHolderName != null) {
+      map['pix_holder_name'] = Variable<String>(pixHolderName);
+    }
+    if (!nullToAbsent || bank != null) {
+      map['bank'] = Variable<String>(bank);
+    }
+    if (!nullToAbsent || agency != null) {
+      map['agency'] = Variable<String>(agency);
+    }
+    if (!nullToAbsent || account != null) {
+      map['account'] = Variable<String>(account);
+    }
+    if (!nullToAbsent || accountType != null) {
+      map['account_type'] = Variable<String>(accountType);
+    }
+    if (!nullToAbsent || accountHolderType != null) {
+      map['account_holder_type'] = Variable<String>(accountHolderType);
+    }
+    if (!nullToAbsent || professionalRating != null) {
+      map['professional_rating'] = Variable<int>(professionalRating);
+    }
     map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
     return map;
@@ -13005,6 +14255,29 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
           : Value(observations),
       dailyRate: Value(dailyRate),
       status: Value(status),
+      photoReference: photoReference == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoReference),
+      pix: pix == null && nullToAbsent ? const Value.absent() : Value(pix),
+      pixHolderName: pixHolderName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pixHolderName),
+      bank: bank == null && nullToAbsent ? const Value.absent() : Value(bank),
+      agency: agency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(agency),
+      account: account == null && nullToAbsent
+          ? const Value.absent()
+          : Value(account),
+      accountType: accountType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountType),
+      accountHolderType: accountHolderType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountHolderType),
+      professionalRating: professionalRating == null && nullToAbsent
+          ? const Value.absent()
+          : Value(professionalRating),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -13024,6 +14297,17 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
       observations: serializer.fromJson<String?>(json['observations']),
       dailyRate: serializer.fromJson<int>(json['dailyRate']),
       status: serializer.fromJson<String>(json['status']),
+      photoReference: serializer.fromJson<String?>(json['photoReference']),
+      pix: serializer.fromJson<String?>(json['pix']),
+      pixHolderName: serializer.fromJson<String?>(json['pixHolderName']),
+      bank: serializer.fromJson<String?>(json['bank']),
+      agency: serializer.fromJson<String?>(json['agency']),
+      account: serializer.fromJson<String?>(json['account']),
+      accountType: serializer.fromJson<String?>(json['accountType']),
+      accountHolderType: serializer.fromJson<String?>(
+        json['accountHolderType'],
+      ),
+      professionalRating: serializer.fromJson<int?>(json['professionalRating']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
@@ -13040,6 +14324,15 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
       'observations': serializer.toJson<String?>(observations),
       'dailyRate': serializer.toJson<int>(dailyRate),
       'status': serializer.toJson<String>(status),
+      'photoReference': serializer.toJson<String?>(photoReference),
+      'pix': serializer.toJson<String?>(pix),
+      'pixHolderName': serializer.toJson<String?>(pixHolderName),
+      'bank': serializer.toJson<String?>(bank),
+      'agency': serializer.toJson<String?>(agency),
+      'account': serializer.toJson<String?>(account),
+      'accountType': serializer.toJson<String?>(accountType),
+      'accountHolderType': serializer.toJson<String?>(accountHolderType),
+      'professionalRating': serializer.toJson<int?>(professionalRating),
       'createdAt': serializer.toJson<int>(createdAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
     };
@@ -13054,6 +14347,15 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
     Value<String?> observations = const Value.absent(),
     int? dailyRate,
     String? status,
+    Value<String?> photoReference = const Value.absent(),
+    Value<String?> pix = const Value.absent(),
+    Value<String?> pixHolderName = const Value.absent(),
+    Value<String?> bank = const Value.absent(),
+    Value<String?> agency = const Value.absent(),
+    Value<String?> account = const Value.absent(),
+    Value<String?> accountType = const Value.absent(),
+    Value<String?> accountHolderType = const Value.absent(),
+    Value<int?> professionalRating = const Value.absent(),
     int? createdAt,
     int? updatedAt,
   }) => TeamMemberRow(
@@ -13065,6 +14367,23 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
     observations: observations.present ? observations.value : this.observations,
     dailyRate: dailyRate ?? this.dailyRate,
     status: status ?? this.status,
+    photoReference: photoReference.present
+        ? photoReference.value
+        : this.photoReference,
+    pix: pix.present ? pix.value : this.pix,
+    pixHolderName: pixHolderName.present
+        ? pixHolderName.value
+        : this.pixHolderName,
+    bank: bank.present ? bank.value : this.bank,
+    agency: agency.present ? agency.value : this.agency,
+    account: account.present ? account.value : this.account,
+    accountType: accountType.present ? accountType.value : this.accountType,
+    accountHolderType: accountHolderType.present
+        ? accountHolderType.value
+        : this.accountHolderType,
+    professionalRating: professionalRating.present
+        ? professionalRating.value
+        : this.professionalRating,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -13080,6 +14399,25 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
           : this.observations,
       dailyRate: data.dailyRate.present ? data.dailyRate.value : this.dailyRate,
       status: data.status.present ? data.status.value : this.status,
+      photoReference: data.photoReference.present
+          ? data.photoReference.value
+          : this.photoReference,
+      pix: data.pix.present ? data.pix.value : this.pix,
+      pixHolderName: data.pixHolderName.present
+          ? data.pixHolderName.value
+          : this.pixHolderName,
+      bank: data.bank.present ? data.bank.value : this.bank,
+      agency: data.agency.present ? data.agency.value : this.agency,
+      account: data.account.present ? data.account.value : this.account,
+      accountType: data.accountType.present
+          ? data.accountType.value
+          : this.accountType,
+      accountHolderType: data.accountHolderType.present
+          ? data.accountHolderType.value
+          : this.accountHolderType,
+      professionalRating: data.professionalRating.present
+          ? data.professionalRating.value
+          : this.professionalRating,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -13096,6 +14434,15 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
           ..write('observations: $observations, ')
           ..write('dailyRate: $dailyRate, ')
           ..write('status: $status, ')
+          ..write('photoReference: $photoReference, ')
+          ..write('pix: $pix, ')
+          ..write('pixHolderName: $pixHolderName, ')
+          ..write('bank: $bank, ')
+          ..write('agency: $agency, ')
+          ..write('account: $account, ')
+          ..write('accountType: $accountType, ')
+          ..write('accountHolderType: $accountHolderType, ')
+          ..write('professionalRating: $professionalRating, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -13112,6 +14459,15 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
     observations,
     dailyRate,
     status,
+    photoReference,
+    pix,
+    pixHolderName,
+    bank,
+    agency,
+    account,
+    accountType,
+    accountHolderType,
+    professionalRating,
     createdAt,
     updatedAt,
   );
@@ -13127,6 +14483,15 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
           other.observations == this.observations &&
           other.dailyRate == this.dailyRate &&
           other.status == this.status &&
+          other.photoReference == this.photoReference &&
+          other.pix == this.pix &&
+          other.pixHolderName == this.pixHolderName &&
+          other.bank == this.bank &&
+          other.agency == this.agency &&
+          other.account == this.account &&
+          other.accountType == this.accountType &&
+          other.accountHolderType == this.accountHolderType &&
+          other.professionalRating == this.professionalRating &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -13140,6 +14505,15 @@ class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
   final Value<String?> observations;
   final Value<int> dailyRate;
   final Value<String> status;
+  final Value<String?> photoReference;
+  final Value<String?> pix;
+  final Value<String?> pixHolderName;
+  final Value<String?> bank;
+  final Value<String?> agency;
+  final Value<String?> account;
+  final Value<String?> accountType;
+  final Value<String?> accountHolderType;
+  final Value<int?> professionalRating;
   final Value<int> createdAt;
   final Value<int> updatedAt;
   final Value<int> rowid;
@@ -13152,6 +14526,15 @@ class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
     this.observations = const Value.absent(),
     this.dailyRate = const Value.absent(),
     this.status = const Value.absent(),
+    this.photoReference = const Value.absent(),
+    this.pix = const Value.absent(),
+    this.pixHolderName = const Value.absent(),
+    this.bank = const Value.absent(),
+    this.agency = const Value.absent(),
+    this.account = const Value.absent(),
+    this.accountType = const Value.absent(),
+    this.accountHolderType = const Value.absent(),
+    this.professionalRating = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -13165,6 +14548,15 @@ class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
     this.observations = const Value.absent(),
     required int dailyRate,
     required String status,
+    this.photoReference = const Value.absent(),
+    this.pix = const Value.absent(),
+    this.pixHolderName = const Value.absent(),
+    this.bank = const Value.absent(),
+    this.agency = const Value.absent(),
+    this.account = const Value.absent(),
+    this.accountType = const Value.absent(),
+    this.accountHolderType = const Value.absent(),
+    this.professionalRating = const Value.absent(),
     required int createdAt,
     required int updatedAt,
     this.rowid = const Value.absent(),
@@ -13185,6 +14577,15 @@ class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
     Expression<String>? observations,
     Expression<int>? dailyRate,
     Expression<String>? status,
+    Expression<String>? photoReference,
+    Expression<String>? pix,
+    Expression<String>? pixHolderName,
+    Expression<String>? bank,
+    Expression<String>? agency,
+    Expression<String>? account,
+    Expression<String>? accountType,
+    Expression<String>? accountHolderType,
+    Expression<int>? professionalRating,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
     Expression<int>? rowid,
@@ -13198,6 +14599,15 @@ class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
       if (observations != null) 'observations': observations,
       if (dailyRate != null) 'daily_rate': dailyRate,
       if (status != null) 'status': status,
+      if (photoReference != null) 'photo_reference': photoReference,
+      if (pix != null) 'pix': pix,
+      if (pixHolderName != null) 'pix_holder_name': pixHolderName,
+      if (bank != null) 'bank': bank,
+      if (agency != null) 'agency': agency,
+      if (account != null) 'account': account,
+      if (accountType != null) 'account_type': accountType,
+      if (accountHolderType != null) 'account_holder_type': accountHolderType,
+      if (professionalRating != null) 'professional_rating': professionalRating,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -13213,6 +14623,15 @@ class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
     Value<String?>? observations,
     Value<int>? dailyRate,
     Value<String>? status,
+    Value<String?>? photoReference,
+    Value<String?>? pix,
+    Value<String?>? pixHolderName,
+    Value<String?>? bank,
+    Value<String?>? agency,
+    Value<String?>? account,
+    Value<String?>? accountType,
+    Value<String?>? accountHolderType,
+    Value<int?>? professionalRating,
     Value<int>? createdAt,
     Value<int>? updatedAt,
     Value<int>? rowid,
@@ -13226,6 +14645,15 @@ class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
       observations: observations ?? this.observations,
       dailyRate: dailyRate ?? this.dailyRate,
       status: status ?? this.status,
+      photoReference: photoReference ?? this.photoReference,
+      pix: pix ?? this.pix,
+      pixHolderName: pixHolderName ?? this.pixHolderName,
+      bank: bank ?? this.bank,
+      agency: agency ?? this.agency,
+      account: account ?? this.account,
+      accountType: accountType ?? this.accountType,
+      accountHolderType: accountHolderType ?? this.accountHolderType,
+      professionalRating: professionalRating ?? this.professionalRating,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -13259,6 +14687,33 @@ class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
     if (status.present) {
       map['status'] = Variable<String>(status.value);
     }
+    if (photoReference.present) {
+      map['photo_reference'] = Variable<String>(photoReference.value);
+    }
+    if (pix.present) {
+      map['pix'] = Variable<String>(pix.value);
+    }
+    if (pixHolderName.present) {
+      map['pix_holder_name'] = Variable<String>(pixHolderName.value);
+    }
+    if (bank.present) {
+      map['bank'] = Variable<String>(bank.value);
+    }
+    if (agency.present) {
+      map['agency'] = Variable<String>(agency.value);
+    }
+    if (account.present) {
+      map['account'] = Variable<String>(account.value);
+    }
+    if (accountType.present) {
+      map['account_type'] = Variable<String>(accountType.value);
+    }
+    if (accountHolderType.present) {
+      map['account_holder_type'] = Variable<String>(accountHolderType.value);
+    }
+    if (professionalRating.present) {
+      map['professional_rating'] = Variable<int>(professionalRating.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
@@ -13282,6 +14737,15 @@ class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
           ..write('observations: $observations, ')
           ..write('dailyRate: $dailyRate, ')
           ..write('status: $status, ')
+          ..write('photoReference: $photoReference, ')
+          ..write('pix: $pix, ')
+          ..write('pixHolderName: $pixHolderName, ')
+          ..write('bank: $bank, ')
+          ..write('agency: $agency, ')
+          ..write('account: $account, ')
+          ..write('accountType: $accountType, ')
+          ..write('accountHolderType: $accountHolderType, ')
+          ..write('professionalRating: $professionalRating, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -15548,6 +17012,30 @@ class $ContractTemplatesTable extends ContractTemplates
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('geral'),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _activeMeta = const VerificationMeta('active');
   @override
   late final GeneratedColumn<bool> active = GeneratedColumn<bool>(
@@ -15587,6 +17075,8 @@ class $ContractTemplatesTable extends ContractTemplates
     id,
     name,
     description,
+    category,
+    sortOrder,
     active,
     createdAt,
     updatedAt,
@@ -15623,6 +17113,18 @@ class $ContractTemplatesTable extends ContractTemplates
           data['description']!,
           _descriptionMeta,
         ),
+      );
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
       );
     }
     if (data.containsKey('active')) {
@@ -15670,6 +17172,14 @@ class $ContractTemplatesTable extends ContractTemplates
         DriftSqlType.string,
         data['${effectivePrefix}description'],
       ),
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
       active: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}active'],
@@ -15696,6 +17206,12 @@ class ContractTemplateRow extends DataClass
   final String id;
   final String name;
   final String? description;
+
+  /// StorageKey de [ContractTemplateCategory].
+  final String category;
+
+  /// Ordenação manual dos modelos na listagem.
+  final int sortOrder;
   final bool active;
   final int createdAt;
   final int updatedAt;
@@ -15703,6 +17219,8 @@ class ContractTemplateRow extends DataClass
     required this.id,
     required this.name,
     this.description,
+    required this.category,
+    required this.sortOrder,
     required this.active,
     required this.createdAt,
     required this.updatedAt,
@@ -15715,6 +17233,8 @@ class ContractTemplateRow extends DataClass
     if (!nullToAbsent || description != null) {
       map['description'] = Variable<String>(description);
     }
+    map['category'] = Variable<String>(category);
+    map['sort_order'] = Variable<int>(sortOrder);
     map['active'] = Variable<bool>(active);
     map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
@@ -15728,6 +17248,8 @@ class ContractTemplateRow extends DataClass
       description: description == null && nullToAbsent
           ? const Value.absent()
           : Value(description),
+      category: Value(category),
+      sortOrder: Value(sortOrder),
       active: Value(active),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -15743,6 +17265,8 @@ class ContractTemplateRow extends DataClass
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       description: serializer.fromJson<String?>(json['description']),
+      category: serializer.fromJson<String>(json['category']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
       active: serializer.fromJson<bool>(json['active']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
@@ -15755,6 +17279,8 @@ class ContractTemplateRow extends DataClass
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'description': serializer.toJson<String?>(description),
+      'category': serializer.toJson<String>(category),
+      'sortOrder': serializer.toJson<int>(sortOrder),
       'active': serializer.toJson<bool>(active),
       'createdAt': serializer.toJson<int>(createdAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
@@ -15765,6 +17291,8 @@ class ContractTemplateRow extends DataClass
     String? id,
     String? name,
     Value<String?> description = const Value.absent(),
+    String? category,
+    int? sortOrder,
     bool? active,
     int? createdAt,
     int? updatedAt,
@@ -15772,6 +17300,8 @@ class ContractTemplateRow extends DataClass
     id: id ?? this.id,
     name: name ?? this.name,
     description: description.present ? description.value : this.description,
+    category: category ?? this.category,
+    sortOrder: sortOrder ?? this.sortOrder,
     active: active ?? this.active,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -15783,6 +17313,8 @@ class ContractTemplateRow extends DataClass
       description: data.description.present
           ? data.description.value
           : this.description,
+      category: data.category.present ? data.category.value : this.category,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       active: data.active.present ? data.active.value : this.active,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -15795,6 +17327,8 @@ class ContractTemplateRow extends DataClass
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('description: $description, ')
+          ..write('category: $category, ')
+          ..write('sortOrder: $sortOrder, ')
           ..write('active: $active, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -15803,8 +17337,16 @@ class ContractTemplateRow extends DataClass
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, description, active, createdAt, updatedAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    description,
+    category,
+    sortOrder,
+    active,
+    createdAt,
+    updatedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -15812,6 +17354,8 @@ class ContractTemplateRow extends DataClass
           other.id == this.id &&
           other.name == this.name &&
           other.description == this.description &&
+          other.category == this.category &&
+          other.sortOrder == this.sortOrder &&
           other.active == this.active &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -15821,6 +17365,8 @@ class ContractTemplatesCompanion extends UpdateCompanion<ContractTemplateRow> {
   final Value<String> id;
   final Value<String> name;
   final Value<String?> description;
+  final Value<String> category;
+  final Value<int> sortOrder;
   final Value<bool> active;
   final Value<int> createdAt;
   final Value<int> updatedAt;
@@ -15829,6 +17375,8 @@ class ContractTemplatesCompanion extends UpdateCompanion<ContractTemplateRow> {
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.description = const Value.absent(),
+    this.category = const Value.absent(),
+    this.sortOrder = const Value.absent(),
     this.active = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -15838,6 +17386,8 @@ class ContractTemplatesCompanion extends UpdateCompanion<ContractTemplateRow> {
     required String id,
     required String name,
     this.description = const Value.absent(),
+    this.category = const Value.absent(),
+    this.sortOrder = const Value.absent(),
     required bool active,
     required int createdAt,
     required int updatedAt,
@@ -15851,6 +17401,8 @@ class ContractTemplatesCompanion extends UpdateCompanion<ContractTemplateRow> {
     Expression<String>? id,
     Expression<String>? name,
     Expression<String>? description,
+    Expression<String>? category,
+    Expression<int>? sortOrder,
     Expression<bool>? active,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
@@ -15860,6 +17412,8 @@ class ContractTemplatesCompanion extends UpdateCompanion<ContractTemplateRow> {
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (description != null) 'description': description,
+      if (category != null) 'category': category,
+      if (sortOrder != null) 'sort_order': sortOrder,
       if (active != null) 'active': active,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -15871,6 +17425,8 @@ class ContractTemplatesCompanion extends UpdateCompanion<ContractTemplateRow> {
     Value<String>? id,
     Value<String>? name,
     Value<String?>? description,
+    Value<String>? category,
+    Value<int>? sortOrder,
     Value<bool>? active,
     Value<int>? createdAt,
     Value<int>? updatedAt,
@@ -15880,6 +17436,8 @@ class ContractTemplatesCompanion extends UpdateCompanion<ContractTemplateRow> {
       id: id ?? this.id,
       name: name ?? this.name,
       description: description ?? this.description,
+      category: category ?? this.category,
+      sortOrder: sortOrder ?? this.sortOrder,
       active: active ?? this.active,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -15898,6 +17456,12 @@ class ContractTemplatesCompanion extends UpdateCompanion<ContractTemplateRow> {
     }
     if (description.present) {
       map['description'] = Variable<String>(description.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
     }
     if (active.present) {
       map['active'] = Variable<bool>(active.value);
@@ -15920,7 +17484,1083 @@ class ContractTemplatesCompanion extends UpdateCompanion<ContractTemplateRow> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('description: $description, ')
+          ..write('category: $category, ')
+          ..write('sortOrder: $sortOrder, ')
           ..write('active: $active, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ContractClauseLibraryTable extends ContractClauseLibrary
+    with TableInfo<$ContractClauseLibraryTable, ContractClauseLibraryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ContractClauseLibraryTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _summaryMeta = const VerificationMeta(
+    'summary',
+  );
+  @override
+  late final GeneratedColumn<String> summary = GeneratedColumn<String>(
+    'summary',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _contentMeta = const VerificationMeta(
+    'content',
+  );
+  @override
+  late final GeneratedColumn<String> content = GeneratedColumn<String>(
+    'content',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _applicabilityMeta = const VerificationMeta(
+    'applicability',
+  );
+  @override
+  late final GeneratedColumn<String> applicability = GeneratedColumn<String>(
+    'applicability',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('todos'),
+  );
+  static const VerificationMeta _activeMeta = const VerificationMeta('active');
+  @override
+  late final GeneratedColumn<bool> active = GeneratedColumn<bool>(
+    'active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    summary,
+    content,
+    applicability,
+    active,
+    position,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'contract_clause_library';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ContractClauseLibraryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('summary')) {
+      context.handle(
+        _summaryMeta,
+        summary.isAcceptableOrUnknown(data['summary']!, _summaryMeta),
+      );
+    }
+    if (data.containsKey('content')) {
+      context.handle(
+        _contentMeta,
+        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contentMeta);
+    }
+    if (data.containsKey('applicability')) {
+      context.handle(
+        _applicabilityMeta,
+        applicability.isAcceptableOrUnknown(
+          data['applicability']!,
+          _applicabilityMeta,
+        ),
+      );
+    }
+    if (data.containsKey('active')) {
+      context.handle(
+        _activeMeta,
+        active.isAcceptableOrUnknown(data['active']!, _activeMeta),
+      );
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ContractClauseLibraryRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ContractClauseLibraryRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      summary: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}summary'],
+      ),
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content'],
+      )!,
+      applicability: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}applicability'],
+      )!,
+      active: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}active'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ContractClauseLibraryTable createAlias(String alias) {
+    return $ContractClauseLibraryTable(attachedDatabase, alias);
+  }
+}
+
+class ContractClauseLibraryRow extends DataClass
+    implements Insertable<ContractClauseLibraryRow> {
+  final String id;
+
+  /// Título curto da cláusula (ex.: "Objeto do contrato").
+  final String title;
+
+  /// Resumo/descrição curta exibida na lista da biblioteca (opcional).
+  final String? summary;
+
+  /// Conteúdo integral do texto jurídico da cláusula.
+  final String content;
+
+  /// Aplicabilidade/categoria (storageKey de [ContractClauseApplicability]).
+  final String applicability;
+
+  /// Se a cláusula está disponível para novos contratos (ativa/inativa).
+  final bool active;
+
+  /// Ordenação manual na biblioteca (0, 1, 2…).
+  final int position;
+  final int createdAt;
+  final int updatedAt;
+  const ContractClauseLibraryRow({
+    required this.id,
+    required this.title,
+    this.summary,
+    required this.content,
+    required this.applicability,
+    required this.active,
+    required this.position,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || summary != null) {
+      map['summary'] = Variable<String>(summary);
+    }
+    map['content'] = Variable<String>(content);
+    map['applicability'] = Variable<String>(applicability);
+    map['active'] = Variable<bool>(active);
+    map['position'] = Variable<int>(position);
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  ContractClauseLibraryCompanion toCompanion(bool nullToAbsent) {
+    return ContractClauseLibraryCompanion(
+      id: Value(id),
+      title: Value(title),
+      summary: summary == null && nullToAbsent
+          ? const Value.absent()
+          : Value(summary),
+      content: Value(content),
+      applicability: Value(applicability),
+      active: Value(active),
+      position: Value(position),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory ContractClauseLibraryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ContractClauseLibraryRow(
+      id: serializer.fromJson<String>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      summary: serializer.fromJson<String?>(json['summary']),
+      content: serializer.fromJson<String>(json['content']),
+      applicability: serializer.fromJson<String>(json['applicability']),
+      active: serializer.fromJson<bool>(json['active']),
+      position: serializer.fromJson<int>(json['position']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'title': serializer.toJson<String>(title),
+      'summary': serializer.toJson<String?>(summary),
+      'content': serializer.toJson<String>(content),
+      'applicability': serializer.toJson<String>(applicability),
+      'active': serializer.toJson<bool>(active),
+      'position': serializer.toJson<int>(position),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  ContractClauseLibraryRow copyWith({
+    String? id,
+    String? title,
+    Value<String?> summary = const Value.absent(),
+    String? content,
+    String? applicability,
+    bool? active,
+    int? position,
+    int? createdAt,
+    int? updatedAt,
+  }) => ContractClauseLibraryRow(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    summary: summary.present ? summary.value : this.summary,
+    content: content ?? this.content,
+    applicability: applicability ?? this.applicability,
+    active: active ?? this.active,
+    position: position ?? this.position,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  ContractClauseLibraryRow copyWithCompanion(
+    ContractClauseLibraryCompanion data,
+  ) {
+    return ContractClauseLibraryRow(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      summary: data.summary.present ? data.summary.value : this.summary,
+      content: data.content.present ? data.content.value : this.content,
+      applicability: data.applicability.present
+          ? data.applicability.value
+          : this.applicability,
+      active: data.active.present ? data.active.value : this.active,
+      position: data.position.present ? data.position.value : this.position,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContractClauseLibraryRow(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('summary: $summary, ')
+          ..write('content: $content, ')
+          ..write('applicability: $applicability, ')
+          ..write('active: $active, ')
+          ..write('position: $position, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    summary,
+    content,
+    applicability,
+    active,
+    position,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ContractClauseLibraryRow &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.summary == this.summary &&
+          other.content == this.content &&
+          other.applicability == this.applicability &&
+          other.active == this.active &&
+          other.position == this.position &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class ContractClauseLibraryCompanion
+    extends UpdateCompanion<ContractClauseLibraryRow> {
+  final Value<String> id;
+  final Value<String> title;
+  final Value<String?> summary;
+  final Value<String> content;
+  final Value<String> applicability;
+  final Value<bool> active;
+  final Value<int> position;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const ContractClauseLibraryCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.summary = const Value.absent(),
+    this.content = const Value.absent(),
+    this.applicability = const Value.absent(),
+    this.active = const Value.absent(),
+    this.position = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ContractClauseLibraryCompanion.insert({
+    required String id,
+    required String title,
+    this.summary = const Value.absent(),
+    required String content,
+    this.applicability = const Value.absent(),
+    this.active = const Value.absent(),
+    required int position,
+    required int createdAt,
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       title = Value(title),
+       content = Value(content),
+       position = Value(position),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<ContractClauseLibraryRow> custom({
+    Expression<String>? id,
+    Expression<String>? title,
+    Expression<String>? summary,
+    Expression<String>? content,
+    Expression<String>? applicability,
+    Expression<bool>? active,
+    Expression<int>? position,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (summary != null) 'summary': summary,
+      if (content != null) 'content': content,
+      if (applicability != null) 'applicability': applicability,
+      if (active != null) 'active': active,
+      if (position != null) 'position': position,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ContractClauseLibraryCompanion copyWith({
+    Value<String>? id,
+    Value<String>? title,
+    Value<String?>? summary,
+    Value<String>? content,
+    Value<String>? applicability,
+    Value<bool>? active,
+    Value<int>? position,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return ContractClauseLibraryCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      summary: summary ?? this.summary,
+      content: content ?? this.content,
+      applicability: applicability ?? this.applicability,
+      active: active ?? this.active,
+      position: position ?? this.position,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (summary.present) {
+      map['summary'] = Variable<String>(summary.value);
+    }
+    if (content.present) {
+      map['content'] = Variable<String>(content.value);
+    }
+    if (applicability.present) {
+      map['applicability'] = Variable<String>(applicability.value);
+    }
+    if (active.present) {
+      map['active'] = Variable<bool>(active.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContractClauseLibraryCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('summary: $summary, ')
+          ..write('content: $content, ')
+          ..write('applicability: $applicability, ')
+          ..write('active: $active, ')
+          ..write('position: $position, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ContractTemplateClausesTable extends ContractTemplateClauses
+    with TableInfo<$ContractTemplateClausesTable, ContractTemplateClauseRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ContractTemplateClausesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _templateIdMeta = const VerificationMeta(
+    'templateId',
+  );
+  @override
+  late final GeneratedColumn<String> templateId = GeneratedColumn<String>(
+    'template_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES contract_templates (id) ON UPDATE CASCADE ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _libraryClauseIdMeta = const VerificationMeta(
+    'libraryClauseId',
+  );
+  @override
+  late final GeneratedColumn<String> libraryClauseId = GeneratedColumn<String>(
+    'library_clause_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES contract_clause_library (id) ON UPDATE CASCADE ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isMandatoryMeta = const VerificationMeta(
+    'isMandatory',
+  );
+  @override
+  late final GeneratedColumn<bool> isMandatory = GeneratedColumn<bool>(
+    'is_mandatory',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_mandatory" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    templateId,
+    libraryClauseId,
+    position,
+    isMandatory,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'contract_template_clauses';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ContractTemplateClauseRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('template_id')) {
+      context.handle(
+        _templateIdMeta,
+        templateId.isAcceptableOrUnknown(data['template_id']!, _templateIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_templateIdMeta);
+    }
+    if (data.containsKey('library_clause_id')) {
+      context.handle(
+        _libraryClauseIdMeta,
+        libraryClauseId.isAcceptableOrUnknown(
+          data['library_clause_id']!,
+          _libraryClauseIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_libraryClauseIdMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('is_mandatory')) {
+      context.handle(
+        _isMandatoryMeta,
+        isMandatory.isAcceptableOrUnknown(
+          data['is_mandatory']!,
+          _isMandatoryMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ContractTemplateClauseRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ContractTemplateClauseRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      templateId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}template_id'],
+      )!,
+      libraryClauseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}library_clause_id'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      isMandatory: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_mandatory'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ContractTemplateClausesTable createAlias(String alias) {
+    return $ContractTemplateClausesTable(attachedDatabase, alias);
+  }
+}
+
+class ContractTemplateClauseRow extends DataClass
+    implements Insertable<ContractTemplateClauseRow> {
+  final String id;
+  final String templateId;
+  final String libraryClauseId;
+
+  /// Posição da cláusula no modelo (1, 2, 3…).
+  final int position;
+
+  /// Se a cláusula é obrigatória ou opcional no modelo.
+  final bool isMandatory;
+  final int createdAt;
+  final int updatedAt;
+  const ContractTemplateClauseRow({
+    required this.id,
+    required this.templateId,
+    required this.libraryClauseId,
+    required this.position,
+    required this.isMandatory,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['template_id'] = Variable<String>(templateId);
+    map['library_clause_id'] = Variable<String>(libraryClauseId);
+    map['position'] = Variable<int>(position);
+    map['is_mandatory'] = Variable<bool>(isMandatory);
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  ContractTemplateClausesCompanion toCompanion(bool nullToAbsent) {
+    return ContractTemplateClausesCompanion(
+      id: Value(id),
+      templateId: Value(templateId),
+      libraryClauseId: Value(libraryClauseId),
+      position: Value(position),
+      isMandatory: Value(isMandatory),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory ContractTemplateClauseRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ContractTemplateClauseRow(
+      id: serializer.fromJson<String>(json['id']),
+      templateId: serializer.fromJson<String>(json['templateId']),
+      libraryClauseId: serializer.fromJson<String>(json['libraryClauseId']),
+      position: serializer.fromJson<int>(json['position']),
+      isMandatory: serializer.fromJson<bool>(json['isMandatory']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'templateId': serializer.toJson<String>(templateId),
+      'libraryClauseId': serializer.toJson<String>(libraryClauseId),
+      'position': serializer.toJson<int>(position),
+      'isMandatory': serializer.toJson<bool>(isMandatory),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  ContractTemplateClauseRow copyWith({
+    String? id,
+    String? templateId,
+    String? libraryClauseId,
+    int? position,
+    bool? isMandatory,
+    int? createdAt,
+    int? updatedAt,
+  }) => ContractTemplateClauseRow(
+    id: id ?? this.id,
+    templateId: templateId ?? this.templateId,
+    libraryClauseId: libraryClauseId ?? this.libraryClauseId,
+    position: position ?? this.position,
+    isMandatory: isMandatory ?? this.isMandatory,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  ContractTemplateClauseRow copyWithCompanion(
+    ContractTemplateClausesCompanion data,
+  ) {
+    return ContractTemplateClauseRow(
+      id: data.id.present ? data.id.value : this.id,
+      templateId: data.templateId.present
+          ? data.templateId.value
+          : this.templateId,
+      libraryClauseId: data.libraryClauseId.present
+          ? data.libraryClauseId.value
+          : this.libraryClauseId,
+      position: data.position.present ? data.position.value : this.position,
+      isMandatory: data.isMandatory.present
+          ? data.isMandatory.value
+          : this.isMandatory,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContractTemplateClauseRow(')
+          ..write('id: $id, ')
+          ..write('templateId: $templateId, ')
+          ..write('libraryClauseId: $libraryClauseId, ')
+          ..write('position: $position, ')
+          ..write('isMandatory: $isMandatory, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    templateId,
+    libraryClauseId,
+    position,
+    isMandatory,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ContractTemplateClauseRow &&
+          other.id == this.id &&
+          other.templateId == this.templateId &&
+          other.libraryClauseId == this.libraryClauseId &&
+          other.position == this.position &&
+          other.isMandatory == this.isMandatory &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class ContractTemplateClausesCompanion
+    extends UpdateCompanion<ContractTemplateClauseRow> {
+  final Value<String> id;
+  final Value<String> templateId;
+  final Value<String> libraryClauseId;
+  final Value<int> position;
+  final Value<bool> isMandatory;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const ContractTemplateClausesCompanion({
+    this.id = const Value.absent(),
+    this.templateId = const Value.absent(),
+    this.libraryClauseId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.isMandatory = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ContractTemplateClausesCompanion.insert({
+    required String id,
+    required String templateId,
+    required String libraryClauseId,
+    required int position,
+    this.isMandatory = const Value.absent(),
+    required int createdAt,
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       templateId = Value(templateId),
+       libraryClauseId = Value(libraryClauseId),
+       position = Value(position),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<ContractTemplateClauseRow> custom({
+    Expression<String>? id,
+    Expression<String>? templateId,
+    Expression<String>? libraryClauseId,
+    Expression<int>? position,
+    Expression<bool>? isMandatory,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (templateId != null) 'template_id': templateId,
+      if (libraryClauseId != null) 'library_clause_id': libraryClauseId,
+      if (position != null) 'position': position,
+      if (isMandatory != null) 'is_mandatory': isMandatory,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ContractTemplateClausesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? templateId,
+    Value<String>? libraryClauseId,
+    Value<int>? position,
+    Value<bool>? isMandatory,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return ContractTemplateClausesCompanion(
+      id: id ?? this.id,
+      templateId: templateId ?? this.templateId,
+      libraryClauseId: libraryClauseId ?? this.libraryClauseId,
+      position: position ?? this.position,
+      isMandatory: isMandatory ?? this.isMandatory,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (templateId.present) {
+      map['template_id'] = Variable<String>(templateId.value);
+    }
+    if (libraryClauseId.present) {
+      map['library_clause_id'] = Variable<String>(libraryClauseId.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (isMandatory.present) {
+      map['is_mandatory'] = Variable<bool>(isMandatory.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContractTemplateClausesCompanion(')
+          ..write('id: $id, ')
+          ..write('templateId: $templateId, ')
+          ..write('libraryClauseId: $libraryClauseId, ')
+          ..write('position: $position, ')
+          ..write('isMandatory: $isMandatory, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -16693,6 +19333,593 @@ class ContractsCompanion extends UpdateCompanion<ContractRow> {
           ..write('expiresAt: $expiresAt, ')
           ..write('filePath: $filePath, ')
           ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ContractClausesTable extends ContractClauses
+    with TableInfo<$ContractClausesTable, ContractClauseRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ContractClausesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contractIdMeta = const VerificationMeta(
+    'contractId',
+  );
+  @override
+  late final GeneratedColumn<String> contractId = GeneratedColumn<String>(
+    'contract_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES contracts (id) ON UPDATE CASCADE ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _sourceLibraryIdMeta = const VerificationMeta(
+    'sourceLibraryId',
+  );
+  @override
+  late final GeneratedColumn<String> sourceLibraryId = GeneratedColumn<String>(
+    'source_library_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES contract_clause_library (id) ON UPDATE CASCADE ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contentMeta = const VerificationMeta(
+    'content',
+  );
+  @override
+  late final GeneratedColumn<String> content = GeneratedColumn<String>(
+    'content',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _editedFromLibraryMeta = const VerificationMeta(
+    'editedFromLibrary',
+  );
+  @override
+  late final GeneratedColumn<bool> editedFromLibrary = GeneratedColumn<bool>(
+    'edited_from_library',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("edited_from_library" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    contractId,
+    sourceLibraryId,
+    position,
+    title,
+    content,
+    editedFromLibrary,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'contract_clauses';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ContractClauseRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('contract_id')) {
+      context.handle(
+        _contractIdMeta,
+        contractId.isAcceptableOrUnknown(data['contract_id']!, _contractIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contractIdMeta);
+    }
+    if (data.containsKey('source_library_id')) {
+      context.handle(
+        _sourceLibraryIdMeta,
+        sourceLibraryId.isAcceptableOrUnknown(
+          data['source_library_id']!,
+          _sourceLibraryIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('content')) {
+      context.handle(
+        _contentMeta,
+        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contentMeta);
+    }
+    if (data.containsKey('edited_from_library')) {
+      context.handle(
+        _editedFromLibraryMeta,
+        editedFromLibrary.isAcceptableOrUnknown(
+          data['edited_from_library']!,
+          _editedFromLibraryMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ContractClauseRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ContractClauseRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      contractId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}contract_id'],
+      )!,
+      sourceLibraryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_library_id'],
+      ),
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content'],
+      )!,
+      editedFromLibrary: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}edited_from_library'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ContractClausesTable createAlias(String alias) {
+    return $ContractClausesTable(attachedDatabase, alias);
+  }
+}
+
+class ContractClauseRow extends DataClass
+    implements Insertable<ContractClauseRow> {
+  final String id;
+  final String contractId;
+
+  /// Origem na biblioteca, quando aplicada a partir dela (nullable).
+  final String? sourceLibraryId;
+
+  /// Posição da cláusula no contrato (1, 2, 3…).
+  final int position;
+  final String title;
+  final String content;
+
+  /// `true` quando o texto foi editado manualmente após copiado da biblioteca.
+  final bool editedFromLibrary;
+  final int createdAt;
+  final int updatedAt;
+  const ContractClauseRow({
+    required this.id,
+    required this.contractId,
+    this.sourceLibraryId,
+    required this.position,
+    required this.title,
+    required this.content,
+    required this.editedFromLibrary,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['contract_id'] = Variable<String>(contractId);
+    if (!nullToAbsent || sourceLibraryId != null) {
+      map['source_library_id'] = Variable<String>(sourceLibraryId);
+    }
+    map['position'] = Variable<int>(position);
+    map['title'] = Variable<String>(title);
+    map['content'] = Variable<String>(content);
+    map['edited_from_library'] = Variable<bool>(editedFromLibrary);
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  ContractClausesCompanion toCompanion(bool nullToAbsent) {
+    return ContractClausesCompanion(
+      id: Value(id),
+      contractId: Value(contractId),
+      sourceLibraryId: sourceLibraryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceLibraryId),
+      position: Value(position),
+      title: Value(title),
+      content: Value(content),
+      editedFromLibrary: Value(editedFromLibrary),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory ContractClauseRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ContractClauseRow(
+      id: serializer.fromJson<String>(json['id']),
+      contractId: serializer.fromJson<String>(json['contractId']),
+      sourceLibraryId: serializer.fromJson<String?>(json['sourceLibraryId']),
+      position: serializer.fromJson<int>(json['position']),
+      title: serializer.fromJson<String>(json['title']),
+      content: serializer.fromJson<String>(json['content']),
+      editedFromLibrary: serializer.fromJson<bool>(json['editedFromLibrary']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'contractId': serializer.toJson<String>(contractId),
+      'sourceLibraryId': serializer.toJson<String?>(sourceLibraryId),
+      'position': serializer.toJson<int>(position),
+      'title': serializer.toJson<String>(title),
+      'content': serializer.toJson<String>(content),
+      'editedFromLibrary': serializer.toJson<bool>(editedFromLibrary),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  ContractClauseRow copyWith({
+    String? id,
+    String? contractId,
+    Value<String?> sourceLibraryId = const Value.absent(),
+    int? position,
+    String? title,
+    String? content,
+    bool? editedFromLibrary,
+    int? createdAt,
+    int? updatedAt,
+  }) => ContractClauseRow(
+    id: id ?? this.id,
+    contractId: contractId ?? this.contractId,
+    sourceLibraryId: sourceLibraryId.present
+        ? sourceLibraryId.value
+        : this.sourceLibraryId,
+    position: position ?? this.position,
+    title: title ?? this.title,
+    content: content ?? this.content,
+    editedFromLibrary: editedFromLibrary ?? this.editedFromLibrary,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  ContractClauseRow copyWithCompanion(ContractClausesCompanion data) {
+    return ContractClauseRow(
+      id: data.id.present ? data.id.value : this.id,
+      contractId: data.contractId.present
+          ? data.contractId.value
+          : this.contractId,
+      sourceLibraryId: data.sourceLibraryId.present
+          ? data.sourceLibraryId.value
+          : this.sourceLibraryId,
+      position: data.position.present ? data.position.value : this.position,
+      title: data.title.present ? data.title.value : this.title,
+      content: data.content.present ? data.content.value : this.content,
+      editedFromLibrary: data.editedFromLibrary.present
+          ? data.editedFromLibrary.value
+          : this.editedFromLibrary,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContractClauseRow(')
+          ..write('id: $id, ')
+          ..write('contractId: $contractId, ')
+          ..write('sourceLibraryId: $sourceLibraryId, ')
+          ..write('position: $position, ')
+          ..write('title: $title, ')
+          ..write('content: $content, ')
+          ..write('editedFromLibrary: $editedFromLibrary, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    contractId,
+    sourceLibraryId,
+    position,
+    title,
+    content,
+    editedFromLibrary,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ContractClauseRow &&
+          other.id == this.id &&
+          other.contractId == this.contractId &&
+          other.sourceLibraryId == this.sourceLibraryId &&
+          other.position == this.position &&
+          other.title == this.title &&
+          other.content == this.content &&
+          other.editedFromLibrary == this.editedFromLibrary &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class ContractClausesCompanion extends UpdateCompanion<ContractClauseRow> {
+  final Value<String> id;
+  final Value<String> contractId;
+  final Value<String?> sourceLibraryId;
+  final Value<int> position;
+  final Value<String> title;
+  final Value<String> content;
+  final Value<bool> editedFromLibrary;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const ContractClausesCompanion({
+    this.id = const Value.absent(),
+    this.contractId = const Value.absent(),
+    this.sourceLibraryId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.title = const Value.absent(),
+    this.content = const Value.absent(),
+    this.editedFromLibrary = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ContractClausesCompanion.insert({
+    required String id,
+    required String contractId,
+    this.sourceLibraryId = const Value.absent(),
+    required int position,
+    required String title,
+    required String content,
+    this.editedFromLibrary = const Value.absent(),
+    required int createdAt,
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       contractId = Value(contractId),
+       position = Value(position),
+       title = Value(title),
+       content = Value(content),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<ContractClauseRow> custom({
+    Expression<String>? id,
+    Expression<String>? contractId,
+    Expression<String>? sourceLibraryId,
+    Expression<int>? position,
+    Expression<String>? title,
+    Expression<String>? content,
+    Expression<bool>? editedFromLibrary,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (contractId != null) 'contract_id': contractId,
+      if (sourceLibraryId != null) 'source_library_id': sourceLibraryId,
+      if (position != null) 'position': position,
+      if (title != null) 'title': title,
+      if (content != null) 'content': content,
+      if (editedFromLibrary != null) 'edited_from_library': editedFromLibrary,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ContractClausesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? contractId,
+    Value<String?>? sourceLibraryId,
+    Value<int>? position,
+    Value<String>? title,
+    Value<String>? content,
+    Value<bool>? editedFromLibrary,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return ContractClausesCompanion(
+      id: id ?? this.id,
+      contractId: contractId ?? this.contractId,
+      sourceLibraryId: sourceLibraryId ?? this.sourceLibraryId,
+      position: position ?? this.position,
+      title: title ?? this.title,
+      content: content ?? this.content,
+      editedFromLibrary: editedFromLibrary ?? this.editedFromLibrary,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (contractId.present) {
+      map['contract_id'] = Variable<String>(contractId.value);
+    }
+    if (sourceLibraryId.present) {
+      map['source_library_id'] = Variable<String>(sourceLibraryId.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (content.present) {
+      map['content'] = Variable<String>(content.value);
+    }
+    if (editedFromLibrary.present) {
+      map['edited_from_library'] = Variable<bool>(editedFromLibrary.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContractClausesCompanion(')
+          ..write('id: $id, ')
+          ..write('contractId: $contractId, ')
+          ..write('sourceLibraryId: $sourceLibraryId, ')
+          ..write('position: $position, ')
+          ..write('title: $title, ')
+          ..write('content: $content, ')
+          ..write('editedFromLibrary: $editedFromLibrary, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -18821,6 +22048,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $QuoteStatusHistoryTable(this);
   late final $QuoteNumberSequencesTable quoteNumberSequences =
       $QuoteNumberSequencesTable(this);
+  late final $QuoteRevisionChangesTable quoteRevisionChanges =
+      $QuoteRevisionChangesTable(this);
   late final $AgendaBlocksTable agendaBlocks = $AgendaBlocksTable(this);
   late final $FinancialCategoriesTable financialCategories =
       $FinancialCategoriesTable(this);
@@ -18842,7 +22071,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $QuoteVehiclesTable quoteVehicles = $QuoteVehiclesTable(this);
   late final $ContractTemplatesTable contractTemplates =
       $ContractTemplatesTable(this);
+  late final $ContractClauseLibraryTable contractClauseLibrary =
+      $ContractClauseLibraryTable(this);
+  late final $ContractTemplateClausesTable contractTemplateClauses =
+      $ContractTemplateClausesTable(this);
   late final $ContractsTable contracts = $ContractsTable(this);
+  late final $ContractClausesTable contractClauses = $ContractClausesTable(
+    this,
+  );
   late final $InvoicesTable invoices = $InvoicesTable(this);
   late final $InvoiceItemsTable invoiceItems = $InvoiceItemsTable(this);
   late final $UserFeedbacksTable userFeedbacks = $UserFeedbacksTable(this);
@@ -18892,6 +22128,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index idxQuoteHistoryQuoteOrder = Index(
     'idx_quote_history_quote_order',
     'CREATE INDEX idx_quote_history_quote_order ON quote_status_history (quote_id, sort_order)',
+  );
+  late final Index idxQuoteRevisionChangesQuoteOrder = Index(
+    'idx_quote_revision_changes_quote_order',
+    'CREATE INDEX idx_quote_revision_changes_quote_order ON quote_revision_changes (quote_id, sort_order)',
   );
   late final Index idxAgendaBlocksStart = Index(
     'idx_agenda_blocks_start',
@@ -18993,6 +22233,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_contract_templates_name',
     'CREATE INDEX idx_contract_templates_name ON contract_templates (name)',
   );
+  late final Index idxTemplateClausesTemplateId = Index(
+    'idx_template_clauses_template_id',
+    'CREATE INDEX idx_template_clauses_template_id ON contract_template_clauses (template_id)',
+  );
+  late final Index idxTemplateClausesLibraryId = Index(
+    'idx_template_clauses_library_id',
+    'CREATE INDEX idx_template_clauses_library_id ON contract_template_clauses (library_clause_id)',
+  );
   late final Index idxContractsQuoteId = Index(
     'idx_contracts_quote_id',
     'CREATE INDEX idx_contracts_quote_id ON contracts (quote_id)',
@@ -19008,6 +22256,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index idxContractsNumber = Index(
     'idx_contracts_number',
     'CREATE INDEX idx_contracts_number ON contracts (contract_number)',
+  );
+  late final Index idxContractClausesContractOrder = Index(
+    'idx_contract_clauses_contract_order',
+    'CREATE INDEX idx_contract_clauses_contract_order ON contract_clauses (contract_id, position)',
   );
   late final Index idxInvoicesQuoteId = Index(
     'idx_invoices_quote_id',
@@ -19070,7 +22322,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final ContractTemplatesDao contractTemplatesDao = ContractTemplatesDao(
     this as AppDatabase,
   );
+  late final ContractTemplateClausesDao contractTemplateClausesDao =
+      ContractTemplateClausesDao(this as AppDatabase);
   late final ContractsDao contractsDao = ContractsDao(this as AppDatabase);
+  late final ContractClauseLibraryDao contractClauseLibraryDao =
+      ContractClauseLibraryDao(this as AppDatabase);
+  late final ContractClausesDao contractClausesDao = ContractClausesDao(
+    this as AppDatabase,
+  );
   late final InvoicesDao invoicesDao = InvoicesDao(this as AppDatabase);
   late final InvoiceItemsDao invoiceItemsDao = InvoiceItemsDao(
     this as AppDatabase,
@@ -19098,6 +22357,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     quoteLinePackageComponents,
     quoteStatusHistory,
     quoteNumberSequences,
+    quoteRevisionChanges,
     agendaBlocks,
     financialCategories,
     financialEntries,
@@ -19111,7 +22371,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     vehicles,
     quoteVehicles,
     contractTemplates,
+    contractClauseLibrary,
+    contractTemplateClauses,
     contracts,
+    contractClauses,
     invoices,
     invoiceItems,
     userFeedbacks,
@@ -19127,6 +22390,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxQuoteLinesQuoteOrder,
     idxQuotePkgLine,
     idxQuoteHistoryQuoteOrder,
+    idxQuoteRevisionChangesQuoteOrder,
     idxAgendaBlocksStart,
     idxAgendaBlocksEnd,
     idxFinancialCategoriesKind,
@@ -19152,10 +22416,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxQuoteVehiclesVehicleId,
     idxQuoteVehiclesDriverId,
     idxContractTemplatesName,
+    idxTemplateClausesTemplateId,
+    idxTemplateClausesLibraryId,
     idxContractsQuoteId,
     idxContractsTemplateId,
     idxContractsStatus,
     idxContractsNumber,
+    idxContractClausesContractOrder,
     idxInvoicesQuoteId,
     idxInvoicesStatus,
     idxInvoicesNumber,
@@ -19223,6 +22490,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         'quotes',
         limitUpdateKind: UpdateKind.delete,
       ),
+      result: [TableUpdate('quote_revision_changes', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'quotes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
       result: [TableUpdate('financial_entries', kind: UpdateKind.update)],
     ),
     WritePropagation(
@@ -19262,6 +22536,42 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'contract_templates',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('contract_template_clauses', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'contract_templates',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('contract_template_clauses', kind: UpdateKind.update),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'contract_clause_library',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('contract_template_clauses', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'contract_clause_library',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('contract_template_clauses', kind: UpdateKind.update),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'quotes',
         limitUpdateKind: UpdateKind.update,
       ),
@@ -19280,6 +22590,34 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.update,
       ),
       result: [TableUpdate('contracts', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'contracts',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('contract_clauses', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'contracts',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [TableUpdate('contract_clauses', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'contract_clause_library',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('contract_clauses', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'contract_clause_library',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [TableUpdate('contract_clauses', kind: UpdateKind.update)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -21481,6 +24819,9 @@ typedef $$QuotesTableCreateCompanionBuilder =
       Value<String?> validUntil,
       Value<String?> notes,
       Value<String?> internalNotes,
+      Value<int> revision,
+      Value<String?> responsibleName,
+      Value<String?> paymentTerms,
       required int createdAt,
       required int updatedAt,
       Value<int?> approvedAt,
@@ -21498,6 +24839,9 @@ typedef $$QuotesTableUpdateCompanionBuilder =
       Value<String?> validUntil,
       Value<String?> notes,
       Value<String?> internalNotes,
+      Value<int> revision,
+      Value<String?> responsibleName,
+      Value<String?> paymentTerms,
       Value<int> createdAt,
       Value<int> updatedAt,
       Value<int?> approvedAt,
@@ -21618,6 +24962,31 @@ final class $$QuotesTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _quoteStatusHistoryRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $QuoteRevisionChangesTable,
+    List<QuoteRevisionChangeRow>
+  >
+  _quoteRevisionChangesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.quoteRevisionChanges,
+        aliasName: 'quotes__id__quote_revision_changes__quote_id',
+      );
+
+  $$QuoteRevisionChangesTableProcessedTableManager
+  get quoteRevisionChangesRefs {
+    final manager = $$QuoteRevisionChangesTableTableManager(
+      $_db,
+      $_db.quoteRevisionChanges,
+    ).filter((f) => f.quoteId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _quoteRevisionChangesRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -21799,6 +25168,21 @@ class $$QuotesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get responsibleName => $composableBuilder(
+    column: $table.responsibleName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paymentTerms => $composableBuilder(
+    column: $table.paymentTerms,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
@@ -21931,6 +25315,31 @@ class $$QuotesTableFilterComposer
           }) => $$QuoteStatusHistoryTableFilterComposer(
             $db: $db,
             $table: $db.quoteStatusHistory,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> quoteRevisionChangesRefs(
+    Expression<bool> Function($$QuoteRevisionChangesTableFilterComposer f) f,
+  ) {
+    final $$QuoteRevisionChangesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.quoteRevisionChanges,
+      getReferencedColumn: (t) => t.quoteId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuoteRevisionChangesTableFilterComposer(
+            $db: $db,
+            $table: $db.quoteRevisionChanges,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -22150,6 +25559,21 @@ class $$QuotesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get responsibleName => $composableBuilder(
+    column: $table.responsibleName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paymentTerms => $composableBuilder(
+    column: $table.paymentTerms,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -22214,6 +25638,19 @@ class $$QuotesTableAnnotationComposer
 
   GeneratedColumn<String> get internalNotes => $composableBuilder(
     column: $table.internalNotes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+
+  GeneratedColumn<String> get responsibleName => $composableBuilder(
+    column: $table.responsibleName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get paymentTerms => $composableBuilder(
+    column: $table.paymentTerms,
     builder: (column) => column,
   );
 
@@ -22348,6 +25785,32 @@ class $$QuotesTableAnnotationComposer
               }) => $$QuoteStatusHistoryTableAnnotationComposer(
                 $db: $db,
                 $table: $db.quoteStatusHistory,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> quoteRevisionChangesRefs<T extends Object>(
+    Expression<T> Function($$QuoteRevisionChangesTableAnnotationComposer a) f,
+  ) {
+    final $$QuoteRevisionChangesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.quoteRevisionChanges,
+          getReferencedColumn: (t) => t.quoteId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$QuoteRevisionChangesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.quoteRevisionChanges,
                 $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
                 joinBuilder: joinBuilder,
                 $removeJoinBuilderFromRootComposer:
@@ -22528,6 +25991,7 @@ class $$QuotesTableTableManager
             bool quoteCompanySnapshotsRefs,
             bool quoteLineItemsRefs,
             bool quoteStatusHistoryRefs,
+            bool quoteRevisionChangesRefs,
             bool financialEntriesRefs,
             bool quoteEquipmentItemsRefs,
             bool quoteTeamMembersRefs,
@@ -22559,6 +26023,9 @@ class $$QuotesTableTableManager
                 Value<String?> validUntil = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 Value<String?> internalNotes = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                Value<String?> responsibleName = const Value.absent(),
+                Value<String?> paymentTerms = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<int?> approvedAt = const Value.absent(),
@@ -22574,6 +26041,9 @@ class $$QuotesTableTableManager
                 validUntil: validUntil,
                 notes: notes,
                 internalNotes: internalNotes,
+                revision: revision,
+                responsibleName: responsibleName,
+                paymentTerms: paymentTerms,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 approvedAt: approvedAt,
@@ -22591,6 +26061,9 @@ class $$QuotesTableTableManager
                 Value<String?> validUntil = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 Value<String?> internalNotes = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                Value<String?> responsibleName = const Value.absent(),
+                Value<String?> paymentTerms = const Value.absent(),
                 required int createdAt,
                 required int updatedAt,
                 Value<int?> approvedAt = const Value.absent(),
@@ -22606,6 +26079,9 @@ class $$QuotesTableTableManager
                 validUntil: validUntil,
                 notes: notes,
                 internalNotes: internalNotes,
+                revision: revision,
+                responsibleName: responsibleName,
+                paymentTerms: paymentTerms,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 approvedAt: approvedAt,
@@ -22624,6 +26100,7 @@ class $$QuotesTableTableManager
                 quoteCompanySnapshotsRefs = false,
                 quoteLineItemsRefs = false,
                 quoteStatusHistoryRefs = false,
+                quoteRevisionChangesRefs = false,
                 financialEntriesRefs = false,
                 quoteEquipmentItemsRefs = false,
                 quoteTeamMembersRefs = false,
@@ -22639,6 +26116,7 @@ class $$QuotesTableTableManager
                     if (quoteCompanySnapshotsRefs) db.quoteCompanySnapshots,
                     if (quoteLineItemsRefs) db.quoteLineItems,
                     if (quoteStatusHistoryRefs) db.quoteStatusHistory,
+                    if (quoteRevisionChangesRefs) db.quoteRevisionChanges,
                     if (financialEntriesRefs) db.financialEntries,
                     if (quoteEquipmentItemsRefs) db.quoteEquipmentItems,
                     if (quoteTeamMembersRefs) db.quoteTeamMembers,
@@ -22748,6 +26226,27 @@ class $$QuotesTableTableManager
                                 table,
                                 p0,
                               ).quoteStatusHistoryRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.quoteId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (quoteRevisionChangesRefs)
+                        await $_getPrefetchedData<
+                          QuoteRow,
+                          $QuotesTable,
+                          QuoteRevisionChangeRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$QuotesTableReferences
+                              ._quoteRevisionChangesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$QuotesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).quoteRevisionChangesRefs,
                           referencedItemsForCurrentItem:
                               (item, referencedItems) => referencedItems.where(
                                 (e) => e.quoteId == item.id,
@@ -22906,6 +26405,7 @@ typedef $$QuotesTableProcessedTableManager =
         bool quoteCompanySnapshotsRefs,
         bool quoteLineItemsRefs,
         bool quoteStatusHistoryRefs,
+        bool quoteRevisionChangesRefs,
         bool financialEntriesRefs,
         bool quoteEquipmentItemsRefs,
         bool quoteTeamMembersRefs,
@@ -26055,6 +29555,464 @@ typedef $$QuoteNumberSequencesTableProcessedTableManager =
       QuoteNumberSequenceRow,
       PrefetchHooks Function()
     >;
+typedef $$QuoteRevisionChangesTableCreateCompanionBuilder =
+    QuoteRevisionChangesCompanion Function({
+      required String id,
+      required String quoteId,
+      required int sortOrder,
+      required String kind,
+      required String description,
+      Value<String?> fieldName,
+      Value<String?> beforeValue,
+      Value<String?> afterValue,
+      required int changedAt,
+      Value<bool> reviewed,
+      Value<int?> reviewedAt,
+      Value<int> rowid,
+    });
+typedef $$QuoteRevisionChangesTableUpdateCompanionBuilder =
+    QuoteRevisionChangesCompanion Function({
+      Value<String> id,
+      Value<String> quoteId,
+      Value<int> sortOrder,
+      Value<String> kind,
+      Value<String> description,
+      Value<String?> fieldName,
+      Value<String?> beforeValue,
+      Value<String?> afterValue,
+      Value<int> changedAt,
+      Value<bool> reviewed,
+      Value<int?> reviewedAt,
+      Value<int> rowid,
+    });
+
+final class $$QuoteRevisionChangesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $QuoteRevisionChangesTable,
+          QuoteRevisionChangeRow
+        > {
+  $$QuoteRevisionChangesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $QuotesTable _quoteIdTable(_$AppDatabase db) =>
+      db.quotes.createAlias('quote_revision_changes__quote_id__quotes__id');
+
+  $$QuotesTableProcessedTableManager get quoteId {
+    final $_column = $_itemColumn<String>('quote_id')!;
+
+    final manager = $$QuotesTableTableManager(
+      $_db,
+      $_db.quotes,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_quoteIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$QuoteRevisionChangesTableFilterComposer
+    extends Composer<_$AppDatabase, $QuoteRevisionChangesTable> {
+  $$QuoteRevisionChangesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fieldName => $composableBuilder(
+    column: $table.fieldName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get beforeValue => $composableBuilder(
+    column: $table.beforeValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get afterValue => $composableBuilder(
+    column: $table.afterValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get changedAt => $composableBuilder(
+    column: $table.changedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get reviewed => $composableBuilder(
+    column: $table.reviewed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reviewedAt => $composableBuilder(
+    column: $table.reviewedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$QuotesTableFilterComposer get quoteId {
+    final $$QuotesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.quoteId,
+      referencedTable: $db.quotes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuotesTableFilterComposer(
+            $db: $db,
+            $table: $db.quotes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$QuoteRevisionChangesTableOrderingComposer
+    extends Composer<_$AppDatabase, $QuoteRevisionChangesTable> {
+  $$QuoteRevisionChangesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fieldName => $composableBuilder(
+    column: $table.fieldName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get beforeValue => $composableBuilder(
+    column: $table.beforeValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get afterValue => $composableBuilder(
+    column: $table.afterValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get changedAt => $composableBuilder(
+    column: $table.changedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get reviewed => $composableBuilder(
+    column: $table.reviewed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get reviewedAt => $composableBuilder(
+    column: $table.reviewedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$QuotesTableOrderingComposer get quoteId {
+    final $$QuotesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.quoteId,
+      referencedTable: $db.quotes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuotesTableOrderingComposer(
+            $db: $db,
+            $table: $db.quotes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$QuoteRevisionChangesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $QuoteRevisionChangesTable> {
+  $$QuoteRevisionChangesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get fieldName =>
+      $composableBuilder(column: $table.fieldName, builder: (column) => column);
+
+  GeneratedColumn<String> get beforeValue => $composableBuilder(
+    column: $table.beforeValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get afterValue => $composableBuilder(
+    column: $table.afterValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get changedAt =>
+      $composableBuilder(column: $table.changedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get reviewed =>
+      $composableBuilder(column: $table.reviewed, builder: (column) => column);
+
+  GeneratedColumn<int> get reviewedAt => $composableBuilder(
+    column: $table.reviewedAt,
+    builder: (column) => column,
+  );
+
+  $$QuotesTableAnnotationComposer get quoteId {
+    final $$QuotesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.quoteId,
+      referencedTable: $db.quotes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuotesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.quotes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$QuoteRevisionChangesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $QuoteRevisionChangesTable,
+          QuoteRevisionChangeRow,
+          $$QuoteRevisionChangesTableFilterComposer,
+          $$QuoteRevisionChangesTableOrderingComposer,
+          $$QuoteRevisionChangesTableAnnotationComposer,
+          $$QuoteRevisionChangesTableCreateCompanionBuilder,
+          $$QuoteRevisionChangesTableUpdateCompanionBuilder,
+          (QuoteRevisionChangeRow, $$QuoteRevisionChangesTableReferences),
+          QuoteRevisionChangeRow,
+          PrefetchHooks Function({bool quoteId})
+        > {
+  $$QuoteRevisionChangesTableTableManager(
+    _$AppDatabase db,
+    $QuoteRevisionChangesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuoteRevisionChangesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuoteRevisionChangesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$QuoteRevisionChangesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> quoteId = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<String?> fieldName = const Value.absent(),
+                Value<String?> beforeValue = const Value.absent(),
+                Value<String?> afterValue = const Value.absent(),
+                Value<int> changedAt = const Value.absent(),
+                Value<bool> reviewed = const Value.absent(),
+                Value<int?> reviewedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuoteRevisionChangesCompanion(
+                id: id,
+                quoteId: quoteId,
+                sortOrder: sortOrder,
+                kind: kind,
+                description: description,
+                fieldName: fieldName,
+                beforeValue: beforeValue,
+                afterValue: afterValue,
+                changedAt: changedAt,
+                reviewed: reviewed,
+                reviewedAt: reviewedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String quoteId,
+                required int sortOrder,
+                required String kind,
+                required String description,
+                Value<String?> fieldName = const Value.absent(),
+                Value<String?> beforeValue = const Value.absent(),
+                Value<String?> afterValue = const Value.absent(),
+                required int changedAt,
+                Value<bool> reviewed = const Value.absent(),
+                Value<int?> reviewedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuoteRevisionChangesCompanion.insert(
+                id: id,
+                quoteId: quoteId,
+                sortOrder: sortOrder,
+                kind: kind,
+                description: description,
+                fieldName: fieldName,
+                beforeValue: beforeValue,
+                afterValue: afterValue,
+                changedAt: changedAt,
+                reviewed: reviewed,
+                reviewedAt: reviewedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$QuoteRevisionChangesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({quoteId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (quoteId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.quoteId,
+                                referencedTable:
+                                    $$QuoteRevisionChangesTableReferences
+                                        ._quoteIdTable(db),
+                                referencedColumn:
+                                    $$QuoteRevisionChangesTableReferences
+                                        ._quoteIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$QuoteRevisionChangesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $QuoteRevisionChangesTable,
+      QuoteRevisionChangeRow,
+      $$QuoteRevisionChangesTableFilterComposer,
+      $$QuoteRevisionChangesTableOrderingComposer,
+      $$QuoteRevisionChangesTableAnnotationComposer,
+      $$QuoteRevisionChangesTableCreateCompanionBuilder,
+      $$QuoteRevisionChangesTableUpdateCompanionBuilder,
+      (QuoteRevisionChangeRow, $$QuoteRevisionChangesTableReferences),
+      QuoteRevisionChangeRow,
+      PrefetchHooks Function({bool quoteId})
+    >;
 typedef $$AgendaBlocksTableCreateCompanionBuilder =
     AgendaBlocksCompanion Function({
       required String id,
@@ -27519,7 +31477,9 @@ typedef $$EquipmentsTableCreateCompanionBuilder =
       required String description,
       required String categoryId,
       Value<String?> serialNumber,
+      Value<String?> barcode,
       required int totalQuantity,
+      Value<String?> imageReference,
       required String status,
       required int createdAt,
       required int updatedAt,
@@ -27532,7 +31492,9 @@ typedef $$EquipmentsTableUpdateCompanionBuilder =
       Value<String> description,
       Value<String> categoryId,
       Value<String?> serialNumber,
+      Value<String?> barcode,
       Value<int> totalQuantity,
+      Value<String?> imageReference,
       Value<String> status,
       Value<int> createdAt,
       Value<int> updatedAt,
@@ -27612,8 +31574,18 @@ class $$EquipmentsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get totalQuantity => $composableBuilder(
     column: $table.totalQuantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get imageReference => $composableBuilder(
+    column: $table.imageReference,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -27710,8 +31682,18 @@ class $$EquipmentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get totalQuantity => $composableBuilder(
     column: $table.totalQuantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get imageReference => $composableBuilder(
+    column: $table.imageReference,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -27780,8 +31762,16 @@ class $$EquipmentsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get barcode =>
+      $composableBuilder(column: $table.barcode, builder: (column) => column);
+
   GeneratedColumn<int> get totalQuantity => $composableBuilder(
     column: $table.totalQuantity,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get imageReference => $composableBuilder(
+    column: $table.imageReference,
     builder: (column) => column,
   );
 
@@ -27881,7 +31871,9 @@ class $$EquipmentsTableTableManager
                 Value<String> description = const Value.absent(),
                 Value<String> categoryId = const Value.absent(),
                 Value<String?> serialNumber = const Value.absent(),
+                Value<String?> barcode = const Value.absent(),
                 Value<int> totalQuantity = const Value.absent(),
+                Value<String?> imageReference = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
@@ -27892,7 +31884,9 @@ class $$EquipmentsTableTableManager
                 description: description,
                 categoryId: categoryId,
                 serialNumber: serialNumber,
+                barcode: barcode,
                 totalQuantity: totalQuantity,
+                imageReference: imageReference,
                 status: status,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -27905,7 +31899,9 @@ class $$EquipmentsTableTableManager
                 required String description,
                 required String categoryId,
                 Value<String?> serialNumber = const Value.absent(),
+                Value<String?> barcode = const Value.absent(),
                 required int totalQuantity,
+                Value<String?> imageReference = const Value.absent(),
                 required String status,
                 required int createdAt,
                 required int updatedAt,
@@ -27916,7 +31912,9 @@ class $$EquipmentsTableTableManager
                 description: description,
                 categoryId: categoryId,
                 serialNumber: serialNumber,
+                barcode: barcode,
                 totalQuantity: totalQuantity,
+                imageReference: imageReference,
                 status: status,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -28890,6 +32888,15 @@ typedef $$TeamMembersTableCreateCompanionBuilder =
       Value<String?> observations,
       required int dailyRate,
       required String status,
+      Value<String?> photoReference,
+      Value<String?> pix,
+      Value<String?> pixHolderName,
+      Value<String?> bank,
+      Value<String?> agency,
+      Value<String?> account,
+      Value<String?> accountType,
+      Value<String?> accountHolderType,
+      Value<int?> professionalRating,
       required int createdAt,
       required int updatedAt,
       Value<int> rowid,
@@ -28904,6 +32911,15 @@ typedef $$TeamMembersTableUpdateCompanionBuilder =
       Value<String?> observations,
       Value<int> dailyRate,
       Value<String> status,
+      Value<String?> photoReference,
+      Value<String?> pix,
+      Value<String?> pixHolderName,
+      Value<String?> bank,
+      Value<String?> agency,
+      Value<String?> account,
+      Value<String?> accountType,
+      Value<String?> accountHolderType,
+      Value<int?> professionalRating,
       Value<int> createdAt,
       Value<int> updatedAt,
       Value<int> rowid,
@@ -29010,6 +33026,51 @@ class $$TeamMembersTableFilterComposer
 
   ColumnFilters<String> get status => $composableBuilder(
     column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoReference => $composableBuilder(
+    column: $table.photoReference,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pix => $composableBuilder(
+    column: $table.pix,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pixHolderName => $composableBuilder(
+    column: $table.pixHolderName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bank => $composableBuilder(
+    column: $table.bank,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get agency => $composableBuilder(
+    column: $table.agency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get account => $composableBuilder(
+    column: $table.account,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountType => $composableBuilder(
+    column: $table.accountType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountHolderType => $composableBuilder(
+    column: $table.accountHolderType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get professionalRating => $composableBuilder(
+    column: $table.professionalRating,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -29141,6 +33202,51 @@ class $$TeamMembersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get photoReference => $composableBuilder(
+    column: $table.photoReference,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pix => $composableBuilder(
+    column: $table.pix,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pixHolderName => $composableBuilder(
+    column: $table.pixHolderName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bank => $composableBuilder(
+    column: $table.bank,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get agency => $composableBuilder(
+    column: $table.agency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get account => $composableBuilder(
+    column: $table.account,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountType => $composableBuilder(
+    column: $table.accountType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountHolderType => $composableBuilder(
+    column: $table.accountHolderType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get professionalRating => $composableBuilder(
+    column: $table.professionalRating,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -29206,6 +33312,43 @@ class $$TeamMembersTableAnnotationComposer
 
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get photoReference => $composableBuilder(
+    column: $table.photoReference,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get pix =>
+      $composableBuilder(column: $table.pix, builder: (column) => column);
+
+  GeneratedColumn<String> get pixHolderName => $composableBuilder(
+    column: $table.pixHolderName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get bank =>
+      $composableBuilder(column: $table.bank, builder: (column) => column);
+
+  GeneratedColumn<String> get agency =>
+      $composableBuilder(column: $table.agency, builder: (column) => column);
+
+  GeneratedColumn<String> get account =>
+      $composableBuilder(column: $table.account, builder: (column) => column);
+
+  GeneratedColumn<String> get accountType => $composableBuilder(
+    column: $table.accountType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get accountHolderType => $composableBuilder(
+    column: $table.accountHolderType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get professionalRating => $composableBuilder(
+    column: $table.professionalRating,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -29327,6 +33470,15 @@ class $$TeamMembersTableTableManager
                 Value<String?> observations = const Value.absent(),
                 Value<int> dailyRate = const Value.absent(),
                 Value<String> status = const Value.absent(),
+                Value<String?> photoReference = const Value.absent(),
+                Value<String?> pix = const Value.absent(),
+                Value<String?> pixHolderName = const Value.absent(),
+                Value<String?> bank = const Value.absent(),
+                Value<String?> agency = const Value.absent(),
+                Value<String?> account = const Value.absent(),
+                Value<String?> accountType = const Value.absent(),
+                Value<String?> accountHolderType = const Value.absent(),
+                Value<int?> professionalRating = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -29339,6 +33491,15 @@ class $$TeamMembersTableTableManager
                 observations: observations,
                 dailyRate: dailyRate,
                 status: status,
+                photoReference: photoReference,
+                pix: pix,
+                pixHolderName: pixHolderName,
+                bank: bank,
+                agency: agency,
+                account: account,
+                accountType: accountType,
+                accountHolderType: accountHolderType,
+                professionalRating: professionalRating,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -29353,6 +33514,15 @@ class $$TeamMembersTableTableManager
                 Value<String?> observations = const Value.absent(),
                 required int dailyRate,
                 required String status,
+                Value<String?> photoReference = const Value.absent(),
+                Value<String?> pix = const Value.absent(),
+                Value<String?> pixHolderName = const Value.absent(),
+                Value<String?> bank = const Value.absent(),
+                Value<String?> agency = const Value.absent(),
+                Value<String?> account = const Value.absent(),
+                Value<String?> accountType = const Value.absent(),
+                Value<String?> accountHolderType = const Value.absent(),
+                Value<int?> professionalRating = const Value.absent(),
                 required int createdAt,
                 required int updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -29365,6 +33535,15 @@ class $$TeamMembersTableTableManager
                 observations: observations,
                 dailyRate: dailyRate,
                 status: status,
+                photoReference: photoReference,
+                pix: pix,
+                pixHolderName: pixHolderName,
+                bank: bank,
+                agency: agency,
+                account: account,
+                accountType: accountType,
+                accountHolderType: accountHolderType,
+                professionalRating: professionalRating,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -31516,6 +35695,8 @@ typedef $$ContractTemplatesTableCreateCompanionBuilder =
       required String id,
       required String name,
       Value<String?> description,
+      Value<String> category,
+      Value<int> sortOrder,
       required bool active,
       required int createdAt,
       required int updatedAt,
@@ -31526,6 +35707,8 @@ typedef $$ContractTemplatesTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> name,
       Value<String?> description,
+      Value<String> category,
+      Value<int> sortOrder,
       Value<bool> active,
       Value<int> createdAt,
       Value<int> updatedAt,
@@ -31544,6 +35727,32 @@ final class $$ContractTemplatesTableReferences
     super.$_table,
     super.$_typedResult,
   );
+
+  static MultiTypedResultKey<
+    $ContractTemplateClausesTable,
+    List<ContractTemplateClauseRow>
+  >
+  _contractTemplateClausesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.contractTemplateClauses,
+        aliasName:
+            'contract_templates__id__contract_template_clauses__template_id',
+      );
+
+  $$ContractTemplateClausesTableProcessedTableManager
+  get contractTemplateClausesRefs {
+    final manager = $$ContractTemplateClausesTableTableManager(
+      $_db,
+      $_db.contractTemplateClauses,
+    ).filter((f) => f.templateId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _contractTemplateClausesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 
   static MultiTypedResultKey<$ContractsTable, List<ContractRow>>
   _contractsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
@@ -31588,6 +35797,16 @@ class $$ContractTemplatesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<bool> get active => $composableBuilder(
     column: $table.active,
     builder: (column) => ColumnFilters(column),
@@ -31602,6 +35821,32 @@ class $$ContractTemplatesTableFilterComposer
     column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> contractTemplateClausesRefs(
+    Expression<bool> Function($$ContractTemplateClausesTableFilterComposer f) f,
+  ) {
+    final $$ContractTemplateClausesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.contractTemplateClauses,
+          getReferencedColumn: (t) => t.templateId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ContractTemplateClausesTableFilterComposer(
+                $db: $db,
+                $table: $db.contractTemplateClauses,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 
   Expression<bool> contractsRefs(
     Expression<bool> Function($$ContractsTableFilterComposer f) f,
@@ -31653,6 +35898,16 @@ class $$ContractTemplatesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get active => $composableBuilder(
     column: $table.active,
     builder: (column) => ColumnOrderings(column),
@@ -31689,6 +35944,12 @@ class $$ContractTemplatesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
   GeneratedColumn<bool> get active =>
       $composableBuilder(column: $table.active, builder: (column) => column);
 
@@ -31697,6 +35958,33 @@ class $$ContractTemplatesTableAnnotationComposer
 
   GeneratedColumn<int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  Expression<T> contractTemplateClausesRefs<T extends Object>(
+    Expression<T> Function($$ContractTemplateClausesTableAnnotationComposer a)
+    f,
+  ) {
+    final $$ContractTemplateClausesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.contractTemplateClauses,
+          getReferencedColumn: (t) => t.templateId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ContractTemplateClausesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.contractTemplateClauses,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 
   Expression<T> contractsRefs<T extends Object>(
     Expression<T> Function($$ContractsTableAnnotationComposer a) f,
@@ -31737,7 +36025,10 @@ class $$ContractTemplatesTableTableManager
           $$ContractTemplatesTableUpdateCompanionBuilder,
           (ContractTemplateRow, $$ContractTemplatesTableReferences),
           ContractTemplateRow,
-          PrefetchHooks Function({bool contractsRefs})
+          PrefetchHooks Function({
+            bool contractTemplateClausesRefs,
+            bool contractsRefs,
+          })
         > {
   $$ContractTemplatesTableTableManager(
     _$AppDatabase db,
@@ -31760,6 +36051,8 @@ class $$ContractTemplatesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String?> description = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
                 Value<bool> active = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
@@ -31768,6 +36061,8 @@ class $$ContractTemplatesTableTableManager
                 id: id,
                 name: name,
                 description: description,
+                category: category,
+                sortOrder: sortOrder,
                 active: active,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -31778,6 +36073,8 @@ class $$ContractTemplatesTableTableManager
                 required String id,
                 required String name,
                 Value<String?> description = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
                 required bool active,
                 required int createdAt,
                 required int updatedAt,
@@ -31786,6 +36083,8 @@ class $$ContractTemplatesTableTableManager
                 id: id,
                 name: name,
                 description: description,
+                category: category,
+                sortOrder: sortOrder,
                 active: active,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -31799,36 +36098,63 @@ class $$ContractTemplatesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({contractsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (contractsRefs) db.contracts],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (contractsRefs)
-                    await $_getPrefetchedData<
-                      ContractTemplateRow,
-                      $ContractTemplatesTable,
-                      ContractRow
-                    >(
-                      currentTable: table,
-                      referencedTable: $$ContractTemplatesTableReferences
-                          ._contractsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$ContractTemplatesTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).contractsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.templateId == item.id),
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({contractTemplateClausesRefs = false, contractsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (contractTemplateClausesRefs) db.contractTemplateClauses,
+                    if (contractsRefs) db.contracts,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (contractTemplateClausesRefs)
+                        await $_getPrefetchedData<
+                          ContractTemplateRow,
+                          $ContractTemplatesTable,
+                          ContractTemplateClauseRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ContractTemplatesTableReferences
+                              ._contractTemplateClausesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ContractTemplatesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).contractTemplateClausesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.templateId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (contractsRefs)
+                        await $_getPrefetchedData<
+                          ContractTemplateRow,
+                          $ContractTemplatesTable,
+                          ContractRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ContractTemplatesTableReferences
+                              ._contractsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ContractTemplatesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).contractsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.templateId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -31845,7 +36171,1010 @@ typedef $$ContractTemplatesTableProcessedTableManager =
       $$ContractTemplatesTableUpdateCompanionBuilder,
       (ContractTemplateRow, $$ContractTemplatesTableReferences),
       ContractTemplateRow,
-      PrefetchHooks Function({bool contractsRefs})
+      PrefetchHooks Function({
+        bool contractTemplateClausesRefs,
+        bool contractsRefs,
+      })
+    >;
+typedef $$ContractClauseLibraryTableCreateCompanionBuilder =
+    ContractClauseLibraryCompanion Function({
+      required String id,
+      required String title,
+      Value<String?> summary,
+      required String content,
+      Value<String> applicability,
+      Value<bool> active,
+      required int position,
+      required int createdAt,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$ContractClauseLibraryTableUpdateCompanionBuilder =
+    ContractClauseLibraryCompanion Function({
+      Value<String> id,
+      Value<String> title,
+      Value<String?> summary,
+      Value<String> content,
+      Value<String> applicability,
+      Value<bool> active,
+      Value<int> position,
+      Value<int> createdAt,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$ContractClauseLibraryTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $ContractClauseLibraryTable,
+          ContractClauseLibraryRow
+        > {
+  $$ContractClauseLibraryTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<
+    $ContractTemplateClausesTable,
+    List<ContractTemplateClauseRow>
+  >
+  _contractTemplateClausesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.contractTemplateClauses,
+    aliasName:
+        'contract_clause_library__id__contract_template_clauses__library_clause_id',
+  );
+
+  $$ContractTemplateClausesTableProcessedTableManager
+  get contractTemplateClausesRefs {
+    final manager =
+        $$ContractTemplateClausesTableTableManager(
+          $_db,
+          $_db.contractTemplateClauses,
+        ).filter(
+          (f) => f.libraryClauseId.id.sqlEquals($_itemColumn<String>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _contractTemplateClausesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ContractClausesTable, List<ContractClauseRow>>
+  _contractClausesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.contractClauses,
+    aliasName:
+        'contract_clause_library__id__contract_clauses__source_library_id',
+  );
+
+  $$ContractClausesTableProcessedTableManager get contractClausesRefs {
+    final manager =
+        $$ContractClausesTableTableManager($_db, $_db.contractClauses).filter(
+          (f) => f.sourceLibraryId.id.sqlEquals($_itemColumn<String>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _contractClausesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ContractClauseLibraryTableFilterComposer
+    extends Composer<_$AppDatabase, $ContractClauseLibraryTable> {
+  $$ContractClauseLibraryTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get summary => $composableBuilder(
+    column: $table.summary,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get applicability => $composableBuilder(
+    column: $table.applicability,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> contractTemplateClausesRefs(
+    Expression<bool> Function($$ContractTemplateClausesTableFilterComposer f) f,
+  ) {
+    final $$ContractTemplateClausesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.contractTemplateClauses,
+          getReferencedColumn: (t) => t.libraryClauseId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ContractTemplateClausesTableFilterComposer(
+                $db: $db,
+                $table: $db.contractTemplateClauses,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> contractClausesRefs(
+    Expression<bool> Function($$ContractClausesTableFilterComposer f) f,
+  ) {
+    final $$ContractClausesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.contractClauses,
+      getReferencedColumn: (t) => t.sourceLibraryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContractClausesTableFilterComposer(
+            $db: $db,
+            $table: $db.contractClauses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ContractClauseLibraryTableOrderingComposer
+    extends Composer<_$AppDatabase, $ContractClauseLibraryTable> {
+  $$ContractClauseLibraryTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get summary => $composableBuilder(
+    column: $table.summary,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get applicability => $composableBuilder(
+    column: $table.applicability,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ContractClauseLibraryTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ContractClauseLibraryTable> {
+  $$ContractClauseLibraryTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get summary =>
+      $composableBuilder(column: $table.summary, builder: (column) => column);
+
+  GeneratedColumn<String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+
+  GeneratedColumn<String> get applicability => $composableBuilder(
+    column: $table.applicability,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get active =>
+      $composableBuilder(column: $table.active, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  Expression<T> contractTemplateClausesRefs<T extends Object>(
+    Expression<T> Function($$ContractTemplateClausesTableAnnotationComposer a)
+    f,
+  ) {
+    final $$ContractTemplateClausesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.contractTemplateClauses,
+          getReferencedColumn: (t) => t.libraryClauseId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ContractTemplateClausesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.contractTemplateClauses,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> contractClausesRefs<T extends Object>(
+    Expression<T> Function($$ContractClausesTableAnnotationComposer a) f,
+  ) {
+    final $$ContractClausesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.contractClauses,
+      getReferencedColumn: (t) => t.sourceLibraryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContractClausesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contractClauses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ContractClauseLibraryTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ContractClauseLibraryTable,
+          ContractClauseLibraryRow,
+          $$ContractClauseLibraryTableFilterComposer,
+          $$ContractClauseLibraryTableOrderingComposer,
+          $$ContractClauseLibraryTableAnnotationComposer,
+          $$ContractClauseLibraryTableCreateCompanionBuilder,
+          $$ContractClauseLibraryTableUpdateCompanionBuilder,
+          (ContractClauseLibraryRow, $$ContractClauseLibraryTableReferences),
+          ContractClauseLibraryRow,
+          PrefetchHooks Function({
+            bool contractTemplateClausesRefs,
+            bool contractClausesRefs,
+          })
+        > {
+  $$ContractClauseLibraryTableTableManager(
+    _$AppDatabase db,
+    $ContractClauseLibraryTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ContractClauseLibraryTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ContractClauseLibraryTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ContractClauseLibraryTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> summary = const Value.absent(),
+                Value<String> content = const Value.absent(),
+                Value<String> applicability = const Value.absent(),
+                Value<bool> active = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ContractClauseLibraryCompanion(
+                id: id,
+                title: title,
+                summary: summary,
+                content: content,
+                applicability: applicability,
+                active: active,
+                position: position,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String title,
+                Value<String?> summary = const Value.absent(),
+                required String content,
+                Value<String> applicability = const Value.absent(),
+                Value<bool> active = const Value.absent(),
+                required int position,
+                required int createdAt,
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ContractClauseLibraryCompanion.insert(
+                id: id,
+                title: title,
+                summary: summary,
+                content: content,
+                applicability: applicability,
+                active: active,
+                position: position,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$ContractClauseLibraryTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                contractTemplateClausesRefs = false,
+                contractClausesRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (contractTemplateClausesRefs) db.contractTemplateClauses,
+                    if (contractClausesRefs) db.contractClauses,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (contractTemplateClausesRefs)
+                        await $_getPrefetchedData<
+                          ContractClauseLibraryRow,
+                          $ContractClauseLibraryTable,
+                          ContractTemplateClauseRow
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$ContractClauseLibraryTableReferences
+                                  ._contractTemplateClausesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ContractClauseLibraryTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).contractTemplateClausesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.libraryClauseId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (contractClausesRefs)
+                        await $_getPrefetchedData<
+                          ContractClauseLibraryRow,
+                          $ContractClauseLibraryTable,
+                          ContractClauseRow
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$ContractClauseLibraryTableReferences
+                                  ._contractClausesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ContractClauseLibraryTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).contractClausesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.sourceLibraryId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ContractClauseLibraryTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ContractClauseLibraryTable,
+      ContractClauseLibraryRow,
+      $$ContractClauseLibraryTableFilterComposer,
+      $$ContractClauseLibraryTableOrderingComposer,
+      $$ContractClauseLibraryTableAnnotationComposer,
+      $$ContractClauseLibraryTableCreateCompanionBuilder,
+      $$ContractClauseLibraryTableUpdateCompanionBuilder,
+      (ContractClauseLibraryRow, $$ContractClauseLibraryTableReferences),
+      ContractClauseLibraryRow,
+      PrefetchHooks Function({
+        bool contractTemplateClausesRefs,
+        bool contractClausesRefs,
+      })
+    >;
+typedef $$ContractTemplateClausesTableCreateCompanionBuilder =
+    ContractTemplateClausesCompanion Function({
+      required String id,
+      required String templateId,
+      required String libraryClauseId,
+      required int position,
+      Value<bool> isMandatory,
+      required int createdAt,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$ContractTemplateClausesTableUpdateCompanionBuilder =
+    ContractTemplateClausesCompanion Function({
+      Value<String> id,
+      Value<String> templateId,
+      Value<String> libraryClauseId,
+      Value<int> position,
+      Value<bool> isMandatory,
+      Value<int> createdAt,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$ContractTemplateClausesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $ContractTemplateClausesTable,
+          ContractTemplateClauseRow
+        > {
+  $$ContractTemplateClausesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ContractTemplatesTable _templateIdTable(_$AppDatabase db) =>
+      db.contractTemplates.createAlias(
+        'contract_template_clauses__template_id__contract_templates__id',
+      );
+
+  $$ContractTemplatesTableProcessedTableManager get templateId {
+    final $_column = $_itemColumn<String>('template_id')!;
+
+    final manager = $$ContractTemplatesTableTableManager(
+      $_db,
+      $_db.contractTemplates,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_templateIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ContractClauseLibraryTable _libraryClauseIdTable(
+    _$AppDatabase db,
+  ) => db.contractClauseLibrary.createAlias(
+    'contract_template_clauses__library_clause_id__contract_clause_library__id',
+  );
+
+  $$ContractClauseLibraryTableProcessedTableManager get libraryClauseId {
+    final $_column = $_itemColumn<String>('library_clause_id')!;
+
+    final manager = $$ContractClauseLibraryTableTableManager(
+      $_db,
+      $_db.contractClauseLibrary,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_libraryClauseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ContractTemplateClausesTableFilterComposer
+    extends Composer<_$AppDatabase, $ContractTemplateClausesTable> {
+  $$ContractTemplateClausesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isMandatory => $composableBuilder(
+    column: $table.isMandatory,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ContractTemplatesTableFilterComposer get templateId {
+    final $$ContractTemplatesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.templateId,
+      referencedTable: $db.contractTemplates,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContractTemplatesTableFilterComposer(
+            $db: $db,
+            $table: $db.contractTemplates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContractClauseLibraryTableFilterComposer get libraryClauseId {
+    final $$ContractClauseLibraryTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.libraryClauseId,
+          referencedTable: $db.contractClauseLibrary,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ContractClauseLibraryTableFilterComposer(
+                $db: $db,
+                $table: $db.contractClauseLibrary,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$ContractTemplateClausesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ContractTemplateClausesTable> {
+  $$ContractTemplateClausesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isMandatory => $composableBuilder(
+    column: $table.isMandatory,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ContractTemplatesTableOrderingComposer get templateId {
+    final $$ContractTemplatesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.templateId,
+      referencedTable: $db.contractTemplates,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContractTemplatesTableOrderingComposer(
+            $db: $db,
+            $table: $db.contractTemplates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContractClauseLibraryTableOrderingComposer get libraryClauseId {
+    final $$ContractClauseLibraryTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.libraryClauseId,
+          referencedTable: $db.contractClauseLibrary,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ContractClauseLibraryTableOrderingComposer(
+                $db: $db,
+                $table: $db.contractClauseLibrary,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$ContractTemplateClausesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ContractTemplateClausesTable> {
+  $$ContractTemplateClausesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<bool> get isMandatory => $composableBuilder(
+    column: $table.isMandatory,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$ContractTemplatesTableAnnotationComposer get templateId {
+    final $$ContractTemplatesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.templateId,
+          referencedTable: $db.contractTemplates,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ContractTemplatesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.contractTemplates,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$ContractClauseLibraryTableAnnotationComposer get libraryClauseId {
+    final $$ContractClauseLibraryTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.libraryClauseId,
+          referencedTable: $db.contractClauseLibrary,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ContractClauseLibraryTableAnnotationComposer(
+                $db: $db,
+                $table: $db.contractClauseLibrary,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$ContractTemplateClausesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ContractTemplateClausesTable,
+          ContractTemplateClauseRow,
+          $$ContractTemplateClausesTableFilterComposer,
+          $$ContractTemplateClausesTableOrderingComposer,
+          $$ContractTemplateClausesTableAnnotationComposer,
+          $$ContractTemplateClausesTableCreateCompanionBuilder,
+          $$ContractTemplateClausesTableUpdateCompanionBuilder,
+          (ContractTemplateClauseRow, $$ContractTemplateClausesTableReferences),
+          ContractTemplateClauseRow,
+          PrefetchHooks Function({bool templateId, bool libraryClauseId})
+        > {
+  $$ContractTemplateClausesTableTableManager(
+    _$AppDatabase db,
+    $ContractTemplateClausesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ContractTemplateClausesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ContractTemplateClausesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ContractTemplateClausesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> templateId = const Value.absent(),
+                Value<String> libraryClauseId = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<bool> isMandatory = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ContractTemplateClausesCompanion(
+                id: id,
+                templateId: templateId,
+                libraryClauseId: libraryClauseId,
+                position: position,
+                isMandatory: isMandatory,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String templateId,
+                required String libraryClauseId,
+                required int position,
+                Value<bool> isMandatory = const Value.absent(),
+                required int createdAt,
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ContractTemplateClausesCompanion.insert(
+                id: id,
+                templateId: templateId,
+                libraryClauseId: libraryClauseId,
+                position: position,
+                isMandatory: isMandatory,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$ContractTemplateClausesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({templateId = false, libraryClauseId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (templateId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.templateId,
+                                    referencedTable:
+                                        $$ContractTemplateClausesTableReferences
+                                            ._templateIdTable(db),
+                                    referencedColumn:
+                                        $$ContractTemplateClausesTableReferences
+                                            ._templateIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (libraryClauseId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.libraryClauseId,
+                                    referencedTable:
+                                        $$ContractTemplateClausesTableReferences
+                                            ._libraryClauseIdTable(db),
+                                    referencedColumn:
+                                        $$ContractTemplateClausesTableReferences
+                                            ._libraryClauseIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ContractTemplateClausesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ContractTemplateClausesTable,
+      ContractTemplateClauseRow,
+      $$ContractTemplateClausesTableFilterComposer,
+      $$ContractTemplateClausesTableOrderingComposer,
+      $$ContractTemplateClausesTableAnnotationComposer,
+      $$ContractTemplateClausesTableCreateCompanionBuilder,
+      $$ContractTemplateClausesTableUpdateCompanionBuilder,
+      (ContractTemplateClauseRow, $$ContractTemplateClausesTableReferences),
+      ContractTemplateClauseRow,
+      PrefetchHooks Function({bool templateId, bool libraryClauseId})
     >;
 typedef $$ContractsTableCreateCompanionBuilder =
     ContractsCompanion Function({
@@ -31918,6 +37247,26 @@ final class $$ContractsTableReferences
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$ContractClausesTable, List<ContractClauseRow>>
+  _contractClausesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.contractClauses,
+    aliasName: 'contracts__id__contract_clauses__contract_id',
+  );
+
+  $$ContractClausesTableProcessedTableManager get contractClausesRefs {
+    final manager = $$ContractClausesTableTableManager(
+      $_db,
+      $_db.contractClauses,
+    ).filter((f) => f.contractId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _contractClausesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 }
@@ -32030,6 +37379,31 @@ class $$ContractsTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> contractClausesRefs(
+    Expression<bool> Function($$ContractClausesTableFilterComposer f) f,
+  ) {
+    final $$ContractClausesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.contractClauses,
+      getReferencedColumn: (t) => t.contractId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContractClausesTableFilterComposer(
+            $db: $db,
+            $table: $db.contractClauses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -32236,6 +37610,31 @@ class $$ContractsTableAnnotationComposer
         );
     return composer;
   }
+
+  Expression<T> contractClausesRefs<T extends Object>(
+    Expression<T> Function($$ContractClausesTableAnnotationComposer a) f,
+  ) {
+    final $$ContractClausesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.contractClauses,
+      getReferencedColumn: (t) => t.contractId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContractClausesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contractClauses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ContractsTableTableManager
@@ -32251,7 +37650,11 @@ class $$ContractsTableTableManager
           $$ContractsTableUpdateCompanionBuilder,
           (ContractRow, $$ContractsTableReferences),
           ContractRow,
-          PrefetchHooks Function({bool quoteId, bool templateId})
+          PrefetchHooks Function({
+            bool quoteId,
+            bool templateId,
+            bool contractClausesRefs,
+          })
         > {
   $$ContractsTableTableManager(_$AppDatabase db, $ContractsTable table)
     : super(
@@ -32336,60 +37739,89 @@ class $$ContractsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({quoteId = false, templateId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (quoteId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.quoteId,
-                                referencedTable: $$ContractsTableReferences
-                                    ._quoteIdTable(db),
-                                referencedColumn: $$ContractsTableReferences
-                                    ._quoteIdTable(db)
-                                    .id,
-                              )
-                              as T;
-                    }
-                    if (templateId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.templateId,
-                                referencedTable: $$ContractsTableReferences
-                                    ._templateIdTable(db),
-                                referencedColumn: $$ContractsTableReferences
-                                    ._templateIdTable(db)
-                                    .id,
-                              )
-                              as T;
-                    }
+          prefetchHooksCallback:
+              ({
+                quoteId = false,
+                templateId = false,
+                contractClausesRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (contractClausesRefs) db.contractClauses,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (quoteId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.quoteId,
+                                    referencedTable: $$ContractsTableReferences
+                                        ._quoteIdTable(db),
+                                    referencedColumn: $$ContractsTableReferences
+                                        ._quoteIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
+                        if (templateId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.templateId,
+                                    referencedTable: $$ContractsTableReferences
+                                        ._templateIdTable(db),
+                                    referencedColumn: $$ContractsTableReferences
+                                        ._templateIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (contractClausesRefs)
+                        await $_getPrefetchedData<
+                          ContractRow,
+                          $ContractsTable,
+                          ContractClauseRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ContractsTableReferences
+                              ._contractClausesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ContractsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).contractClausesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.contractId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -32406,7 +37838,513 @@ typedef $$ContractsTableProcessedTableManager =
       $$ContractsTableUpdateCompanionBuilder,
       (ContractRow, $$ContractsTableReferences),
       ContractRow,
-      PrefetchHooks Function({bool quoteId, bool templateId})
+      PrefetchHooks Function({
+        bool quoteId,
+        bool templateId,
+        bool contractClausesRefs,
+      })
+    >;
+typedef $$ContractClausesTableCreateCompanionBuilder =
+    ContractClausesCompanion Function({
+      required String id,
+      required String contractId,
+      Value<String?> sourceLibraryId,
+      required int position,
+      required String title,
+      required String content,
+      Value<bool> editedFromLibrary,
+      required int createdAt,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$ContractClausesTableUpdateCompanionBuilder =
+    ContractClausesCompanion Function({
+      Value<String> id,
+      Value<String> contractId,
+      Value<String?> sourceLibraryId,
+      Value<int> position,
+      Value<String> title,
+      Value<String> content,
+      Value<bool> editedFromLibrary,
+      Value<int> createdAt,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$ContractClausesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $ContractClausesTable,
+          ContractClauseRow
+        > {
+  $$ContractClausesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ContractsTable _contractIdTable(_$AppDatabase db) =>
+      db.contracts.createAlias('contract_clauses__contract_id__contracts__id');
+
+  $$ContractsTableProcessedTableManager get contractId {
+    final $_column = $_itemColumn<String>('contract_id')!;
+
+    final manager = $$ContractsTableTableManager(
+      $_db,
+      $_db.contracts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_contractIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ContractClauseLibraryTable _sourceLibraryIdTable(_$AppDatabase db) =>
+      db.contractClauseLibrary.createAlias(
+        'contract_clauses__source_library_id__contract_clause_library__id',
+      );
+
+  $$ContractClauseLibraryTableProcessedTableManager? get sourceLibraryId {
+    final $_column = $_itemColumn<String>('source_library_id');
+    if ($_column == null) return null;
+    final manager = $$ContractClauseLibraryTableTableManager(
+      $_db,
+      $_db.contractClauseLibrary,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sourceLibraryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ContractClausesTableFilterComposer
+    extends Composer<_$AppDatabase, $ContractClausesTable> {
+  $$ContractClausesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get editedFromLibrary => $composableBuilder(
+    column: $table.editedFromLibrary,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ContractsTableFilterComposer get contractId {
+    final $$ContractsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contractId,
+      referencedTable: $db.contracts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContractsTableFilterComposer(
+            $db: $db,
+            $table: $db.contracts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContractClauseLibraryTableFilterComposer get sourceLibraryId {
+    final $$ContractClauseLibraryTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.sourceLibraryId,
+          referencedTable: $db.contractClauseLibrary,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ContractClauseLibraryTableFilterComposer(
+                $db: $db,
+                $table: $db.contractClauseLibrary,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$ContractClausesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ContractClausesTable> {
+  $$ContractClausesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get editedFromLibrary => $composableBuilder(
+    column: $table.editedFromLibrary,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ContractsTableOrderingComposer get contractId {
+    final $$ContractsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contractId,
+      referencedTable: $db.contracts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContractsTableOrderingComposer(
+            $db: $db,
+            $table: $db.contracts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContractClauseLibraryTableOrderingComposer get sourceLibraryId {
+    final $$ContractClauseLibraryTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.sourceLibraryId,
+          referencedTable: $db.contractClauseLibrary,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ContractClauseLibraryTableOrderingComposer(
+                $db: $db,
+                $table: $db.contractClauseLibrary,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$ContractClausesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ContractClausesTable> {
+  $$ContractClausesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+
+  GeneratedColumn<bool> get editedFromLibrary => $composableBuilder(
+    column: $table.editedFromLibrary,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$ContractsTableAnnotationComposer get contractId {
+    final $$ContractsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contractId,
+      referencedTable: $db.contracts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContractsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contracts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContractClauseLibraryTableAnnotationComposer get sourceLibraryId {
+    final $$ContractClauseLibraryTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.sourceLibraryId,
+          referencedTable: $db.contractClauseLibrary,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ContractClauseLibraryTableAnnotationComposer(
+                $db: $db,
+                $table: $db.contractClauseLibrary,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$ContractClausesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ContractClausesTable,
+          ContractClauseRow,
+          $$ContractClausesTableFilterComposer,
+          $$ContractClausesTableOrderingComposer,
+          $$ContractClausesTableAnnotationComposer,
+          $$ContractClausesTableCreateCompanionBuilder,
+          $$ContractClausesTableUpdateCompanionBuilder,
+          (ContractClauseRow, $$ContractClausesTableReferences),
+          ContractClauseRow,
+          PrefetchHooks Function({bool contractId, bool sourceLibraryId})
+        > {
+  $$ContractClausesTableTableManager(
+    _$AppDatabase db,
+    $ContractClausesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ContractClausesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ContractClausesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ContractClausesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> contractId = const Value.absent(),
+                Value<String?> sourceLibraryId = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> content = const Value.absent(),
+                Value<bool> editedFromLibrary = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ContractClausesCompanion(
+                id: id,
+                contractId: contractId,
+                sourceLibraryId: sourceLibraryId,
+                position: position,
+                title: title,
+                content: content,
+                editedFromLibrary: editedFromLibrary,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String contractId,
+                Value<String?> sourceLibraryId = const Value.absent(),
+                required int position,
+                required String title,
+                required String content,
+                Value<bool> editedFromLibrary = const Value.absent(),
+                required int createdAt,
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ContractClausesCompanion.insert(
+                id: id,
+                contractId: contractId,
+                sourceLibraryId: sourceLibraryId,
+                position: position,
+                title: title,
+                content: content,
+                editedFromLibrary: editedFromLibrary,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$ContractClausesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({contractId = false, sourceLibraryId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (contractId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.contractId,
+                                    referencedTable:
+                                        $$ContractClausesTableReferences
+                                            ._contractIdTable(db),
+                                    referencedColumn:
+                                        $$ContractClausesTableReferences
+                                            ._contractIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (sourceLibraryId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.sourceLibraryId,
+                                    referencedTable:
+                                        $$ContractClausesTableReferences
+                                            ._sourceLibraryIdTable(db),
+                                    referencedColumn:
+                                        $$ContractClausesTableReferences
+                                            ._sourceLibraryIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ContractClausesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ContractClausesTable,
+      ContractClauseRow,
+      $$ContractClausesTableFilterComposer,
+      $$ContractClausesTableOrderingComposer,
+      $$ContractClausesTableAnnotationComposer,
+      $$ContractClausesTableCreateCompanionBuilder,
+      $$ContractClausesTableUpdateCompanionBuilder,
+      (ContractClauseRow, $$ContractClausesTableReferences),
+      ContractClauseRow,
+      PrefetchHooks Function({bool contractId, bool sourceLibraryId})
     >;
 typedef $$InvoicesTableCreateCompanionBuilder =
     InvoicesCompanion Function({
@@ -33820,6 +39758,8 @@ class $AppDatabaseManager {
       $$QuoteStatusHistoryTableTableManager(_db, _db.quoteStatusHistory);
   $$QuoteNumberSequencesTableTableManager get quoteNumberSequences =>
       $$QuoteNumberSequencesTableTableManager(_db, _db.quoteNumberSequences);
+  $$QuoteRevisionChangesTableTableManager get quoteRevisionChanges =>
+      $$QuoteRevisionChangesTableTableManager(_db, _db.quoteRevisionChanges);
   $$AgendaBlocksTableTableManager get agendaBlocks =>
       $$AgendaBlocksTableTableManager(_db, _db.agendaBlocks);
   $$FinancialCategoriesTableTableManager get financialCategories =>
@@ -33846,8 +39786,17 @@ class $AppDatabaseManager {
       $$QuoteVehiclesTableTableManager(_db, _db.quoteVehicles);
   $$ContractTemplatesTableTableManager get contractTemplates =>
       $$ContractTemplatesTableTableManager(_db, _db.contractTemplates);
+  $$ContractClauseLibraryTableTableManager get contractClauseLibrary =>
+      $$ContractClauseLibraryTableTableManager(_db, _db.contractClauseLibrary);
+  $$ContractTemplateClausesTableTableManager get contractTemplateClauses =>
+      $$ContractTemplateClausesTableTableManager(
+        _db,
+        _db.contractTemplateClauses,
+      );
   $$ContractsTableTableManager get contracts =>
       $$ContractsTableTableManager(_db, _db.contracts);
+  $$ContractClausesTableTableManager get contractClauses =>
+      $$ContractClausesTableTableManager(_db, _db.contractClauses);
   $$InvoicesTableTableManager get invoices =>
       $$InvoicesTableTableManager(_db, _db.invoices);
   $$InvoiceItemsTableTableManager get invoiceItems =>
@@ -33919,6 +39868,8 @@ mixin _$QuotesDaoMixin on DatabaseAccessor<AppDatabase> {
       attachedDatabase.quoteStatusHistory;
   $QuoteNumberSequencesTable get quoteNumberSequences =>
       attachedDatabase.quoteNumberSequences;
+  $QuoteRevisionChangesTable get quoteRevisionChanges =>
+      attachedDatabase.quoteRevisionChanges;
   QuotesDaoManager get managers => QuotesDaoManager(this);
 }
 
@@ -33962,6 +39913,11 @@ class QuotesDaoManager {
       $$QuoteNumberSequencesTableTableManager(
         _db.attachedDatabase,
         _db.quoteNumberSequences,
+      );
+  $$QuoteRevisionChangesTableTableManager get quoteRevisionChanges =>
+      $$QuoteRevisionChangesTableTableManager(
+        _db.attachedDatabase,
+        _db.quoteRevisionChanges,
       );
 }
 
@@ -34207,6 +40163,37 @@ class ContractTemplatesDaoManager {
       );
 }
 
+mixin _$ContractTemplateClausesDaoMixin on DatabaseAccessor<AppDatabase> {
+  $ContractTemplatesTable get contractTemplates =>
+      attachedDatabase.contractTemplates;
+  $ContractClauseLibraryTable get contractClauseLibrary =>
+      attachedDatabase.contractClauseLibrary;
+  $ContractTemplateClausesTable get contractTemplateClauses =>
+      attachedDatabase.contractTemplateClauses;
+  ContractTemplateClausesDaoManager get managers =>
+      ContractTemplateClausesDaoManager(this);
+}
+
+class ContractTemplateClausesDaoManager {
+  final _$ContractTemplateClausesDaoMixin _db;
+  ContractTemplateClausesDaoManager(this._db);
+  $$ContractTemplatesTableTableManager get contractTemplates =>
+      $$ContractTemplatesTableTableManager(
+        _db.attachedDatabase,
+        _db.contractTemplates,
+      );
+  $$ContractClauseLibraryTableTableManager get contractClauseLibrary =>
+      $$ContractClauseLibraryTableTableManager(
+        _db.attachedDatabase,
+        _db.contractClauseLibrary,
+      );
+  $$ContractTemplateClausesTableTableManager get contractTemplateClauses =>
+      $$ContractTemplateClausesTableTableManager(
+        _db.attachedDatabase,
+        _db.contractTemplateClauses,
+      );
+}
+
 mixin _$ContractsDaoMixin on DatabaseAccessor<AppDatabase> {
   $QuotesTable get quotes => attachedDatabase.quotes;
   $ContractTemplatesTable get contractTemplates =>
@@ -34227,6 +40214,58 @@ class ContractsDaoManager {
       );
   $$ContractsTableTableManager get contracts =>
       $$ContractsTableTableManager(_db.attachedDatabase, _db.contracts);
+}
+
+mixin _$ContractClauseLibraryDaoMixin on DatabaseAccessor<AppDatabase> {
+  $ContractClauseLibraryTable get contractClauseLibrary =>
+      attachedDatabase.contractClauseLibrary;
+  ContractClauseLibraryDaoManager get managers =>
+      ContractClauseLibraryDaoManager(this);
+}
+
+class ContractClauseLibraryDaoManager {
+  final _$ContractClauseLibraryDaoMixin _db;
+  ContractClauseLibraryDaoManager(this._db);
+  $$ContractClauseLibraryTableTableManager get contractClauseLibrary =>
+      $$ContractClauseLibraryTableTableManager(
+        _db.attachedDatabase,
+        _db.contractClauseLibrary,
+      );
+}
+
+mixin _$ContractClausesDaoMixin on DatabaseAccessor<AppDatabase> {
+  $QuotesTable get quotes => attachedDatabase.quotes;
+  $ContractTemplatesTable get contractTemplates =>
+      attachedDatabase.contractTemplates;
+  $ContractsTable get contracts => attachedDatabase.contracts;
+  $ContractClauseLibraryTable get contractClauseLibrary =>
+      attachedDatabase.contractClauseLibrary;
+  $ContractClausesTable get contractClauses => attachedDatabase.contractClauses;
+  ContractClausesDaoManager get managers => ContractClausesDaoManager(this);
+}
+
+class ContractClausesDaoManager {
+  final _$ContractClausesDaoMixin _db;
+  ContractClausesDaoManager(this._db);
+  $$QuotesTableTableManager get quotes =>
+      $$QuotesTableTableManager(_db.attachedDatabase, _db.quotes);
+  $$ContractTemplatesTableTableManager get contractTemplates =>
+      $$ContractTemplatesTableTableManager(
+        _db.attachedDatabase,
+        _db.contractTemplates,
+      );
+  $$ContractsTableTableManager get contracts =>
+      $$ContractsTableTableManager(_db.attachedDatabase, _db.contracts);
+  $$ContractClauseLibraryTableTableManager get contractClauseLibrary =>
+      $$ContractClauseLibraryTableTableManager(
+        _db.attachedDatabase,
+        _db.contractClauseLibrary,
+      );
+  $$ContractClausesTableTableManager get contractClauses =>
+      $$ContractClausesTableTableManager(
+        _db.attachedDatabase,
+        _db.contractClauses,
+      );
 }
 
 mixin _$InvoicesDaoMixin on DatabaseAccessor<AppDatabase> {

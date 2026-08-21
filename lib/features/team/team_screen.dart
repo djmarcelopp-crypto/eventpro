@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_router.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/app_icons.dart';
+import '../../core/widgets/app_header_action.dart';
+import '../../core/widgets/feedback/app_error_state.dart';
+import '../../core/widgets/feedback/app_loading_state.dart';
 import 'models/team_list_summary.dart';
 import 'providers/filtered_team_members_provider.dart';
 import 'providers/team_filters_provider.dart';
@@ -15,6 +17,7 @@ import 'team_feedback.dart';
 import 'widgets/team_empty_state.dart';
 import 'widgets/team_filters_bar.dart';
 import 'widgets/team_member_list_item.dart';
+import 'widgets/team_page_header.dart';
 import 'widgets/team_summary_cards.dart';
 
 class TeamScreen extends ConsumerWidget {
@@ -49,35 +52,26 @@ class TeamScreen extends ConsumerWidget {
     final roles = ref.watch(teamRoleProvider).value ?? const [];
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Voltar',
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go(AppRoutes.dashboard);
-            }
-          },
-        ),
-        title: Text(
-          'Equipe & Escalas',
-          style: AppTextStyles.headlineMedium.copyWith(fontSize: 20),
-        ),
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.white,
-        elevation: 0,
+      appBar: TeamPageHeader(
+        title: 'EQUIPE & ESCALAS',
+        count: summaryAsync.value?.totalMembers ?? 0,
+        onBack: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go(AppRoutes.dashboard);
+          }
+        },
         actions: [
-          IconButton(
+          AppHeaderAction(
             key: const Key('team_roles_button'),
-            icon: const Icon(Icons.badge_outlined),
+            glyph: AppIconGlyph.tag,
             tooltip: 'Funções',
             onPressed: () => context.push(AppRoutes.teamRoles),
           ),
-          IconButton(
+          AppHeaderAction(
             key: const Key('team_new_button'),
-            icon: const Icon(Icons.add),
+            glyph: AppIconGlyph.add,
             tooltip: 'Novo colaborador',
             onPressed: () => _openNew(context),
           ),
@@ -148,7 +142,7 @@ class TeamScreen extends ConsumerWidget {
                   sliver: SliverList.separated(
                     key: const Key('team_list'),
                     itemCount: items.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    separatorBuilder: (_, _) => const SizedBox(height: 4),
                     itemBuilder: (context, index) {
                       final member = items[index];
                       return Center(
@@ -170,27 +164,10 @@ class TeamScreen extends ConsumerWidget {
             ],
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Não foi possível carregar a equipe.',
-                  style: AppTextStyles.bodyMedium,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-                TextButton(
-                  onPressed: () =>
-                      ref.read(teamMemberProvider.notifier).reload(),
-                  child: const Text('Tentar novamente'),
-                ),
-              ],
-            ),
-          ),
+        loading: () => const AppLoadingState(),
+        error: (error, _) => AppErrorState(
+          message: 'Não foi possível carregar a equipe.',
+          onRetry: () => ref.read(teamMemberProvider.notifier).reload(),
         ),
       ),
     );

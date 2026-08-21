@@ -92,5 +92,80 @@ void main() {
       expect(restoredEmpty.observations, '');
       expect(restoredEmpty.email, isNull);
     });
+
+    test('round-trips photo, payment and professional rating', () async {
+      final original = TeamMember(
+        id: 'member-3',
+        name: 'Carla',
+        phone: '11777777777',
+        email: 'carla@example.com',
+        roleId: 'role-1',
+        observations: 'Fotógrafa',
+        dailyRate: 50_000,
+        status: TeamMemberStatus.active,
+        photoReference: 'team/images/committed/carla.jpg',
+        pix: 'carla@example.com',
+        pixHolderName: 'Carla Souza',
+        bank: 'Banco do Brasil',
+        agency: '1234-5',
+        account: '98765-4',
+        accountType: TeamMemberAccountType.checking,
+        accountHolderType: TeamMemberAccountHolderType.individual,
+        professionalRating: 4,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+      );
+
+      final companion = TeamMemberMapper.toInsertCompanion(original);
+      expect(companion.photoReference.value, 'team/images/committed/carla.jpg');
+      expect(companion.pix.value, 'carla@example.com');
+      expect(companion.pixHolderName.value, 'Carla Souza');
+      expect(companion.bank.value, 'Banco do Brasil');
+      expect(companion.accountType.value, 'checking');
+      expect(companion.accountHolderType.value, 'individual');
+      expect(companion.professionalRating.value, 4);
+
+      final restored = await persistAndReload(original);
+      expect(restored, original);
+      expect(restored.photoReference, 'team/images/committed/carla.jpg');
+      expect(restored.pixHolderName, 'Carla Souza');
+      expect(restored.accountType, TeamMemberAccountType.checking);
+      expect(
+        restored.accountHolderType,
+        TeamMemberAccountHolderType.individual,
+      );
+      expect(restored.professionalRating, 4);
+      expect(restored.hasPaymentData, isTrue);
+    });
+
+    test('persists null photo, payment and rating as null', () async {
+      final original = TeamMember(
+        id: 'member-4',
+        name: 'Diego',
+        phone: '11666666666',
+        roleId: 'role-1',
+        dailyRate: 10_000,
+        status: TeamMemberStatus.inactive,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+      );
+
+      final companion = TeamMemberMapper.toInsertCompanion(original);
+      expect(companion.photoReference.value, isNull);
+      expect(companion.pix.value, isNull);
+      expect(companion.pixHolderName.value, isNull);
+      expect(companion.bank.value, isNull);
+      expect(companion.agency.value, isNull);
+      expect(companion.account.value, isNull);
+      expect(companion.accountType.value, isNull);
+      expect(companion.accountHolderType.value, isNull);
+      expect(companion.professionalRating.value, isNull);
+
+      final restored = await persistAndReload(original);
+      expect(restored, original);
+      expect(restored.photoReference, isNull);
+      expect(restored.professionalRating, isNull);
+      expect(restored.hasPaymentData, isFalse);
+    });
   });
 }

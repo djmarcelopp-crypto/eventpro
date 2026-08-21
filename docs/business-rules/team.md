@@ -4,7 +4,7 @@
 
 O módulo **Equipe & Escalas** gerencia o roster operacional da empresa de eventos: funções, colaboradores com status cadastral e diária, associação planejada a orçamentos e **disponibilidade calculada dinamicamente** a partir dos períodos dos eventos.
 
-- Persistência local: Drift/SQLite (`schemaVersion` **8**).
+- Persistência local: Drift/SQLite (`schemaVersion` **24**).
 - `QuoteTeamMember` registra alocação **planejada** com snapshot de função e diária — não cria check-in, folha nem altera `TeamMemberStatus`.
 - Disponibilidade (`TeamAvailability*`) **não é persistida** — é função dos vínculos + períodos dos orçamentos consumidores.
 
@@ -44,6 +44,15 @@ Documento de task: `docs/tasks/TASK-029.md`.
 | `dailyRate` | Inteiro **≥ 0** (centavos) |
 | `observations` | Texto (pode ser vazio) |
 | `status` | Um de `TeamMemberStatus` — cadastral |
+| `photoReference` | Opcional; referência local da foto (sem foto → avatar com iniciais) |
+| `pix` | Opcional; texto livre (chave aleatória, CPF/CNPJ, e-mail ou telefone) |
+| `pixHolderName` | Opcional; nome do titular da chave PIX (cadastral, para conferência de pagamento) |
+| `bank` | Opcional |
+| `agency` | Opcional |
+| `account` | Opcional |
+| `accountType` | Opcional; `checking` (Corrente) ou `savings` (Poupança) |
+| `accountHolderType` | Opcional; `individual` (Pessoa Física) ou `legal` (Pessoa Jurídica) — independente de `accountType` |
+| `professionalRating` | Opcional; inteiro 1–5, `null` = não avaliado |
 
 ### `QuoteTeamMember`
 
@@ -191,7 +200,7 @@ Orçamento **sem** `eventSnapshot.date` **não** consome disponibilidade.
 | `team_members` | Colaboradores | v7 |
 | `quote_team_members` | Vínculos orçamento ↔ equipe | v8 |
 
-### Migrações até `schemaVersion` 8
+### Migrações
 
 | Transição | Task / CP | O que faz |
 |-----------|-----------|-----------|
@@ -202,6 +211,9 @@ Orçamento **sem** `eventSnapshot.date` **não** consome disponibilidade.
 | v5 → v6 | TASK-028 CP-D | `quote_equipment` |
 | v6 → v7 | TASK-029 CP-B | `team_roles` + `team_members` |
 | v7 → v8 | TASK-029 CP-D | `quote_team_members` |
+| v21 → v22 | PLAY Equipe & Escalas | `photo_reference`, `pix`, `bank`, `agency`, `account`, `account_type`, `professional_rating` em `team_members` (todas nullable) |
+| v22 → v23 | PLAY Equipe & Escalas (ajuste final) | `pix_holder_name` em `team_members` (nullable) |
+| v23 → v24 | PLAY Equipe & Escalas (ajuste final de pagamento) | `account_holder_type` em `team_members` (nullable) |
 
 Índices relevantes: `team_members.role_id`, `team_members.status`; índices de `quote_team_members` por `quote_id` / `team_member_id` conforme schema.
 

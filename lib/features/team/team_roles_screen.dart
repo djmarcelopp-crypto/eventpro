@@ -3,15 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_text_styles.dart';
-import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_header_action.dart';
+import '../../core/widgets/feedback/app_empty_state.dart';
+import '../../core/widgets/feedback/app_error_state.dart';
+import '../../core/widgets/feedback/app_loading_state.dart';
 import 'models/team_role.dart';
 import 'providers/team_role_provider.dart';
 import 'team_feedback.dart';
+import 'widgets/team_page_header.dart';
 import 'widgets/team_role_form_dialog.dart';
 
 class TeamRolesScreen extends ConsumerWidget {
   const TeamRolesScreen({super.key});
+
+  static const _maxContentWidth = 960.0;
 
   Future<void> _create(BuildContext context, WidgetRef ref) async {
     final draft = await showTeamRoleFormDialog(context: context);
@@ -119,22 +126,14 @@ class TeamRolesScreen extends ConsumerWidget {
     final rolesAsync = ref.watch(teamRoleProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
-        ),
-        title: Text(
-          'Funções da equipe',
-          style: AppTextStyles.headlineMedium.copyWith(fontSize: 20),
-        ),
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.white,
-        elevation: 0,
+      appBar: TeamPageHeader(
+        title: 'FUNÇÕES',
+        count: rolesAsync.value?.length ?? 0,
+        onBack: () => context.pop(),
         actions: [
-          IconButton(
+          AppHeaderAction(
             key: const Key('team_role_new_button'),
-            icon: const Icon(Icons.add),
+            glyph: AppIconGlyph.add,
             tooltip: 'Nova função',
             onPressed: () => _create(context, ref),
           ),
@@ -144,12 +143,19 @@ class TeamRolesScreen extends ConsumerWidget {
         data: (roles) {
           if (roles.isEmpty) {
             return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'Nenhuma função cadastrada.',
-                  style: AppTextStyles.bodyMedium,
-                  textAlign: TextAlign.center,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: AppEmptyState(
+                    icon: Icons.badge_outlined,
+                    title: 'Nenhuma função cadastrada',
+                    message:
+                        'Cadastre as funções da equipe para organizar os colaboradores.',
+                    primaryActionLabel: 'Nova função',
+                    primaryActionKey: const Key('team_role_empty_new_button'),
+                    onPrimaryAction: () => _create(context, ref),
+                  ),
                 ),
               ),
             );
@@ -158,80 +164,144 @@ class TeamRolesScreen extends ConsumerWidget {
             key: const Key('team_role_list'),
             padding: const EdgeInsets.all(24),
             itemCount: roles.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            separatorBuilder: (_, _) => const SizedBox(height: 4),
             itemBuilder: (context, index) {
               final role = roles[index];
-              return AppCard(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(role.name, style: AppTextStyles.titleMedium),
-                          if (role.description != null &&
-                              role.description!.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              role.description!,
-                              style: AppTextStyles.caption.copyWith(
-                                color: AppColors.white.withValues(alpha: 0.7),
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => _edit(context, ref, role),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.12,
+                                ),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const AppIcon(
+                                AppIconGlyph.tag,
+                                size: 18,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    role.name,
+                                    style: AppTextStyles.titleSmall.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  if (role.description != null &&
+                                      role.description!.isNotEmpty) ...[
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      role.description!,
+                                      style: AppTextStyles.caption.copyWith(
+                                        color: AppColors.secondaryText,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            _RoleStatusChip(active: role.active),
+                            IconButton(
+                              key: Key('team_role_edit_${role.id}'),
+                              tooltip: 'Editar',
+                              onPressed: () => _edit(context, ref, role),
+                              icon: const AppIcon(
+                                AppIconGlyph.edit,
+                                size: 18,
+                                color: AppColors.white,
+                              ),
+                            ),
+                            IconButton(
+                              key: Key('team_role_toggle_${role.id}'),
+                              tooltip: role.active ? 'Desativar' : 'Ativar',
+                              onPressed: () => _toggleActive(ref, role),
+                              icon: AppIcon(
+                                role.active
+                                    ? AppIconGlyph.toggleOn
+                                    : AppIconGlyph.toggleOff,
+                                size: 20,
+                                color: role.active
+                                    ? AppColors.success
+                                    : AppColors.white.withValues(alpha: 0.5),
+                              ),
+                            ),
+                            IconButton(
+                              key: Key('team_role_delete_${role.id}'),
+                              tooltip: 'Excluir',
+                              onPressed: () => _delete(context, ref, role),
+                              icon: const AppIcon(
+                                AppIconGlyph.trash,
+                                size: 18,
+                                color: AppColors.error,
                               ),
                             ),
                           ],
-                          const SizedBox(height: 4),
-                          Text(
-                            role.active ? 'Ativa' : 'Inativa',
-                            style: AppTextStyles.caption.copyWith(
-                              color: role.active
-                                  ? AppColors.success
-                                  : AppColors.warning,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
-                    IconButton(
-                      key: Key('team_role_edit_${role.id}'),
-                      tooltip: 'Editar',
-                      onPressed: () => _edit(context, ref, role),
-                      icon: const Icon(Icons.edit_outlined),
-                    ),
-                    IconButton(
-                      key: Key('team_role_toggle_${role.id}'),
-                      tooltip: role.active ? 'Desativar' : 'Ativar',
-                      onPressed: () => _toggleActive(ref, role),
-                      icon: Icon(
-                        role.active
-                            ? Icons.toggle_on
-                            : Icons.toggle_off_outlined,
-                        color: role.active
-                            ? AppColors.success
-                            : AppColors.white.withValues(alpha: 0.5),
-                      ),
-                    ),
-                    IconButton(
-                      key: Key('team_role_delete_${role.id}'),
-                      tooltip: 'Excluir',
-                      onPressed: () => _delete(context, ref, role),
-                      icon: const Icon(
-                        Icons.delete_outline,
-                        color: AppColors.error,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               );
             },
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Text(
-            'Não foi possível carregar as funções.',
-            style: AppTextStyles.bodyMedium,
-          ),
+        loading: () => const AppLoadingState(),
+        error: (error, _) => AppErrorState(
+          message: 'Não foi possível carregar as funções.',
+          onRetry: () => ref.read(teamRoleProvider.notifier).reload(),
+        ),
+      ),
+    );
+  }
+}
+
+class _RoleStatusChip extends StatelessWidget {
+  const _RoleStatusChip({required this.active});
+
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final color =
+        active ? AppColors.success : AppColors.white.withValues(alpha: 0.5);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Text(
+        active ? 'Ativa' : 'Inativa',
+        style: AppTextStyles.caption.copyWith(
+          color: color,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

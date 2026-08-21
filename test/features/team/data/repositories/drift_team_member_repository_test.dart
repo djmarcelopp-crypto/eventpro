@@ -125,5 +125,100 @@ void main() {
         'Persistido',
       );
     });
+
+    test('persists photo, payment and rating through close/reopen', () async {
+      final full = TeamMember(
+        id: 'm-full',
+        name: 'Carla',
+        phone: '11999999999',
+        email: 'carla@example.com',
+        roleId: 'role-1',
+        observations: 'Fotógrafa',
+        dailyRate: 50_000,
+        status: TeamMemberStatus.active,
+        photoReference: 'team/images/committed/carla.jpg',
+        pix: 'carla@example.com',
+        pixHolderName: 'Carla Souza',
+        bank: 'Banco do Brasil',
+        agency: '1234-5',
+        account: '98765-4',
+        accountType: TeamMemberAccountType.checking,
+        accountHolderType: TeamMemberAccountHolderType.individual,
+        professionalRating: 4,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+      );
+      await repository.insert(full);
+      await database.close();
+
+      final reopenedDb = AppDatabase.forTesting(dbFile);
+      addTearDown(reopenedDb.close);
+      final reopenedRepository = DriftTeamMemberRepository(reopenedDb);
+
+      final loaded = await reopenedRepository.findById('m-full');
+      expect(loaded, full);
+      expect(loaded?.photoReference, 'team/images/committed/carla.jpg');
+      expect(loaded?.pix, 'carla@example.com');
+      expect(loaded?.pixHolderName, 'Carla Souza');
+      expect(loaded?.bank, 'Banco do Brasil');
+      expect(loaded?.agency, '1234-5');
+      expect(loaded?.account, '98765-4');
+      expect(loaded?.accountType, TeamMemberAccountType.checking);
+      expect(
+        loaded?.accountHolderType,
+        TeamMemberAccountHolderType.individual,
+      );
+      expect(loaded?.professionalRating, 4);
+      expect(loaded?.hasPaymentData, isTrue);
+    });
+
+    test('update replaces photo, payment and rating (null clears)', () async {
+      final original = buildMember(id: 'm-u', name: 'Bruno');
+      await repository.insert(original);
+
+      final withData = original.copyWith(
+        photoReference: 'team/images/committed/bruno.jpg',
+        pix: 'bruno@example.com',
+        pixHolderName: 'Bruno Reis',
+        bank: 'Itaú',
+        agency: '0001',
+        account: '12345',
+        accountType: TeamMemberAccountType.savings,
+        accountHolderType: TeamMemberAccountHolderType.legal,
+        professionalRating: 5,
+      );
+      await repository.update(withData);
+
+      final loaded = await repository.findById('m-u');
+      expect(loaded?.photoReference, 'team/images/committed/bruno.jpg');
+      expect(loaded?.pix, 'bruno@example.com');
+      expect(loaded?.pixHolderName, 'Bruno Reis');
+      expect(loaded?.bank, 'Itaú');
+      expect(loaded?.accountType, TeamMemberAccountType.savings);
+      expect(
+        loaded?.accountHolderType,
+        TeamMemberAccountHolderType.legal,
+      );
+      expect(loaded?.professionalRating, 5);
+
+      final cleared = withData.copyWith(
+        clearPhotoReference: true,
+        clearPaymentData: true,
+        clearProfessionalRating: true,
+      );
+      await repository.update(cleared);
+
+      final reloaded = await repository.findById('m-u');
+      expect(reloaded?.photoReference, isNull);
+      expect(reloaded?.pix, isNull);
+      expect(reloaded?.pixHolderName, isNull);
+      expect(reloaded?.bank, isNull);
+      expect(reloaded?.agency, isNull);
+      expect(reloaded?.account, isNull);
+      expect(reloaded?.accountType, isNull);
+      expect(reloaded?.accountHolderType, isNull);
+      expect(reloaded?.professionalRating, isNull);
+      expect(reloaded?.hasPaymentData, isFalse);
+    });
   });
 }

@@ -120,6 +120,20 @@ class Quotes extends Table {
   TextColumn get validUntil => text().nullable()();
   TextColumn get notes => text().nullable()();
   TextColumn get internalNotes => text().nullable()();
+
+  /// Revision counter (FASE 3 — Orçamentos, Etapa 1). Starts at 1 and is
+  /// bumped every time a post-approval change is accepted. Default 1 keeps
+  /// existing drafts/sent quotes on revision 1 after migration.
+  IntColumn get revision => integer().withDefault(const Constant(1))();
+
+  /// Free-text name of the person responsible for the quote (FASE 3).
+  /// Optional; no user system is wired yet.
+  TextColumn get responsibleName => text().nullable()();
+
+  /// Commercial/payment terms of the quote (FASE 3). Optional; separate from
+  /// the company snapshot payment terms so each quote can carry its own.
+  TextColumn get paymentTerms => text().nullable()();
+
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
   IntColumn get approvedAt => integer().nullable()();
@@ -361,7 +375,19 @@ class Equipments extends Table {
         onDelete: KeyAction.restrict,
       )();
   TextColumn get serialNumber => text().nullable()();
+
+  /// Optional barcode code, filled by manual typing or by a physical HID
+  /// reader (USB/Bluetooth) that behaves like a keyboard. `null` when the
+  /// item has no barcode.
+  TextColumn get barcode => text().nullable()();
+
   IntColumn get totalQuantity => integer()();
+
+  /// Optional reference to the committed equipment photo stored via the local
+  /// app image storage (equipment/images/...). `null` when the item has no
+  /// photo. Persisted as a path reference — the bytes live on disk, not in
+  /// SQLite (offline-first, consistent with Catalog items).
+  TextColumn get imageReference => text().nullable()();
 
   /// Serialized [EquipmentStatus] name (`available`, `reserved`, …).
   TextColumn get status => text()();
@@ -436,6 +462,34 @@ class TeamMembers extends Table {
 
   /// Serialized [TeamMemberStatus] name (`active`, `unavailable`, `inactive`).
   TextColumn get status => text()();
+
+  /// Committed photo reference (local documents path), `null` when the member
+  /// has no photo — avatar with initials is shown instead.
+  TextColumn get photoReference => text().nullable()();
+
+  /// Optional payment information. Cadastral only — never linked to the
+  /// Financial module.
+  TextColumn get pix => text().nullable()();
+
+  /// Name of the PIX key holder. The registered member name may differ from
+  /// the person who owns the PIX key; this facilitates payment reconciliation.
+  TextColumn get pixHolderName => text().nullable()();
+
+  TextColumn get bank => text().nullable()();
+  TextColumn get agency => text().nullable()();
+  TextColumn get account => text().nullable()();
+
+  /// Serialized account type (`checking`, `savings`) or `null`.
+  TextColumn get accountType => text().nullable()();
+
+  /// Serialized account holder type (`individual`, `legal`) or `null`.
+  /// Independent from [accountType] — a legal entity can also hold a
+  /// checking account. Cadastral only.
+  TextColumn get accountHolderType => text().nullable()();
+
+  /// Professional rating from 1 to 5, `null` when not evaluated.
+  IntColumn get professionalRating => integer().nullable()();
+
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
 
@@ -556,7 +610,7 @@ class QuoteVehicles extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
-/// Contract templates (TASK-031 CP-B).
+/// Contract templates (TASK-031 CP-B; MODELOS PREMIUM — category/sortOrder).
 @DataClassName('ContractTemplateRow')
 @TableIndex(name: 'idx_contract_templates_name', columns: {#name})
 class ContractTemplates extends Table {
@@ -565,8 +619,56 @@ class ContractTemplates extends Table {
 
   TextColumn get id => text()();
   TextColumn get name => text()();
+
   TextColumn get description => text().nullable()();
+
+  /// StorageKey de [ContractTemplateCategory].
+  TextColumn get category =>
+      text().withDefault(const Constant('geral'))();
+
+  /// Ordenação manual dos modelos na listagem.
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
   BoolColumn get active => boolean()();
+  IntColumn get createdAt => integer()();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Referências de cláusulas da biblioteca usadas por um modelo de contrato
+/// (MODELOS PREMIUM). Define apenas composição/ordem/obrigatoriedade — o
+/// texto jurídico vive na biblioteca.
+@DataClassName('ContractTemplateClauseRow')
+@TableIndex(name: 'idx_template_clauses_template_id', columns: {#templateId})
+@TableIndex(name: 'idx_template_clauses_library_id', columns: {#libraryClauseId})
+class ContractTemplateClauses extends Table {
+  @override
+  String get tableName => 'contract_template_clauses';
+
+  TextColumn get id => text()();
+
+  TextColumn get templateId => text().references(
+        ContractTemplates,
+        #id,
+        onDelete: KeyAction.cascade,
+        onUpdate: KeyAction.cascade,
+      )();
+
+  TextColumn get libraryClauseId => text().references(
+        ContractClauseLibrary,
+        #id,
+        onDelete: KeyAction.cascade,
+        onUpdate: KeyAction.cascade,
+      )();
+
+  /// Posição da cláusula no modelo (1, 2, 3…).
+  IntColumn get position => integer()();
+
+  /// Se a cláusula é obrigatória ou opcional no modelo.
+  BoolColumn get isMandatory => boolean().withDefault(const Constant(true))();
+
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
 
@@ -725,6 +827,150 @@ class AgendaQuickNotes extends Table {
   TextColumn get noteText => text()();
   BoolColumn get done => boolean()();
   IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Registro persistente de uma alteração feita em um orçamento APÓS a
+/// aprovação (FASE 3 — Orçamentos, Etapa 1).
+///
+/// Fundação de dados apenas: a tabela existe e é persistida pelo DAO/repository,
+/// mas NENHUM fluxo de UI escreve nela ainda. Cada linha descreve uma mudança
+/// individual (item adicionado/removido, quantidade/preço alterados, desconto,
+/// condições comerciais, observações…) com valores antes/depois, para suportar
+/// futuramente o bloco "Alterações desde a aprovação" e o fluxo "Revisar
+/// alterações".
+@DataClassName('QuoteRevisionChangeRow')
+@TableIndex(
+  name: 'idx_quote_revision_changes_quote_order',
+  columns: {#quoteId, #sortOrder},
+)
+class QuoteRevisionChanges extends Table {
+  TextColumn get id => text()();
+  TextColumn get quoteId =>
+      text().references(Quotes, #id, onDelete: KeyAction.cascade)();
+
+  /// Ordena as alterações dentro de um orçamento (0, 1, 2…).
+  IntColumn get sortOrder => integer()();
+
+  /// Tipo canônico da alteração (ex.: `item_quantity_changed`,
+  /// `discount_changed`). Persistido como texto; veja
+  /// `QuoteRevisionChangeKind.storageName`.
+  TextColumn get kind => text()();
+
+  /// Descrição legível e auto-explicativa ("Quantidade de Caixa de som
+  /// alterada de 1 para 2") para exibição sem lógica extra.
+  TextColumn get description => text()();
+
+  /// Nome do campo afetado quando a alteração é atômica (ex.: `quantity`,
+  /// `unit_price_cents`, `discount_cents`, `payment_terms`).
+  TextColumn get fieldName => text().nullable()();
+
+  /// Valor anterior serializado (para diffs), quando aplicável.
+  TextColumn get beforeValue => text().nullable()();
+
+  /// Valor novo serializado (para diffs), quando aplicável.
+  TextColumn get afterValue => text().nullable()();
+
+  /// Quando a alteração foi registrada.
+  IntColumn get changedAt => integer()();
+
+  /// Se a alteração já foi revisada/aprovada pelo fluxo pós-aprovação.
+  /// Default false — nenhum fluxo ativo na Etapa 1.
+  BoolColumn get reviewed => boolean().withDefault(const Constant(false))();
+
+  /// Quando a alteração foi revisada, se já tiver sido.
+  IntColumn get reviewedAt => integer().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Cláusula padrão reutilizável da BIBLIOTECA DE CLÁUSULAS (CONTRATOS FASE 2).
+///
+/// A biblioteca é a fonte de cláusulas padrão. Quando uma cláusula da
+/// biblioteca é aplicada a um contrato, o contrato recebe uma CÓPIA em
+/// [ContractClauses] — alterações futuras na biblioteca NÃO alteram contratos
+/// já gerados.
+@DataClassName('ContractClauseLibraryRow')
+class ContractClauseLibrary extends Table {
+  @override
+  String get tableName => 'contract_clause_library';
+
+  TextColumn get id => text()();
+
+  /// Título curto da cláusula (ex.: "Objeto do contrato").
+  TextColumn get title => text()();
+
+  /// Resumo/descrição curta exibida na lista da biblioteca (opcional).
+  TextColumn get summary => text().nullable()();
+
+  /// Conteúdo integral do texto jurídico da cláusula.
+  TextColumn get content => text()();
+
+  /// Aplicabilidade/categoria (storageKey de [ContractClauseApplicability]).
+  TextColumn get applicability =>
+      text().withDefault(const Constant('todos'))();
+
+  /// Se a cláusula está disponível para novos contratos (ativa/inativa).
+  BoolColumn get active => boolean().withDefault(const Constant(true))();
+
+  /// Ordenação manual na biblioteca (0, 1, 2…).
+  IntColumn get position => integer()();
+
+  IntColumn get createdAt => integer()();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Cláusula de UM contrato específico (CONTRATOS FASE 2).
+///
+/// Regra fundamental: o conteúdo é sempre uma CÓPIA própria do contrato.
+/// Quando criada a partir da biblioteca, `sourceLibraryId` rastreia a origem,
+/// mas o texto fica duplicado aqui — alterações na biblioteca nunca propagam
+/// para contratos já emitidos. [ContractClauses.editedFromLibrary] sinaliza
+/// quando o usuário editou o texto após a cópia.
+@DataClassName('ContractClauseRow')
+@TableIndex(name: 'idx_contract_clauses_contract_order', columns: {
+  #contractId,
+  #position,
+})
+class ContractClauses extends Table {
+  @override
+  String get tableName => 'contract_clauses';
+
+  TextColumn get id => text()();
+
+  TextColumn get contractId => text().references(
+        Contracts,
+        #id,
+        onDelete: KeyAction.cascade,
+        onUpdate: KeyAction.cascade,
+      )();
+
+  /// Origem na biblioteca, quando aplicada a partir dela (nullable).
+  TextColumn get sourceLibraryId => text().nullable().references(
+        ContractClauseLibrary,
+        #id,
+        onDelete: KeyAction.setNull,
+        onUpdate: KeyAction.cascade,
+      )();
+
+  /// Posição da cláusula no contrato (1, 2, 3…).
+  IntColumn get position => integer()();
+
+  TextColumn get title => text()();
+  TextColumn get content => text()();
+
+  /// `true` quando o texto foi editado manualmente após copiado da biblioteca.
+  BoolColumn get editedFromLibrary =>
+      boolean().withDefault(const Constant(false))();
+
+  IntColumn get createdAt => integer()();
+  IntColumn get updatedAt => integer()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

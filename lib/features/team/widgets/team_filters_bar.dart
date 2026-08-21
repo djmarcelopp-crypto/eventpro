@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_text_field.dart';
@@ -62,18 +63,44 @@ class _TeamFiltersBarState extends State<TeamFiltersBar> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Filtros', style: AppTextStyles.titleMedium),
-          const SizedBox(height: 12),
-          AppTextField(
-            key: const Key('team_filter_search'),
-            label: 'Buscar colaborador',
-            controller: _nameController,
-            onChanged: widget.onNameQueryChanged,
+          Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const AppIcon(
+                  AppIconGlyph.filter,
+                  size: 15,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                'Filtros',
+                style: AppTextStyles.titleMedium.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           LayoutBuilder(
             builder: (context, constraints) {
-              final stacked = constraints.maxWidth < 560;
+              final searchField = AppTextField(
+                key: const Key('team_filter_search'),
+                label: 'Buscar colaborador',
+                controller: _nameController,
+                onChanged: widget.onNameQueryChanged,
+                prefixIcon: const AppIcon(
+                  AppIconGlyph.search,
+                  size: 18,
+                  color: AppColors.white,
+                ),
+              );
               final roleDropdown = DropdownButtonFormField<String?>(
                 key: const Key('team_filter_role'),
                 initialValue: filters.roleId,
@@ -88,8 +115,7 @@ class _TeamFiltersBarState extends State<TeamFiltersBar> {
                 ],
                 onChanged: widget.onRoleChanged,
               );
-              final statusDropdown =
-                  DropdownButtonFormField<TeamMemberStatus?>(
+              final statusDropdown = DropdownButtonFormField<TeamMemberStatus?>(
                 key: const Key('team_filter_status'),
                 initialValue: filters.status,
                 decoration: const InputDecoration(labelText: 'Status'),
@@ -106,20 +132,27 @@ class _TeamFiltersBarState extends State<TeamFiltersBar> {
                 ],
                 onChanged: widget.onStatusChanged,
               );
-              if (stacked) {
-                return Column(
+
+              if (constraints.maxWidth >= 700) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    roleDropdown,
-                    const SizedBox(height: 12),
-                    statusDropdown,
+                    Expanded(flex: 3, child: searchField),
+                    const SizedBox(width: 12),
+                    Expanded(flex: 2, child: roleDropdown),
+                    const SizedBox(width: 12),
+                    Expanded(flex: 2, child: statusDropdown),
                   ],
                 );
               }
-              return Row(
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(child: roleDropdown),
-                  const SizedBox(width: 12),
-                  Expanded(child: statusDropdown),
+                  searchField,
+                  const SizedBox(height: 12),
+                  roleDropdown,
+                  const SizedBox(height: 12),
+                  statusDropdown,
                 ],
               );
             },

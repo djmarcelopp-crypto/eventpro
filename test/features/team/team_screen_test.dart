@@ -84,7 +84,7 @@ void main() {
     await tester.tap(find.byKey(const Key('team_empty_new_button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Novo colaborador'), findsOneWidget);
+    expect(find.text('NOVO COLABORADOR'), findsOneWidget);
     expect(find.byKey(const Key('team_form_save')), findsOneWidget);
   });
 
@@ -94,7 +94,7 @@ void main() {
     await tester.tap(find.byKey(const Key('team_roles_button')));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Funções'), findsWidgets);
+    expect(find.textContaining('FUNÇÕES'), findsWidgets);
     expect(find.text('DJ'), findsOneWidget);
   });
 }

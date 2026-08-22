@@ -299,7 +299,6 @@ abstract class QuoteDetailPresenter {
   static List<QuoteDetailItem> clientItems(QuoteClientSnapshot client) {
     final items = <QuoteDetailItem>[
       QuoteDetailItem(label: 'Tipo', value: client.type.label),
-      QuoteDetailItem(label: 'Nome', value: client.displayName),
     ];
 
     final legalName = client.legalName?.trim();
@@ -333,16 +332,9 @@ abstract class QuoteDetailPresenter {
   static List<QuoteDetailItem> eventItems(QuoteEventSnapshot event) {
     final items = <QuoteDetailItem>[];
 
-    _addIfPresent(items, 'Nome', event.name);
     _addIfPresent(items, 'Tipo', event.type);
-    if (event.date != null) {
-      items.add(
-        QuoteDetailItem(label: 'Data', value: formatDate(event.date)),
-      );
-    }
     _addIfPresent(items, 'Horário inicial', event.startTime);
     _addIfPresent(items, 'Horário final', event.endTime);
-    _addIfPresent(items, 'Local', event.venueName);
     _addIfPresent(items, 'Endereço', event.addressSummary);
     if (event.guestCount != null) {
       items.add(

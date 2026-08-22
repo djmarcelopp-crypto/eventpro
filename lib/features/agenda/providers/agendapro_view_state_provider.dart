@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../demo/agendapro_demo_scenario.dart';
 import '../models/agenda_occupancy.dart';
 import '../widgets/agenda_view_mode_toggle.dart';
+import 'agenda_block_clock_provider.dart';
 import 'agendapro_demo_provider.dart';
 
 /// PLAY 025 — Modo de exibição da Agenda.
@@ -75,15 +76,15 @@ final agendaproViewStateProvider =
 class AgendaproViewStateNotifier extends Notifier<AgendaProViewState> {
   bool _anchoredFromData = false;
 
-  /// True quando a data inicial já foi ancorada (08/08 no modo MASTER, ou do
-  /// primeiro dado real no ambiente não-comercial).
+  /// True quando a data inicial já foi ancorada (data atual no modo MASTER,
+  /// ou do primeiro dado real no ambiente não-comercial).
   bool get isAnchoredFromData => _anchoredFromData;
 
   @override
   AgendaProViewState build() {
     final day = _anchorDate();
-    // Em ambiente COMMERCIAL (MASTER), o dia inicial já é a data congelada —
-    // não precisa ancorar a partir dos dados reais.
+    // Em ambiente COMMERCIAL (MASTER), o dia inicial é a DATA ATUAL do
+    // sistema — não precisa ancorar a partir dos dados reais.
     _anchoredFromData = ref.read(agendaCommercialModeProvider);
     return AgendaProViewState(
       scope: AgendaScope.commercial,
@@ -96,8 +97,8 @@ class AgendaproViewStateNotifier extends Notifier<AgendaProViewState> {
 
   /// Ancora o dia/mês inicial a partir do PRIMEIRO dado real disponível
   /// (PLAY 022). Usado em ambiente não-comercial (testes de dados reais),
-  /// onde a Agenda deve abrir no primeiro compromisso — nunca no relógio do
-  /// sistema. Chamado pela tela a cada build; no-op após ancorar.
+  /// onde a Agenda deve abrir no primeiro compromisso. Chamado pela tela a
+  /// cada build; no-op após ancorar.
   void anchorFromData(List<AgendaOccupancy> data) {
     if (_anchoredFromData) return;
     if (data.isEmpty) return;
@@ -110,10 +111,7 @@ class AgendaproViewStateNotifier extends Notifier<AgendaProViewState> {
   }
 
   DateTime _anchorDate() {
-    if (ref.read(agendaCommercialModeProvider)) {
-      return commercialReferenceDate;
-    }
-    return DateTime.now();
+    return ref.read(agendaBlockClockProvider)();
   }
 
   /// Coleção ÚNICA filtrada pelo modo ativo (OPERAÇÃO x LIFE).

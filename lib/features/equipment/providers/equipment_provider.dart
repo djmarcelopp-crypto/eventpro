@@ -46,13 +46,21 @@ class EquipmentNotifier extends AsyncNotifier<List<Equipment>> {
     return result;
   }
 
-  Future<EquipmentWriteResult> updateEquipment(Equipment equipment) async {
+  Future<EquipmentWriteResult> updateEquipment(
+    Equipment equipment, {
+    bool clearImageReference = false,
+  }) async {
     final result = await _service.update(equipment);
     if (result.isSuccess && result.equipment != null) {
       final current = state.value ?? const <Equipment>[];
       final next = [
         for (final item in current)
-          if (item.id == result.equipment!.id) result.equipment! else item,
+          if (item.id == result.equipment!.id)
+            result.equipment!.copyWith(
+              clearImageReference: clearImageReference,
+            )
+          else
+            item,
       ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       state = AsyncValue.data(List<Equipment>.unmodifiable(next));
     }

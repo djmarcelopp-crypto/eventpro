@@ -4,6 +4,8 @@ class DemoSeedManifest {
     this.clientIds = const [],
     this.quoteIds = const [],
     this.contractIds = const [],
+    this.contractClauseIds = const [],
+    this.clauseLibraryIds = const [],
     this.invoiceIds = const [],
     this.teamRoleIds = const [],
     this.teamMemberIds = const [],
@@ -20,6 +22,8 @@ class DemoSeedManifest {
   final List<String> clientIds;
   final List<String> quoteIds;
   final List<String> contractIds;
+  final List<String> contractClauseIds;
+  final List<String> clauseLibraryIds;
   final List<String> invoiceIds;
   final List<String> teamRoleIds;
   final List<String> teamMemberIds;
@@ -47,6 +51,8 @@ class DemoSeedManifest {
         'clientIds': clientIds,
         'quoteIds': quoteIds,
         'contractIds': contractIds,
+        'contractClauseIds': contractClauseIds,
+        'clauseLibraryIds': clauseLibraryIds,
         'invoiceIds': invoiceIds,
         'teamRoleIds': teamRoleIds,
         'teamMemberIds': teamMemberIds,
@@ -83,6 +89,8 @@ class DemoSeedManifest {
       clientIds: read('clientIds'),
       quoteIds: read('quoteIds'),
       contractIds: read('contractIds'),
+      contractClauseIds: read('contractClauseIds'),
+      clauseLibraryIds: read('clauseLibraryIds'),
       invoiceIds: read('invoiceIds'),
       teamRoleIds: read('teamRoleIds'),
       teamMemberIds: read('teamMemberIds'),

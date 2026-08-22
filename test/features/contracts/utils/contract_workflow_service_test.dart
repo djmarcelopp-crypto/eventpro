@@ -4,6 +4,8 @@ import 'package:eventpro/features/contracts/utils/contract_workflow_service.dart
 import 'package:flutter_test/flutter_test.dart';
 
 import '../contracts_test_helpers.dart';
+import '../fakes/fake_contract_clause_library_repository.dart';
+import '../fakes/fake_contract_clause_repository.dart';
 import '../fakes/fake_contract_repository.dart';
 import '../fakes/fake_contract_template_repository.dart';
 import '../../quotes/fakes/fake_quote_repository.dart';
@@ -26,6 +28,8 @@ void main() {
       contractRepository: contractRepository,
       templateRepository: templateRepository,
       quoteRepository: quoteRepository,
+      clauseRepository: FakeContractClauseRepository(),
+      libraryRepository: FakeContractClauseLibraryRepository(),
       clock: () => now,
     );
     workflow = ContractWorkflowService(

@@ -12,6 +12,7 @@ import 'package:eventpro/main.dart';
 import '../agenda/fakes/agenda_block_repository_test_overrides.dart';
 import '../catalog/fakes/catalog_repository_test_overrides.dart';
 import '../clients/fakes/client_repository_test_overrides.dart';
+import '../contracts/fakes/contracts_repository_test_overrides.dart';
 import '../quotes/fakes/quote_repository_test_overrides.dart';
 import 'fakes/company_profile_repository_test_overrides.dart';
 
@@ -24,6 +25,7 @@ void main() {
             ...clientRepositoryOverrides(),
             ...companyProfileRepositoryOverrides(),
             ...catalogRepositoryOverrides(),
+            ...contractBootstrapOverrides(),
             ...quoteRepositoryOverrides(),
             ...agendaBlockRepositoryOverrides(),
           ],

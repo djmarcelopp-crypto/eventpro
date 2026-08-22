@@ -8,6 +8,8 @@ import 'package:eventpro/features/billing/utils/invoice_service.dart';
 import 'package:eventpro/features/clients/client_type.dart';
 import 'package:eventpro/features/clients/data/repositories/drift_client_repository.dart';
 import 'package:eventpro/features/clients/models/client.dart';
+import 'package:eventpro/features/contracts/data/repositories/drift_contract_clause_library_repository.dart';
+import 'package:eventpro/features/contracts/data/repositories/drift_contract_clause_repository.dart';
 import 'package:eventpro/features/contracts/data/repositories/drift_contract_repository.dart';
 import 'package:eventpro/features/contracts/data/repositories/drift_contract_template_repository.dart';
 import 'package:eventpro/features/contracts/utils/contract_service.dart';
@@ -72,6 +74,9 @@ void main() {
         contractRepository: contractRepository,
         templateRepository: templateRepository,
         quoteRepository: quoteRepository,
+        clauseRepository: DriftContractClauseRepository(database),
+        libraryRepository:
+            DriftContractClauseLibraryRepository(database),
         clock: () => now,
       );
       final workflowService = ContractWorkflowService(

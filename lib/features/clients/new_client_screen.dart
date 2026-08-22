@@ -782,10 +782,21 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Voltar',
-          onPressed: () => context.pop(),
+        leadingWidth: 152,
+        leading: Tooltip(
+          message: 'Voltar',
+          child: TextButton.icon(
+            key: const Key('client_form_back_button'),
+            onPressed: () => context.pop(),
+            icon: const Icon(Icons.arrow_back, size: 20),
+            label: const Text('Clientes'),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.secondaryText,
+              textStyle: AppTextStyles.bodyMedium.copyWith(
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
         ),
         title: Text(
           _isEditing ? 'Editar cliente' : 'Novo cliente',

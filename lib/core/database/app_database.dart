@@ -32,6 +32,12 @@ part 'daos/invoices_dao.dart';
 part 'daos/invoice_items_dao.dart';
 part 'daos/user_feedbacks_dao.dart';
 part 'daos/agenda_quick_notes_dao.dart';
+part 'daos/operational_lots_dao.dart';
+part 'daos/lot_equipment_items_dao.dart';
+part 'daos/lot_team_members_dao.dart';
+part 'daos/lot_vehicles_dao.dart';
+part 'daos/lot_checklist_items_dao.dart';
+part 'daos/lot_movements_dao.dart';
 
 @DriftDatabase(
   tables: [
@@ -69,6 +75,12 @@ part 'daos/agenda_quick_notes_dao.dart';
     InvoiceItems,
     UserFeedbacks,
     AgendaQuickNotes,
+    OperationalLots,
+    LotEquipmentItems,
+    LotTeamMembers,
+    LotVehicles,
+    LotChecklistItems,
+    LotMovements,
   ],
   daos: [
     ClientsDao,
@@ -96,6 +108,12 @@ part 'daos/agenda_quick_notes_dao.dart';
     InvoiceItemsDao,
     UserFeedbacksDao,
     AgendaQuickNotesDao,
+    OperationalLotsDao,
+    LotEquipmentItemsDao,
+    LotTeamMembersDao,
+    LotVehiclesDao,
+    LotChecklistItemsDao,
+    LotMovementsDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -110,7 +128,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 24;
+  int get schemaVersion => 26;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -121,6 +139,44 @@ class AppDatabase extends _$AppDatabase {
       await migrator.createAll();
     },
     onUpgrade: (Migrator migrator, int from, int to) async {
+      // Salvaguarda idempotente para as colunas `category`/`sort_order` da
+      // tabela `contract_templates` (introduzidas na v19).
+      //
+      // Cobre três caminhos:
+      // 1. upgrade normal v18 → v19 (as colunas são adicionadas);
+      // 2. saltos de versões (ex.: v15 → v24, onde o bloco estrito
+      //    `from == 18` era pulado e a tabela pré-existente da v11 ficava sem
+      //    as colunas — foi o que ocorreu com o banco local real do PO);
+      // 3. remediação do banco legado real na migração v25 → v26.
+      //
+      // A inspeção em `PRAGMA table_info` garante que nunca há duplicação de
+      // coluna em nenhum caminho, e `ALTER TABLE ADD COLUMN` é não destrutiva.
+      Future<void> ensureContractTemplateColumns() async {
+        final hasTemplateTable = await customSelect(
+          "SELECT name FROM sqlite_master "
+          "WHERE type = 'table' AND name = 'contract_templates'",
+        ).get();
+        if (hasTemplateTable.isEmpty) return;
+        final columns = await customSelect(
+          'PRAGMA table_info(contract_templates)',
+        ).get();
+        final names = {
+          for (final row in columns) row.read<String>('name'),
+        };
+        if (!names.contains('category')) {
+          await migrator.addColumn(
+            contractTemplates,
+            contractTemplates.category,
+          );
+        }
+        if (!names.contains('sort_order')) {
+          await migrator.addColumn(
+            contractTemplates,
+            contractTemplates.sortOrder,
+          );
+        }
+      }
+
       // TASK-025 CP-A — primeira migração real do projeto: v1 (schema
       // congelado da TASK-024) não tinha `agenda_blocks`. Nenhuma tabela
       // existente é alterada; apenas a tabela nova é criada.
@@ -258,20 +314,10 @@ class AppDatabase extends _$AppDatabase {
       // `contract_template_clauses`. Nenhuma coluna existente é alterada;
       // apenas colunas novas (com default) e a tabela nova são criadas.
       //
-      // Estrito `from == 18` para as colunas: quem salta de versões
-      // anteriores direto para a v19 passa primeiro pelo bloco v11, onde
-      // `createTable(contractTemplates)` já cria a tabela com a definição
-      // atual (que inclui as colunas novas). Adicionar as colunas de novo
-      // falharia com "duplicate column".
-      if (from == 18 && to >= 19) {
-        await migrator.addColumn(
-          contractTemplates,
-          contractTemplates.category,
-        );
-        await migrator.addColumn(
-          contractTemplates,
-          contractTemplates.sortOrder,
-        );
+      // `category`/`sort_order` usam a salvaguarda idempotente acima (cobre o
+      // upgrade normal v18 → v19, saltos de versões e a remediação v25 → v26).
+      if (to >= 19) {
+        await ensureContractTemplateColumns();
       }
       if (from <= 18 && to >= 19) {
         await migrator.createTable(contractTemplateClauses);
@@ -374,6 +420,48 @@ class AppDatabase extends _$AppDatabase {
         if (hasTeamMembersTable.isNotEmpty) {
           await migrator.addColumn(teamMembers, teamMembers.accountHolderType);
         }
+      }
+      // LOTE OPERACIONAL (FASE 3B) — v24 (schema após a FASE 3A) não tinha o
+      // domínio operacional. Nenhuma tabela existente é alterada; apenas as 6
+      // tabelas novas são criadas: `operational_lots`, `lot_equipment_items`,
+      // `lot_team_members`, `lot_vehicles`, `lot_checklist_items` e
+      // `lot_movements`. `from <= 24` cobre quem salta de versões anteriores
+      // direto para a v25 (as tabelas são criadas a partir da definição atual).
+      if (from <= 24 && to >= 25) {
+        await migrator.createTable(operationalLots);
+        await migrator.createTable(lotEquipmentItems);
+        await migrator.createTable(lotTeamMembers);
+        await migrator.createTable(lotVehicles);
+        await migrator.createTable(lotChecklistItems);
+        await migrator.createTable(lotMovements);
+        // `createTable` cria apenas a tabela — os índices anotados
+        // (`@TableIndex`) são criados explicitamente aqui (o `createAll`
+        // só roda no onCreate de bancos novos).
+        await migrator.createIndex(idxOperationalLotsQuoteId);
+        await migrator.createIndex(idxOperationalLotsNumber);
+        await migrator.createIndex(idxOperationalLotsStatus);
+        await migrator.createIndex(idxOperationalLotsCreatedAt);
+        await migrator.createIndex(idxLotEquipmentItemsLotId);
+        await migrator.createIndex(idxLotEquipmentItemsEquipmentId);
+        await migrator.createIndex(idxLotTeamMembersLotId);
+        await migrator.createIndex(idxLotTeamMembersTeamMemberId);
+        await migrator.createIndex(idxLotTeamMembersRoleId);
+        await migrator.createIndex(idxLotVehiclesLotId);
+        await migrator.createIndex(idxLotVehiclesVehicleId);
+        await migrator.createIndex(idxLotVehiclesDriverId);
+        await migrator.createIndex(idxLotChecklistItemsLotOrder);
+        await migrator.createIndex(idxLotMovementsLotOccurred);
+        await migrator.createIndex(idxLotMovementsVehicleId);
+      }
+      // REMEDIAÇÃO DO BANCO LEGADO REAL (v25 → v26) — o banco local do PO
+      // chegou à v25 sem `category`/`sort_order` em `contract_templates`
+      // (salto v15 → v24 pulou o bloco v19). A salvaguarda idempotente acima
+      // adiciona as colunas ausentes de forma não destrutiva; nenhum dado é
+      // alterado ou removido. Bancos já na v26 com as colunas presentes não
+      // são afetados (a inspeção em `PRAGMA table_info` torna a operação um
+      // no-op).
+      if (from <= 25 && to >= 26) {
+        await ensureContractTemplateColumns();
       }
     },
   );

@@ -70,8 +70,11 @@ void main() {
     expect(find.textContaining('Lançamentos'), findsWidgets);
     expect(find.text('2'), findsWidgets);
     expect(find.text('1'), findsWidgets); // pending count
-    expect(find.text('Por categoria'), findsOneWidget);
-    expect(find.byKey(const Key('financial_report_monthly_table')), findsOneWidget);
+    expect(find.text('POR CATEGORIA'), findsOneWidget);
+    expect(
+      find.byKey(const Key('financial_report_monthly_chart')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('switches report to year preset from the panel', (tester) async {

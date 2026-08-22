@@ -68,10 +68,7 @@ class FinancialFiltersBar extends StatelessWidget {
                   child: Text('Todos os tipos'),
                 ),
                 for (final kind in FinancialFlowKind.values)
-                  DropdownMenuItem(
-                    value: kind,
-                    child: Text(kind.label),
-                  ),
+                  DropdownMenuItem(value: kind, child: Text(kind.label)),
               ],
               onChanged: onKindChanged,
             ),
@@ -92,10 +89,7 @@ class FinancialFiltersBar extends StatelessWidget {
                   child: Text('Todos os status'),
                 ),
                 for (final status in FinancialEntryStatus.values)
-                  DropdownMenuItem(
-                    value: status,
-                    child: Text(status.label),
-                  ),
+                  DropdownMenuItem(value: status, child: Text(status.label)),
               ],
               onChanged: onStatusChanged,
             ),
@@ -130,9 +124,16 @@ class _FilterChipButton extends StatelessWidget {
       label: Text(label),
       selected: selected,
       onSelected: (_) => onTap(),
-      selectedColor: AppColors.primary.withValues(alpha: 0.3),
-      checkmarkColor: AppColors.primary,
-      labelStyle: AppTextStyles.bodyMedium.copyWith(fontSize: 13),
+      showCheckmark: false,
+      selectedColor: AppColors.primary.withValues(alpha: 0.22),
+      backgroundColor: AppColors.surfaceVariant,
+      side: BorderSide(color: selected ? AppColors.primary : AppColors.border),
+      labelStyle: AppTextStyles.bodyMedium.copyWith(
+        fontSize: 13,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+        color: selected ? AppColors.primary : AppColors.secondaryText,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
     );
   }
 }

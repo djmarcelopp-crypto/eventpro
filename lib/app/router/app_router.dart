@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -6,6 +7,7 @@ import '../../features/agenda/agenda_screen.dart';
 import '../../features/agenda/models/agenda_block.dart';
 import '../../features/agenda/new_agenda_block_screen.dart';
 import '../../features/catalog/catalog_item_detail_screen.dart';
+import '../../features/catalog/catalog_item_type.dart';
 import '../../features/catalog/catalog_screen.dart';
 import '../../features/catalog/new_catalog_item_screen.dart';
 import '../../features/clients/client_detail_screen.dart';
@@ -30,7 +32,11 @@ import '../../features/billing/invoice_detail_screen.dart';
 import '../../features/billing/invoices_screen.dart';
 import '../../features/billing/new_invoice_screen.dart';
 import '../../features/billing/quote_invoices_screen.dart';
+import '../../features/contracts/contract_clause_library_screen.dart';
 import '../../features/contracts/contract_detail_screen.dart';
+import '../../features/contracts/contract_editor_screen.dart';
+import '../../features/contracts/contract_pdf_preview_screen.dart';
+import '../../features/contracts/contract_template_detail_screen.dart';
 import '../../features/contracts/contract_templates_screen.dart';
 import '../../features/contracts/contracts_screen.dart';
 import '../../features/contracts/quote_contracts_screen.dart';
@@ -38,6 +44,9 @@ import '../../features/financial/financial_categories_screen.dart';
 import '../../features/financial/financial_entry_detail_screen.dart';
 import '../../features/financial/financial_screen.dart';
 import '../../features/financial/new_financial_entry_screen.dart';
+import '../../features/operations/new_operational_lot_screen.dart';
+import '../../features/operations/operational_lot_detail_screen.dart';
+import '../../features/operations/operational_lots_screen.dart';
 import '../../features/quotes/pdf/quote_pdf_preview_screen.dart';
 import '../../features/quotes/new_quote_screen.dart';
 import '../../features/quotes/pick_proposal_template_screen.dart';
@@ -135,13 +144,34 @@ abstract class AppRoutes {
 
   static const contracts = '/contracts';
   static const contractTemplates = '/contracts/templates';
+  static const contractClauseLibrary = '/contracts/clauses';
 
   static String contractDetail(String id) => '$contracts/$id';
+
+  static String contractEditor(String id) => '$contracts/$id/edit';
+
+  static String contractPdf(String id) => '$contracts/$id/pdf';
+
+  static String contractTemplateDetail(String? id) =>
+      id == null ? '$contractTemplates/new' : '$contractTemplates/$id';
 
   static const invoices = '/invoices';
   static const invoicesNew = '/invoices/new';
 
   static String invoiceDetail(String id) => '$invoices/$id';
+
+  /// Lote Operacional (FASE 3D): rotas mínimas para integração.
+  static const operationsLots = '/operations/lots';
+
+  static String operationsLotDetail(String id) => '$operationsLots/$id';
+
+  /// Lote Operacional (FASE 3E): criação a partir de orçamento aprovado.
+  static const operationsLotNew = '$operationsLots/new';
+
+  /// Lote Operacional (FASE 5): criação a partir do orçamento aprovado com o
+  /// `quoteId` já informado — a tela abre direto na confirmação de dados.
+  static String operationsLotNewWithQuote(String quoteId) =>
+      '$operationsLots/new?quoteId=$quoteId';
 }
 
 abstract class AppRouter {
@@ -184,7 +214,11 @@ abstract class AppRouter {
           routes: [
             GoRoute(
               path: 'new',
-              builder: (context, state) => const NewCatalogItemScreen(),
+              builder: (context, state) => NewCatalogItemScreen(
+                initialType: state.extra is CatalogItemType
+                    ? state.extra as CatalogItemType
+                    : null,
+              ),
             ),
             GoRoute(
               path: ':id',
@@ -453,12 +487,44 @@ abstract class AppRouter {
             GoRoute(
               path: 'templates',
               builder: (context, state) => const ContractTemplatesScreen(),
+              routes: [
+                GoRoute(
+                  path: 'new',
+                  builder: (context, state) =>
+                      const ContractTemplateDetailScreen(),
+                ),
+                GoRoute(
+                  path: ':id',
+                  builder: (context, state) => ContractTemplateDetailScreen(
+                    templateId: state.pathParameters['id'],
+                  ),
+                ),
+              ],
+            ),
+            GoRoute(
+              path: 'clauses',
+              builder: (context, state) =>
+                  const ContractClauseLibraryScreen(),
             ),
             GoRoute(
               path: ':id',
               builder: (context, state) => ContractDetailScreen(
                 contractId: state.pathParameters['id']!,
               ),
+              routes: [
+                GoRoute(
+                  path: 'edit',
+                  builder: (context, state) => ContractEditorScreen(
+                    contractId: state.pathParameters['id']!,
+                  ),
+                ),
+                GoRoute(
+                  path: 'pdf',
+                  builder: (context, state) => ContractPdfPreviewScreen(
+                    contractId: state.pathParameters['id']!,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -477,6 +543,44 @@ abstract class AppRouter {
               path: ':id',
               builder: (context, state) => InvoiceDetailScreen(
                 invoiceId: state.pathParameters['id']!,
+              ),
+            ),
+          ],
+        ),
+        GoRoute(
+          path: AppRoutes.operationsLots,
+          builder: (context, state) => const OperationalLotsScreen(),
+          routes: [
+            GoRoute(
+              path: 'new',
+              // Non-opaque page: keeps the list route's tickers alive while the
+              // form is open, so a provider refresh (lot created) is delivered
+              // normally instead of being replayed when the route below resumes
+              // mid-transition (which would flush a provider during build).
+              pageBuilder: (context, state) => CustomTransitionPage(
+                opaque: false,
+                transitionDuration: const Duration(milliseconds: 220),
+                reverseTransitionDuration: const Duration(milliseconds: 220),
+                transitionsBuilder:
+                    (context, animation, secondaryAnimation, child) {
+                      final curved = CurvedAnimation(
+                        parent: animation,
+                        curve: Curves.easeOutCubic,
+                      );
+                      return FadeTransition(
+                        opacity: curved,
+                        child: child,
+                      );
+                    },
+                child: NewOperationalLotScreen(
+                  initialQuoteId: state.uri.queryParameters['quoteId'],
+                ),
+              ),
+            ),
+            GoRoute(
+              path: ':id',
+              builder: (context, state) => OperationalLotDetailScreen(
+                lotId: state.pathParameters['id']!,
               ),
             ),
           ],

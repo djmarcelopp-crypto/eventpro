@@ -52,11 +52,13 @@ void main() {
         ),
       );
 
-      expect(find.text('Itens do orçamento (2)'), findsOneWidget);
+      expect(find.text('ITENS DO ORÇAMENTO (2)'), findsOneWidget);
       expect(find.byKey(const Key('quote_line_items_section')), findsOneWidget);
     });
 
-    testWidgets('mostra cards com chip, preço e subtotal dourado', (tester) async {
+    testWidgets('mostra linha com quantidade, preço e total dourado', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         buildSection(
           items: [
@@ -71,12 +73,13 @@ void main() {
       );
 
       expect(find.text('2 × Diária'), findsOneWidget);
+      expect(find.textContaining('Preço unitário:'), findsOneWidget);
       expect(find.text('R\$ 3.000,00'), findsOneWidget);
 
-      final subtotal = tester.widget<Text>(
+      final total = tester.widget<Text>(
         find.text('R\$ 3.000,00'),
       );
-      expect(subtotal.style?.color, AppColors.primary);
+      expect(total.style?.color, AppColors.primary);
     });
 
     testWidgets('limita descrição a três linhas com ellipsis', (tester) async {
@@ -132,7 +135,14 @@ void main() {
       expect(find.text('Item 7'), findsNothing);
     });
 
-    testWidgets('usa duas colunas em desktop largo', (tester) async {
+    testWidgets('mantém lista vertical com divisores em desktop largo', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       await tester.pumpWidget(
         buildSection(
           width: 1000,
@@ -143,11 +153,14 @@ void main() {
         ),
       );
 
-      final row = find.ancestor(
-        of: find.text('Item A'),
-        matching: find.byType(Row),
+      expect(find.text('Item A'), findsOneWidget);
+      expect(find.text('Item B'), findsOneWidget);
+
+      final dividers = find.descendant(
+        of: find.byKey(const Key('quote_line_items_section')),
+        matching: find.byType(Divider),
       );
-      expect(row, findsWidgets);
+      expect(dividers, findsWidgets);
     });
 
     testWidgets('equipamento simples continua sem badge de pacote', (tester) async {

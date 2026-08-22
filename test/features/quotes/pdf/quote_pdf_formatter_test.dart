@@ -57,6 +57,76 @@ void main() {
       expect(inline.split('•').length, 2);
     });
 
+    test('constrói link wa.me simples a partir de dígitos do WhatsApp', () {
+      expect(
+        QuotePdfFormatter.buildWhatsAppLink('(67) 99999-0000'),
+        'https://wa.me/5567999990000',
+      );
+      expect(
+        QuotePdfFormatter.buildWhatsAppLink('+5511999990000'),
+        'https://wa.me/5511999990000',
+      );
+      expect(QuotePdfFormatter.buildWhatsAppLink(''), isNull);
+      expect(QuotePdfFormatter.buildWhatsAppLink(null), isNull);
+    });
+
+    test('constrói link wa.me da ação Ajustar proposta com referência', () {
+      final link = QuotePdfFormatter.buildAdjustProposalWhatsAppLink(
+        '(67) 99999-0000',
+        'ORC-2026-0007',
+      );
+
+      expect(link, isNotNull);
+      expect(link, startsWith('https://wa.me/5567999990000?text='));
+      expect(link, contains(Uri.encodeQueryComponent('ORC-2026-0007')));
+      expect(link, contains(Uri.encodeQueryComponent('ajustar')));
+
+      expect(
+        QuotePdfFormatter.buildAdjustProposalWhatsAppLink('', 'ORC-2026-0007'),
+        isNull,
+      );
+      expect(
+        QuotePdfFormatter.buildAdjustProposalWhatsAppLink(null, 'ORC-2026-0007'),
+        isNull,
+      );
+    });
+
+    test('normaliza link do Instagram a partir de handle, URL e @', () {
+      expect(
+        QuotePdfFormatter.buildInstagramLink('@djmarcelopp'),
+        'https://instagram.com/djmarcelopp',
+      );
+      expect(
+        QuotePdfFormatter.buildInstagramLink('https://instagram.com/djmarcelopp'),
+        'https://instagram.com/djmarcelopp',
+      );
+      expect(
+        QuotePdfFormatter.buildInstagramLink('https://www.instagram.com/user_x/'),
+        'https://instagram.com/user_x',
+      );
+      expect(QuotePdfFormatter.buildInstagramLink('   '), isNull);
+    });
+
+    test('normaliza link do site adicionando o esquema quando ausente', () {
+      expect(
+        QuotePdfFormatter.buildWebsiteLink('djmarcelo.com'),
+        'https://djmarcelo.com',
+      );
+      expect(
+        QuotePdfFormatter.buildWebsiteLink('https://djmarcelo.com'),
+        'https://djmarcelo.com',
+      );
+      expect(QuotePdfFormatter.buildWebsiteLink(''), isNull);
+    });
+
+    test('constrói link mailto a partir do e-mail da empresa', () {
+      expect(
+        QuotePdfFormatter.buildEmailLink('contato@djmarcelo.com'),
+        'mailto:contato@djmarcelo.com',
+      );
+      expect(QuotePdfFormatter.buildEmailLink(null), isNull);
+    });
+
     test('compõe rodapé com prioridade website → instagram → fallback', () {
       expect(
         QuotePdfFormatter.composeFooterProfessionalText(

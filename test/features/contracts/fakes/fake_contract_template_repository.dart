@@ -10,7 +10,13 @@ class FakeContractTemplateRepository implements ContractTemplateRepository {
 
   @override
   Future<List<ContractTemplate>> listAll() async {
-    return List<ContractTemplate>.unmodifiable(_templates);
+    final sorted = List<ContractTemplate>.from(_templates)
+      ..sort((a, b) {
+        final byOrder = a.sortOrder.compareTo(b.sortOrder);
+        if (byOrder != 0) return byOrder;
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
+    return List<ContractTemplate>.unmodifiable(sorted);
   }
 
   @override

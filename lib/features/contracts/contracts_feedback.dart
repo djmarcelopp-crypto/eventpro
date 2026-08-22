@@ -8,12 +8,20 @@ import 'models/contract_template_operation_result.dart';
 enum ContractsFeedback {
   templateCreated,
   templateUpdated,
+  templateDuplicated,
   templateDeleted,
   templateActivated,
   templateDeactivated,
   contractGenerated,
   contractCancelled,
   contractSent,
+  contractUpdated,
+  clauseSaved,
+  contractPdfExported,
+  libraryItemSaved,
+  libraryItemDeleted,
+  libraryItemActivated,
+  libraryItemDeactivated,
 }
 
 abstract class ContractsFeedbackPresenter {
@@ -21,12 +29,20 @@ abstract class ContractsFeedbackPresenter {
     return switch (feedback) {
       ContractsFeedback.templateCreated => 'Modelo criado com sucesso',
       ContractsFeedback.templateUpdated => 'Modelo atualizado com sucesso',
+      ContractsFeedback.templateDuplicated => 'Modelo duplicado com sucesso',
       ContractsFeedback.templateDeleted => 'Modelo excluído com sucesso',
       ContractsFeedback.templateActivated => 'Modelo ativado',
       ContractsFeedback.templateDeactivated => 'Modelo desativado',
       ContractsFeedback.contractGenerated => 'Contrato gerado com sucesso',
       ContractsFeedback.contractCancelled => 'Contrato cancelado',
       ContractsFeedback.contractSent => 'Contrato marcado como enviado',
+      ContractsFeedback.contractUpdated => 'Alterações salvas',
+      ContractsFeedback.clauseSaved => 'Cláusula salva',
+      ContractsFeedback.contractPdfExported => 'PDF do contrato exportado',
+      ContractsFeedback.libraryItemSaved => 'Cláusula salva na biblioteca',
+      ContractsFeedback.libraryItemDeleted => 'Cláusula removida da biblioteca',
+      ContractsFeedback.libraryItemActivated => 'Cláusula ativada',
+      ContractsFeedback.libraryItemDeactivated => 'Cláusula desativada',
     };
   }
 

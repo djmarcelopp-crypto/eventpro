@@ -7,6 +7,7 @@ class ContractTemplatesDao extends DatabaseAccessor<AppDatabase>
 
   Future<List<ContractTemplateRow>> getAllOrdered() {
     return (select(contractTemplates)..orderBy([
+          (row) => OrderingTerm.asc(row.sortOrder),
           (row) => OrderingTerm.asc(row.name),
         ]))
         .get();

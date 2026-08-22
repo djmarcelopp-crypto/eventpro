@@ -81,6 +81,11 @@ Future<ProviderContainer> pumpFinancialApp(
             const Scaffold(body: Text('DASHBOARD_BODY')),
       ),
       GoRoute(
+        path: '/invoices',
+        builder: (context, state) =>
+            const Scaffold(body: Text('INVOICES_BODY')),
+      ),
+      GoRoute(
         path: '/financial',
         builder: (context, state) => const FinancialScreen(),
         routes: [

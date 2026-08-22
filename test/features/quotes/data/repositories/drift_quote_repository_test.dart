@@ -10,6 +10,7 @@ import 'package:eventpro/features/quotes/models/quote_company_snapshot.dart';
 import 'package:eventpro/features/quotes/models/quote_event_snapshot.dart';
 import 'package:eventpro/features/quotes/models/quote_line_item.dart';
 import 'package:eventpro/features/quotes/models/quote_package_component_snapshot.dart';
+import 'package:eventpro/features/quotes/models/quote_revision_change.dart';
 import 'package:eventpro/features/quotes/models/quote_status.dart';
 import 'package:eventpro/features/quotes/models/quote_status_history_entry.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -326,5 +327,73 @@ void main() {
       );
       expect(next.number, 'ORC-2026-0002');
     });
+
+    test(
+      'insert e update persistem revision, responsibleName, paymentTerms e revision changes',
+      () async {
+        final quote = _buildQuote(id: 'quote-fase3').copyWith(
+          revision: 2,
+          responsibleName: 'Marcelo PP',
+          paymentTerms: '50% na assinatura',
+          revisionChanges: [
+            QuoteRevisionChange(
+              id: 'change-1',
+              kind: QuoteRevisionChangeKind.itemQuantityChanged,
+              description: 'Quantidade de Caixa de som alterada de 1 para 2',
+              fieldName: 'quantity',
+              beforeValue: '1',
+              afterValue: '2',
+              changedAt: DateTime(2026, 7, 15, 9, 0),
+            ),
+          ],
+        );
+
+        await repository.insert(quote);
+
+        var loaded = await repository.findById('quote-fase3');
+        expect(loaded?.revision, 2);
+        expect(loaded?.responsibleName, 'Marcelo PP');
+        expect(loaded?.paymentTerms, '50% na assinatura');
+        expect(loaded?.revisionChanges, hasLength(1));
+        expect(
+          loaded?.revisionChanges.single.kind,
+          QuoteRevisionChangeKind.itemQuantityChanged,
+        );
+        expect(loaded?.revisionChanges.single.beforeValue, '1');
+        expect(loaded?.revisionChanges.single.afterValue, '2');
+        expect(loaded?.revisionChanges.single.reviewed, isFalse);
+
+        final updated = loaded!.copyWith(
+          revision: 3,
+          paymentTerms: '50% na assinatura, 50% no dia do evento',
+          revisionChanges: [
+            ...loaded.revisionChanges,
+            QuoteRevisionChange(
+              id: 'change-2',
+              kind: QuoteRevisionChangeKind.paymentTermsChanged,
+              description: 'Condições comerciais alteradas após aprovação',
+              fieldName: 'payment_terms',
+              beforeValue: '50% na assinatura',
+              afterValue: '50% na assinatura, 50% no dia do evento',
+              changedAt: DateTime(2026, 7, 16, 9, 0),
+              reviewed: true,
+              reviewedAt: DateTime(2026, 7, 16, 10, 0),
+            ),
+          ],
+        );
+        await repository.update(updated);
+
+        loaded = await repository.findById('quote-fase3');
+        expect(loaded?.revision, 3);
+        expect(loaded?.paymentTerms, '50% na assinatura, 50% no dia do evento');
+        expect(loaded?.revisionChanges, hasLength(2));
+        expect(loaded?.revisionChanges.map((c) => c.id).toList(), [
+          'change-1',
+          'change-2',
+        ]);
+        expect(loaded?.revisionChanges.last.reviewed, isTrue);
+        expect(loaded?.revisionChanges.last.reviewedAt, DateTime(2026, 7, 16, 10, 0));
+      },
+    );
   });
 }

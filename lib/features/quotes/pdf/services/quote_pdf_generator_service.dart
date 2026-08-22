@@ -58,11 +58,9 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
         build: (context) => [
           if (theme.finish.usesDarkBody) ...[
             _buildPremiumHero(data, theme, logoBytes),
-            pw.SizedBox(height: QuotePdfTheme.sectionSpacing + 4),
-            _buildPremiumFacts(data, theme),
             pw.SizedBox(height: QuotePdfTheme.sectionSpacing),
           ] else ...[
-            _buildFullCompanyHeader(data, theme, logoBytes, eventProLogoBytes),
+            _buildFullCompanyHeader(data, theme, logoBytes),
             pw.SizedBox(height: QuotePdfTheme.sectionSpacing),
             _buildProposalIdentification(data, theme),
             pw.SizedBox(height: QuotePdfTheme.sectionSpacing),
@@ -79,7 +77,7 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
           pw.SizedBox(height: QuotePdfTheme.sectionSpacing),
           _buildGuaranteesSection(theme),
           pw.SizedBox(height: QuotePdfTheme.sectionSpacing),
-          _buildDifferentiatorsSection(theme),
+          _buildDifferentiatorsSection(data, theme),
           if (data.payment != null) ...[
             pw.SizedBox(height: QuotePdfTheme.sectionSpacing),
             pw.Inseparable(
@@ -127,7 +125,7 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
     return doc.save();
   }
 
-  /// Classic "Branco" validation notice replacing the signature block: it
+  /// Classic "Básico" validation notice replacing the signature block: it
   /// invites the client to confirm the quote through the WhatsApp link.
   pw.Widget _buildValidationNotice(
     QuotePdfDocumentData data,
@@ -163,8 +161,9 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
     );
   }
 
-  /// Classic "Branco" closing notes inspired by the reference proposal:
-  /// review period, payment methods and copyright line.
+  /// Classic "Básico" closing notes inspired by the reference proposal:
+  /// review period and copyright line. The payment methods are not repeated
+  /// here — they already have their own "Pagamento" section in the document.
   pw.Widget _buildClassicFooterNotes(
     QuotePdfDocumentData data,
     QuotePdfTheme theme,
@@ -184,12 +183,8 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
         ),
         pw.SizedBox(height: 2),
         pw.Text(
-          '• Formas de Pagamento: ${_paymentSummary(data)}',
-          style: theme.body,
-        ),
-        pw.SizedBox(height: 2),
-        pw.Text(
-          '• Direitos Autorais: Todos os direitos reservados ao EventPro.',
+          '• Direitos Autorais: Todos os direitos reservados a '
+          '${data.company.tradeName}.',
           style: theme.body,
         ),
       ],
@@ -336,50 +331,13 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
     );
   }
 
-  /// Institutional brand lockup: the EventPRO platform is the author and
-  /// primary identity of every document. This compact block always precedes
-  /// the issuer (company) branding so the platform is unmistakably first.
-  pw.Widget _buildBrandIdentityBlock(
-    QuotePdfTheme theme,
-    Uint8List? eventProLogoBytes,
-  ) {
-    final finish = theme.finish;
-    return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.center,
-      children: [
-        if (eventProLogoBytes != null && _isSupportedImage(eventProLogoBytes))
-          pw.Opacity(
-            opacity: 0.92,
-            child: pw.Container(
-              height: 24,
-              constraints: const pw.BoxConstraints(maxWidth: 170),
-              alignment: pw.Alignment.center,
-              child: pw.Image(
-                pw.MemoryImage(eventProLogoBytes),
-                fit: pw.BoxFit.contain,
-              ),
-            ),
-          ),
-        pw.SizedBox(height: 3),
-        pw.Text(
-          'PRODUZIDO POR EVENTPRO',
-          style: theme.caption.copyWith(
-            color: finish.textSecondary,
-            fontSize: 6.5,
-            letterSpacing: 2.2,
-            fontWeight: pw.FontWeight.bold,
-          ),
-          textAlign: pw.TextAlign.center,
-        ),
-      ],
-    );
-  }
-
+  /// Builds the document masthead. The issuing company is the protagonist:
+  /// its logo/name and identification lead the document, without any platform
+  /// branding.
   pw.Widget _buildFullCompanyHeader(
     QuotePdfDocumentData data,
     QuotePdfTheme theme,
     Uint8List? logoBytes,
-    Uint8List? eventProLogoBytes,
   ) {
     final finish = theme.finish;
     final company = data.company;
@@ -396,71 +354,82 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
     final isDarkHeader = finish.usesDarkHeader;
 
     if (finish.isExecutive) {
+      final hasLogo = logoBytes != null && _isSupportedImage(logoBytes);
       return pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
         children: [
           pw.SizedBox(height: 2),
-          pw.Align(
-            alignment: pw.Alignment.centerLeft,
-            child: _buildBrandIdentityBlock(theme, eventProLogoBytes),
-          ),
-          pw.SizedBox(height: 14),
           pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            crossAxisAlignment: pw.CrossAxisAlignment.center,
             children: [
-              pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  if (logoBytes != null && _isSupportedImage(logoBytes))
-                    pw.Container(
-                      height: 140,
-                      alignment: pw.Alignment.centerLeft,
-                      child: pw.Image(
-                        pw.MemoryImage(logoBytes),
-                        fit: pw.BoxFit.contain,
-                      ),
-                    )
-                  else
-                    pw.Text(
-                      company.tradeName,
-                      style: theme.tradeName.copyWith(
-                        color: finish.textPrimary,
-                        letterSpacing: 3.0,
-                      ),
-                    ),
-                  if (logoBytes == null || !_isSupportedImage(logoBytes))
-                    pw.Padding(
-                      padding: const pw.EdgeInsets.only(top: 4),
-                      child: pw.Text(
-                        'SOLUÇÕES EM ÁUDIO E ILUMINAÇÃO',
-                        style: theme.caption.copyWith(
-                          color: finish.gold,
-                          letterSpacing: 2.0,
+              pw.Expanded(
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    if (hasLogo)
+                      pw.Container(
+                        height: 56,
+                        constraints: const pw.BoxConstraints(maxWidth: 240),
+                        alignment: pw.Alignment.centerLeft,
+                        child: pw.Image(
+                          pw.MemoryImage(logoBytes),
+                          fit: pw.BoxFit.contain,
+                        ),
+                      )
+                    else
+                      pw.Text(
+                        company.tradeName,
+                        style: theme.tradeName.copyWith(
+                          color: finish.textPrimary,
+                          fontSize: 20,
+                          letterSpacing: 3.0,
                         ),
                       ),
+                    pw.SizedBox(height: 4),
+                    pw.Text(
+                      'SOLUÇÕES EM ÁUDIO E ILUMINAÇÃO',
+                      style: theme.caption.copyWith(
+                        color: finish.gold,
+                        letterSpacing: 2.0,
+                      ),
                     ),
-                ],
+                  ],
+                ),
               ),
+              pw.SizedBox(width: 16),
               pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.end,
                 children: [
-                  pw.Text(
-                    'PROPOSTA COMERCIAL EXCLUSIVA',
-                    style: theme.bodySemiBold.copyWith(
-                      fontSize: 8,
-                      letterSpacing: 1.5,
-                      color: finish.textPrimary,
+                  pw.Container(
+                    padding: const pw.EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 5,
+                    ),
+                    decoration: pw.BoxDecoration(
+                      border: pw.Border.all(color: finish.gold, width: 0.9),
+                      borderRadius: pw.BorderRadius.circular(4),
+                    ),
+                    child: pw.Text(
+                      'PROPOSTA COMERCIAL',
+                      style: theme.proposalTitle.copyWith(
+                        fontSize: 8,
+                        color: finish.textPrimary,
+                        letterSpacing: 1.4,
+                      ),
+                      textAlign: pw.TextAlign.center,
                     ),
                   ),
-                  pw.SizedBox(height: 4),
+                  pw.SizedBox(height: 6),
                   pw.Text(
-                    'DOCUMENTO Nº: '
-                    '${QuotePdfFormatter.formatClientFacingQuoteNumber(data.quoteNumber)}',
+                    // Canonical document number here: the client-facing
+                    // format ("ORÇAMENTO 016 - 2026") would repeat the word
+                    // "ORÇAMENTO" right below the PROPOSTA COMERCIAL badge.
+                    'DOCUMENTO Nº: ${data.quoteNumber}',
                     style: theme.caption.copyWith(
                       color: finish.textSecondary,
                       fontSize: 7,
                     ),
+                    textAlign: pw.TextAlign.right,
                   ),
                   pw.SizedBox(height: 2),
                   pw.Text(
@@ -469,12 +438,13 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
                       color: finish.textSecondary,
                       fontSize: 7,
                     ),
+                    textAlign: pw.TextAlign.right,
                   ),
                 ],
               ),
             ],
           ),
-          pw.SizedBox(height: 20),
+          pw.SizedBox(height: 18),
           pw.Container(width: double.infinity, height: 1.5, color: finish.gold),
           pw.SizedBox(height: 2),
           pw.Container(
@@ -488,14 +458,12 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
     }
 
     if (isDarkHeader) {
-      // VIP header on its dark panel (#131318). EventPRO is the identity
-      // shown first; the multicolor cyan/yellow issuer logo reads clearly on
-      // the dark surface beside the VIP badge (no white card).
+      // Dark premium panel with the issuer brand and VIP badge. The company
+      // is the protagonist; no platform branding is drawn here.
       return pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.center,
         children: [
-          _buildBrandIdentityBlock(theme, eventProLogoBytes),
-          pw.SizedBox(height: 12),
+          pw.SizedBox(height: 2),
           pw.Container(
         width: double.infinity,
         padding: const pw.EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -569,16 +537,15 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
       );
     }
 
-      // Classic "Branco": a warm gold-tinted banner on top (matching the gold
-    // accent). It no longer carries the logo nor the duplicated centred
-    // "ORÇAMENTO" title — only the elegant company name, since the quote
-    // number ("ORÇAMENTO 011-2026") already appears right below.
+    // Classic "Básico": a warm gold-tinted banner on top (matching the gold
+    // accent). It carries only the elegant company name — no logo and no
+    // duplicated centred "ORÇAMENTO" title, since the quote number
+    // ("ORÇAMENTO 011-2026") already appears right below.
     if (finish.isClassic) {
       return pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.stretch,
         children: [
-          _buildBrandIdentityBlock(theme, eventProLogoBytes),
-          pw.SizedBox(height: 12),
+          pw.SizedBox(height: 2),
           pw.Container(
             width: double.infinity,
             padding: const pw.EdgeInsets.fromLTRB(18, 14, 18, 12),
@@ -615,54 +582,78 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
       );
     }
 
-    final header = pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.center,
+    // Timbrado (letterhead): the issuer logo — when available — leads the
+    // masthead, with the company identification aligned on the right and a
+    // single gold rule below. No platform branding is drawn here.
+    final hasLogo = logoBytes != null && _isSupportedImage(logoBytes);
+    final identificationLines = <String>[
+      ?legalLine,
+      ...company.contactLines,
+      ?company.address,
+    ];
+
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
       children: [
-        _buildBrandIdentityBlock(theme, eventProLogoBytes),
-        pw.SizedBox(height: 12),
-        if (logoBytes != null && _isSupportedImage(logoBytes))
-          pw.Container(
-            height: 140,
-            alignment: pw.Alignment.center,
-            child: pw.Image(pw.MemoryImage(logoBytes), fit: pw.BoxFit.contain),
-          ),
-        if (logoBytes != null && _isSupportedImage(logoBytes))
-          pw.SizedBox(height: 8),
-        pw.Text(
-          company.tradeName,
-          style: theme.tradeName,
-          textAlign: pw.TextAlign.center,
+        pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.center,
+          children: [
+            if (hasLogo) ...[
+              pw.Container(
+                height: 56,
+                constraints: const pw.BoxConstraints(maxWidth: 220),
+                alignment: pw.Alignment.centerLeft,
+                child: pw.Image(
+                  pw.MemoryImage(logoBytes),
+                  fit: pw.BoxFit.contain,
+                ),
+              ),
+              pw.SizedBox(width: 16),
+            ],
+            pw.Expanded(
+              child: pw.Column(
+                crossAxisAlignment: hasLogo
+                    ? pw.CrossAxisAlignment.end
+                    : pw.CrossAxisAlignment.center,
+                children: [
+                  pw.Text(
+                    company.tradeName,
+                    style: theme.tradeName.copyWith(
+                      fontSize: hasLogo ? 15 : 17,
+                      letterSpacing: hasLogo ? 1.0 : 2.0,
+                    ),
+                    textAlign: hasLogo
+                        ? pw.TextAlign.right
+                        : pw.TextAlign.center,
+                  ),
+                  pw.SizedBox(height: 3),
+                  for (final line in identificationLines)
+                    pw.Padding(
+                      padding: const pw.EdgeInsets.only(bottom: 1),
+                      child: pw.Text(
+                        line,
+                        style: theme.caption,
+                        textAlign: hasLogo
+                            ? pw.TextAlign.right
+                            : pw.TextAlign.center,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ),
-        if (legalLine != null) ...[
-          pw.SizedBox(height: 3),
-          pw.Text(
-            legalLine,
-            style: theme.caption,
-            textAlign: pw.TextAlign.center,
-          ),
-        ],
-        if (company.contactLines.isNotEmpty) ...[
-          pw.SizedBox(height: 3),
-          pw.Text(
-            company.contactLines.join(' • '),
-            style: theme.caption,
-            textAlign: pw.TextAlign.center,
-          ),
-        ],
-        if (company.address != null) ...[
-          pw.SizedBox(height: 3),
-          pw.Text(
-            company.address!,
-            style: theme.caption,
-            textAlign: pw.TextAlign.center,
-          ),
-        ],
         pw.SizedBox(height: 10),
-        pw.Container(width: double.infinity, height: 1, color: finish.gold),
+        pw.Container(width: double.infinity, height: 1.2, color: finish.gold),
+        pw.SizedBox(height: 2),
+        pw.Container(
+          width: double.infinity,
+          height: 0.5,
+          color: finish.border,
+        ),
+        pw.SizedBox(height: 14),
       ],
     );
-
-    return header;
   }
   /// Premium hero / cover: a magazine-style opening block with the logo
   /// (translucent, never inside a white box), the company name, a thin rule,
@@ -759,26 +750,16 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
             ),
           ),
           pw.SizedBox(height: 16),
-          // Discreet, localized document label — not an English homepage
-          // greeting, but a refined caption identifying this as a quote.
+          // Document identification of the model, replacing the raw quote
+          // number in the cover: the real number continues to appear in the
+          // footer and page headers, where it belongs as a reference.
           pw.Text(
-            'ORÇAMENTO DE EVENTO',
+            'ORÇAMENTO PREMIUM',
             style: theme.caption.copyWith(
               color: finish.gold,
-              fontSize: 8,
-              letterSpacing: 3.2,
-              fontWeight: pw.FontWeight.bold,
-            ),
-            textAlign: pw.TextAlign.center,
-          ),
-          pw.SizedBox(height: 4),
-          // Proposal number as a confident, business element.
-          pw.Text(
-            data.quoteNumber.toUpperCase(),
-            style: theme.caption.copyWith(
-              color: finish.textSecondary,
               fontSize: 8.5,
               letterSpacing: 1.4,
+              fontWeight: pw.FontWeight.bold,
             ),
             textAlign: pw.TextAlign.center,
           ),
@@ -901,71 +882,6 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
     );
   }
 
-  /// Premium key facts strip: EVENTO, VALOR, DATA, LOCAL in an obvious order.
-  pw.Widget _buildPremiumFacts(
-    QuotePdfDocumentData data,
-    QuotePdfTheme theme,
-  ) {
-    final finish = theme.finish;
-    final event = data.event;
-
-    // We only know an event date here if the section exposes one.
-    // Only event-oriented facts on the cover. The investment value is reserved
-    // exclusively for the financial closing area (hierarchy rule).
-    final facts = <(String, String)>[
-      if (event?.name?.isNotEmpty == true)
-        ('EVENTO', event!.name!),
-      if (event?.dateLabel?.isNotEmpty == true)
-        ('DATA', event!.dateLabel!),
-      if (event?.venueName?.isNotEmpty == true ||
-          event?.address?.isNotEmpty == true)
-        (
-          'LOCAL',
-          [event!.venueName, event.address]
-              .where((v) => v != null && v.trim().isNotEmpty)
-              .join(' • '),
-        ),
-    ];
-
-    return pw.Row(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < facts.length; i++) ...[
-          pw.Expanded(
-            child: pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: [
-                pw.Text(
-                  facts[i].$1,
-                  style: theme.caption.copyWith(
-                    color: finish.textSecondary,
-                    fontSize: 7.5,
-                    letterSpacing: 1.2,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-                pw.SizedBox(height: 3),
-                pw.Text(
-                  facts[i].$2,
-                  style: theme.metaValue.copyWith(fontSize: 9.5),
-                ),
-              ],
-            ),
-          ),
-          if (i < facts.length - 1)
-            pw.Container(
-              width: 1,
-              height: 24,
-              margin: const pw.EdgeInsets.symmetric(horizontal: 8),
-              color: finish.border,
-            ),
-        ],
-      ],
-    );
-  }
-
-
-
   pw.Widget _buildCompactPageHeader(
     QuotePdfDocumentData data,
     QuotePdfTheme theme,
@@ -1055,14 +971,15 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
       );
     }
 
-    // Classic "Branco": the header already shows the centred "ORÇAMENTO"
-    // title, so here we present the quote number + meta columns only.
+    // Classic "Básico": the header already shows the centred "ORÇAMENTO"
+    // title, so here we present the document label + meta columns only. The
+    // real quote number remains in the document footer.
     if (finish.isClassic) {
       return pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.center,
         children: [
           pw.Text(
-            QuotePdfFormatter.formatClientFacingQuoteNumber(data.quoteNumber),
+            'ORÇAMENTO',
             style: theme.quoteNumber,
             textAlign: pw.TextAlign.center,
           ),
@@ -1100,15 +1017,12 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.center,
       children: [
+        // Timbrado header identification: the document label "ORÇAMENTO"
+        // replaces the repeated number ("ORÇAMENTO 016 - 2026"), which stays
+        // in the document footer where it reads as a reference.
         pw.Text(
-          'PROPOSTA COMERCIAL',
+          'ORÇAMENTO',
           style: theme.proposalTitle,
-          textAlign: pw.TextAlign.center,
-        ),
-        pw.SizedBox(height: 4),
-        pw.Text(
-          QuotePdfFormatter.formatClientFacingQuoteNumber(data.quoteNumber),
-          style: theme.quoteNumber,
           textAlign: pw.TextAlign.center,
         ),
         pw.SizedBox(height: 8),
@@ -1177,10 +1091,7 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
     final finish = theme.finish;
 
     if (finish.isExecutive) {
-      final eventLines = event == null ? <String>[] : _eventLines(event);
-      final locationDate = eventLines.isNotEmpty
-          ? eventLines.join('  •  ')
-          : '—';
+      final (location, dateLine) = _executiveLocationDate(event);
       return pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
@@ -1198,73 +1109,78 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
             pw.Container(width: 44, height: 2, color: finish.gold),
             pw.SizedBox(height: 12),
           ],
-          pw.Align(
-            alignment: pw.Alignment.centerRight,
-            child: pw.SizedBox(
-              width: 420,
-              child: pw.Container(
-                padding: const pw.EdgeInsets.all(14),
-                decoration: pw.BoxDecoration(
-                  color: finish.panel,
-                  border: pw.Border.all(color: finish.border, width: 0.8),
-                  borderRadius: const pw.BorderRadius.all(pw.Radius.circular(2)),
-                ),
-                child: pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Expanded(
-                      child: pw.Column(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                        children: [
-                          pw.Text(
-                            'CONTRATANTE',
-                            style: theme.caption.copyWith(
-                              color: finish.gold,
-                              letterSpacing: 1.2,
-                              fontWeight: pw.FontWeight.bold,
-                            ),
-                          ),
-                          pw.SizedBox(height: 3),
-                          for (final line in QuotePdfFormatter.clientInfoLines(
-                            data.client,
-                          ).take(2))
-                            pw.Text(
-                              line,
-                              style: theme.bodySemiBold.copyWith(
-                                color: finish.textPrimary,
-                              ),
-                            ),
-                        ],
+          pw.Container(
+            width: double.infinity,
+            padding: const pw.EdgeInsets.all(14),
+            decoration: pw.BoxDecoration(
+              color: finish.panel,
+              border: pw.Border.all(color: finish.border, width: 0.8),
+              borderRadius: const pw.BorderRadius.all(pw.Radius.circular(2)),
+            ),
+            child: pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Expanded(
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        'CONTRATANTE',
+                        style: theme.caption.copyWith(
+                          color: finish.gold,
+                          letterSpacing: 1.2,
+                          fontWeight: pw.FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    pw.SizedBox(width: 16),
-                    pw.Expanded(
-                      child: pw.Column(
-                        crossAxisAlignment: pw.CrossAxisAlignment.end,
-                        children: [
-                          pw.Text(
-                            'LOCAL & DATA',
-                            style: theme.caption.copyWith(
-                              color: finish.gold,
-                              letterSpacing: 1.2,
-                              fontWeight: pw.FontWeight.bold,
-                            ),
+                      pw.SizedBox(height: 3),
+                      for (final line in QuotePdfFormatter.clientInfoLines(
+                        data.client,
+                      ).take(2))
+                        pw.Text(
+                          line,
+                          style: theme.bodySemiBold.copyWith(
+                            color: finish.textPrimary,
                           ),
-                          pw.SizedBox(height: 3),
-                          pw.Text(
-                            locationDate,
-                            style: theme.body.copyWith(
-                              color: finish.textPrimary,
-                            ),
-                            textAlign: pw.TextAlign.right,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                        ),
+                    ],
+                  ),
                 ),
-              ),
+                pw.SizedBox(width: 16),
+                pw.Expanded(
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.end,
+                    children: [
+                      pw.Text(
+                        'LOCAL & DATA',
+                        style: theme.caption.copyWith(
+                          color: finish.gold,
+                          letterSpacing: 1.2,
+                          fontWeight: pw.FontWeight.bold,
+                        ),
+                      ),
+                      pw.SizedBox(height: 3),
+                      pw.Text(
+                        location,
+                        style: theme.body.copyWith(
+                          color: finish.textPrimary,
+                        ),
+                        textAlign: pw.TextAlign.right,
+                      ),
+                      if (dateLine != null) ...[
+                        pw.SizedBox(height: 3),
+                        pw.Text(
+                          dateLine,
+                          style: theme.body.copyWith(
+                            color: finish.textPrimary,
+                          ),
+                          textAlign: pw.TextAlign.right,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -1309,6 +1225,22 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
     ]);
 
     return [?summary, ?location];
+  }
+
+  /// Executive "LOCAL & DATA" panel content: location on the first line and
+  /// date/time on the second. The event name is intentionally excluded — it is
+  /// already the section title above, so it is not repeated here.
+  (String, String?) _executiveLocationDate(QuotePdfEventSection? event) {
+    final location = QuotePdfFormatter.joinInlineParts([
+      event?.venueName,
+      event?.address,
+    ]);
+    final dateLine = QuotePdfFormatter.joinInlineParts([
+      event?.dateLabel,
+      event?.timeLabel,
+    ]);
+
+    return (location ?? '—', dateLine);
   }
 
   pw.Widget _infoBlock({
@@ -1515,12 +1447,12 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
   /// Elegant guarantees section rendered as icon cards.
   pw.Widget _buildGuaranteesSection(QuotePdfTheme theme) {
     final finish = theme.finish;
-    const items = <(String, String, String)>[
-      ('Equipe técnica', 'Profissionais treinados em cada operação.', '✓'),
-      ('Equipamentos reserva', 'Backup completo para garantir o evento.', '✓'),
-      ('Atendimento', 'Suporte dedicado ao longo do processo.', '✓'),
-      ('Segurança', 'Protocolos e prevenção de riscos.', '✓'),
-      ('Garantia de execução', 'Compromisso formal com a entrega.', '✓'),
+    const items = <(String, String)>[
+      ('Equipe técnica', 'Profissionais treinados em cada operação.'),
+      ('Equipamentos reserva', 'Backup completo para garantir o evento.'),
+      ('Atendimento', 'Suporte dedicado ao longo do processo.'),
+      ('Segurança', 'Protocolos e prevenção de riscos.'),
+      ('Garantia de execução', 'Compromisso formal com a entrega.'),
     ];
 
     return _buildPremiumCard(
@@ -1534,7 +1466,7 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final (title, body, icon) in items)
+              for (final (title, body) in items)
                 pw.Container(
                   width: ((QuotePdfTheme.pageFormat.width -
                               QuotePdfTheme.pageMargin.left -
@@ -1553,20 +1485,22 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
                   child: pw.Row(
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
+                      // Check/visto quadrado, no mesmo padrão visual da seção
+                      // "Por que escolher": item garantido, benefício entregue.
                       pw.Container(
-                        width: 18,
-                        height: 18,
+                        width: 14,
+                        height: 14,
                         alignment: pw.Alignment.center,
                         decoration: pw.BoxDecoration(
-                          color: finish.gold.withAlpha(0.16),
-                          shape: pw.BoxShape.circle,
+                          color: finish.gold,
+                          borderRadius: pw.BorderRadius.circular(3),
                         ),
                         child: pw.Text(
-                          icon,
-                          style: _iconStyle(theme, 9, finish.gold),
+                          '✓',
+                          style: _iconStyle(theme, 8, finish.onAccent),
                         ),
                       ),
-                      pw.SizedBox(width: 6),
+                      pw.SizedBox(width: 7),
                       pw.Expanded(
                         child: pw.Column(
                           crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -1588,7 +1522,10 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
   }
 
   /// Why choose us section.
-  pw.Widget _buildDifferentiatorsSection(QuotePdfTheme theme) {
+  pw.Widget _buildDifferentiatorsSection(
+    QuotePdfDocumentData data,
+    QuotePdfTheme theme,
+  ) {
     final finish = theme.finish;
     return _buildPremiumCard(
       theme: theme,
@@ -1596,7 +1533,7 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
           pw.Text(
-            'Por que escolher o EventPRO',
+            'Por que escolher ${data.company.tradeName}',
             style: theme.bodySemiBold.copyWith(fontSize: 10),
           ),
           pw.SizedBox(height: 8),
@@ -1781,7 +1718,16 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
                 ),
                 if (waLink != null) ...[
                   pw.SizedBox(height: 12),
+                  // Primary commercial action: approval/confirmation, the main
+                  // CTA of the proposal. A real clickable link inside the
+                  // document, pointing to the same approval flow of the QR Code.
                   _buildApprovalButton(data, theme),
+                  pw.SizedBox(height: 8),
+                  // Secondary commercial action "Ajustar proposta": discreet,
+                  // gold and smaller so it never competes with the approval
+                  // CTA. A real clickable link that opens the negotiation
+                  // channel with the issuer.
+                  _buildAdjustProposalButton(data, theme),
                 ],
               ],
             ),
@@ -1793,7 +1739,55 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
     );
   }
 
-  /// Primary approval button (always green, never cyan).
+  /// Secondary commercial action "Ajustar proposta": discreet, gold and
+  /// smaller so it never competes with the approval CTA. It is still a real
+  /// clickable link inside the document, opening the negotiation channel with
+  /// the issuer so the client adjusts the proposal instead of abandoning it.
+  pw.Widget _buildAdjustProposalButton(
+    QuotePdfDocumentData data,
+    QuotePdfTheme theme,
+  ) {
+    final destination = QuotePdfFormatter.buildAdjustProposalWhatsAppLink(
+      data.company.whatsAppDigits,
+      data.quoteNumber,
+    );
+    if (destination == null) {
+      return pw.SizedBox.shrink();
+    }
+
+    final finish = theme.finish;
+    return pw.Align(
+      alignment: pw.Alignment.centerLeft,
+      child: pw.UrlLink(
+        destination: destination,
+        child: pw.Container(
+          padding: const pw.EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: pw.BoxDecoration(
+            color: finish.usesDarkBody ? finish.panel : PdfColors.white,
+            borderRadius: pw.BorderRadius.circular(8),
+            border: pw.Border.all(
+              color: finish.gold.withAlpha(0.7),
+              width: 0.8,
+            ),
+          ),
+          child: pw.Text(
+            'Ajustar proposta',
+            style: theme.caption.copyWith(
+              fontSize: 8,
+              color: finish.gold,
+              letterSpacing: 0.6,
+              fontWeight: pw.FontWeight.bold,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Primary commercial action "Aprovar & Confirmar Reserva". It is the main
+  /// CTA of the proposal: bigger and green so the client always lands on the
+  /// approval decision first. It is a real clickable link inside the document,
+  /// pointing to the exact same approval destination used by the QR Code.
   pw.Widget _buildApprovalButton(
     QuotePdfDocumentData data,
     QuotePdfTheme theme,
@@ -1815,7 +1809,7 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
       child: pw.UrlLink(
         destination: destination,
         child: pw.Container(
-          padding: const pw.EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          padding: const pw.EdgeInsets.symmetric(horizontal: 22, vertical: 12),
           decoration: pw.BoxDecoration(
             color: buttonColor,
             borderRadius: pw.BorderRadius.circular(8),
@@ -1823,7 +1817,7 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
           child: pw.Text(
             '✓  Aprovar & Confirmar Reserva',
             style: theme.bodySemiBold.copyWith(
-              fontSize: 9.5,
+              fontSize: 10.5,
               color: PdfColors.white,
               letterSpacing: 0.4,
             ),
@@ -2246,24 +2240,6 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
   bool _isGold({required QuotePdfFinish finish}) =>
       finish == QuotePdfFinish.goldFinish;
 
-  /// Builds a compact human summary of payment methods for the classic footer.
-  String _paymentSummary(QuotePdfDocumentData data) {
-    final payment = data.payment;
-    if (payment == null) {
-      return 'Pix e condições combinadas';
-    }
-    final terms = payment.paymentTerms;
-    if (terms != null && terms.trim().isNotEmpty) {
-      return terms.trim();
-    }
-    final pixLabel =
-        payment.pixKeyTypeLabel != null ? 'PIX ${payment.pixKeyTypeLabel}' : null;
-    if (pixLabel != null) {
-      return pixLabel;
-    }
-    return 'A combinar';
-  }
-
   List<String> _paymentLines(QuotePdfPaymentSection payment) {
     final lines = <String>[];
 
@@ -2363,7 +2339,7 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
               ),
             ),
             child: pw.Text(
-              'Esta proposta é validada digitalmente pelo EventPRO. '
+              'Esta proposta é validada digitalmente. '
               'A confirmação da reserva ocorre via WhatsApp ou E-mail '
               'e fica registrada no sistema.',
               style: theme.body.copyWith(color: finish.textSecondary),
@@ -2388,17 +2364,20 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
       cnpj: company.cnpj,
       stateRegistration: company.stateRegistration,
     );
-    final companyIdentification = [
+    // On the dark Premium footer the contacts are now rendered as functional
+    // links, so the institutional identification keeps only the legal line
+    // and the address (no repeated contact text).
+    final footerIdentification = [
       legalLine,
-      company.contactLines.join(' • '),
       company.address,
     ].where((line) => line != null && line.trim().isNotEmpty).join('  •  ');
+    final contactStrip = _buildContactLinksRow(data, theme);
 
     if (finish.isExecutive) {
-      final leftText =
-          '${company.tradeName} — '
-          'SOLUÇÕES EM ÁUDIO E ILUMINAÇÃO';
-      final rightText = company.contactLines.join('  ');
+      // The tagline is already presented in the masthead, so the footer keeps
+      // only the trade name on the left (no repeated company info).
+      final leftText = company.tradeName;
+      final rightText = company.address ?? company.contactLines.join('  ');
       return pw.Column(
         children: [
           pw.Container(
@@ -2425,7 +2404,7 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
               pw.SizedBox(width: 12),
               pw.Expanded(
                 child: pw.Text(
-                  company.address != null ? '${company.address}' : rightText,
+                  rightText,
                   style: theme.caption.copyWith(
                     color: finish.textSecondary,
                     fontSize: 6.5,
@@ -2436,6 +2415,10 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
               ),
             ],
           ),
+          if (contactStrip != null) ...[
+            pw.SizedBox(height: 8),
+            contactStrip,
+          ],
           pw.SizedBox(height: 6),
         ],
       );
@@ -2443,40 +2426,23 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
 
     return pw.Column(
       children: [
-        if (finish.usesDarkBody) ...[
+        if (contactStrip != null)
           pw.Padding(
             padding: const pw.EdgeInsets.only(bottom: 6),
-            child: pw.Text(
-              'WhatsApp • Instagram • Site • E-mail',
-              style: theme.caption.copyWith(
-                color: finish.textSecondary,
-                fontSize: 7,
-                letterSpacing: 0.8,
-              ),
-              textAlign: pw.TextAlign.center,
-            ),
+            child: contactStrip,
           ),
-        ],
-        if (finish.usesDarkBody && companyIdentification.isNotEmpty) ...[
+        if (finish.usesDarkBody && footerIdentification.isNotEmpty) ...[
           // No duplicate issuer logo on the Premium footer: the brand already
           // appears as the protagonist in the hero. Only the institutional
           // identification text remains here (clean, non-redundant footer).
           pw.Padding(
             padding: const pw.EdgeInsets.only(bottom: 6),
             child: pw.Text(
-              companyIdentification,
+              footerIdentification,
               style: theme.caption.copyWith(color: finish.textSecondary),
               textAlign: pw.TextAlign.center,
             ),
           ),
-        ],
-        if (company.contactLines.isNotEmpty && !finish.isExecutive) ...[
-          pw.Text(
-            company.contactLines.join('  •  '),
-            style: theme.caption.copyWith(color: finish.textSecondary),
-            textAlign: pw.TextAlign.center,
-          ),
-          pw.SizedBox(height: 6),
         ],
         pw.Container(
           width: double.infinity,
@@ -2514,21 +2480,100 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
             ),
           ],
         ),
-        pw.SizedBox(height: 3),
-        // Institutional EventPRO signature — kept only on non-Premium
-        // finishes. On Premium (usesDarkBody) the issuer brand is the
-        // protagonist, so the EventPRO signature is removed from the footer.
-        if (!finish.usesDarkBody)
-          pw.Text(
-            'Produzido por EventPRO',
-            style: theme.caption.copyWith(
-              color: finish.textSecondary,
-              fontSize: 6,
-              letterSpacing: 1.6,
-            ),
-            textAlign: pw.TextAlign.center,
-          ),
       ],
+    );
+  }
+
+  /// Functional, clickable contact strip for the footer: small, elegant links
+  /// (WhatsApp, Instagram, Site and E-mail) plus the plain phone number when
+  /// it differs from WhatsApp. Returns null when the company has no contact
+  /// channel, so the footer stays clean and never becomes a heavy bar.
+  pw.Widget? _buildContactLinksRow(
+    QuotePdfDocumentData data,
+    QuotePdfTheme theme,
+  ) {
+    final finish = theme.finish;
+    final company = data.company;
+    final items = <pw.Widget>[];
+
+    void addItem(pw.Widget child) {
+      if (items.isNotEmpty) {
+        items.add(
+          pw.Padding(
+            padding: const pw.EdgeInsets.symmetric(horizontal: 4),
+            child: pw.Text(
+              '•',
+              style: theme.caption.copyWith(color: finish.textSecondary),
+            ),
+          ),
+        );
+      }
+      items.add(child);
+    }
+
+    pw.Widget linkItem(String label, String destination) {
+      return pw.UrlLink(
+        destination: destination,
+        child: pw.Text(
+          label,
+          style: theme.caption.copyWith(
+            color: finish.gold,
+            fontSize: 7,
+            letterSpacing: 0.6,
+            decoration: pw.TextDecoration.underline,
+          ),
+        ),
+      );
+    }
+
+    final whatsAppLink = QuotePdfFormatter.buildWhatsAppLink(
+      company.whatsAppDigits,
+    );
+    if (whatsAppLink != null) {
+      addItem(linkItem('WhatsApp', whatsAppLink));
+    }
+
+    final instagramLink = QuotePdfFormatter.buildInstagramLink(company.instagram);
+    if (instagramLink != null) {
+      addItem(linkItem('Instagram', instagramLink));
+    }
+
+    final websiteLink = QuotePdfFormatter.buildWebsiteLink(company.website);
+    if (websiteLink != null) {
+      addItem(linkItem('Site', websiteLink));
+    }
+
+    final emailLink = QuotePdfFormatter.buildEmailLink(company.email);
+    if (emailLink != null) {
+      addItem(linkItem('E-mail', emailLink));
+    }
+
+    final phoneLabel = QuotePdfFormatter.formatPhoneDigits(company.phoneDigits);
+    final phoneDigits = company.phoneDigits?.replaceAll(RegExp(r'\D'), '') ?? '';
+    final whatsAppDigits =
+        company.whatsAppDigits?.replaceAll(RegExp(r'\D'), '') ?? '';
+    if (phoneLabel != null && phoneDigits != whatsAppDigits) {
+      addItem(
+        pw.Text(
+          phoneLabel,
+          style: theme.caption.copyWith(
+            color: finish.textSecondary,
+            fontSize: 7,
+            letterSpacing: 0.6,
+          ),
+        ),
+      );
+    }
+
+    if (items.isEmpty) {
+      return null;
+    }
+
+    return pw.Wrap(
+      alignment: pw.WrapAlignment.center,
+      crossAxisAlignment: pw.WrapCrossAlignment.center,
+      runSpacing: 2,
+      children: items,
     );
   }
 

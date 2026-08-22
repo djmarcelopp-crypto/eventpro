@@ -51,6 +51,17 @@ class ContractTemplateNotifier extends AsyncNotifier<List<ContractTemplate>> {
     return result;
   }
 
+  Future<ContractTemplateOperationResult> duplicateTemplate(String id) async {
+    final result = await _service.duplicate(id);
+    if (result.isSuccess && result.template != null) {
+      _replaceAll([
+        ...?state.value,
+        result.template!,
+      ]);
+    }
+    return result;
+  }
+
   Future<ContractTemplateOperationResult> deleteTemplate(String id) async {
     final result = await _service.delete(id);
     if (result.isDeleted) {
@@ -79,14 +90,16 @@ class ContractTemplateNotifier extends AsyncNotifier<List<ContractTemplate>> {
 
   void _replaceAll(List<ContractTemplate> items) {
     final next = [...items]
-      ..sort(
-        (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-      );
+      ..sort((a, b) {
+        final byOrder = a.sortOrder.compareTo(b.sortOrder);
+        if (byOrder != 0) return byOrder;
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
     state = AsyncValue.data(List.unmodifiable(next));
   }
 }
 
 final contractTemplateProvider =
     AsyncNotifierProvider<ContractTemplateNotifier, List<ContractTemplate>>(
-      ContractTemplateNotifier.new,
-    );
+  ContractTemplateNotifier.new,
+);

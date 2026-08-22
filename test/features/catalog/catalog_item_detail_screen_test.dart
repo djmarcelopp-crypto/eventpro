@@ -59,17 +59,18 @@ void main() {
   }
 
   group('CatalogItemDetailScreen', () {
-    testWidgets('exibe detalhes sem descrição vazia', (tester) async {
+    testWidgets('exibe título, preço, status e botão editar sem descrição', (
+      tester,
+    ) async {
       await pumpDetail(tester, item: sampleItem());
 
-      expect(find.text('Caixa de som'), findsWidgets);
-      expect(find.text('Equipamento'), findsOneWidget);
-      expect(find.text('Som'), findsOneWidget);
+      expect(find.text('CAIXA DE SOM'), findsOneWidget);
       expect(find.text('R\$ 1.500,00'), findsOneWidget);
-      expect(find.text('Ativo'), findsOneWidget);
-      expect(find.text('05/março/2024'), findsOneWidget);
+      expect(find.text('• Ativo'), findsOneWidget);
+      expect(find.text('- Equipamentos'), findsOneWidget);
       expect(find.text('Descrição'), findsNothing);
       expect(find.byKey(const Key('catalog_edit_button')), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('exibe descrição quando preenchida', (tester) async {
@@ -78,11 +79,13 @@ void main() {
         item: sampleItem(description: 'Potência 1000W'),
       );
 
-      expect(find.text('Descrição'), findsOneWidget);
-      expect(find.text('Potência 1000W'), findsOneWidget);
+      expect(find.text('DESCRIÇÃO'), findsOneWidget);
+      expect(find.text('Potência 1000W'), findsNWidgets(2));
     });
 
-    testWidgets('exibe componentes compactos para pacote', (tester) async {
+    testWidgets('exibe composição do pacote no formato da referência', (
+      tester,
+    ) async {
       final item = CatalogItem.fromForm(
         type: CatalogItemType.package,
         name: 'Pacote Festa',
@@ -105,33 +108,56 @@ void main() {
 
       await pumpDetail(tester, item: item);
 
-      expect(find.text('Pacote'), findsWidgets);
+      expect(find.text('COMPOSIÇÃO'), findsOneWidget);
       expect(
-        find.byKey(const Key('catalog_detail_package_components_title')),
+        find.byKey(const Key('catalog_detail_package_component_eq-1')),
         findsOneWidget,
       );
-      expect(find.text('Itens incluídos (1)'), findsOneWidget);
-      expect(find.text('Caixa de som'), findsWidgets);
-      expect(find.text('Qtd. por pacote: 2'), findsOneWidget);
+      expect(find.text('Caixa de som'), findsOneWidget);
+      expect(find.text('2 un.'), findsOneWidget);
+      expect(find.text('1 item • 2 unidades'), findsOneWidget);
+      expect(find.text('PREÇO DO PACOTE'), findsOneWidget);
     });
 
-    testWidgets('desativa item após confirmação e atualiza tela', (
+    testWidgets('detalhe do pacote não exibe blocos de desativar/excluir', (
       tester,
     ) async {
-      final container = await pumpDetail(tester, item: sampleItem());
+      final item = CatalogItem.fromForm(
+        type: CatalogItemType.package,
+        name: 'Pacote Festa',
+        category: CatalogCategory.dj,
+        unit: CatalogPackageConstants.unit,
+        price: 9000,
+        id: 'pkg-detail',
+        createdAt: DateTime(2024, 3, 5),
+        components: const [
+          CatalogPackageComponent(
+            catalogItemId: 'eq-1',
+            nameSnapshot: 'Caixa de som',
+            unitSnapshot: 'Unidade',
+            typeSnapshot: 'Equipamento',
+            categorySnapshot: 'Som',
+            quantityPerPackage: 1,
+          ),
+        ],
+      );
 
-      final deactivateButton = find.byKey(const Key('catalog_deactivate_button'));
-      await tester.scrollUntilVisible(deactivateButton, 500);
-      await tester.pumpAndSettle();
-      await tester.tap(deactivateButton);
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, 'Desativar'));
-      await tester.pumpAndSettle();
+      await pumpDetail(tester, item: item);
 
-      expect(find.text('Inativo'), findsOneWidget);
-      expect(find.byKey(const Key('catalog_activate_button')), findsOneWidget);
-      expect(container.read(catalogProvider).single.active, isFalse);
-      expect(find.text('Item desativado com sucesso'), findsOneWidget);
+      expect(
+        find.byKey(const Key('catalog_deactivate_button')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const Key('catalog_destructive_delete_section')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const Key('catalog_permanent_delete_button')),
+        findsNothing,
+      );
+      expect(find.text('Exclusão definitiva'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
   });
 

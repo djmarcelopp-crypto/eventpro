@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_text_styles.dart';
 import 'app_shell_destination.dart';
 
@@ -53,7 +54,8 @@ class _AppShellState extends State<AppShell> {
                       color: AppColors.background,
                     ),
                     selectedLabelTextStyle: AppTextStyles.caption.copyWith(
-                      color: AppColors.primary,
+                      color: AppColors.background,
+                      fontWeight: FontWeight.w600,
                     ),
                     unselectedIconTheme: IconThemeData(
                       color: AppColors.white.withValues(alpha: 0.7),
@@ -62,10 +64,17 @@ class _AppShellState extends State<AppShell> {
                       color: AppColors.white.withValues(alpha: 0.7),
                     ),
                     destinations: [
-                      for (final destination in appShellDestinations)
+                      for (var index = 0;
+                          index < appShellDestinations.length;
+                          index++)
                         NavigationRailDestination(
-                          icon: Icon(destination.icon),
-                          label: Text(destination.label),
+                          icon: AppIcon(
+                            appShellDestinations[index].glyph,
+                            color: index == selectedIndex
+                                ? AppColors.background
+                                : AppColors.white.withValues(alpha: 0.7),
+                          ),
+                          label: Text(appShellDestinations[index].label),
                         ),
                     ],
                   ),
@@ -108,11 +117,12 @@ class _AppShellState extends State<AppShell> {
                     index++
                   )
                     ListTile(
-                      leading: Icon(
-                        appShellDestinations[index].icon,
+                      leading: AppIcon(
+                        appShellDestinations[index].glyph,
                         color: index == selectedIndex
                             ? AppColors.primary
                             : AppColors.white.withValues(alpha: 0.75),
+                        size: 24,
                       ),
                       title: Text(
                         appShellDestinations[index].label,

@@ -148,23 +148,25 @@ Ao promover um item deste roadmap para desenvolvimento, ele deve receber uma `TA
 
 ## Contratos & Assinaturas — evoluções avançadas
 
-**Status:** MVP do módulo entregue na `TASK-031`. Ver `docs/tasks/TASK-031.md` e `docs/business-rules/contracts.md`.
+**Status:** MVP (`TASK-031`) + **fase MASTER concluída** (PDF Premium de 4 páginas aprovado e fechado pelo PO). Ver `docs/tasks/TASK-031-MASTER.md`, `docs/tasks/TASK-031.md` e `docs/business-rules/contracts.md`.
 
-### O que já foi entregue (TASK-031)
+### O que já foi entregue (TASK-031 + fase MASTER)
 
-- Modelos e contratos persistidos em Drift (`schemaVersion` 11).
+- Modelos e contratos persistidos em Drift (`schemaVersion` 11; **v17–v19** na fase MASTER).
+- **Biblioteca de Cláusulas** (16 cláusulas profissionais, seed idempotente) e **Modelos Premium** (6 modelos com categoria/ordem/composição referenciando a biblioteca).
 - Número automático `CTR-YYYY-####`; vínculo a orçamento com FK RESTRICT; template opcional com SET NULL.
-- UI de contratos/templates, seção no orçamento e resumo no dashboard.
+- **Cópia automática sem duplicação** de cláusulas ao criar contrato (modelo → categoria → biblioteca); contrato é a fonte única de verdade.
+- UI de contratos/templates/biblioteca/editor/detalhe inteligente; seção no orçamento e resumo no dashboard.
 - Fluxo interno `draft → generated → sent → signed`, com cancelamento/expiração e bloqueios de regressão.
+- **Pré-visualização = mesmo documento real** e **PDF Premium de 4 páginas** com numeração dinâmica (`CLÁUSULA PRIMEIRA…DÉCIMA SEXTA`), tabela de serviços, assinaturas e QR de validação; `filePath` persistido.
 
-### O que permanece futuro (fora do escopo da TASK-031)
+### O que permanece futuro (fora do escopo da fase MASTER)
 
-- Geração de PDF do contrato.
 - Assinatura digital / provedores externos.
 - Envio automático por e-mail/WhatsApp.
 - Persistência de `ContractSignatureStatus` no contrato.
 - Auditoria de eventos de assinatura.
-- Hidratação do módulo Contratos no bootstrap do app.
+- Hidratação do módulo Contratos (listas) no bootstrap do app — hoje apenas o seed de Biblioteca/Modelos roda no startup.
 - Notificações de envio/expiração.
 
 ---

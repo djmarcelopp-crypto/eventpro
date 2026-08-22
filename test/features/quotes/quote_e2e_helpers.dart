@@ -15,6 +15,7 @@ import 'package:eventpro/main.dart';
 import '../agenda/fakes/agenda_block_repository_test_overrides.dart';
 import '../catalog/fakes/catalog_repository_test_overrides.dart';
 import '../clients/fakes/fake_client_repository.dart';
+import '../contracts/fakes/contracts_repository_test_overrides.dart';
 import '../settings/fakes/company_profile_repository_test_overrides.dart';
 import 'fakes/quote_repository_test_overrides.dart';
 import 'quotes_test_helpers.dart';
@@ -35,6 +36,11 @@ List<Override> quoteE2eOverrides({
     clientRepositoryProvider.overrideWithValue(FakeClientRepository()),
     ...companyProfileRepositoryOverrides(),
     ...catalogRepositoryOverrides(),
+    // O bootstrap do app faz seed da biblioteca de cláusulas via serviço de
+    // contratos; sem este override os testes de Orçamentos abririam o banco
+    // Drift real. Usa o helper mínimo (sem quoteRepositoryProvider) para não
+    // sobrescrever o mesmo provider duas vezes.
+    ...contractBootstrapOverrides(),
     ...quoteRepositoryOverrides(),
     ...agendaBlockRepositoryOverrides(),
     quoteClockProvider.overrideWithValue(

@@ -13,14 +13,14 @@ class CatalogPackageComponentsSection extends StatelessWidget {
     super.key,
     required this.entries,
     required this.catalogItems,
-    required this.onAdd,
+    required this.onAddMultiple,
     required this.onRemove,
     this.enabled = true,
   });
 
   final List<CatalogPackageComponentEntry> entries;
   final List<CatalogItem> catalogItems;
-  final ValueChanged<CatalogItem> onAdd;
+  final ValueChanged<List<CatalogPackageComponentSelection>> onAddMultiple;
   final ValueChanged<String> onRemove;
   final bool enabled;
 
@@ -93,15 +93,17 @@ class CatalogPackageComponentsSection extends StatelessWidget {
   }
 
   Future<void> _openSelector(BuildContext context) async {
-    final selected = await showCatalogPackageComponentSelector(
+    final selections = await showCatalogPackageComponentSelector(
       context: context,
       items: catalogItems,
       excludedIds: _excludedIds,
     );
 
-    if (selected != null) {
-      onAdd(selected);
+    if (selections == null || selections.isEmpty) {
+      return;
     }
+
+    onAddMultiple(selections);
   }
 }
 

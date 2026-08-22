@@ -142,13 +142,14 @@ DJ Marcelo PP Festas e Eventos
 
 **TASK-030 implementada.** Documento final: `docs/tasks/TASK-030.md`. Regras: `docs/business-rules/logistics.md`.
 
-### TASK-031 — Contratos & Assinaturas
+### TASK-031 — Contratos & Assinaturas (fase MASTER)
 
 | Checkpoint | Descrição | Status |
 |------------|-----------|--------|
-| **CP-A…G** | Domínio → persistência v11 → serviços → UI → workflow → docs | ✅ Concluído |
+| **MVP** | Domínio → persistência v11 → serviços → UI → workflow → docs | ✅ Concluído |
+| **Fase MASTER** | Biblioteca de cláusulas (16), modelos Premium (6), cópia automática, editor, pré-visualização e **PDF Premium de 4 páginas** (schema v17→v19) | ✅ Concluído |
 
-**TASK-031 implementada.** Documento final: `docs/tasks/TASK-031.md`. Regras: `docs/business-rules/contracts.md`.
+**Fase MASTER concluída — PDF Premium aprovado e fechado pelo PO.** Documento final: `docs/tasks/TASK-031-MASTER.md`. Regras: `docs/business-rules/contracts.md`.
 
 ### TASK-032 — Faturamento & Documentos Fiscais
 
@@ -169,10 +170,10 @@ DJ Marcelo PP Festas e Eventos
 
 | Campo | Valor |
 |-------|-------|
-| Branch | `cursor/task-032-faturamento` |
-| Último commit | *(base da branch — TASK-031 tip)* |
-| Alterações locais | TASK-032 CP-A…G (+ gate Bloco 1) implementados e verificados — **sem commit** (aguardando PO/CTO) |
-| Próximo checkpoint | Nenhum — aguardando versionamento e definição da próxima task pelo Product Owner |
+| Branch | `recovery/eventpro-congelado-aprovado` |
+| Último commit | `dc053c6` — `feat(agenda): consolida Agenda Pro MASTER aprovada pelo PO` |
+| Alterações locais | Fase MASTER de Contratos (biblioteca, modelos, editor, pré-visualização, PDF Premium v17–v19) implementada e verificada — documentação do Review Pack final pendente de commit |
+| Próximo checkpoint | Aguardando validação do Review Pack final do módulo Contratos e definição da próxima task pelo Product Owner |
 
 ---
 
@@ -200,7 +201,7 @@ O sistema deverá possuir:
 - Estoque & Equipamentos (inventário operacional, vínculo a orçamentos e disponibilidade dinâmica — TASK-028)
 - Equipe & Escalas (roster, vínculo a orçamentos e disponibilidade dinâmica — TASK-029)
 - Logística & Transporte (frota, vínculo a orçamentos e disponibilidade logística dinâmica — TASK-030)
-- Contratos & Assinaturas (modelos, contratos por orçamento e fluxo interno de status — TASK-031; PDF/assinatura digital — fases futuras)
+- Contratos & Assinaturas (biblioteca de cláusulas, modelos Premium, cópia automática ao contrato, editor e **PDF Premium de 4 páginas** — TASK-031 + fase MASTER; assinatura digital — fases futuras)
 - Faturamento & Documentos Fiscais (faturas/itens por orçamento, totais e fluxo interno — TASK-032; PDF/NF-e/boleto/PIX/bancos — fases futuras)
 - Gráficos/exportações financeiras avançadas, reservas efetivas de estoque, check-in/folha de equipe, GPS/rotas e IA — **fases futuras**
 
@@ -221,9 +222,9 @@ Funcionalidades entregues ou em desenvolvimento no MVP:
 - Estoque & Equipamentos: categorias e inventário (schema v5), vínculo `quote_equipment` (schema v6), UI de gestão e disponibilidade dinâmica sem persistir quantidades derivadas (TASK-028)
 - Equipe & Escalas: funções e colaboradores (schema v7), vínculo `quote_team_members` (schema v8), UI de gestão e disponibilidade dinâmica sem persistir estado derivado (TASK-029)
 - Logística & Transporte: tipos e veículos (schema v9), vínculo `quote_vehicles` (schema v10), UI de gestão e disponibilidade logística dinâmica sem persistir estado derivado (TASK-030)
-- Contratos & Assinaturas: templates e contratos (schema v11), UI de gestão, integração com orçamento/dashboard e fluxo interno de status sem PDF/assinatura externa (TASK-031)
+- Contratos & Assinaturas: biblioteca de cláusulas (16, schema v17), cláusulas por contrato como cópias independentes, modelos Premium (6, schema v19), cópia automática de cláusulas ao criar contrato, editor com reordenação/edição, pré-visualização = documento real e **PDF Premium de 4 páginas** com numeração dinâmica e QR de validação (fase MASTER) — assinatura digital permanece futura
 - Faturamento & Documentos Fiscais: invoices/items (schema v12), UI de gestão, integração com orçamento/dashboard, resumo financeiro derivado e fluxo interno de status sem PDF/NF-e/banco (TASK-032)
-- Hidratação automática de clientes, catálogo, configurações da empresa, orçamentos e bloqueios da Agenda ao iniciar o app (TASK-024 CP-F; TASK-025 CP-E); Financeiro, Estoque, Equipe, Logística, Contratos e Faturamento carregam sob demanda ao abrir o módulo
+- Hidratação automática de clientes, catálogo, configurações da empresa, orçamentos e bloqueios da Agenda ao iniciar o app (TASK-024 CP-F; TASK-025 CP-E) + **seed idempotente da Biblioteca de Cláusulas e dos Modelos de Contrato** (fase MASTER); Financeiro, Estoque, Equipe, Logística, Contratos (listas) e Faturamento carregam sob demanda ao abrir o módulo
 
 ---
 

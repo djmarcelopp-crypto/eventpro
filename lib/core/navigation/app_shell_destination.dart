@@ -1,98 +1,97 @@
-import 'package:flutter/material.dart';
-
 import '../../app/router/app_router.dart';
+import '../theme/app_icons.dart';
 
 /// Top-level shell destinations shared by rail and drawer.
 class AppShellDestination {
   const AppShellDestination({
     required this.label,
-    required this.icon,
+    required this.glyph,
     required this.route,
     required this.matchPrefixes,
   });
 
   final String label;
-  final IconData icon;
+  final AppIconGlyph glyph;
   final String route;
   final List<String> matchPrefixes;
 }
 
 const List<AppShellDestination> appShellDestinations = [
   AppShellDestination(
-    label: 'Operações',
-    icon: Icons.dashboard_outlined,
+    label: 'Visão Geral',
+    glyph: AppIconGlyph.operations,
     route: AppRoutes.dashboard,
     matchPrefixes: [AppRoutes.dashboard],
   ),
   AppShellDestination(
+    label: 'Operações',
+    glyph: AppIconGlyph.checkSeal,
+    route: AppRoutes.operationsLots,
+    matchPrefixes: [AppRoutes.operationsLots],
+  ),
+  AppShellDestination(
     label: 'PLAY',
-    icon: Icons.auto_awesome_outlined,
+    glyph: AppIconGlyph.play,
     route: AppRoutes.assistant,
     matchPrefixes: [AppRoutes.assistant],
   ),
   AppShellDestination(
     label: 'Clientes',
-    icon: Icons.people_outline,
+    glyph: AppIconGlyph.clients,
     route: AppRoutes.clients,
     matchPrefixes: [AppRoutes.clients],
   ),
   AppShellDestination(
     label: 'Catálogo',
-    icon: Icons.inventory_2_outlined,
+    glyph: AppIconGlyph.catalog,
     route: AppRoutes.catalog,
     matchPrefixes: [AppRoutes.catalog],
   ),
   AppShellDestination(
     label: 'Orçamentos',
-    icon: Icons.request_quote_outlined,
+    glyph: AppIconGlyph.quotes,
     route: AppRoutes.quotes,
     matchPrefixes: [AppRoutes.quotes],
   ),
   AppShellDestination(
     label: 'Agenda',
-    icon: Icons.calendar_month_outlined,
+    glyph: AppIconGlyph.agenda,
     route: AppRoutes.agenda,
     matchPrefixes: [AppRoutes.agenda],
   ),
   AppShellDestination(
     label: 'Financeiro',
-    icon: Icons.account_balance_wallet_outlined,
+    glyph: AppIconGlyph.financial,
     route: AppRoutes.financial,
     matchPrefixes: [AppRoutes.financial],
   ),
   AppShellDestination(
     label: 'Estoque',
-    icon: Icons.handyman_outlined,
+    glyph: AppIconGlyph.equipment,
     route: AppRoutes.equipment,
     matchPrefixes: [AppRoutes.equipment],
   ),
   AppShellDestination(
     label: 'Equipe',
-    icon: Icons.groups_outlined,
+    glyph: AppIconGlyph.team,
     route: AppRoutes.team,
     matchPrefixes: [AppRoutes.team],
   ),
   AppShellDestination(
     label: 'Logística',
-    icon: Icons.local_shipping_outlined,
+    glyph: AppIconGlyph.logistics,
     route: AppRoutes.vehicles,
     matchPrefixes: [AppRoutes.vehicles],
   ),
   AppShellDestination(
     label: 'Contratos',
-    icon: Icons.handshake_outlined,
+    glyph: AppIconGlyph.contracts,
     route: AppRoutes.contracts,
     matchPrefixes: [AppRoutes.contracts],
   ),
   AppShellDestination(
-    label: 'Faturamento',
-    icon: Icons.receipt_long_outlined,
-    route: AppRoutes.invoices,
-    matchPrefixes: [AppRoutes.invoices],
-  ),
-  AppShellDestination(
     label: 'Configurações',
-    icon: Icons.settings_outlined,
+    glyph: AppIconGlyph.settings,
     route: AppRoutes.settings,
     matchPrefixes: [AppRoutes.settings],
   ),

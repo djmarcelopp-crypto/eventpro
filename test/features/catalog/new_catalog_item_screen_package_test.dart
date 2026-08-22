@@ -57,6 +57,29 @@ Future<void> _addComponentFromSheet(
 
   await tester.tap(find.text(itemName).last);
   await tester.pumpAndSettle();
+
+  await tester.tap(
+    find.byKey(const Key('catalog_package_add_selected_button')),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _addComponentsFromSheet(
+  WidgetTester tester,
+  List<String> itemNames,
+) async {
+  await tester.tap(find.byKey(const Key('catalog_package_add_component_button')));
+  await tester.pumpAndSettle();
+
+  for (final name in itemNames) {
+    await tester.tap(find.text(name).last);
+    await tester.pumpAndSettle();
+  }
+
+  await tester.tap(
+    find.byKey(const Key('catalog_package_add_selected_button')),
+  );
+  await tester.pumpAndSettle();
 }
 
 CatalogItem equipment({
@@ -180,8 +203,7 @@ void main() {
         '9.000,00',
       );
 
-      await _addComponentFromSheet(tester, 'Caixa de som');
-      await _addComponentFromSheet(tester, 'DJ');
+      await _addComponentsFromSheet(tester, ['Caixa de som', 'DJ']);
 
       await _tapCatalogSave(tester);
 
@@ -243,6 +265,10 @@ void main() {
       expect(find.text('Pacote Festa'), findsNothing);
 
       await tester.tap(find.text('Caixa de som').last);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('catalog_package_add_selected_button')),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('catalog_package_add_component_button')));
@@ -413,7 +439,9 @@ void main() {
       expect(find.text('Itens do pacote (0)'), findsNothing);
     });
 
-    testWidgets('edição de pacote não permite virar item simples', (tester) async {
+    testWidgets('edição de pacote oculta seletor de tipo e categoria', (
+      tester,
+    ) async {
       final pkg = packageItem(components: [component()]);
       await pumpPackageForm(
         tester,
@@ -421,18 +449,9 @@ void main() {
         editItemId: pkg.id,
       );
 
-      expect(find.byKey(const Key('catalog_package_unit_field')), findsOneWidget);
-      expect(find.byKey(const Key('catalog_unit_field')), findsNothing);
-
-      final segmented = find.byKey(const Key('catalog_type_segmented'));
-      await tester.tap(
-        find.descendant(
-          of: segmented,
-          matching: find.text('Equipamento'),
-        ),
-      );
-      await tester.pumpAndSettle();
-
+      expect(find.byKey(const Key('catalog_type_segmented')), findsNothing);
+      expect(find.byKey(const Key('catalog_type_dropdown')), findsNothing);
+      expect(find.byKey(const Key('catalog_category_field')), findsNothing);
       expect(find.byKey(const Key('catalog_package_unit_field')), findsOneWidget);
       expect(find.byKey(const Key('catalog_unit_field')), findsNothing);
     });
@@ -528,6 +547,71 @@ void main() {
       expect(updated.createdAt, createdAt);
       expect(updated.imageReference, 'catalog/items/pkg.jpg');
       expect(updated.components.single.catalogItemId, eq.id);
+    });
+
+    testWidgets('adiciona múltiplos componentes de uma vez com quantidades', (
+      tester,
+    ) async {
+      final container = await pumpPackageForm(
+        tester,
+        seedItems: [equipment(), service()],
+      );
+
+      await _selectPackageType(tester);
+      await tester.enterText(
+        find.byKey(const Key('catalog_name_field')),
+        'Pacote Premium',
+      );
+      await tester.enterText(
+        find.byKey(const Key('catalog_price_field')),
+        '8900',
+      );
+
+      await tester.tap(find.byKey(const Key('catalog_package_add_component_button')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Caixa de som').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('catalog_package_quantity_eq-1')),
+        '2',
+      );
+      await tester.tap(find.text('DJ').last);
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const Key('catalog_package_add_selected_button')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Itens do pacote (2)'), findsOneWidget);
+
+      await _tapCatalogSave(tester);
+
+      final saved = container.read(catalogProvider).last;
+      expect(saved.components, hasLength(2));
+      final quantities = {
+        for (final component in saved.components)
+          component.nameSnapshot: component.quantityPerPackage,
+      };
+      expect(quantities['Caixa de som'], 2);
+      expect(quantities['DJ'], 1);
+    });
+
+    testWidgets('pacote não exibe campo de categoria', (tester) async {
+      await pumpPackageForm(
+        tester,
+        seedItems: [equipment()],
+      );
+
+      await _selectPackageType(tester);
+
+      expect(find.byKey(const Key('catalog_category_field')), findsNothing);
+
+      await tester.tap(find.text('Equipamento'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('catalog_category_field')), findsOneWidget);
     });
 
     testWidgets('item simples continua funcionando sem regressão', (

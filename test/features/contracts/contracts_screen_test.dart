@@ -1,5 +1,11 @@
 import 'package:eventpro/features/contracts/models/contract_status.dart';
 import 'package:eventpro/features/contracts/providers/contract_provider.dart';
+import 'package:eventpro/features/quotes/models/quote.dart';
+import 'package:eventpro/features/quotes/models/quote_client_snapshot.dart';
+import 'package:eventpro/features/quotes/models/quote_client_type.dart';
+import 'package:eventpro/features/quotes/models/quote_event_snapshot.dart';
+import 'package:eventpro/features/quotes/models/quote_status.dart';
+import 'package:eventpro/features/quotes/models/quote_status_history_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -103,6 +109,10 @@ void main() {
 
     await tester.tap(find.byKey(const Key('contract_list_item_c-1')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const Key('contract_detail_cancel')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('contract_detail_cancel')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('contract_cancel_confirm')));
@@ -110,5 +120,57 @@ void main() {
 
     final contracts = container.read(contractProvider).value!;
     expect(contracts.single.status, ContractStatus.cancelled);
+  });
+
+  testWidgets('shows origin quote number on contract cards', (tester) async {
+    final now = DateTime(2026, 7, 13, 10);
+    final quote = Quote(
+      id: 'quote-1',
+      number: 'ORC-2026-0016',
+      status: QuoteStatus.approved,
+      clientSnapshot: const QuoteClientSnapshot(
+        sourceClientId: 'client-1',
+        type: QuoteClientType.company,
+        displayName: 'Marcelo PP Produções',
+      ),
+      eventSnapshot: QuoteEventSnapshot(
+        name: 'Festa Corporativa',
+        date: DateTime(2026, 9, 20),
+      ),
+      items: const [],
+      subtotalCents: 0,
+      discountCents: 0,
+      freightCents: 0,
+      totalCents: 890000,
+      statusHistory: [
+        QuoteStatusHistoryEntry(
+          previousStatus: null,
+          newStatus: QuoteStatus.approved,
+          changedAt: now,
+        ),
+      ],
+      createdAt: now,
+      updatedAt: now,
+      approvedAt: now,
+    );
+
+    await pumpContractsApp(
+      tester,
+      contracts: [
+        buildTestContract(
+          id: 'c-1',
+          quoteId: 'quote-1',
+          contractNumber: 'CTR-2026-0001',
+          status: ContractStatus.generated,
+          generatedAt: DateTime(2026, 1, 2),
+        ),
+      ],
+      quotes: [quote],
+    );
+
+    expect(find.text('Marcelo PP Produções'), findsOneWidget);
+    expect(find.text('Festa Corporativa'), findsOneWidget);
+    expect(find.textContaining('Origem: ORC-2026-0016'), findsOneWidget);
+    expect(find.textContaining('R\$ 8.900,00'), findsOneWidget);
   });
 }

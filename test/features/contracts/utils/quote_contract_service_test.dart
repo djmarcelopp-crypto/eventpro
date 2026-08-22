@@ -12,6 +12,8 @@ import 'package:eventpro/features/quotes/models/quote_status_history_entry.dart'
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../quotes/fakes/fake_quote_repository.dart';
+import '../fakes/fake_contract_clause_library_repository.dart';
+import '../fakes/fake_contract_clause_repository.dart';
 import '../fakes/fake_contract_repository.dart';
 import '../fakes/fake_contract_template_repository.dart';
 
@@ -69,6 +71,8 @@ void main() {
         contractRepository: contractRepository,
         templateRepository: templateRepository,
         quoteRepository: quoteRepository,
+        clauseRepository: FakeContractClauseRepository(),
+        libraryRepository: FakeContractClauseLibraryRepository(),
         clock: () => now,
       );
       final workflowService = ContractWorkflowService(

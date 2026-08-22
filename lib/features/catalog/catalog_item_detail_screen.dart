@@ -5,21 +5,19 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
-import '../../core/widgets/app_card.dart';
-import '../../core/widgets/primary_button.dart';
-import 'catalog_list_feedback.dart';
-import 'models/catalog_delete_result.dart';
+import 'catalog_category.dart';
+import 'catalog_item_type.dart';
 import 'models/catalog_item.dart';
-import 'providers/catalog_image_services_provider.dart';
 import 'providers/catalog_provider.dart';
-import 'utils/catalog_detail_presenter.dart';
-import 'utils/catalog_item_deletion_coordinator.dart';
-import 'utils/catalog_navigation.dart';
-import 'utils/catalog_package_dependency_checker.dart';
-import 'widgets/catalog_detail_row.dart';
+import 'utils/catalog_list_labels.dart';
+import 'utils/catalog_price_formatter.dart';
 import 'widgets/catalog_item_image_view.dart';
 import 'widgets/catalog_package_detail_components.dart';
-import 'widgets/catalog_permanent_delete_dialog.dart';
+import 'widgets/catalog_section_header.dart';
+
+/// Default hero image shown on package details without a photo, extracted from
+/// the approved visual reference (02_CATALOGO_PACOTES).
+const String kCatalogPackageHeroAsset = 'assets/images/catalog_hero_reference.png';
 
 class CatalogItemDetailScreen extends ConsumerStatefulWidget {
   const CatalogItemDetailScreen({
@@ -36,192 +34,6 @@ class CatalogItemDetailScreen extends ConsumerStatefulWidget {
 
 class _CatalogItemDetailScreenState
     extends ConsumerState<CatalogItemDetailScreen> {
-  var _isDeleting = false;
-  String? _packageBlockMessage;
-
-  Future<void> _confirmToggleActive(CatalogItem item) async {
-    if (_isDeleting) {
-      return;
-    }
-
-    final activating = !item.active;
-    final actionLabel = activating ? 'ativar' : 'desativar';
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text(activating ? 'Ativar item' : 'Desativar item'),
-          content: Text(
-            'Deseja $actionLabel "${CatalogDetailPresenter.displayTitle(item)}"?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancelar'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(activating ? 'Ativar' : 'Desativar'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (confirmed != true || !mounted) {
-      return;
-    }
-
-    final updated = await ref
-        .read(catalogProvider.notifier)
-        .updateItem(item.copyWith(active: activating));
-
-    if (!mounted) {
-      return;
-    }
-
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-
-    if (!updated) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: const Text(
-            'Não foi possível salvar. Tente novamente.',
-            style: TextStyle(color: AppColors.white),
-          ),
-          backgroundColor: AppColors.error,
-        ),
-      );
-      return;
-    }
-
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          activating
-              ? 'Item ativado com sucesso'
-              : 'Item desativado com sucesso',
-          style: const TextStyle(color: AppColors.white),
-        ),
-        backgroundColor: AppColors.success,
-      ),
-    );
-  }
-
-  String _packageBlockMessageFor(CatalogItem item, List<CatalogItem> items) {
-    final packageNames = CatalogPackageDependencyChecker.dependentPackageNames(
-      catalogItemId: item.id,
-      items: items,
-    );
-
-    if (packageNames.isEmpty) {
-      return '';
-    }
-
-    final joinedNames = packageNames.join(', ');
-    return 'Este item faz parte dos pacotes: $joinedNames. '
-        'Remova-o dos pacotes antes de excluir.';
-  }
-
-  void _showSnackBar(String message, {bool isError = false}) {
-    if (!mounted) {
-      return;
-    }
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            message,
-            style: const TextStyle(color: AppColors.white),
-          ),
-          backgroundColor: isError ? AppColors.error : AppColors.warning,
-        ),
-      );
-  }
-
-  Future<void> _handlePermanentDelete(CatalogItem item) async {
-    if (_isDeleting) {
-      return;
-    }
-
-    final currentItems = ref.read(catalogProvider);
-    final blockMessage = _packageBlockMessageFor(item, currentItems);
-    if (blockMessage.isNotEmpty) {
-      setState(() => _packageBlockMessage = blockMessage);
-      _showSnackBar(blockMessage, isError: true);
-      return;
-    }
-
-    final confirmed = await showCatalogPermanentDeleteDialog(
-      context: context,
-      itemName: item.name,
-    );
-
-    if (!confirmed || !mounted) {
-      return;
-    }
-
-    setState(() {
-      _isDeleting = true;
-      _packageBlockMessage = null;
-    });
-
-    CatalogListFeedback? deleteFeedback;
-    try {
-      final result = await CatalogItemDeletionCoordinator.deletePermanently(
-        itemId: item.id,
-        notifier: ref.read(catalogProvider.notifier),
-        imageStorage: ref.read(catalogImageStorageProvider),
-        currentItems: ref.read(catalogProvider),
-      );
-
-      if (!mounted) {
-        return;
-      }
-
-      switch (result.status) {
-        case CatalogDeleteStatus.deleted:
-          deleteFeedback = CatalogListFeedback.deleted;
-        case CatalogDeleteStatus.deletedWithImageCleanupWarning:
-          deleteFeedback = CatalogListFeedback.deletedWithImageCleanupWarning;
-        case CatalogDeleteStatus.blockedByPackages:
-          final message = _packageBlockMessageFor(
-            item,
-            ref.read(catalogProvider),
-          );
-          setState(() => _packageBlockMessage = message);
-          _showSnackBar(
-            message.isEmpty
-                ? 'Não foi possível excluir o item porque ele está em uso por pacotes.'
-                : message,
-            isError: true,
-          );
-          return;
-        case CatalogDeleteStatus.notFound:
-          _showSnackBar('Item não encontrado.', isError: true);
-          return;
-        case CatalogDeleteStatus.failure:
-          _showSnackBar(
-            'Não foi possível excluir o item. Tente novamente.',
-            isError: true,
-          );
-          return;
-      }
-
-      CatalogNavigation.popToCatalogList(
-        context,
-        deleteFeedback: deleteFeedback,
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _isDeleting = false);
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final items = ref.watch(catalogProvider);
@@ -239,7 +51,7 @@ class _CatalogItemDetailScreenState
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             tooltip: 'Voltar',
-            onPressed: _isDeleting ? null : () => context.pop(),
+            onPressed: () => context.pop(),
           ),
           title: Text(
             'Item',
@@ -263,153 +75,131 @@ class _CatalogItemDetailScreenState
     }
 
     final resolvedItem = item;
-    final detailItems = CatalogDetailPresenter.detailItems(resolvedItem);
-    final packageBlockMessage =
-        _packageBlockMessage ?? _packageBlockMessageFor(resolvedItem, items);
+    final description = resolvedItem.description?.trim();
+    final hasDescription = description != null && description.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Voltar',
-          onPressed: _isDeleting ? null : () => context.pop(),
-        ),
-        title: Text(
-          CatalogDetailPresenter.displayTitle(resolvedItem),
-          style: AppTextStyles.headlineMedium.copyWith(fontSize: 20),
+        toolbarHeight: 60,
+        automaticallyImplyLeading: false,
+        titleSpacing: 24,
+        title: InkWell(
+          key: const Key('catalog_detail_back_to_list'),
+          onTap: () => context.pop(),
+          borderRadius: BorderRadius.circular(6),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            child: Text(
+              CatalogListLabels.breadcrumbLabel(resolvedItem.type),
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.primary,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
         ),
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.white,
         elevation: 0,
         actions: [
-          IconButton(
-            key: const Key('catalog_edit_button'),
-            icon: const Icon(Icons.edit_outlined),
-            tooltip: 'Editar',
-            onPressed: _isDeleting
-                ? null
-                : () => context.push(AppRoutes.catalogEdit(widget.itemId)),
+          Padding(
+            padding: const EdgeInsets.only(right: 24),
+            child: Center(
+              child: Text(
+                'EVENTPRO',
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.primary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 3,
+                ),
+              ),
+            ),
           ),
         ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(
+            height: 1,
+            color: AppColors.border,
+          ),
+        ),
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
+                constraints: const BoxConstraints(maxWidth: 960),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    AppCard(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Center(
-                            child: CatalogItemImageView(
-                              imageReference: resolvedItem.imageReference,
-                              width: 200,
-                              height: 150,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            resolvedItem.name,
-                            style: AppTextStyles.titleMedium,
-                          ),
-                          const SizedBox(height: 16),
-                          for (final detail in detailItems)
-                            CatalogDetailRow(
-                              label: detail.label,
-                              value: detail.value,
-                              valueColor: detail.label == 'Status' &&
-                                      !resolvedItem.active
-                                  ? AppColors.warning
-                                  : null,
-                            ),
-                          if (resolvedItem.isPackage) ...[
-                            const SizedBox(height: 16),
-                            CatalogPackageDetailComponents(
-                              components: resolvedItem.components,
-                            ),
-                          ],
-                        ],
+                    if (resolvedItem.imageReference != null ||
+                        resolvedItem.isPackage) ...[
+                      LayoutBuilder(
+                        builder: (context, heroConstraints) {
+                          return _HeroImage(
+                            imageReference: resolvedItem.imageReference,
+                            isPackage: resolvedItem.isPackage,
+                            width: heroConstraints.maxWidth,
+                          );
+                        },
                       ),
+                      const SizedBox(height: 32),
+                    ],
+                    Text(
+                      resolvedItem.name.toUpperCase(),
+                      style: AppTextStyles.displayLarge.copyWith(fontSize: 34),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 24),
-                    PrimaryButton(
-                      key: Key(
-                        resolvedItem.active
-                            ? 'catalog_deactivate_button'
-                            : 'catalog_activate_button',
+                    const SizedBox(height: 10),
+                    Text(
+                      hasDescription
+                          ? description
+                          : '${resolvedItem.type.label} • ${resolvedItem.category.label}',
+                      style: AppTextStyles.bodyLarge.copyWith(
+                        color: AppColors.secondaryText,
                       ),
-                      label: resolvedItem.active
-                          ? 'Desativar item'
-                          : 'Ativar item',
-                      onPressed: _isDeleting
-                          ? null
-                          : () => _confirmToggleActive(resolvedItem),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 32),
-                    AppCard(
-                      key: const Key('catalog_destructive_delete_section'),
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            'Exclusão definitiva',
-                            style: AppTextStyles.titleSmall.copyWith(
-                              color: AppColors.error,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Use a exclusão apenas para cadastros incorretos ou '
-                            'duplicados. Para itens que não são mais oferecidos, '
-                            'prefira desativar.',
-                            style: AppTextStyles.bodyMedium.copyWith(
-                              color: AppColors.secondaryText,
-                            ),
-                          ),
-                          if (packageBlockMessage.isNotEmpty) ...[
-                            const SizedBox(height: 12),
-                            Text(
-                              packageBlockMessage,
-                              key: const Key('catalog_delete_package_block'),
-                              style: AppTextStyles.caption.copyWith(
-                                color: AppColors.error,
-                              ),
-                            ),
+                    const SizedBox(height: 36),
+                    LayoutBuilder(
+                      builder: (context, inner) {
+                        final summary = _ItemSummaryColumn(
+                          item: resolvedItem,
+                        );
+                        final facts = _ItemFactsColumn(
+                          item: resolvedItem,
+                          hasDescription: hasDescription,
+                          description: description,
+                          onEdit: () =>
+                              context.push(AppRoutes.catalogEdit(widget.itemId)),
+                        );
+
+                        if (inner.maxWidth >= 720) {
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(flex: 6, child: summary),
+                              const SizedBox(width: 40),
+                              Expanded(flex: 4, child: facts),
+                            ],
+                          );
+                        }
+
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            summary,
+                            const SizedBox(height: 36),
+                            facts,
                           ],
-                          const SizedBox(height: 16),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              key: const Key('catalog_permanent_delete_button'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.error,
-                                foregroundColor: AppColors.white,
-                                disabledBackgroundColor:
-                                    AppColors.surfaceVariant,
-                                disabledForegroundColor:
-                                    AppColors.secondaryText,
-                              ),
-                              onPressed: _isDeleting
-                                  ? null
-                                  : () =>
-                                      _handlePermanentDelete(resolvedItem),
-                              child: Text(
-                                _isDeleting
-                                    ? 'Excluindo...'
-                                    : 'Excluir definitivamente',
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -418,6 +208,150 @@ class _CatalogItemDetailScreenState
           );
         },
       ),
+    );
+  }
+}
+
+/// Hero image of the detail screen: the item photo when available, otherwise
+/// the premium reference image for packages.
+class _HeroImage extends StatelessWidget {
+  const _HeroImage({
+    required this.imageReference,
+    required this.isPackage,
+    required this.width,
+  });
+
+  final String? imageReference;
+  final bool isPackage;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    if (imageReference != null) {
+      return CatalogItemImageView(
+        imageReference: imageReference,
+        width: width,
+        height: 280,
+        borderRadius: 16,
+      );
+    }
+
+    if (isPackage) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Image.asset(
+          kCatalogPackageHeroAsset,
+          width: width,
+          height: 280,
+          fit: BoxFit.cover,
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+}
+
+/// Left column of the detail layout: COMPOSIÇÃO for packages or basic
+/// information for plain items, mirroring the approved reference.
+class _ItemSummaryColumn extends StatelessWidget {
+  const _ItemSummaryColumn({required this.item});
+
+  final CatalogItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    if (item.isPackage) {
+      if (item.components.isNotEmpty) {
+        return CatalogPackageDetailComponents(components: item.components);
+      }
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const CatalogSectionHeader(title: 'Informações'),
+        const SizedBox(height: 12),
+        Text(
+          'Categoria: ${item.category.label}',
+          style: AppTextStyles.bodyMedium,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Unidade: ${item.unit}',
+          style: AppTextStyles.bodyMedium,
+        ),
+      ],
+    );
+  }
+}
+
+/// Right column of the detail layout: DESCRIÇÃO, PREÇO DO PACOTE, status and
+/// the golden edit action, mirroring the approved reference.
+class _ItemFactsColumn extends StatelessWidget {
+  const _ItemFactsColumn({
+    required this.item,
+    required this.hasDescription,
+    required this.description,
+    required this.onEdit,
+  });
+
+  final CatalogItem item;
+  final bool hasDescription;
+  final String? description;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final statusColor = item.active ? AppColors.success : AppColors.warning;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (hasDescription) ...[
+          const CatalogSectionHeader(title: 'Descrição'),
+          const SizedBox(height: 12),
+          Text(
+            description!,
+            style: AppTextStyles.bodyMedium,
+          ),
+          const SizedBox(height: 28),
+        ],
+        CatalogSectionHeader(
+          title: item.isPackage ? 'Preço do pacote' : 'Preço',
+        ),
+        const SizedBox(height: 12),
+        Text(
+          CatalogPriceFormatter.format(item.price),
+          style: AppTextStyles.displayLarge.copyWith(
+            fontSize: 32,
+            color: AppColors.primary,
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          item.active ? '• Ativo' : '• Inativo',
+          style: AppTextStyles.caption.copyWith(
+            color: statusColor,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 24),
+        ElevatedButton(
+          key: const Key('catalog_edit_button'),
+          onPressed: onEdit,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: AppColors.background,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          child: Text('Editar ${CatalogListLabels.singularLabel(item.type)}'),
+        ),
+      ],
     );
   }
 }

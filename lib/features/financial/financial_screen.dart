@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_router.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/app_date_field.dart';
+import '../../core/widgets/app_section_header.dart';
 import '../quotes/providers/quotes_provider.dart';
 import 'financial_feedback.dart';
 import 'models/financial_global_summary.dart';
@@ -17,13 +17,12 @@ import 'providers/financial_global_summary_provider.dart';
 import 'widgets/financial_empty_state.dart';
 import 'widgets/financial_entry_list_item.dart';
 import 'widgets/financial_filters_bar.dart';
+import 'widgets/financial_page_header.dart';
 import 'widgets/financial_report_panel.dart';
 import 'widgets/financial_summary_cards.dart';
 
 class FinancialScreen extends ConsumerWidget {
   const FinancialScreen({super.key});
-
-  static const _maxContentWidth = 960.0;
 
   Future<void> _openNewEntry(BuildContext context) async {
     final created = await context.push<bool>(AppRoutes.financialNew);
@@ -93,37 +92,34 @@ class FinancialScreen extends ConsumerWidget {
     ref.watch(financialCategoriesProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Voltar',
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go(AppRoutes.dashboard);
-            }
-          },
-        ),
-        title: Text(
-          'Financeiro',
-          style: AppTextStyles.headlineMedium.copyWith(fontSize: 20),
-        ),
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.white,
-        elevation: 0,
+      appBar: FinancialPageHeader(
+        count: entriesAsync.value?.length ?? 0,
+        onBack: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go(AppRoutes.dashboard);
+          }
+        },
+        onNewEntry: () => _openNewEntry(context),
         actions: [
-          IconButton(
-            key: const Key('financial_categories_button'),
-            icon: const Icon(Icons.category_outlined),
+          FinancialHeaderIconAction(
+            actionKey: const Key('financial_categories_button'),
+            icon: Icons.category_outlined,
             tooltip: 'Categorias',
             onPressed: () => context.push(AppRoutes.financialCategories),
           ),
-          IconButton(
-            key: const Key('financial_new_entry_button'),
-            icon: const Icon(Icons.add),
-            tooltip: 'Novo lançamento',
-            onPressed: () => _openNewEntry(context),
+          FinancialHeaderIconAction(
+            actionKey: const Key('financial_invoices_button'),
+            icon: Icons.receipt_long_outlined,
+            tooltip: 'Faturamento',
+            onPressed: () => context.push(AppRoutes.invoices),
+          ),
+          FinancialHeaderIconAction(
+            actionKey: const Key('financial_receipts_button'),
+            icon: Icons.request_quote_outlined,
+            tooltip: 'Recibos — em breve',
+            onPressed: null,
           ),
         ],
       ),
@@ -134,96 +130,75 @@ class FinancialScreen extends ConsumerWidget {
             key: const Key('financial_scroll'),
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
                 sliver: SliverToBoxAdapter(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        maxWidth: _maxContentWidth,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      FinancialSummaryCards(summary: summary),
+                      const SizedBox(height: 28),
+                      FinancialFiltersBar(
+                        filters: filters,
+                        onKindChanged: (kind) => ref
+                            .read(financialEntryFiltersProvider.notifier)
+                            .setKind(kind),
+                        onStatusChanged: (status) => ref
+                            .read(financialEntryFiltersProvider.notifier)
+                            .setStatus(status),
+                        onPeriodStartTap: () => _pickDate(
+                          context: context,
+                          ref: ref,
+                          isStart: true,
+                        ),
+                        onPeriodEndTap: () => _pickDate(
+                          context: context,
+                          ref: ref,
+                          isStart: false,
+                        ),
+                        onClear: () => ref
+                            .read(financialEntryFiltersProvider.notifier)
+                            .clear(),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          FinancialSummaryCards(summary: summary),
-                          const SizedBox(height: 16),
-                          FinancialFiltersBar(
-                            filters: filters,
-                            onKindChanged: (kind) => ref
-                                .read(financialEntryFiltersProvider.notifier)
-                                .setKind(kind),
-                            onStatusChanged: (status) => ref
-                                .read(financialEntryFiltersProvider.notifier)
-                                .setStatus(status),
-                            onPeriodStartTap: () => _pickDate(
-                              context: context,
-                              ref: ref,
-                              isStart: true,
-                            ),
-                            onPeriodEndTap: () => _pickDate(
-                              context: context,
-                              ref: ref,
-                              isStart: false,
-                            ),
-                            onClear: () => ref
-                                .read(financialEntryFiltersProvider.notifier)
-                                .clear(),
-                          ),
-                          const SizedBox(height: 16),
-                          const FinancialReportPanel(),
-                        ],
-                      ),
-                    ),
+                      const SizedBox(height: 28),
+                      const FinancialReportPanel(),
+                    ],
                   ),
                 ),
               ),
               if (entries.isEmpty)
-                SliverToBoxAdapter(
+                const SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          maxWidth: _maxContentWidth,
-                        ),
-                        child: FinancialEmptyState(
-                          onNewEntry: () => _openNewEntry(context),
-                          hasActiveFilters: filters.hasActiveFilters,
-                          onClearFilters: () => ref
-                              .read(financialEntryFiltersProvider.notifier)
-                              .clear(),
-                        ),
-                      ),
-                    ),
+                    padding: EdgeInsets.fromLTRB(24, 32, 24, 32),
+                    child: FinancialEmptyState(),
                   ),
                 )
-              else
+              else ...[
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(24, 32, 24, 0),
+                    child: AppSectionHeader(title: 'Últimos lançamentos'),
+                  ),
+                ),
                 SliverPadding(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
                   sliver: SliverList.separated(
                     key: const Key('financial_entry_list'),
                     itemCount: entries.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final entry = entries[index];
-                      return Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            maxWidth: _maxContentWidth,
-                          ),
-                          child: FinancialEntryListItem(
-                            key: Key('financial_entry_item_${entry.id}'),
-                            entry: entry,
-                            categoryName: _categoryName(ref, entry.categoryId),
-                            quoteLabel: _quoteLabel(ref, entry.quoteId),
-                            onTap: () => context.push(
-                              AppRoutes.financialDetail(entry.id),
-                            ),
-                          ),
-                        ),
+                      return FinancialEntryListItem(
+                        key: Key('financial_entry_item_${entry.id}'),
+                        entry: entry,
+                        categoryName: _categoryName(ref, entry.categoryId),
+                        quoteLabel: _quoteLabel(ref, entry.quoteId),
+                        onTap: () =>
+                            context.push(AppRoutes.financialDetail(entry.id)),
                       );
                     },
                   ),
                 ),
+              ],
             ],
           );
         },

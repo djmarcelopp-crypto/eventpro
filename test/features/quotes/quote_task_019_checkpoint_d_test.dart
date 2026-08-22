@@ -44,7 +44,7 @@ void main() {
         find.byKey(const Key('quote_company_issuer_section')),
         findsOneWidget,
       );
-      expect(find.text('Empresa emissora'), findsOneWidget);
+      expect(find.text('EMPRESA EMISSORA'), findsOneWidget);
       expect(find.text('DJ Marcelo PP'), findsWidgets);
       expect(find.text('Marcelo PP Festas LTDA'), findsOneWidget);
       expect(find.text('11.222.333/0001-81'), findsOneWidget);
@@ -82,7 +82,7 @@ void main() {
 
       await openDetail(tester, 'quote-company-partial');
 
-      expect(find.text('Empresa emissora'), findsOneWidget);
+      expect(find.text('EMPRESA EMISSORA'), findsOneWidget);
       expect(find.text('DJ Marcelo PP'), findsWidgets);
       expect(find.text('Razão social'), findsNothing);
       expect(find.text('CNPJ'), findsNothing);
@@ -176,7 +176,7 @@ void main() {
         find.byKey(const Key('quote_company_issuer_section')),
         findsNothing,
       );
-      expect(find.text('Empresa emissora'), findsNothing);
+      expect(find.text('EMPRESA EMISSORA'), findsNothing);
     });
 
     testWidgets('alteração em Settings não altera detalhes do orçamento', (

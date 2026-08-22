@@ -145,12 +145,12 @@ void main() {
       final upgraded = AppDatabase.forTesting(dbFile);
       addTearDown(upgraded.close);
 
-      expect(upgraded.schemaVersion, 24);
+      expect(upgraded.schemaVersion, 26);
 
       final version = await upgraded
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.read<int>('user_version'), 24);
+      expect(version.read<int>('user_version'), 26);
 
       final columns = await upgraded
           .customSelect('PRAGMA table_info(team_members)')

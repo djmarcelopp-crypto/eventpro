@@ -4,44 +4,57 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/app_card.dart';
-import '../../core/widgets/app_page_header.dart';
+import '../../core/widgets/app_header_action.dart';
 import '../../core/widgets/feedback/app_empty_state.dart';
 import '../../core/widgets/feedback/app_error_state.dart';
 import '../../core/widgets/feedback/app_loading_state.dart';
+import '../quotes/providers/quotes_provider.dart';
 import '../quotes/utils/quote_date_formatter.dart';
 import 'models/contract_list_summary.dart';
 import 'models/contract_status.dart';
 import 'providers/contract_filters_provider.dart';
 import 'providers/contract_list_summary_provider.dart';
 import 'providers/filtered_contracts_provider.dart';
+import 'utils/contract_quote_presenter.dart';
 import 'widgets/contract_filters_bar.dart';
+import 'widgets/contract_status_badge.dart';
 import 'widgets/contract_summary_cards.dart';
+import 'widgets/contracts_page_header.dart';
 
 class ContractsScreen extends ConsumerWidget {
   const ContractsScreen({super.key});
-
-  static const _maxContentWidth = 960.0;
-
-  String _formatDate(DateTime? value) {
-    if (value == null) return '—';
-    return QuoteDateFormatter.format(value);
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final itemsAsync = ref.watch(filteredContractsProvider);
     final summaryAsync = ref.watch(contractListSummaryProvider);
     final filters = ref.watch(contractFiltersProvider);
+    // Keep quotes warm so contract cards can resolve client/event/value.
+    ref.watch(quotesProvider);
 
     return Scaffold(
-      appBar: AppPageHeader(
-        title: 'Contratos & Assinaturas',
+      appBar: ContractsPageHeader(
+        count: summaryAsync.value?.total ?? 0,
+        onBack: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go(AppRoutes.dashboard);
+          }
+        },
         actions: [
-          IconButton(
+          AppHeaderAction(
+            key: const Key('contract_clauses_library_button'),
+            glyph: AppIconGlyph.library,
+            tooltip: 'Biblioteca de cláusulas',
+            onPressed: () => context.push(AppRoutes.contractClauseLibrary),
+          ),
+          AppHeaderAction(
             key: const Key('contract_templates_button'),
-            icon: const Icon(Icons.description_outlined),
+            glyph: AppIconGlyph.documents,
             tooltip: 'Modelos de contrato',
             onPressed: () => context.push(AppRoutes.contractTemplates),
           ),
@@ -54,103 +67,70 @@ class ContractsScreen extends ConsumerWidget {
             key: const Key('contracts_scroll'),
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
                 sliver: SliverToBoxAdapter(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        maxWidth: _maxContentWidth,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ContractSummaryCards(summary: summary),
+                      const SizedBox(height: 28),
+                      ContractFiltersBar(
+                        filters: filters,
+                        onStatusChanged: (status) => ref
+                            .read(contractFiltersProvider.notifier)
+                            .setStatus(status),
+                        onNumberQueryChanged: (query) => ref
+                            .read(contractFiltersProvider.notifier)
+                            .setNumberQuery(query),
+                        onClear: () =>
+                            ref.read(contractFiltersProvider.notifier).clear(),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          ContractSummaryCards(summary: summary),
-                          const SizedBox(height: 16),
-                          ContractFiltersBar(
-                            filters: filters,
-                            onStatusChanged: (status) => ref
-                                .read(contractFiltersProvider.notifier)
-                                .setStatus(status),
-                            onNumberQueryChanged: (query) => ref
-                                .read(contractFiltersProvider.notifier)
-                                .setNumberQuery(query),
-                            onClear: () => ref
-                                .read(contractFiltersProvider.notifier)
-                                .clear(),
-                          ),
-                        ],
-                      ),
-                    ),
+                    ],
                   ),
                 ),
               ),
               if (items.isEmpty)
                 const SliverToBoxAdapter(
-                  child: AppEmptyState(
-                    icon: Icons.description_outlined,
-                    title: 'Nenhum contrato encontrado',
-                    message:
-                        'Gere contratos a partir de orçamentos aprovados para acompanhar o fluxo de assinatura.',
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(24, 32, 24, 32),
+                    child: AppEmptyState(
+                      title: 'Nenhum contrato encontrado',
+                      message:
+                          'Gere contratos a partir de orçamentos aprovados para acompanhar o fluxo de assinatura.',
+                      iconWidget: AppIcon(
+                        AppIconGlyph.documents,
+                        size: 48,
+                        color: AppColors.primary,
+                      ),
+                    ),
                   ),
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+                  padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
                   sliver: SliverList.separated(
                     itemCount: items.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final contract = items[index];
-                      return Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            maxWidth: _maxContentWidth,
-                          ),
-                          child: AppCard(
-                            padding: const EdgeInsets.all(16),
-                            child: InkWell(
-                              key: Key('contract_list_item_${contract.id}'),
-                              onTap: () => context.push(
-                                AppRoutes.contractDetail(contract.id),
-                              ),
-                              borderRadius: BorderRadius.circular(16),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          contract.contractNumber,
-                                          style: AppTextStyles.titleMedium,
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          '${contract.status.label} · '
-                                          'Orçamento ${contract.quoteId}',
-                                          style: AppTextStyles.caption.copyWith(
-                                            color: AppColors.white
-                                                .withValues(alpha: 0.7),
-                                          ),
-                                        ),
-                                        Text(
-                                          'Gerado: ${_formatDate(contract.generatedAt)} · '
-                                          'Assinado: ${_formatDate(contract.signedAt)}',
-                                          style: AppTextStyles.caption,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const Icon(
-                                    Icons.chevron_right,
-                                    color: AppColors.primary,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                      final quote = ref
+                          .read(quotesProvider.notifier)
+                          .findById(contract.quoteId);
+                      return _ContractListItem(
+                        key: Key('contract_list_item_${contract.id}'),
+                        contractNumber: contract.contractNumber,
+                        status: contract.status,
+                        clientName: ContractQuotePresenter.clientName(quote),
+                        eventName: ContractQuotePresenter.eventName(quote),
+                        eventDate: ContractQuotePresenter.eventDate(quote),
+                        originNumber: ContractQuotePresenter.originNumber(
+                          quote,
                         ),
+                        value: ContractQuotePresenter.value(quote),
+                        generatedAt: contract.generatedAt,
+                        signedAt: contract.signedAt,
+                        onTap: () =>
+                            context.push(AppRoutes.contractDetail(contract.id)),
                       );
                     },
                   ),
@@ -162,5 +142,156 @@ class ContractsScreen extends ConsumerWidget {
         error: (error, _) => AppErrorState(message: '$error'),
       ),
     );
+  }
+}
+
+class _ContractListItem extends StatelessWidget {
+  const _ContractListItem({
+    super.key,
+    required this.contractNumber,
+    required this.status,
+    required this.clientName,
+    required this.eventName,
+    required this.eventDate,
+    this.originNumber,
+    required this.value,
+    required this.generatedAt,
+    required this.signedAt,
+    required this.onTap,
+  });
+
+  final String contractNumber;
+  final ContractStatus status;
+  final String clientName;
+  final String eventName;
+  final String eventDate;
+  final String? originNumber;
+  final String value;
+  final DateTime? generatedAt;
+  final DateTime? signedAt;
+  final VoidCallback onTap;
+
+  String _formatDate(DateTime? value) {
+    if (value == null) return '—';
+    return QuoteDateFormatter.format(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final origin = originNumber;
+    final metaParts = <String>['Evento: $eventDate'];
+    if (origin != null && origin.isNotEmpty) {
+      metaParts.add('Origem: $origin');
+    }
+    metaParts.add('Gerado: ${_formatDate(generatedAt)}');
+    if (signedAt != null) {
+      metaParts.add('Assinado: ${_formatDate(signedAt)}');
+    }
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+          child: Row(
+            children: [
+              Container(
+                width: 4,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: _statusColor(status),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            contractNumber,
+                            style: AppTextStyles.titleMedium.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        ContractStatusBadge(status: status),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      clientName,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.mutedWhite,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      eventName,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.secondaryText,
+                        fontSize: 13,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      metaParts.join(' · '),
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.secondaryText,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    value,
+                    style: AppTextStyles.titleMedium.copyWith(
+                      color: AppColors.primary,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const AppIcon(
+                    AppIconGlyph.chevronRight,
+                    color: AppColors.primary,
+                    size: 22,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Color _statusColor(ContractStatus status) {
+    return switch (status) {
+      ContractStatus.draft => AppColors.secondaryText,
+      ContractStatus.generated => AppColors.primary,
+      ContractStatus.sent => AppColors.warning,
+      ContractStatus.signed => AppColors.success,
+      ContractStatus.cancelled => AppColors.error,
+      ContractStatus.expired => AppColors.secondaryText,
+    };
   }
 }

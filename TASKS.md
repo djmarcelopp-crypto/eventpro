@@ -4,6 +4,34 @@ Registro da task ativa. Tasks concluídas permanecem documentadas em `docs/tasks
 
 ---
 
+## FASE MASTER — Contratos & Assinaturas (PDF Premium + cláusulas + modelos)
+
+**Branch:** `recovery/eventpro-congelado-aprovado`
+
+**Status:** módulo **fechado pelo PO** — PDF Premium de 4 páginas **APROVADO ✅**.
+
+**Objetivo:** consolidar a fase MASTER do módulo Contratos — Biblioteca de Cláusulas (16), Modelos Premium (6), cópia automática de cláusulas ao contrato, editor, pré-visualização e **PDF Premium de 4 páginas** com numeração dinâmica — mantendo `ContractClauses` como fonte única de verdade.
+
+### Etapas
+
+| Etapa | Descrição | Status |
+|-------|-----------|--------|
+| Cláusulas do contrato + Biblioteca | Schema v16→v17 (`contract_clause_library` + `contract_clauses`) | ✅ Concluído |
+| Biblioteca enriquecida | Schema v17→v18 (`applicability` + `summary`) | ✅ Concluído |
+| Modelos Premium | Schema v18→v19 (`category`/`sortOrder` + `contract_template_clauses`) | ✅ Concluído |
+| Fluxo Master | Cópia automática sem duplicação; resolver como fonte única | ✅ Concluído |
+| Editor + Detalhe inteligente | Edição/reordenação de cláusulas; ações por estado | ✅ Concluído |
+| PDF Premium | 4 páginas; numeração dinâmica; QR de validação | ✅ Concluído |
+| Correção de numeração | Remoção da cláusula fixa; `_clauseOrdinal` | ✅ Concluído |
+| Refinamento visual pág. 4 | Disposições → Observações → Assinaturas → Validação → QR | ✅ Concluído |
+| Review Pack final | Documentação + evidências + verificação completa | ✅ Concluído |
+
+**Histórico completo:** `docs/tasks/TASK-031-MASTER.md`. Regras: `docs/business-rules/contracts.md`.
+
+**Verificação final:** `flutter analyze` (0 erros; warnings/infos pré-existentes), `flutter test` (**4010** testes passando), `flutter build macos --release` ✅.
+
+---
+
 ## TASK-032 — Faturamento & Documentos Fiscais
 
 **Branch:** `cursor/task-032-faturamento`
@@ -92,7 +120,11 @@ Registro da task ativa. Tasks concluídas permanecem documentadas em `docs/tasks
 
 **Branch:** `cursor/task-031-contratos`
 
-**Status:** implementada. Histórico completo em `docs/tasks/TASK-031.md`. Regras: `docs/business-rules/contracts.md`.
+**Status:** implementada (MVP) + **fase MASTER concluída** (PDF Premium aprovado pelo PO).
+
+- MVP: histórico completo em `docs/tasks/TASK-031.md`.
+- **Fase MASTER** (biblioteca de cláusulas, modelos Premium, cópia automática, editor, pré-visualização, PDF Premium de 4 páginas): `docs/tasks/TASK-031-MASTER.md`.
+- Regras: `docs/business-rules/contracts.md`.
 
 ---
 

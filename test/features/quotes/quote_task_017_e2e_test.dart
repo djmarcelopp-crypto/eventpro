@@ -26,7 +26,7 @@ void main() {
 
       await openQuoteDetailFromList(tester, quote.id);
 
-      expect(find.text(quote.number), findsWidgets);
+      expect(find.textContaining(quote.number), findsWidgets);
       expect(find.text('Maria Silva'), findsWidgets);
     });
 
@@ -58,7 +58,7 @@ void main() {
       await tester.tap(find.byKey(const Key('quote_not_found_back_button')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Orçamentos'), findsOneWidget);
+      expect(find.textContaining('ORÇAMENTOS'), findsOneWidget);
     });
   });
 
@@ -73,15 +73,15 @@ void main() {
       expect(find.text('Cliente'), findsOneWidget);
       expect(find.text('Maria Silva'), findsWidgets);
       expect(find.text('Evento'), findsOneWidget);
-      expect(find.text('Casamento Ana'), findsOneWidget);
-      expect(find.text('Itens do orçamento (1)'), findsOneWidget);
+      expect(find.text('Casamento Ana'), findsWidgets);
+      expect(find.text('ITENS DO ORÇAMENTO (1)'), findsOneWidget);
       expect(find.text('Caixa de som'), findsOneWidget);
-      expect(find.text('Financeiro'), findsOneWidget);
-      expect(find.text('Observações para o cliente'), findsOneWidget);
+      expect(find.textContaining('RESUMO'), findsOneWidget);
+      expect(find.text('OBSERVAÇÕES PARA O CLIENTE'), findsOneWidget);
       expect(find.text('Observação pública do orçamento'), findsOneWidget);
-      expect(find.text('Observações internas'), findsOneWidget);
+      expect(find.text('OBSERVAÇÕES INTERNAS'), findsOneWidget);
       expect(find.text('Nota interna da equipe'), findsOneWidget);
-      expect(find.text('Histórico de status (1)'), findsOneWidget);
+      expect(find.text('HISTÓRICO DE STATUS (1)'), findsOneWidget);
 
       await expandQuoteStatusHistory(tester);
 
@@ -99,8 +99,8 @@ void main() {
       expect(find.text('Observações para o cliente'), findsNothing);
       expect(find.text('Observações internas'), findsNothing);
       expect(find.text('Cliente'), findsOneWidget);
-      expect(find.text('Itens do orçamento (1)'), findsOneWidget);
-      expect(find.text('Financeiro'), findsOneWidget);
+      expect(find.text('ITENS DO ORÇAMENTO (1)'), findsOneWidget);
+      expect(find.textContaining('RESUMO'), findsOneWidget);
     });
 
     testWidgets('rascunho mostra botão Editar', (tester) async {
@@ -395,10 +395,10 @@ void main() {
             .findById('quote-approve')!;
         expect(quote.status, QuoteStatus.approved);
         expect(quote.approvedAt, quoteE2eFixedNow);
-        expect(quote.isApprovedForContract, isTrue);
-        expect(find.text('Aprovado'), findsWidgets);
-        expect(find.text('Aprovado em'), findsOneWidget);
-        expect(find.text('13/julho/2026 às 10:30'), findsWidgets);
+      expect(quote.isApprovedForContract, isTrue);
+      expect(find.text('Aprovado'), findsWidgets);
+      expect(find.textContaining('Aprovado em'), findsOneWidget);
+      expect(find.textContaining('13/julho/2026 às 10:30'), findsWidgets);
         await expandQuoteStatusHistory(tester);
         expect(find.text('Rascunho → Enviado'), findsOneWidget);
         expect(find.text('Enviado → Aprovado'), findsOneWidget);
@@ -560,7 +560,12 @@ void main() {
         location: AppRoutes.quotes,
       );
 
-      expect(find.text('Rascunho'), findsOneWidget);
+      final itemFinder = find.byKey(const Key('quote_list_item_tap_quote-badge'));
+
+      expect(
+        find.descendant(of: itemFinder, matching: find.text('Rascunho')),
+        findsOneWidget,
+      );
 
       await openQuoteDetailFromList(tester, 'quote-badge');
       await transitionQuoteTo(container, 'quote-badge', QuoteStatus.sent);
@@ -569,8 +574,14 @@ void main() {
       await tester.tap(find.byTooltip('Voltar'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Rascunho'), findsNothing);
-      expect(find.text('Enviado'), findsOneWidget);
+      expect(
+        find.descendant(of: itemFinder, matching: find.text('Rascunho')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: itemFinder, matching: find.text('Enviado')),
+        findsOneWidget,
+      );
     });
 
     testWidgets(
@@ -641,7 +652,13 @@ void main() {
 
         await tester.tap(find.byTooltip('Voltar'));
         await tester.pumpAndSettle();
-        expect(find.text('Orçamentos'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.textContaining('ORÇAMENTOS'),
+          ),
+          findsOneWidget,
+        );
 
         await tester.tap(find.byTooltip('Voltar'));
         await tester.pumpAndSettle();

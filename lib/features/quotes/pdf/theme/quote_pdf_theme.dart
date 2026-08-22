@@ -68,7 +68,7 @@ class QuotePdfFinish {
   /// gold accents, technical table and institutional footer.
   bool get isExecutive => identical(this, executive);
 
-  /// Whether this is the classic neutral "Branco" finish with the simple
+  /// Whether this is the classic neutral "Básico" finish with the simple
   /// logo + centred "ORÇAMENTO" header.
   bool get isClassic => identical(this, light);
 

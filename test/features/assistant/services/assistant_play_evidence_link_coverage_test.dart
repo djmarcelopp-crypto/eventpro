@@ -1127,17 +1127,17 @@ void main() {
       expect(names.contains('playEvidenceLinkCoverage'), isFalse);
     });
 
-    test('56 catalog 225 and schemaVersion 22', () {
+    test('56 catalog 225 and schemaVersion 26', () {
       expect(LocalMockToolExecutor.catalog, hasLength(225));
       final dbSrc = File(
         'lib/core/database/app_database.dart',
       ).readAsStringSync();
-      expect(dbSrc.contains('schemaVersion => 24'), isTrue);
+      expect(dbSrc.contains('schemaVersion => 26'), isTrue);
       final doc = File(
         'docs/assistant/play_evidence_link_coverage.md',
       ).readAsStringSync();
       expect(doc.contains('225'), isTrue);
-      expect(doc.contains('21'), isTrue);
+      expect(doc.contains('26'), isTrue);
     });
 
     test('57 viewed idempotent by messageId', () async {

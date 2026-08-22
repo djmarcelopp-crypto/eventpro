@@ -20,6 +20,7 @@ import 'fakes/fake_settings_cnpj_lookup_service.dart';
 import '../agenda/fakes/agenda_block_repository_test_overrides.dart';
 import '../catalog/fakes/catalog_repository_test_overrides.dart';
 import '../clients/fakes/client_repository_test_overrides.dart';
+import '../contracts/fakes/contracts_repository_test_overrides.dart';
 import '../quotes/fakes/quote_repository_test_overrides.dart';
 import 'fakes/company_profile_repository_test_overrides.dart';
 
@@ -53,6 +54,7 @@ void main() {
             ...clientRepositoryOverrides(),
             ...companyProfileRepositoryOverrides(),
             ...catalogRepositoryOverrides(),
+            ...contractBootstrapOverrides(),
             ...quoteRepositoryOverrides(),
             ...agendaBlockRepositoryOverrides(),
             companyLogoPickerProvider.overrideWithValue(fakeLogoPicker),
@@ -204,7 +206,7 @@ void main() {
 
       AppRouter.router.go(AppRoutes.dashboard);
       await tester.pumpAndSettle();
-      expect(find.text('Centro de Operações'), findsOneWidget);
+      expect(find.text('Visão Geral'), findsOneWidget);
     });
 
     testWidgets('criar perfil mínimo exibe status Incompleto', (tester) async {

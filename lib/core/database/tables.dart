@@ -975,3 +975,283 @@ class ContractClauses extends Table {
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
+
+/// LOTE OPERACIONAL (FASE 3B) — raiz do lote operacional.
+///
+/// Um lote é uma fotografia operacional de um orçamento aprovado: referencia
+/// o [Quotes] de origem (RESTRICT) e snapshot os campos de cabeçalho no
+/// momento da criação. O orçamento continua sendo a fonte de verdade; o lote
+/// nunca muta o orçamento.
+@DataClassName('OperationalLotRow')
+@TableIndex(name: 'idx_operational_lots_quote_id', columns: {#quoteId})
+@TableIndex(name: 'idx_operational_lots_number', columns: {#number}, unique: true)
+@TableIndex(name: 'idx_operational_lots_status', columns: {#status})
+@TableIndex(name: 'idx_operational_lots_created_at', columns: {#createdAt})
+class OperationalLots extends Table {
+  @override
+  String get tableName => 'operational_lots';
+
+  TextColumn get id => text()();
+
+  /// Quote that originated the lot. RESTRICT on delete — a lot pins its quote.
+  TextColumn get quoteId => text().references(
+        Quotes,
+        #id,
+        onDelete: KeyAction.restrict,
+      )();
+
+  /// Sequential number in the `LOT-YYYY-NNNN` shape. UNIQUE enforced by index.
+  TextColumn get number => text()();
+
+  /// Serialized [OperationalLotStatus] name (`planned`, `preparing`, …).
+  TextColumn get status => text()();
+
+  /// Header snapshots copied from the quote at creation time.
+  TextColumn get eventName => text().nullable()();
+  TextColumn get clientName => text().nullable()();
+  IntColumn get eventDate => integer().nullable()();
+  TextColumn get venueName => text().nullable()();
+
+  /// Team member responsible for the operation. SET NULL on delete.
+  TextColumn get responsibleTeamMemberId => text().nullable().references(
+        TeamMembers,
+        #id,
+        onDelete: KeyAction.setNull,
+      )();
+
+  TextColumn get notes => text().nullable()();
+  IntColumn get createdAt => integer()();
+  IntColumn get updatedAt => integer()();
+  IntColumn get finalizedAt => integer().nullable()();
+  IntColumn get cancelledAt => integer().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// LOTE OPERACIONAL — linha de equipamento do lote.
+///
+/// Referencia o [Equipments] do estoque (RESTRICT — sem duplicação de
+/// inventário) e snapshot o nome + quantidade planejada no momento da criação.
+/// As quantidades operacionais (separação/check/saída/retorno) são preenchidas
+/// pela equipe e nunca mutam o registro de estoque.
+@DataClassName('LotEquipmentItemRow')
+@TableIndex(name: 'idx_lot_equipment_items_lot_id', columns: {#lotId})
+@TableIndex(name: 'idx_lot_equipment_items_equipment_id', columns: {#equipmentId})
+class LotEquipmentItems extends Table {
+  @override
+  String get tableName => 'lot_equipment_items';
+
+  TextColumn get id => text()();
+  TextColumn get lotId => text().references(
+        OperationalLots,
+        #id,
+        onDelete: KeyAction.cascade,
+      )();
+  TextColumn get equipmentId => text().references(
+        Equipments,
+        #id,
+        onDelete: KeyAction.restrict,
+      )();
+
+  /// Snapshot of the equipment name at lot creation time.
+  TextColumn get equipmentName => text()();
+
+  /// Planned quantity copied from the quote at creation time (frozen).
+  IntColumn get plannedQuantity => integer()();
+
+  /// Operational quantities tracked by the team during the flow.
+  IntColumn get separatedQuantity =>
+      integer().withDefault(const Constant(0))();
+  IntColumn get checkedQuantity => integer().withDefault(const Constant(0))();
+  IntColumn get departureQuantity =>
+      integer().withDefault(const Constant(0))();
+  IntColumn get returnQuantity => integer().withDefault(const Constant(0))();
+
+  TextColumn get observation => text().nullable()();
+  IntColumn get createdAt => integer()();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// LOTE OPERACIONAL — colaborador escalado no lote.
+///
+/// Referencia o [TeamMembers] (fonte principal do cadastro) e o [TeamRoles],
+/// ambos RESTRICT, e snapshot os dados operacionais relevantes no momento da
+/// criação (nome, função, diária e avaliação) para preservar a fotografia
+/// operacional mesmo que o cadastro mude depois.
+@DataClassName('LotTeamMemberRow')
+@TableIndex(name: 'idx_lot_team_members_lot_id', columns: {#lotId})
+@TableIndex(name: 'idx_lot_team_members_team_member_id', columns: {#teamMemberId})
+@TableIndex(name: 'idx_lot_team_members_role_id', columns: {#roleId})
+class LotTeamMembers extends Table {
+  @override
+  String get tableName => 'lot_team_members';
+
+  TextColumn get id => text()();
+  TextColumn get lotId => text().references(
+        OperationalLots,
+        #id,
+        onDelete: KeyAction.cascade,
+      )();
+  TextColumn get teamMemberId => text().references(
+        TeamMembers,
+        #id,
+        onDelete: KeyAction.restrict,
+      )();
+  TextColumn get roleId => text().references(
+        TeamRoles,
+        #id,
+        onDelete: KeyAction.restrict,
+      )();
+
+  /// Operational snapshots at lot creation time.
+  TextColumn get name => text()();
+  TextColumn get roleName => text()();
+  IntColumn get dailyRate => integer()();
+
+  /// Snapshot of the professional rating (1–5), `null` when not evaluated.
+  IntColumn get professionalRating => integer().nullable()();
+
+  /// Marks the member responsible for the operation (display in the lot).
+  BoolColumn get isResponsible =>
+      boolean().withDefault(const Constant(false))();
+
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// LOTE OPERACIONAL — veículo alocado no lote.
+///
+/// Referencia o [Vehicles] (RESTRICT — sem segundo registro de frota) e
+/// snapshot a placa. Janela planejada e motorista são copiados do
+/// `quote_vehicles` no momento da criação. Saídas/retornos reais são
+/// registrados via [LotMovements] apontando para esta linha.
+@DataClassName('LotVehicleRow')
+@TableIndex(name: 'idx_lot_vehicles_lot_id', columns: {#lotId})
+@TableIndex(name: 'idx_lot_vehicles_vehicle_id', columns: {#vehicleId})
+@TableIndex(name: 'idx_lot_vehicles_driver_id', columns: {#driverTeamMemberId})
+class LotVehicles extends Table {
+  @override
+  String get tableName => 'lot_vehicles';
+
+  TextColumn get id => text()();
+  TextColumn get lotId => text().references(
+        OperationalLots,
+        #id,
+        onDelete: KeyAction.cascade,
+      )();
+  TextColumn get vehicleId => text().references(
+        Vehicles,
+        #id,
+        onDelete: KeyAction.restrict,
+      )();
+
+  /// Plate snapshot at lot creation time.
+  TextColumn get plate => text()();
+
+  /// Optional driver. SET NULL on delete.
+  TextColumn get driverTeamMemberId => text().nullable().references(
+        TeamMembers,
+        #id,
+        onDelete: KeyAction.setNull,
+      )();
+
+  /// Planned window copied from `quote_vehicles` at lot creation time.
+  IntColumn get plannedDepartureAt => integer().nullable()();
+  IntColumn get plannedReturnAt => integer().nullable()();
+
+  TextColumn get notes => text().nullable()();
+  IntColumn get createdAt => integer()();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// LOTE OPERACIONAL — item de checklist do lote.
+///
+/// Checklist híbrido: itens são gerados a partir do perfil do orçamento e
+/// podem ser editados/adicionados manualmente. Vinculado ao lote (CASCADE).
+@DataClassName('LotChecklistItemRow')
+@TableIndex(name: 'idx_lot_checklist_items_lot_order', columns: {
+  #lotId,
+  #sortOrder,
+})
+class LotChecklistItems extends Table {
+  @override
+  String get tableName => 'lot_checklist_items';
+
+  TextColumn get id => text()();
+  TextColumn get lotId => text().references(
+        OperationalLots,
+        #id,
+        onDelete: KeyAction.cascade,
+      )();
+  TextColumn get title => text()();
+
+  /// Serialized [LotChecklistCategory] name.
+  TextColumn get category => text()();
+
+  /// Manual ordering inside the lot checklist.
+  IntColumn get sortOrder => integer()();
+
+  BoolColumn get isDone => boolean().withDefault(const Constant(false))();
+  IntColumn get completedAt => integer().nullable()();
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// LOTE OPERACIONAL — evento auditável de saída/retorno.
+///
+/// Um lote pode possuir múltiplos veículos; cada movimento identifica qual
+/// [LotVehicles] o realizou (`lotVehicleId`, SET NULL quando aplicável).
+/// Registra também o tipo, momento, responsável e notas.
+@DataClassName('LotMovementRow')
+@TableIndex(name: 'idx_lot_movements_lot_occurred', columns: {
+  #lotId,
+  #occurredAt,
+})
+@TableIndex(name: 'idx_lot_movements_vehicle_id', columns: {#lotVehicleId})
+class LotMovements extends Table {
+  @override
+  String get tableName => 'lot_movements';
+
+  TextColumn get id => text()();
+  TextColumn get lotId => text().references(
+        OperationalLots,
+        #id,
+        onDelete: KeyAction.cascade,
+      )();
+
+  /// The vehicle that performed the movement. SET NULL when the vehicle line
+  /// is removed. `null` for lots without vehicles.
+  TextColumn get lotVehicleId => text().nullable().references(
+        LotVehicles,
+        #id,
+        onDelete: KeyAction.setNull,
+      )();
+
+  /// Serialized [LotMovementKind] name (`departure`, `arrival`, `returning`).
+  TextColumn get kind => text()();
+  IntColumn get occurredAt => integer()();
+
+  /// Responsible for the movement. SET NULL on delete.
+  TextColumn get responsibleTeamMemberId => text().nullable().references(
+        TeamMembers,
+        #id,
+        onDelete: KeyAction.setNull,
+      )();
+
+  TextColumn get notes => text().nullable()();
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}

@@ -68,8 +68,6 @@ class DashboardScreen extends ConsumerWidget {
         context.go(AppRoutes.vehicles);
       case DashboardModuleId.contracts:
         context.go(AppRoutes.contracts);
-      case DashboardModuleId.billing:
-        context.go(AppRoutes.invoices);
       case DashboardModuleId.settings:
         context.go(AppRoutes.settings);
     }
@@ -84,7 +82,7 @@ class DashboardScreen extends ConsumerWidget {
     final operationsAsync = ref.watch(dashboardOperationsProvider);
 
     return Scaffold(
-      appBar: const AppPageHeader(title: 'Centro de Operações'),
+      appBar: const AppPageHeader(title: 'Visão Geral'),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final moduleColumns = _columnCountForWidth(constraints.maxWidth);
@@ -127,6 +125,29 @@ class DashboardScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: _sectionSpacing),
+                    operationsAsync.when(
+                      data: (snapshot) => _OperationsBody(
+                        snapshot: snapshot,
+                        bodyWidth: constraints.maxWidth,
+                        kpiColumns: kpiColumns,
+                        cardWidthFor: _cardWidthFor,
+                        gridSpacing: _gridSpacing,
+                      ),
+                      loading: () => _OperationsBody(
+                        snapshot: DashboardOperationsSnapshot.empty,
+                        bodyWidth: constraints.maxWidth,
+                        kpiColumns: kpiColumns,
+                        cardWidthFor: _cardWidthFor,
+                        gridSpacing: _gridSpacing,
+                      ),
+                      error: (_, _) => Text(
+                        'Não foi possível carregar a visão geral.',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: AppColors.error,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: _sectionSpacing),
                     const DashboardSectionHeader(title: 'Módulos'),
                     const SizedBox(height: _gridSpacing),
                     Wrap(
@@ -145,29 +166,6 @@ class DashboardScreen extends ConsumerWidget {
                             ),
                           ),
                       ],
-                    ),
-                    const SizedBox(height: _sectionSpacing),
-                    operationsAsync.when(
-                      data: (snapshot) => _OperationsBody(
-                        snapshot: snapshot,
-                        bodyWidth: constraints.maxWidth,
-                        kpiColumns: kpiColumns,
-                        cardWidthFor: _cardWidthFor,
-                        gridSpacing: _gridSpacing,
-                      ),
-                      loading: () => _OperationsBody(
-                        snapshot: DashboardOperationsSnapshot.empty,
-                        bodyWidth: constraints.maxWidth,
-                        kpiColumns: kpiColumns,
-                        cardWidthFor: _cardWidthFor,
-                        gridSpacing: _gridSpacing,
-                      ),
-                      error: (_, _) => Text(
-                        'Não foi possível carregar o centro de operações.',
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.error,
-                        ),
-                      ),
                     ),
                   ],
                 ),
@@ -201,7 +199,7 @@ class _OperationsBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const DashboardSectionHeader(title: 'Indicadores operacionais'),
+        const DashboardSectionHeader(title: 'Resumo do dia'),
         const SizedBox(height: 12),
         Wrap(
           key: const Key('dashboard_kpi_grid'),

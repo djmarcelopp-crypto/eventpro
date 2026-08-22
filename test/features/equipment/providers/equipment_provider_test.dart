@@ -46,6 +46,7 @@ void main() {
               categoryId: 'cat-sound',
               totalQuantity: 3,
               status: EquipmentStatus.available,
+              barcode: '7891234567890',
               createdAt: fixedNow,
               updatedAt: fixedNow,
             ),
@@ -56,7 +57,27 @@ void main() {
       final items = container.read(equipmentProvider).value!;
       expect(items, hasLength(1));
       expect(items.first.name, 'Microfone');
+      expect(items.first.barcode, '7891234567890');
       expect(items.first.id, isNotEmpty);
+    });
+
+    test('updateEquipment persists barcode changes', () async {
+      final created = await container
+          .read(equipmentProvider.notifier)
+          .addEquipment(buildTestEquipment(id: '', name: 'LED'));
+      final equipment = created.equipment!;
+      expect(equipment.barcode, isNull);
+
+      final updated = await container
+          .read(equipmentProvider.notifier)
+          .updateEquipment(
+            equipment.copyWith(barcode: '1234567890128'),
+          );
+      expect(updated.isSuccess, isTrue);
+      expect(
+        container.read(equipmentProvider).value!.first.barcode,
+        '1234567890128',
+      );
     });
 
     test('updateEquipment and deleteEquipment update state', () async {

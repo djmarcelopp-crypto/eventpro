@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_header_action.dart';
+import '../quotes/providers/quotes_provider.dart';
 import '../quotes/utils/quote_date_formatter.dart';
 import 'contracts_feedback.dart';
 import 'models/contract_status.dart';
 import 'providers/contract_template_provider.dart';
 import 'providers/quote_contract_provider.dart';
+import 'widgets/contract_status_badge.dart';
 
 class QuoteContractsScreen extends ConsumerWidget {
   const QuoteContractsScreen({super.key, required this.quoteId});
@@ -49,7 +55,13 @@ class QuoteContractsScreen extends ConsumerWidget {
                         for (final template in templates)
                           DropdownMenuItem(
                             value: template.id,
-                            child: Text(template.name),
+                            child: Text(
+                              template.clauseCount > 0
+                                  ? '${template.name} '
+                                      '(${template.clauseCount} '
+                                      '${template.clauseCount == 1 ? 'cláusula' : 'cláusulas'})'
+                                  : template.name,
+                            ),
                           ),
                       ],
                       onChanged: (value) => setState(() => templateId = value),
@@ -92,89 +104,264 @@ class QuoteContractsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final itemsAsync = ref.watch(quoteContractProvider(quoteId));
     final summaryAsync = ref.watch(quoteContractSummaryProvider(quoteId));
+    final quote = ref.read(quotesProvider.notifier).findById(quoteId);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Contratos do orçamento'),
+        toolbarHeight: 108,
+        automaticallyImplyLeading: false,
+        centerTitle: false,
+        titleSpacing: 24,
+        leadingWidth: 152,
+        leading: Tooltip(
+          message: 'Voltar',
+          child: TextButton.icon(
+            key: const Key('quote_contracts_back_button'),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go(AppRoutes.quotes);
+              }
+            },
+            icon: const Icon(Icons.arrow_back, size: 20),
+            label: const Text('Orçamento'),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.secondaryText,
+              textStyle: AppTextStyles.bodyMedium.copyWith(
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ),
+        title: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'JURÍDICO',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.primary,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 2.2,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Contratos do orçamento',
+              style: AppTextStyles.headlineMedium.copyWith(fontSize: 24),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.white,
+        elevation: 0,
         actions: [
-          IconButton(
+          AppHeaderAction(
             key: const Key('quote_contract_generate'),
-            icon: const Icon(Icons.add),
+            glyph: AppIconGlyph.add,
+            tooltip: 'Gerar contrato',
             onPressed: () => _generate(context, ref),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                InkWell(
+                  key: const Key('quote_contracts_brand_logo'),
+                  onTap: () => context.go(AppRoutes.dashboard),
+                  borderRadius: BorderRadius.circular(6),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                    child: Text(
+                      'EVENTPRO',
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.primary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 3,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
       body: itemsAsync.when(
         data: (items) {
           final summary = summaryAsync.value;
+          final latest = summary?.latestContract;
           return ListView(
             key: const Key('quote_contract_list'),
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
             children: [
-              AppCard(
-                key: const Key('quote_contract_summary_status'),
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  'Status atual: ${summary?.latestStatus?.label ?? 'Nenhum'}',
-                  style: AppTextStyles.titleMedium,
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 960),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AppCard(
+                        key: const Key('quote_contract_summary_status'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 16,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    quote?.number ?? 'Orçamento',
+                                    style: AppTextStyles.titleMedium.copyWith(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Contratos vinculados',
+                                    style: AppTextStyles.caption.copyWith(
+                                      color: AppColors.secondaryText,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (latest != null)
+                              ContractStatusBadge(status: latest.status)
+                            else
+                              Text(
+                                'Sem contrato',
+                                style: AppTextStyles.bodyMedium.copyWith(
+                                  color: AppColors.secondaryText,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      if (items.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 40),
+                          child: Center(
+                            child: Text(
+                              'Nenhum contrato associado a este orçamento.',
+                              style: TextStyle(color: AppColors.secondaryText),
+                            ),
+                          ),
+                        )
+                      else
+                        for (final item in items) ...[
+                          AppCard(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 16,
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 4,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: _statusColor(item.status),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              item.contractNumber,
+                                              style:
+                                                  AppTextStyles.titleMedium
+                                                      .copyWith(
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          ContractStatusBadge(
+                                            status: item.status,
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        'Status: ${item.status.label}',
+                                        style: AppTextStyles.bodyMedium
+                                            .copyWith(
+                                          color: AppColors.secondaryText,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'Gerado: ${_formatDate(item.generatedAt)} · '
+                                        'Enviado: ${_formatDate(item.sentAt)} · '
+                                        'Assinado: ${_formatDate(item.signedAt)}',
+                                        style: AppTextStyles.caption.copyWith(
+                                          color: AppColors.secondaryText,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                IconButton(
+                                  key: Key('quote_contract_cancel_${item.id}'),
+                                  icon: const AppIcon(
+                                    AppIconGlyph.cancel,
+                                    size: 24,
+                                    color: AppColors.secondaryText,
+                                  ),
+                                  tooltip: 'Cancelar contrato',
+                                  onPressed: () async {
+                                    final result = await ref
+                                        .read(
+                                          quoteContractProvider(quoteId)
+                                              .notifier,
+                                        )
+                                        .cancel(item.id);
+                                    if (result.isSuccess) {
+                                      ContractsFeedbackPresenter.showSnackBar(
+                                        ContractsFeedback.contractCancelled,
+                                      );
+                                    } else {
+                                      ContractsFeedbackPresenter.showError(
+                                        ContractsFeedbackPresenter
+                                            .contractWriteError(result),
+                                      );
+                                    }
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
-              if (items.isEmpty)
-                const Text('Nenhum contrato associado a este orçamento.')
-              else
-                for (final item in items) ...[
-                  AppCard(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.contractNumber,
-                                style: AppTextStyles.titleMedium,
-                              ),
-                              Text('Status: ${item.status.label}'),
-                              Text(
-                                'Gerado: ${_formatDate(item.generatedAt)} · '
-                                'Enviado: ${_formatDate(item.sentAt)} · '
-                                'Assinado: ${_formatDate(item.signedAt)}',
-                                style: AppTextStyles.caption.copyWith(
-                                  color: AppColors.white.withValues(alpha: 0.7),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          key: Key('quote_contract_cancel_${item.id}'),
-                          icon: const Icon(Icons.cancel_outlined),
-                          onPressed: () async {
-                            final result = await ref
-                                .read(quoteContractProvider(quoteId).notifier)
-                                .cancel(item.id);
-                            if (result.isSuccess) {
-                              ContractsFeedbackPresenter.showSnackBar(
-                                ContractsFeedback.contractCancelled,
-                              );
-                            } else {
-                              ContractsFeedbackPresenter.showError(
-                                ContractsFeedbackPresenter.contractWriteError(
-                                  result,
-                                ),
-                              );
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
             ],
           );
         },
@@ -182,5 +369,16 @@ class QuoteContractsScreen extends ConsumerWidget {
         error: (error, _) => Center(child: Text('$error')),
       ),
     );
+  }
+
+  Color _statusColor(ContractStatus status) {
+    return switch (status) {
+      ContractStatus.draft => AppColors.secondaryText,
+      ContractStatus.generated => AppColors.primary,
+      ContractStatus.sent => AppColors.warning,
+      ContractStatus.signed => AppColors.success,
+      ContractStatus.cancelled => AppColors.error,
+      ContractStatus.expired => AppColors.secondaryText,
+    };
   }
 }

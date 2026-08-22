@@ -60,6 +60,8 @@ void main() {
         description: 'JBL 15"',
         categoryId: 'cat-1',
         serialNumber: 'SN-1',
+        barcode: '7891234567890',
+        imageReference: 'equipment/images/eq-1_1.jpg',
         totalQuantity: 4,
         status: EquipmentStatus.maintenance,
         createdAt: createdAt,
@@ -68,6 +70,8 @@ void main() {
 
       final companion = EquipmentMapper.toInsertCompanion(original);
       expect(companion.status.value, 'maintenance');
+      expect(companion.barcode.value, '7891234567890');
+      expect(companion.imageReference.value, 'equipment/images/eq-1_1.jpg');
 
       final restored = await persistAndReload(original);
 
@@ -76,13 +80,15 @@ void main() {
       expect(restored.description, original.description);
       expect(restored.categoryId, original.categoryId);
       expect(restored.serialNumber, original.serialNumber);
+      expect(restored.barcode, original.barcode);
+      expect(restored.imageReference, original.imageReference);
       expect(restored.totalQuantity, original.totalQuantity);
       expect(restored.status, EquipmentStatus.maintenance);
       expect(restored.createdAt, original.createdAt);
       expect(restored.updatedAt, original.updatedAt);
     });
 
-    test('maps null serialNumber', () async {
+    test('maps null serialNumber, barcode and imageReference', () async {
       final original = Equipment(
         id: 'eq-2',
         name: 'Microfone',
@@ -95,6 +101,8 @@ void main() {
 
       final restored = await persistAndReload(original);
       expect(restored.serialNumber, isNull);
+      expect(restored.barcode, isNull);
+      expect(restored.imageReference, isNull);
       expect(restored.status, EquipmentStatus.available);
     });
   });

@@ -2,6 +2,7 @@ import 'quote_client_snapshot.dart';
 import 'quote_company_snapshot.dart';
 import 'quote_event_snapshot.dart';
 import 'quote_line_item.dart';
+import 'quote_revision_change.dart';
 import 'quote_status.dart';
 import 'quote_status_history_entry.dart';
 
@@ -22,11 +23,16 @@ class Quote {
     this.notes,
     this.internalNotes,
     this.companySnapshot,
+    this.revision = 1,
+    this.responsibleName,
+    this.paymentTerms,
+    List<QuoteRevisionChange> revisionChanges = const [],
     required this.createdAt,
     required this.updatedAt,
     this.approvedAt,
   })  : items = List.unmodifiable(items),
-        statusHistory = List.unmodifiable(statusHistory);
+        statusHistory = List.unmodifiable(statusHistory),
+        revisionChanges = List.unmodifiable(revisionChanges);
 
   final String id;
   final String number;
@@ -43,6 +49,21 @@ class Quote {
   final String? notes;
   final String? internalNotes;
   final QuoteCompanySnapshot? companySnapshot;
+
+  /// Revision counter (FASE 3 — Orçamentos). Default 1; incrementado quando
+  /// alterações pós-aprovação forem aceitas (fluxo futuro).
+  final int revision;
+
+  /// Nome do responsável pelo orçamento (FASE 3). Opcional.
+  final String? responsibleName;
+
+  /// Condições comerciais do orçamento (FASE 3). Opcional; independente das
+  /// condições do snapshot da empresa.
+  final String? paymentTerms;
+
+  /// Alterações registradas após a aprovação (FASE 3 — fundação de dados).
+  final List<QuoteRevisionChange> revisionChanges;
+
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? approvedAt;
@@ -65,6 +86,10 @@ class Quote {
     String? notes,
     String? internalNotes,
     QuoteCompanySnapshot? companySnapshot,
+    int? revision,
+    String? responsibleName,
+    String? paymentTerms,
+    List<QuoteRevisionChange>? revisionChanges,
     DateTime? createdAt,
     DateTime? updatedAt,
     DateTime? approvedAt,
@@ -72,6 +97,8 @@ class Quote {
     bool clearNotes = false,
     bool clearInternalNotes = false,
     bool clearApprovedAt = false,
+    bool clearResponsibleName = false,
+    bool clearPaymentTerms = false,
   }) {
     return Quote(
       id: id ?? this.id,
@@ -90,6 +117,13 @@ class Quote {
       internalNotes:
           clearInternalNotes ? null : (internalNotes ?? this.internalNotes),
       companySnapshot: companySnapshot ?? this.companySnapshot,
+      revision: revision ?? this.revision,
+      responsibleName: clearResponsibleName
+          ? null
+          : (responsibleName ?? this.responsibleName),
+      paymentTerms:
+          clearPaymentTerms ? null : (paymentTerms ?? this.paymentTerms),
+      revisionChanges: revisionChanges ?? this.revisionChanges,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       approvedAt: clearApprovedAt ? null : (approvedAt ?? this.approvedAt),

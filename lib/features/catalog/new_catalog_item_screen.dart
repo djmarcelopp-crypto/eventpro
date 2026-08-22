@@ -29,15 +29,20 @@ import 'utils/catalog_navigation.dart';
 import 'utils/catalog_price_formatter.dart';
 import 'widgets/catalog_item_image_form_section.dart';
 import 'widgets/catalog_item_type_selector.dart';
+import 'widgets/catalog_package_component_selector_sheet.dart';
 import 'widgets/catalog_package_components_section.dart';
 
 class NewCatalogItemScreen extends ConsumerStatefulWidget {
   const NewCatalogItemScreen({
     super.key,
     this.itemId,
+    this.initialType,
   });
 
   final String? itemId;
+
+  /// Type preselected when creating a new item from the list filters.
+  final CatalogItemType? initialType;
 
   @override
   ConsumerState<NewCatalogItemScreen> createState() =>
@@ -56,10 +61,10 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
   final _packageUnitController =
       TextEditingController(text: CatalogPackageConstants.unit);
 
-  CatalogItemType _type = CatalogItemType.equipment;
   CatalogItemType? _originalType;
   CatalogCategory _category = CatalogCategory.sound;
   CatalogBillingUnit _billingUnit = CatalogBillingUnit.unit;
+  late CatalogItemType _type;
   bool _active = true;
   bool _initializedForEdit = false;
   final List<CatalogPackageComponentEntry> _packageComponents = [];
@@ -76,6 +81,11 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
   bool get _isEditing => widget.itemId != null;
 
   bool get _isPackage => _type.isPackage;
+
+  /// When editing an existing package, the type is fixed: the type selector is
+  /// not rendered at all, so the package cannot be converted into a simple item.
+  bool get _hideTypeSelectorForPackageEdit =>
+      _isEditing && _originalType?.isPackage == true;
 
   Set<CatalogItemType> get _disabledTypes {
     if (!_isEditing || _originalType == null) {
@@ -105,6 +115,7 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
   @override
   void initState() {
     super.initState();
+    _type = widget.initialType ?? CatalogItemType.equipment;
     if (_isEditing) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _initializeForEditIfNeeded();
@@ -269,17 +280,36 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
     setState(() => _type = nextType);
   }
 
-  void _addPackageComponent(CatalogItem item) {
+  void _addPackageComponents(
+    List<CatalogPackageComponentSelection> selections,
+  ) {
     setState(() {
-      _packageComponents.add(
-        CatalogPackageComponentEntry(
-          component: CatalogPackageComponent.fromCatalogItem(
-            item: item,
-            quantityPerPackage: 1,
+      for (final selection in selections) {
+        final existingIndex = _packageComponents.indexWhere(
+          (entry) =>
+              entry.component.catalogItemId == selection.item.id,
+        );
+        if (existingIndex >= 0) {
+          final existing = _packageComponents[existingIndex];
+          final current =
+              CatalogQuantityParser.tryParse(existing.quantityController.text) ??
+                  0;
+          existing.quantityController.text =
+              CatalogQuantityParser.formatForInput(current + selection.quantity);
+          continue;
+        }
+        _packageComponents.add(
+          CatalogPackageComponentEntry(
+            component: CatalogPackageComponent.fromCatalogItem(
+              item: selection.item,
+              quantityPerPackage: selection.quantity,
+            ),
+            quantityController: TextEditingController(
+              text: CatalogQuantityParser.formatForInput(selection.quantity),
+            ),
           ),
-          quantityController: TextEditingController(text: '1'),
-        ),
-      );
+        );
+      }
     });
   }
 
@@ -640,12 +670,14 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        CatalogItemTypeSelector(
-                          selected: _type,
-                          disabledTypes: _disabledTypes,
-                          onChanged: _saving ? (_) {} : _handleTypeChanged,
-                        ),
-                        const SizedBox(height: _fieldSpacing),
+                        if (!_hideTypeSelectorForPackageEdit) ...[
+                          CatalogItemTypeSelector(
+                            selected: _type,
+                            disabledTypes: _disabledTypes,
+                            onChanged: _saving ? (_) {} : _handleTypeChanged,
+                          ),
+                          const SizedBox(height: _fieldSpacing),
+                        ],
                         AppTextField(
                           key: const Key('catalog_name_field'),
                           label: 'Nome',
@@ -655,31 +687,33 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
                           validator: CatalogFormValidators.validateName,
                         ),
                         const SizedBox(height: _fieldSpacing),
-                        KeyedSubtree(
-                          key: ValueKey(
-                            'catalog_category_dropdown_$_initializedForEdit$_category',
+                        if (!_isPackage) ...[
+                          KeyedSubtree(
+                            key: ValueKey(
+                              'catalog_category_dropdown_$_initializedForEdit$_category',
+                            ),
+                            child: DropdownButtonFormField<CatalogCategory>(
+                              key: const Key('catalog_category_field'),
+                              initialValue: _category,
+                              decoration: _dropdownDecoration('Categoria'),
+                              items: [
+                                for (final category in CatalogCategory.values)
+                                  DropdownMenuItem(
+                                    value: category,
+                                    child: Text(category.label),
+                                  ),
+                              ],
+                              onChanged: (value) {
+                                if (value != null) {
+                                  setState(() {
+                                    _category = value;
+                                  });
+                                }
+                              },
+                            ),
                           ),
-                          child: DropdownButtonFormField<CatalogCategory>(
-                            key: const Key('catalog_category_field'),
-                            initialValue: _category,
-                            decoration: _dropdownDecoration('Categoria'),
-                            items: [
-                              for (final category in CatalogCategory.values)
-                                DropdownMenuItem(
-                                  value: category,
-                                  child: Text(category.label),
-                                ),
-                            ],
-                            onChanged: (value) {
-                              if (value != null) {
-                                setState(() {
-                                  _category = value;
-                                });
-                              }
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: _fieldSpacing),
+                          const SizedBox(height: _fieldSpacing),
+                        ],
                         AppTextField(
                           key: const Key('catalog_description_field'),
                           label: 'Descrição',
@@ -752,13 +786,13 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
                         ),
                         const SizedBox(height: _fieldSpacing),
                         if (_isPackage) ...[
-                          CatalogPackageComponentsSection(
-                            entries: _packageComponents,
-                            catalogItems: catalogItems,
-                            enabled: !_saving,
-                            onAdd: _addPackageComponent,
-                            onRemove: _removePackageComponent,
-                          ),
+                        CatalogPackageComponentsSection(
+                          entries: _packageComponents,
+                          catalogItems: catalogItems,
+                          enabled: !_saving,
+                          onAddMultiple: _addPackageComponents,
+                          onRemove: _removePackageComponent,
+                        ),
                           const SizedBox(height: _fieldSpacing),
                         ],
                         CatalogItemImageFormSection(

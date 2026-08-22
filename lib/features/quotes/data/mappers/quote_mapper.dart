@@ -11,6 +11,7 @@ import 'package:eventpro/features/quotes/models/quote_event_snapshot.dart';
 import 'package:eventpro/features/quotes/models/quote_line_item.dart';
 import 'package:eventpro/features/quotes/models/quote_package_component_snapshot.dart';
 import 'package:eventpro/features/quotes/models/quote_pix_key_type.dart';
+import 'package:eventpro/features/quotes/models/quote_revision_change.dart';
 import 'package:eventpro/features/quotes/models/quote_status.dart';
 import 'package:eventpro/features/quotes/models/quote_status_history_entry.dart';
 import 'package:uuid/uuid.dart';
@@ -27,6 +28,7 @@ abstract class QuoteMapper {
     required Map<String, List<QuoteLinePackageComponentRow>>
     packageComponentsByLineItemId,
     required List<QuoteStatusHistoryRow> statusHistory,
+    List<QuoteRevisionChangeRow> revisionChanges = const [],
   }) {
     return Quote(
       id: quote.id,
@@ -53,6 +55,10 @@ abstract class QuoteMapper {
       companySnapshot: companySnapshot == null
           ? null
           : _companySnapshotToDomain(companySnapshot),
+      revision: quote.revision,
+      responsibleName: quote.responsibleName,
+      paymentTerms: quote.paymentTerms,
+      revisionChanges: revisionChanges.map(_revisionChangeToDomain).toList(),
       createdAt: TimestampConverter.fromUtcMillis(quote.createdAt),
       updatedAt: TimestampConverter.fromUtcMillis(quote.updatedAt),
       approvedAt: quote.approvedAt == null
@@ -73,6 +79,9 @@ abstract class QuoteMapper {
       validUntil: Value(CivilDateConverter.toIsoDate(quote.validUntil)),
       notes: Value(quote.notes),
       internalNotes: Value(quote.internalNotes),
+      revision: Value(quote.revision),
+      responsibleName: Value(quote.responsibleName),
+      paymentTerms: Value(quote.paymentTerms),
       createdAt: TimestampConverter.toUtcMillis(quote.createdAt),
       updatedAt: TimestampConverter.toUtcMillis(quote.updatedAt),
       approvedAt: Value(
@@ -233,6 +242,32 @@ abstract class QuoteMapper {
     ];
   }
 
+  static List<QuoteRevisionChangesCompanion> toRevisionChangeCompanions(
+    Quote quote,
+  ) {
+    final changes = quote.revisionChanges;
+    return [
+      for (var i = 0; i < changes.length; i++)
+        QuoteRevisionChangesCompanion.insert(
+          id: changes[i].id,
+          quoteId: quote.id,
+          sortOrder: i,
+          kind: changes[i].kind.storageName,
+          description: changes[i].description,
+          fieldName: Value(changes[i].fieldName),
+          beforeValue: Value(changes[i].beforeValue),
+          afterValue: Value(changes[i].afterValue),
+          changedAt: TimestampConverter.toUtcMillis(changes[i].changedAt),
+          reviewed: Value(changes[i].reviewed),
+          reviewedAt: Value(
+            changes[i].reviewedAt == null
+                ? null
+                : TimestampConverter.toUtcMillis(changes[i].reviewedAt!),
+          ),
+        ),
+    ];
+  }
+
   static QuoteLineItem _lineItemToDomain(
     QuoteLineItemRow row,
     List<QuoteLinePackageComponentRow> componentRows,
@@ -273,6 +308,24 @@ abstract class QuoteMapper {
           : _parseStatus(row.previousStatus!),
       newStatus: _parseStatus(row.newStatus),
       changedAt: TimestampConverter.fromUtcMillis(row.changedAt),
+    );
+  }
+
+  static QuoteRevisionChange _revisionChangeToDomain(
+    QuoteRevisionChangeRow row,
+  ) {
+    return QuoteRevisionChange(
+      id: row.id,
+      kind: QuoteRevisionChangeKind.fromStorageName(row.kind),
+      description: row.description,
+      fieldName: row.fieldName,
+      beforeValue: row.beforeValue,
+      afterValue: row.afterValue,
+      changedAt: TimestampConverter.fromUtcMillis(row.changedAt),
+      reviewed: row.reviewed,
+      reviewedAt: row.reviewedAt == null
+          ? null
+          : TimestampConverter.fromUtcMillis(row.reviewedAt!),
     );
   }
 

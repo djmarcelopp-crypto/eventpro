@@ -10,6 +10,7 @@ part of '../app_database.dart';
     QuoteLinePackageComponents,
     QuoteStatusHistory,
     QuoteNumberSequences,
+    QuoteRevisionChanges,
   ],
 )
 class QuotesDao extends DatabaseAccessor<AppDatabase> with _$QuotesDaoMixin {
@@ -113,6 +114,23 @@ class QuotesDao extends DatabaseAccessor<AppDatabase> with _$QuotesDaoMixin {
         .get();
   }
 
+  Future<List<QuoteRevisionChangeRow>> getAllRevisionChangesOrdered() {
+    return (select(quoteRevisionChanges)..orderBy([
+          (row) => OrderingTerm.asc(row.quoteId),
+          (row) => OrderingTerm.asc(row.sortOrder),
+        ]))
+        .get();
+  }
+
+  Future<List<QuoteRevisionChangeRow>> getRevisionChangesByQuoteId(
+    String quoteId,
+  ) {
+    return (select(quoteRevisionChanges)
+          ..where((row) => row.quoteId.equals(quoteId))
+          ..orderBy([(row) => OrderingTerm.asc(row.sortOrder)]))
+        .get();
+  }
+
   /// Reserves the next sequential number for [year] and inserts the full
   /// quote graph inside a single transaction. If any step fails, the whole
   /// transaction is rolled back, including the sequence reservation, so the
@@ -126,6 +144,7 @@ class QuotesDao extends DatabaseAccessor<AppDatabase> with _$QuotesDaoMixin {
     required List<QuoteLineItemsCompanion> lineItems,
     required List<QuoteLinePackageComponentsCompanion> packageComponents,
     required List<QuoteStatusHistoryCompanion> statusHistory,
+    List<QuoteRevisionChangesCompanion> revisionChanges = const [],
   }) {
     return transaction(() async {
       final number = await _reserveNextNumber(year);
@@ -145,6 +164,9 @@ class QuotesDao extends DatabaseAccessor<AppDatabase> with _$QuotesDaoMixin {
       for (final entry in statusHistory) {
         await into(quoteStatusHistory).insert(entry);
       }
+      for (final change in revisionChanges) {
+        await into(quoteRevisionChanges).insert(change);
+      }
 
       return number;
     });
@@ -162,6 +184,7 @@ class QuotesDao extends DatabaseAccessor<AppDatabase> with _$QuotesDaoMixin {
     required List<QuoteLineItemsCompanion> lineItems,
     required List<QuoteLinePackageComponentsCompanion> packageComponents,
     required List<QuoteStatusHistoryCompanion> statusHistory,
+    List<QuoteRevisionChangesCompanion> revisionChanges = const [],
   }) {
     return transaction(() async {
       final updated = await update(quotes).replace(quote);
@@ -194,6 +217,13 @@ class QuotesDao extends DatabaseAccessor<AppDatabase> with _$QuotesDaoMixin {
       )..where((row) => row.quoteId.equals(quoteId))).go();
       for (final entry in statusHistory) {
         await into(quoteStatusHistory).insert(entry);
+      }
+
+      await (delete(
+        quoteRevisionChanges,
+      )..where((row) => row.quoteId.equals(quoteId))).go();
+      for (final change in revisionChanges) {
+        await into(quoteRevisionChanges).insert(change);
       }
 
       return true;

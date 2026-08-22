@@ -2,6 +2,7 @@ import 'package:eventpro/app/router/app_router.dart';
 import 'package:eventpro/core/navigation/app_shell.dart';
 import 'package:eventpro/core/navigation/app_shell_destination.dart';
 import 'package:eventpro/core/theme/app_colors.dart';
+import 'package:eventpro/core/theme/app_icons.dart';
 import 'package:eventpro/core/widgets/app_page_header.dart';
 import 'package:eventpro/features/assistant/presentation/play/play_page.dart';
 import 'package:flutter/material.dart';
@@ -64,6 +65,17 @@ void main() {
       );
       expect(rail.indicatorColor, AppColors.primary);
       expect(rail.selectedIconTheme?.color, AppColors.background);
+      // Label selecionado legível sobre o fundo dourado (não dourado-no-dourado).
+      expect(rail.selectedLabelTextStyle?.color, AppColors.background);
+      // Ícone do destino selecionado usa cor escura de alto contraste.
+      final selectedGlyph = appShellDestinations[rail.selectedIndex ?? 0].glyph;
+      final selectedIcon = tester.widgetList<AppIcon>(
+        find.byWidgetPredicate(
+          (widget) => widget is AppIcon && widget.glyph == selectedGlyph,
+        ),
+      );
+      expect(selectedIcon, isNotEmpty);
+      expect(selectedIcon.first.color, AppColors.background);
     });
 
     testWidgets('desktop menu button collapses and restores rail', (
@@ -112,6 +124,44 @@ void main() {
         appShellSelectedIndex(AppRoutes.assistant),
         appShellDestinations.indexWhere((d) => d.label == 'PLAY'),
       );
+    });
+
+    test(
+      'Faturamento is not a lateral destination and Billing route remains',
+      () {
+        expect(
+          appShellDestinations.any((d) => d.label == 'Faturamento'),
+          isFalse,
+        );
+        expect(AppRoutes.invoices, '/invoices');
+      },
+    );
+
+    test('operations lots highlight Operações in the rail', () {
+      final logisticsIndex = appShellDestinations.indexWhere(
+        (d) => d.label == 'Logística',
+      );
+      final operationsIndex = appShellDestinations.indexWhere(
+        (d) => d.label == 'Operações',
+      );
+      final overviewIndex = appShellDestinations.indexWhere(
+        (d) => d.label == 'Visão Geral',
+      );
+      expect(logisticsIndex, greaterThanOrEqualTo(0));
+      expect(operationsIndex, greaterThanOrEqualTo(0));
+      expect(overviewIndex, greaterThanOrEqualTo(0));
+      expect(logisticsIndex, isNot(equals(operationsIndex)));
+      expect(operationsIndex, isNot(equals(overviewIndex)));
+
+      // Lista e ficha da operação destacam OPERAÇÕES; veículos destacam
+      // LOGÍSTICA; o painel inicial destaca VISÃO GERAL.
+      expect(appShellSelectedIndex(AppRoutes.operationsLots), operationsIndex);
+      expect(
+        appShellSelectedIndex(AppRoutes.operationsLotDetail('lot-1')),
+        operationsIndex,
+      );
+      expect(appShellSelectedIndex(AppRoutes.vehicles), logisticsIndex);
+      expect(appShellSelectedIndex(AppRoutes.dashboard), overviewIndex);
     });
 
     testWidgets('rail selects PLAY when location is /assistant', (

@@ -59,6 +59,50 @@ QuotePdfDocumentData buildSamplePdfDocumentData({
   return (QuotePdfDocumentBuilder.build(quote) as QuotePdfBuildSuccess).data;
 }
 
+/// Extracts the destination URIs of the real link annotations embedded in a
+/// generated PDF. Link annotations are written as page objects (`/Annots`
+/// with `/Subtype /Link`), which stay uncompressed, so the URIs are readable
+/// in the raw document.
+List<String> extractPdfLinkUris(Uint8List bytes) {
+  final content = latin1.decode(bytes, allowInvalid: true);
+  final matches = RegExp(r'/URI\s*\(([^)]*)\)').allMatches(content);
+  return [for (final m in matches) m.group(1)!];
+}
+
+/// Empresa com todos os canais comerciais configurados: WhatsApp, telefone
+/// fixo distinto, e-mail, site e Instagram.
+QuoteCompanySnapshot fullContactCompanySnapshot() {
+  return QuoteCompanySnapshot(
+    identification: const QuoteCompanyIdentification(
+      tradeName: 'DJ Marcelo PP',
+      legalName: 'Marcelo PP Festas LTDA',
+      cnpjDigits: '11222333000181',
+    ),
+    contact: const QuoteCompanyContact(
+      phoneDigits: '67999990000',
+      whatsAppDigits: '67988887777',
+      email: 'contato@djmarcelo.com',
+      website: 'https://djmarcelo.com',
+      instagram: '@djmarcelopp',
+    ),
+    address: const QuoteCompanyAddress(
+      street: 'Rua Example',
+      number: '100',
+      city: 'Campo Grande',
+      state: 'MS',
+    ),
+    payment: const QuoteCompanyPayment(
+      pixKeyType: QuotePixKeyType.email,
+      pixKey: 'pix@empresa.com',
+      beneficiaryName: 'Empresa LTDA',
+      paymentTerms: '50% na reserva',
+    ),
+    captureStatus: QuoteCompanyCaptureStatus.configured,
+    capturedAt: DateTime(2026, 7, 13),
+    logoReference: 'quotes/company-assets/quote_1.png',
+  );
+}
+
 List<QuoteLineItem> buildManyQuoteLineItems({
   int count = 30,
   String? description,

@@ -30,7 +30,9 @@ abstract class QuotePdfGenerationCoordinator {
 
     try {
       // Issuer logo: strictly the company custom logo (secondary). The
-      // EventPRO identity is always loaded separately and stays primary.
+      // EventPRO platform logo is still loaded and passed for API
+      // compatibility, but it is no longer rendered on the document — the
+      // issuing company is the protagonist.
       final logoBytes = await ref.read(quotePdfLogoLoaderProvider).loadIssuerOnly(
             logoReference: success.data.company.logoReference,
           );

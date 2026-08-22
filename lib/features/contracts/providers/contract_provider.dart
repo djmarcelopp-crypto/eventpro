@@ -68,6 +68,28 @@ class ContractNotifier extends AsyncNotifier<List<Contract>> {
     return result;
   }
 
+  /// Registra o caminho do PDF gerado no contrato ([Contract.filePath]).
+  Future<ContractOperationResult> saveFilePath(
+    String id,
+    String filePath,
+  ) async {
+    final result = await _service.applyFilePath(id: id, filePath: filePath);
+    if (result.isSuccess && result.contract != null) {
+      await _upsert(result.contract!);
+    }
+    return result;
+  }
+
+  /// Atualiza as observações do contrato — campo editável do próprio
+  /// documento ([Contract.notes]). Não altera dados comerciais do orçamento.
+  Future<ContractOperationResult> updateNotes(String id, String notes) async {
+    final result = await _service.updateNotes(id: id, notes: notes);
+    if (result.isSuccess && result.contract != null) {
+      await _upsert(result.contract!);
+    }
+    return result;
+  }
+
   Future<void> _upsert(Contract contract) async {
     final current = state.value ?? const <Contract>[];
     final exists = current.any((item) => item.id == contract.id);

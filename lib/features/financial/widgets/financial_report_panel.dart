@@ -5,12 +5,15 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_date_field.dart';
+import '../../../core/widgets/app_section_header.dart';
+import '../models/financial_category_total.dart';
 import '../models/financial_flow_kind.dart';
 import '../models/financial_period_report.dart';
 import '../models/financial_report_period.dart';
 import '../providers/financial_period_report_provider.dart';
 import '../providers/financial_report_query_provider.dart';
 import '../utils/financial_display_formatter.dart';
+import 'financial_monthly_evolution_chart.dart';
 
 class FinancialReportPanel extends ConsumerWidget {
   const FinancialReportPanel({super.key});
@@ -65,12 +68,12 @@ class FinancialReportPanel extends ConsumerWidget {
 
     return AppCard(
       key: const Key('financial_report_panel'),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Relatórios', style: AppTextStyles.titleMedium),
-          const SizedBox(height: 12),
+          const AppSectionHeader(title: 'Relatórios'),
+          const SizedBox(height: 14),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -106,11 +109,12 @@ class FinancialReportPanel extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           reportAsync.when(
-            data: (report) => _ReportBody(report: report, monthLabels: _monthLabels),
+            data: (report) =>
+                _ReportBody(report: report, monthLabels: _monthLabels),
             loading: () => const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
+              padding: EdgeInsets.symmetric(vertical: 24),
               child: Center(
                 key: Key('financial_report_loading'),
                 child: CircularProgressIndicator(),
@@ -142,125 +146,211 @@ class _ReportBody extends StatelessWidget {
           key: const Key('financial_report_period_label'),
           'Período: ${FinancialDisplayFormatter.civilDate(report.period.start)}'
           ' – ${FinancialDisplayFormatter.civilDate(report.period.end)}',
-          style: AppTextStyles.bodyMedium.copyWith(color: AppColors.mutedWhite),
+          style: AppTextStyles.caption.copyWith(
+            color: AppColors.mutedWhite,
+            fontSize: 12,
+          ),
         ),
         const SizedBox(height: 12),
-        _IndicatorRow(
-          key: const Key('financial_report_income'),
-          label: 'Receitas',
-          value: FinancialDisplayFormatter.money(report.totalIncomeCents),
-          color: AppColors.success,
+        _SummaryStrip(report: report),
+        const SizedBox(height: 20),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final sideBySide = constraints.maxWidth >= 780;
+            final categoryCard = _CategorySummary(report: report);
+            final evolutionCard = _MonthlyEvolution(
+              report: report,
+              monthLabels: monthLabels,
+            );
+            if (!sideBySide) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  categoryCard,
+                  const SizedBox(height: 16),
+                  evolutionCard,
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: categoryCard),
+                const SizedBox(width: 16),
+                Expanded(child: evolutionCard),
+              ],
+            );
+          },
         ),
-        _IndicatorRow(
-          key: const Key('financial_report_expense'),
-          label: 'Despesas',
-          value: FinancialDisplayFormatter.money(report.totalExpenseCents),
-          color: AppColors.error,
-        ),
-        _IndicatorRow(
-          key: const Key('financial_report_balance'),
-          label: 'Saldo',
-          value: FinancialDisplayFormatter.money(report.balanceCents),
-          color: report.balanceCents >= 0 ? AppColors.success : AppColors.error,
-        ),
-        _IndicatorRow(
-          key: const Key('financial_report_entry_count'),
-          label: 'Lançamentos',
-          value: '${report.entryCount}',
-        ),
-        _IndicatorRow(
-          key: const Key('financial_report_pending_count'),
-          label: 'Pendentes',
-          value: '${report.pendingEntryCount}',
-          color: AppColors.warning,
-        ),
-        const SizedBox(height: 16),
-        Text('Por categoria', style: AppTextStyles.titleMedium.copyWith(fontSize: 16)),
-        const SizedBox(height: 8),
-        if (report.categoryTotals.isEmpty)
+      ],
+    );
+  }
+}
+
+/// Compact numeric summary: the five period indicators condensed into a
+/// single low-density strip so the charts keep visual protagonism.
+class _SummaryStrip extends StatelessWidget {
+  const _SummaryStrip({required this.report});
+
+  final FinancialPeriodReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final balanceColor = report.balanceCents >= 0
+        ? AppColors.success
+        : AppColors.error;
+    final items = [
+      _SummaryItemData(
+        key: const Key('financial_report_income'),
+        label: 'Receitas',
+        value: FinancialDisplayFormatter.money(report.totalIncomeCents),
+        color: AppColors.success,
+      ),
+      _SummaryItemData(
+        key: const Key('financial_report_expense'),
+        label: 'Despesas',
+        value: FinancialDisplayFormatter.money(report.totalExpenseCents),
+        color: AppColors.error,
+      ),
+      _SummaryItemData(
+        key: const Key('financial_report_balance'),
+        label: 'Saldo',
+        value: FinancialDisplayFormatter.money(report.balanceCents),
+        color: balanceColor,
+      ),
+      _SummaryItemData(
+        key: const Key('financial_report_entry_count'),
+        label: 'Lançamentos',
+        value: '${report.entryCount}',
+      ),
+      _SummaryItemData(
+        key: const Key('financial_report_pending_count'),
+        label: 'Pendentes',
+        value: '${report.pendingEntryCount}',
+        color: AppColors.warning,
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 620;
+        final card = AppCard(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: wide
+              ? Row(
+                  children: [
+                    for (var i = 0; i < items.length; i++) ...[
+                      if (i > 0) const _VerticalDivider(),
+                      Expanded(child: _SummaryItem(data: items[i])),
+                    ],
+                  ],
+                )
+              : Wrap(
+                  children: [
+                    for (var i = 0; i < items.length; i++)
+                      SizedBox(
+                        width: (constraints.maxWidth - 8) / 2,
+                        child: _SummaryItem(data: items[i]),
+                      ),
+                  ],
+                ),
+        );
+        return card;
+      },
+    );
+  }
+}
+
+class _SummaryItemData {
+  const _SummaryItemData({
+    required this.key,
+    required this.label,
+    required this.value,
+    this.color,
+  });
+
+  final Key key;
+  final String label;
+  final String value;
+  final Color? color;
+}
+
+class _SummaryItem extends StatelessWidget {
+  const _SummaryItem({required this.data});
+
+  final _SummaryItemData data;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      key: data.key,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Text(
-            'Nenhuma categoria no período.',
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.mutedWhite,
+            data.label,
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.secondaryText,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.8,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            data.value,
+            style: AppTextStyles.titleMedium.copyWith(
+              color: data.color ?? AppColors.white,
+              fontSize: 14,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CategorySummary extends StatelessWidget {
+  const _CategorySummary({required this.report});
+
+  final FinancialPeriodReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const AppSectionHeader(title: 'Por categoria'),
+        const SizedBox(height: 12),
+        if (report.categoryTotals.isEmpty)
+          const _ChartEmptyState(
+            icon: Icons.category_outlined,
+            message: 'Nenhuma categoria no período.',
           )
         else
-          ...report.categoryTotals.map(
-            (total) => Padding(
-              key: Key('financial_report_category_${total.categoryId}'),
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${total.categoryName} (${total.kind.label})',
-                      style: AppTextStyles.bodyMedium,
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < report.categoryTotals.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 14),
+                  _CategoryBarRow(
+                    key: Key(
+                      'financial_report_category_'
+                      '${report.categoryTotals[i].categoryId}',
                     ),
-                  ),
-                  Text(
-                    '${total.entryCount} · '
-                    '${FinancialDisplayFormatter.money(total.totalCents)}',
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: total.kind.color,
-                    ),
+                    total: report.categoryTotals[i],
+                    maxCents: report.categoryTotals
+                        .map((total) => total.totalCents)
+                        .fold(0, (a, b) => a > b ? a : b),
                   ),
                 ],
-              ),
-            ),
-          ),
-        const SizedBox(height: 16),
-        Text(
-          'Evolução mensal',
-          style: AppTextStyles.titleMedium.copyWith(fontSize: 16),
-        ),
-        const SizedBox(height: 8),
-        if (report.monthlyEvolution.isEmpty)
-          Text(
-            'Sem meses no período.',
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.mutedWhite,
-            ),
-          )
-        else
-          SingleChildScrollView(
-            key: const Key('financial_report_monthly_table'),
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              headingRowHeight: 36,
-              dataRowMinHeight: 36,
-              dataRowMaxHeight: 40,
-              columns: const [
-                DataColumn(label: Text('Mês')),
-                DataColumn(label: Text('Receitas'), numeric: true),
-                DataColumn(label: Text('Despesas'), numeric: true),
-                DataColumn(label: Text('Saldo'), numeric: true),
-              ],
-              rows: [
-                for (final point in report.monthlyEvolution)
-                  DataRow(
-                    cells: [
-                      DataCell(
-                        Text(
-                          '${monthLabels[point.month - 1]}/${point.year}',
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          FinancialDisplayFormatter.money(point.incomeCents),
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          FinancialDisplayFormatter.money(point.expenseCents),
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          FinancialDisplayFormatter.money(point.balanceCents),
-                        ),
-                      ),
-                    ],
-                  ),
               ],
             ),
           ),
@@ -269,38 +359,138 @@ class _ReportBody extends StatelessWidget {
   }
 }
 
-class _IndicatorRow extends StatelessWidget {
-  const _IndicatorRow({
+class _CategoryBarRow extends StatelessWidget {
+  const _CategoryBarRow({
     super.key,
-    required this.label,
-    required this.value,
-    this.color,
+    required this.total,
+    required this.maxCents,
   });
 
-  final String label;
-  final String value;
-  final Color? color;
+  final FinancialCategoryTotal total;
+  final int maxCents;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.mutedWhite,
+    final ratio = maxCents <= 0 ? 0.0 : total.totalCents / maxCents;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 3,
+              height: 14,
+              decoration: BoxDecoration(
+                color: total.kind.color,
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                total.categoryName,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.white,
+                  fontWeight: FontWeight.w500,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              '${total.entryCount} · '
+              '${FinancialDisplayFormatter.money(total.totalCents)}',
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: total.kind.color,
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: ratio.clamp(0.02, 1.0),
+            minHeight: 7,
+            backgroundColor: AppColors.surfaceVariant,
+            valueColor: AlwaysStoppedAnimation<Color>(total.kind.color),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MonthlyEvolution extends StatelessWidget {
+  const _MonthlyEvolution({required this.report, required this.monthLabels});
+
+  final FinancialPeriodReport report;
+  final List<String> monthLabels;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const AppSectionHeader(title: 'Evolução mensal'),
+        const SizedBox(height: 12),
+        if (report.monthlyEvolution.isEmpty)
+          const _ChartEmptyState(
+            icon: Icons.show_chart,
+            message: 'Sem meses no período.',
+          )
+        else
+          AppCard(
+            padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
+            child: FinancialMonthlyEvolutionChart(
+              key: const Key('financial_report_monthly_chart'),
+              points: report.monthlyEvolution,
+              monthLabels: monthLabels,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Elegant compact empty state used inside the chart areas so the dashboard
+/// composition stays intact even with no data.
+class _ChartEmptyState extends StatelessWidget {
+  const _ChartEmptyState({required this.icon, required this.message});
+
+  final IconData icon;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 40),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 30, color: AppColors.border),
+          const SizedBox(height: 10),
           Text(
-            value,
-            style: AppTextStyles.bodyLarge.copyWith(color: color),
+            message,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.mutedWhite,
+            ),
           ),
         ],
       ),
     );
+  }
+}
+
+class _VerticalDivider extends StatelessWidget {
+  const _VerticalDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(width: 1, height: 30, color: AppColors.border);
   }
 }

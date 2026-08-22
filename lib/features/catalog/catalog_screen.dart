@@ -1,17 +1,23 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text_styles.dart';
 import 'catalog_list_feedback.dart';
+import 'catalog_item_type.dart';
+import 'providers/catalog_list_controller.dart';
 import 'providers/catalog_provider.dart';
-import 'utils/catalog_navigation.dart';
+import 'utils/catalog_list_labels.dart';
 import 'widgets/catalog_empty_state.dart';
-import 'widgets/catalog_list_item.dart';
+import 'widgets/catalog_list_item_row.dart';
+import 'widgets/catalog_no_results.dart';
+import 'widgets/catalog_page_header.dart';
+import 'widgets/catalog_pagination_bar.dart';
+import 'widgets/catalog_search_field.dart';
+import 'widgets/catalog_section_header.dart';
+import 'widgets/catalog_sort_selector.dart';
+import 'widgets/catalog_type_filter_bar.dart';
 
 class CatalogScreen extends ConsumerStatefulWidget {
   const CatalogScreen({super.key});
@@ -21,15 +27,21 @@ class CatalogScreen extends ConsumerStatefulWidget {
 }
 
 class _CatalogScreenState extends ConsumerState<CatalogScreen> {
-  static const _maxContentWidth = 960.0;
-  static const _cardMainAxisExtent = 315.0;
+  final _searchController = TextEditingController();
 
-  Future<void> _openItemDetail(String itemId) async {
-    await context.push<void>(AppRoutes.catalogDetail(itemId));
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _openItemDetail(String itemId) {
+    context.push(AppRoutes.catalogDetail(itemId));
   }
 
   Future<void> _openNewItem() async {
-    final created = await context.push<bool>(AppRoutes.catalogNew);
+    final type = ref.read(catalogListControllerProvider).typeFilter;
+    final created = await context.push<bool>(AppRoutes.catalogNew, extra: type);
 
     if (created == true && mounted) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -42,85 +54,93 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     }
   }
 
-  int _crossAxisCount(double width) {
-    if (width < 520) {
-      return 1;
-    }
-    if (width < 800) {
-      return 2;
-    }
-    return 3;
+  void _setQuery(String value) {
+    ref.read(catalogListControllerProvider.notifier).setQuery(value);
+  }
+
+  void _setTypeFilter(CatalogItemType? value) {
+    ref.read(catalogListControllerProvider.notifier).setTypeFilter(value);
+  }
+
+  void _setSort(CatalogListSort value) {
+    ref.read(catalogListControllerProvider.notifier).setSort(value);
   }
 
   @override
   Widget build(BuildContext context) {
     final items = ref.watch(catalogProvider);
+    final state = ref.watch(catalogListControllerProvider);
+    final view = computeCatalogListView(items: items, state: state);
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Voltar',
-          onPressed: () => CatalogNavigation.leaveCatalog(context),
-        ),
-        title: Text(
-          'Catálogo',
-          style: AppTextStyles.headlineMedium.copyWith(
-            fontSize: 20,
-          ),
-        ),
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.white,
-        elevation: 0,
-        actions: [
-          if (items.isNotEmpty)
-            IconButton(
-              key: const Key('catalog_app_bar_new_button'),
-              icon: const Icon(Icons.add),
-              tooltip: 'Novo item',
-              onPressed: _openNewItem,
-            ),
-        ],
+      appBar: CatalogPageHeader(
+        title: 'Catálogo',
+        count: items.length,
+        typeFilter: state.typeFilter,
+        onNewItem: _openNewItem,
       ),
       body: items.isEmpty
-          ? CatalogEmptyState(
-              onNewItem: _openNewItem,
-            )
-          : LayoutBuilder(
-              builder: (context, constraints) {
-                final contentWidth = constraints.maxWidth < _maxContentWidth
-                    ? constraints.maxWidth
-                    : _maxContentWidth;
-                final crossAxisCount = _crossAxisCount(contentWidth);
-                const horizontalPadding = 24.0;
-                const spacing = 16.0;
-
-                return Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: _maxContentWidth,
-                    ),
-                    child: GridView.builder(
-                      key: const Key('catalog_items_grid'),
-                      padding: const EdgeInsets.all(horizontalPadding),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: crossAxisCount,
-                        crossAxisSpacing: spacing,
-                        mainAxisSpacing: spacing,
-                        mainAxisExtent: _cardMainAxisExtent,
+          ? CatalogEmptyState(onNewItem: _openNewItem)
+          : ListView(
+              key: const Key('catalog_scroll'),
+              padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+              children: [
+                CatalogSearchField(
+                  controller: _searchController,
+                  onChanged: _setQuery,
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: CatalogTypeFilterBar(
+                        selected: state.typeFilter,
+                        onChanged: _setTypeFilter,
                       ),
-                      itemCount: items.length,
-                      itemBuilder: (context, index) {
-                        final item = items[index];
-                        return CatalogListItem(
-                          item: item,
-                          onTap: () => unawaited(_openItemDetail(item.id)),
-                        );
-                      },
                     ),
-                  ),
-                );
-              },
+                    const SizedBox(width: 12),
+                    CatalogSortSelector(
+                      selected: state.sort,
+                      onChanged: _setSort,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 28),
+                CatalogSectionHeader(
+                  title: CatalogListLabels.sectionTitle(state.typeFilter),
+                ),
+                const SizedBox(height: 12),
+                if (view.pageItems.isEmpty)
+                  const CatalogNoResults()
+                else
+                  for (final item in view.pageItems)
+                    Column(
+                      children: [
+                        CatalogListItemRow(
+                          key: Key('catalog_list_item_${item.id}'),
+                          item: item,
+                          onTap: () => _openItemDetail(item.id),
+                        ),
+                        const Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: AppColors.border,
+                        ),
+                      ],
+                    ),
+                const SizedBox(height: 12),
+                CatalogPaginationBar(
+                  page: state.page,
+                  pageSize: CatalogListUiState.pageSize,
+                  totalItems: view.totalFiltered,
+                  totalPages: view.totalPages,
+                  typeFilter: state.typeFilter,
+                  onPageChanged: (page) => ref
+                      .read(catalogListControllerProvider.notifier)
+                      .goToPage(page),
+                ),
+              ],
             ),
     );
   }

@@ -29,7 +29,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Módulos'), findsOneWidget);
-    expect(find.text('Centro de Operações'), findsOneWidget);
+    expect(find.text('Visão Geral'), findsOneWidget);
     expect(find.byKey(const Key('dashboard_kpi_grid')), findsOneWidget);
     expect(find.byKey(const Key('dashboard_kpi_events_today')), findsOneWidget);
     expect(find.byKey(const Key('dashboard_alerts_card')), findsNothing);
@@ -40,5 +40,34 @@ void main() {
     expect(find.text('Últimos faturamentos'), findsNothing);
     expect(find.text('Atividades recentes'), findsNothing);
     expect(find.text('Clientes'), findsOneWidget);
+  });
+
+  testWidgets('FASE 5: card Lotes Operacionais não aparece no grid', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          dashboardOperationsProvider.overrideWith(
+            (ref) => const AsyncValue.data(DashboardOperationsSnapshot.empty),
+          ),
+        ],
+        child: const MaterialApp(home: DashboardScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Módulos'), findsOneWidget);
+    expect(find.text('Lotes Operacionais'), findsNothing);
+    // Os demais módulos permanecem.
+    expect(find.text('Clientes'), findsOneWidget);
+    expect(find.text('Orçamentos'), findsOneWidget);
+    expect(find.text('Logística'), findsOneWidget);
+    expect(find.text('Configurações'), findsOneWidget);
   });
 }

@@ -108,7 +108,7 @@ void main() {
 
         await scrollToPdfSection(tester);
 
-        expect(find.text('Documento PDF'), findsOneWidget);
+        expect(find.text('DOCUMENTO PDF'), findsOneWidget);
         expect(
           find.byKey(const Key('quote_detail_pdf_view_button')),
           findsOneWidget,

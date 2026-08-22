@@ -1,9 +1,16 @@
+import 'package:eventpro/features/contracts/contract_clause_library_screen.dart';
 import 'package:eventpro/features/contracts/contract_detail_screen.dart';
+import 'package:eventpro/features/contracts/contract_editor_screen.dart';
+import 'package:eventpro/features/contracts/contract_template_detail_screen.dart';
 import 'package:eventpro/features/contracts/contract_templates_screen.dart';
 import 'package:eventpro/features/contracts/contracts_screen.dart';
 import 'package:eventpro/features/contracts/models/contract.dart';
+import 'package:eventpro/features/contracts/models/contract_clause.dart';
+import 'package:eventpro/features/contracts/models/contract_clause_library_item.dart';
 import 'package:eventpro/features/contracts/models/contract_status.dart';
 import 'package:eventpro/features/contracts/models/contract_template.dart';
+import 'package:eventpro/features/contracts/models/contract_template_category.dart';
+import 'package:eventpro/features/contracts/models/contract_template_clause.dart';
 import 'package:eventpro/features/contracts/providers/contract_provider.dart';
 import 'package:eventpro/features/contracts/providers/contract_template_provider.dart';
 import 'package:eventpro/features/contracts/providers/quote_contract_provider.dart';
@@ -14,6 +21,7 @@ import 'package:eventpro/features/quotes/models/quote_client_type.dart';
 import 'package:eventpro/features/quotes/models/quote_event_snapshot.dart';
 import 'package:eventpro/features/quotes/models/quote_status.dart';
 import 'package:eventpro/features/quotes/models/quote_status_history_entry.dart';
+import 'package:eventpro/features/quotes/providers/quotes_provider.dart';
 import 'package:eventpro/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +31,8 @@ import 'package:go_router/go_router.dart';
 
 import '../quotes/fakes/fake_quote_repository.dart';
 import 'fakes/contracts_repository_test_overrides.dart';
+import 'fakes/fake_contract_clause_library_repository.dart';
+import 'fakes/fake_contract_clause_repository.dart';
 import 'fakes/fake_contract_repository.dart';
 import 'fakes/fake_contract_template_repository.dart';
 
@@ -64,6 +74,9 @@ ContractTemplate buildTestTemplate({
   String id = 'template-1',
   String name = 'Padrão',
   bool active = true,
+  ContractTemplateCategory category = ContractTemplateCategory.geral,
+  int sortOrder = 0,
+  List<ContractTemplateClause> clauses = const [],
 }) {
   final now = DateTime(2026, 1, 1);
   return ContractTemplate(
@@ -71,6 +84,44 @@ ContractTemplate buildTestTemplate({
     name: name,
     description: 'Modelo padrão',
     active: active,
+    category: category,
+    sortOrder: sortOrder,
+    clauses: clauses,
+    createdAt: now,
+    updatedAt: now,
+  );
+}
+
+ContractClauseLibraryItem buildTestLibraryItem({
+  String id = 'lib-1',
+  String title = 'Objeto do contrato',
+  String content = 'O presente instrumento tem por objeto...',
+  int position = 1,
+}) {
+  final now = DateTime(2026, 1, 1);
+  return ContractClauseLibraryItem(
+    id: id,
+    title: title,
+    content: content,
+    active: true,
+    position: position,
+    createdAt: now,
+    updatedAt: now,
+  );
+}
+
+ContractTemplateClause buildTestTemplateClause({
+  required String templateId,
+  required String libraryClauseId,
+  int position = 1,
+  bool isMandatory = true,
+}) {
+  final now = DateTime(2026, 1, 1);
+  return ContractTemplateClause(
+    templateId: templateId,
+    libraryClauseId: libraryClauseId,
+    position: position,
+    isMandatory: isMandatory,
     createdAt: now,
     updatedAt: now,
   );
@@ -82,6 +133,8 @@ Contract buildTestContract({
   String contractNumber = 'CTR-2026-0001',
   ContractStatus status = ContractStatus.draft,
   String? templateId,
+  String? filePath,
+  String notes = '',
   DateTime? generatedAt,
   DateTime? sentAt,
   DateTime? signedAt,
@@ -94,6 +147,8 @@ Contract buildTestContract({
     templateId: templateId,
     contractNumber: contractNumber,
     status: status,
+    filePath: filePath,
+    notes: notes,
     generatedAt: generatedAt,
     sentAt: sentAt,
     signedAt: signedAt,
@@ -108,11 +163,15 @@ Future<ProviderContainer> pumpContractsApp(
   List<Contract> contracts = const [],
   List<ContractTemplate>? templates,
   List<Quote> quotes = const [],
+  List<ContractClause> clauses = const [],
+  List<ContractClauseLibraryItem> libraryItems = const [],
   String initialLocation = '/contracts',
   List<Override> extraOverrides = const [],
   FakeContractRepository? contractRepository,
   FakeContractTemplateRepository? templateRepository,
   FakeQuoteRepository? quoteRepository,
+  FakeContractClauseRepository? clauseRepository,
+  FakeContractClauseLibraryRepository? clauseLibraryRepository,
   DateTime Function()? clock,
 }) async {
   final resolvedTemplates = templates ?? [buildTestTemplate()];
@@ -122,6 +181,10 @@ Future<ProviderContainer> pumpContractsApp(
       FakeContractTemplateRepository(initialTemplates: resolvedTemplates);
   final quoteRepo =
       quoteRepository ?? FakeQuoteRepository(initialQuotes: quotes);
+  final clausesRepo =
+      clauseRepository ?? FakeContractClauseRepository(initialClauses: clauses);
+  final libraryRepo = clauseLibraryRepository ??
+      FakeContractClauseLibraryRepository(initialItems: libraryItems);
 
   final container = ProviderContainer(
     overrides: [
@@ -129,6 +192,8 @@ Future<ProviderContainer> pumpContractsApp(
         contractRepository: contractRepo,
         templateRepository: templateRepo,
         quoteRepository: quoteRepo,
+        clauseRepository: clausesRepo,
+        clauseLibraryRepository: libraryRepo,
         clock: clock ?? () => DateTime(2026, 7, 17, 12),
       ),
       ...extraOverrides,
@@ -137,6 +202,7 @@ Future<ProviderContainer> pumpContractsApp(
 
   await container.read(contractProvider.future);
   await container.read(contractTemplateProvider.future);
+  container.read(quotesProvider.notifier).hydrate(quotes);
   if (initialLocation.contains('/contracts') &&
       initialLocation.startsWith('/quotes/')) {
     final quoteId = initialLocation.split('/')[2];
@@ -153,12 +219,38 @@ Future<ProviderContainer> pumpContractsApp(
           GoRoute(
             path: 'templates',
             builder: (context, state) => const ContractTemplatesScreen(),
+            routes: [
+              GoRoute(
+                path: 'new',
+                builder: (context, state) =>
+                    const ContractTemplateDetailScreen(),
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => ContractTemplateDetailScreen(
+                  templateId: state.pathParameters['id'],
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'clauses',
+            builder: (context, state) =>
+                const ContractClauseLibraryScreen(),
           ),
           GoRoute(
             path: ':id',
             builder: (context, state) => ContractDetailScreen(
               contractId: state.pathParameters['id']!,
             ),
+            routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (context, state) => ContractEditorScreen(
+                  contractId: state.pathParameters['id']!,
+                ),
+              ),
+            ],
           ),
         ],
       ),

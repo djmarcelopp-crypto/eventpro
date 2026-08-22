@@ -23,8 +23,6 @@ import 'widgets/team_summary_cards.dart';
 class TeamScreen extends ConsumerWidget {
   const TeamScreen({super.key});
 
-  static const _maxContentWidth = 960.0;
-
   Future<void> _openNew(BuildContext context) async {
     final created = await context.push<bool>(AppRoutes.teamNew);
     if (created == true && context.mounted) {
@@ -84,79 +82,58 @@ class TeamScreen extends ConsumerWidget {
             key: const Key('team_scroll'),
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
                 sliver: SliverToBoxAdapter(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        maxWidth: _maxContentWidth,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TeamSummaryCards(summary: summary),
+                      const SizedBox(height: 28),
+                      TeamFiltersBar(
+                        filters: filters,
+                        roles: roles,
+                        onRoleChanged: (roleId) => ref
+                            .read(teamFiltersProvider.notifier)
+                            .setRoleId(roleId),
+                        onStatusChanged: (status) => ref
+                            .read(teamFiltersProvider.notifier)
+                            .setStatus(status),
+                        onNameQueryChanged: (query) => ref
+                            .read(teamFiltersProvider.notifier)
+                            .setNameQuery(query),
+                        onClear: () =>
+                            ref.read(teamFiltersProvider.notifier).clear(),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          TeamSummaryCards(summary: summary),
-                          const SizedBox(height: 16),
-                          TeamFiltersBar(
-                            filters: filters,
-                            roles: roles,
-                            onRoleChanged: (roleId) => ref
-                                .read(teamFiltersProvider.notifier)
-                                .setRoleId(roleId),
-                            onStatusChanged: (status) => ref
-                                .read(teamFiltersProvider.notifier)
-                                .setStatus(status),
-                            onNameQueryChanged: (query) => ref
-                                .read(teamFiltersProvider.notifier)
-                                .setNameQuery(query),
-                            onClear: () =>
-                                ref.read(teamFiltersProvider.notifier).clear(),
-                          ),
-                        ],
-                      ),
-                    ),
+                    ],
                   ),
                 ),
               ),
               if (items.isEmpty)
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          maxWidth: _maxContentWidth,
-                        ),
-                        child: TeamEmptyState(
-                          onNewMember: () => _openNew(context),
-                          hasActiveFilters: filters.hasActiveFilters,
-                          onClearFilters: () =>
-                              ref.read(teamFiltersProvider.notifier).clear(),
-                        ),
-                      ),
+                    padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+                    child: TeamEmptyState(
+                      onNewMember: () => _openNew(context),
+                      hasActiveFilters: filters.hasActiveFilters,
+                      onClearFilters: () =>
+                          ref.read(teamFiltersProvider.notifier).clear(),
                     ),
                   ),
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
                   sliver: SliverList.separated(
                     key: const Key('team_list'),
                     itemCount: items.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 4),
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final member = items[index];
-                      return Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            maxWidth: _maxContentWidth,
-                          ),
-                          child: TeamMemberListItem(
-                            member: member,
-                            roleName: _roleName(ref, member.roleId),
-                            onTap: () =>
-                                context.push(AppRoutes.teamDetail(member.id)),
-                          ),
-                        ),
+                      return TeamMemberListItem(
+                        member: member,
+                        roleName: _roleName(ref, member.roleId),
+                        onTap: () =>
+                            context.push(AppRoutes.teamDetail(member.id)),
                       );
                     },
                   ),

@@ -5,26 +5,25 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
-import '../../core/widgets/app_card.dart';
 import 'models/quote.dart';
 import 'models/quote_status.dart';
 import 'providers/quotes_provider.dart';
 import 'quote_list_feedback.dart';
+import 'state/quote_form_state.dart';
 import 'utils/quote_detail_presenter.dart';
 import 'utils/quotes_navigation.dart';
 import 'widgets/quote_company_snapshot_missing_notice.dart';
+import 'widgets/quote_detail_page_header.dart';
 import 'widgets/quote_detail_section.dart';
-import 'widgets/quote_equipment_section.dart';
+import 'widgets/quote_financial_summary.dart';
 import 'widgets/quote_line_items_section.dart';
+import 'widgets/quote_linked_modules_section.dart';
 import 'widgets/quote_not_found_state.dart';
+import 'widgets/quote_operation_section.dart';
 import 'widgets/quote_pdf_actions_section.dart';
 import 'widgets/quote_status_actions.dart';
-import 'widgets/quote_status_badge.dart';
 import 'widgets/quote_status_history_list.dart';
-import 'widgets/quote_team_section.dart';
-import '../billing/widgets/quote_invoice_section.dart';
-import '../logistics/widgets/quote_vehicle_section.dart';
-import '../contracts/widgets/quote_contract_section.dart';
+import 'widgets/quote_summary_card.dart';
 
 class QuoteDetailScreen extends ConsumerStatefulWidget {
   const QuoteDetailScreen({
@@ -168,34 +167,21 @@ class _QuoteDetailScreenState extends ConsumerState<QuoteDetailScreen> {
     }
 
     final resolvedQuote = quote;
-    final headerItems = QuoteDetailPresenter.headerItems(resolvedQuote);
     final clientItems =
         QuoteDetailPresenter.clientItems(resolvedQuote.clientSnapshot);
     final eventItems =
         QuoteDetailPresenter.eventItems(resolvedQuote.eventSnapshot);
-    final financialItems = QuoteDetailPresenter.financialItems(resolvedQuote);
     final companyIssuerItems = resolvedQuote.companySnapshot == null
         ? const <QuoteDetailItem>[]
         : QuoteDetailPresenter.companyIssuerItems(
             resolvedQuote.companySnapshot!,
           );
-    final notes = resolvedQuote.notes?.trim();
     final internalNotes = resolvedQuote.internalNotes?.trim();
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Voltar',
-          onPressed: () => QuotesNavigation.leaveQuoteDetail(context),
-        ),
-        title: Text(
-          resolvedQuote.number,
-          style: AppTextStyles.headlineMedium.copyWith(fontSize: 20),
-        ),
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.white,
-        elevation: 0,
+      appBar: QuoteDetailPageHeader(
+        number: resolvedQuote.number,
+        onBack: () => QuotesNavigation.leaveQuoteDetail(context),
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -208,32 +194,33 @@ class _QuoteDetailScreenState extends ConsumerState<QuoteDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    AppCard(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              resolvedQuote.number,
-                              style: AppTextStyles.titleMedium,
-                            ),
-                          ),
-                          QuoteStatusBadge(status: resolvedQuote.status),
-                        ],
+                    QuoteSummaryCard(quote: resolvedQuote),
+                    const SizedBox(height: 16),
+                    QuoteLineItemsSection(items: resolvedQuote.items),
+                    const SizedBox(height: 16),
+                    QuoteFinancialSummary(
+                      summary: QuoteFinancialSummaryData(
+                        subtotalCents: resolvedQuote.subtotalCents,
+                        discountCents: resolvedQuote.discountCents,
+                        freightCents: resolvedQuote.freightCents,
+                        totalCents: resolvedQuote.totalCents,
                       ),
+                      paymentTerms: resolvedQuote.paymentTerms,
+                      notes: resolvedQuote.notes,
+                      showFreightOnlyWhenPresent: true,
                     ),
-                    const SizedBox(height: 16),
-                    QuoteDetailSection(
-                      title: 'Informações gerais',
-                      items: headerItems,
-                    ),
-                    const SizedBox(height: 16),
-                    QuotePdfActionsSection(quote: resolvedQuote),
                     const SizedBox(height: 16),
                     QuoteDetailSection(
                       title: 'Cliente',
                       items: clientItems,
                     ),
+                    if (eventItems.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      QuoteDetailSection(
+                        title: 'Evento',
+                        items: eventItems,
+                      ),
+                    ],
                     if (companyIssuerItems.isNotEmpty) ...[
                       const SizedBox(height: 16),
                       QuoteDetailSection(
@@ -244,39 +231,6 @@ class _QuoteDetailScreenState extends ConsumerState<QuoteDetailScreen> {
                     ] else ...[
                       const SizedBox(height: 16),
                       const QuoteCompanySnapshotMissingNotice(),
-                    ],
-                    if (eventItems.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      QuoteDetailSection(
-                        title: 'Evento',
-                        items: eventItems,
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    QuoteLineItemsSection(items: resolvedQuote.items),
-                    const SizedBox(height: 16),
-                    QuoteEquipmentSection(quoteId: resolvedQuote.id),
-                    const SizedBox(height: 16),
-                    QuoteTeamSection(quoteId: resolvedQuote.id),
-                    const SizedBox(height: 16),
-                    QuoteVehicleSection(quoteId: resolvedQuote.id),
-                    const SizedBox(height: 16),
-                    QuoteContractSection(quoteId: resolvedQuote.id),
-                    const SizedBox(height: 16),
-                    QuoteInvoiceSection(quoteId: resolvedQuote.id),
-                    const SizedBox(height: 16),
-                    QuoteDetailSection(
-                      title: 'Financeiro',
-                      items: financialItems,
-                    ),
-                    if (notes != null && notes.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      QuoteDetailSection(
-                        title: 'Observações para o cliente',
-                        items: [
-                          QuoteDetailItem(label: 'Texto', value: notes),
-                        ],
-                      ),
                     ],
                     if (internalNotes != null && internalNotes.isNotEmpty) ...[
                       const SizedBox(height: 16),
@@ -309,6 +263,12 @@ class _QuoteDetailScreenState extends ConsumerState<QuoteDetailScreen> {
                         ),
                       ),
                     ],
+                    const SizedBox(height: 16),
+                    QuotePdfActionsSection(quote: resolvedQuote),
+                    const SizedBox(height: 16),
+                    QuoteLinkedModulesSection(quoteId: resolvedQuote.id),
+                    const SizedBox(height: 16),
+                    QuoteOperationSection(quote: resolvedQuote),
                     const SizedBox(height: 24),
                     QuoteStatusActions(
                       quote: resolvedQuote,

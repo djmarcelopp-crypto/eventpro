@@ -22,12 +22,14 @@ class FinancialSummaryCards extends StatelessWidget {
             label: 'Receitas',
             value: FinancialDisplayFormatter.money(summary.totalIncomeCents),
             color: AppColors.success,
+            icon: Icons.arrow_upward_rounded,
           ),
           _SummaryCard(
             key: const Key('financial_summary_expense'),
             label: 'Despesas',
             value: FinancialDisplayFormatter.money(summary.totalExpenseCents),
             color: AppColors.error,
+            icon: Icons.arrow_downward_rounded,
           ),
           _SummaryCard(
             key: const Key('financial_summary_balance'),
@@ -36,12 +38,14 @@ class FinancialSummaryCards extends StatelessWidget {
             color: summary.balanceCents >= 0
                 ? AppColors.success
                 : AppColors.error,
+            icon: Icons.account_balance_wallet_outlined,
           ),
           _SummaryCard(
             key: const Key('financial_summary_pending'),
             label: 'Pendentes',
             value: FinancialDisplayFormatter.money(summary.pendingCents),
             color: AppColors.warning,
+            icon: Icons.schedule_rounded,
           ),
         ];
 
@@ -78,29 +82,53 @@ class _SummaryCard extends StatelessWidget {
     required this.label,
     required this.value,
     required this.color,
+    required this.icon,
   });
 
   final String label;
   final String value;
   final Color color;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.mutedWhite,
-            ),
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 19, color: color),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label.toUpperCase(),
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.mutedWhite,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 18),
           Text(
             value,
-            style: AppTextStyles.titleMedium.copyWith(color: color),
+            style: AppTextStyles.headlineMedium.copyWith(
+              color: color,
+              fontSize: 23,
+            ),
           ),
         ],
       ),

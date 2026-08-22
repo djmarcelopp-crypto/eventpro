@@ -47,8 +47,23 @@ void main() {
   testWidgets('shows empty state when there are no entries', (tester) async {
     await pumpFinancialApp(tester);
 
+    final scrollable = find.byKey(const Key('financial_scroll'));
+    await tester.dragUntilVisible(
+      find.text('Nenhum lançamento financeiro'),
+      scrollable,
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+
     expect(find.text('Nenhum lançamento financeiro'), findsOneWidget);
-    expect(find.byKey(const Key('financial_empty_new_entry')), findsOneWidget);
+    expect(
+      find.byKey(const Key('financial_empty_new_entry')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const Key('financial_empty_clear_filters')),
+      findsNothing,
+    );
   });
 
   testWidgets('shows summary cards and entry list', (tester) async {
@@ -75,7 +90,6 @@ void main() {
     expect(find.byKey(const Key('financial_summary_expense')), findsOneWidget);
     expect(find.byKey(const Key('financial_summary_balance')), findsOneWidget);
     expect(find.byKey(const Key('financial_summary_pending')), findsOneWidget);
-    expect(find.byKey(const Key('financial_entry_list')), findsOneWidget);
 
     final scrollable = find.byKey(const Key('financial_scroll'));
     await tester.dragUntilVisible(
@@ -84,6 +98,7 @@ void main() {
       const Offset(0, -200),
     );
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('financial_entry_list')), findsOneWidget);
     expect(find.text('Sinal do evento'), findsOneWidget);
     await tester.dragUntilVisible(
       find.text('Aluguel do salão'),
@@ -112,6 +127,14 @@ void main() {
     await tester.tap(find.byKey(const Key('financial_filter_kind')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Receita').last);
+    await tester.pumpAndSettle();
+
+    final scrollable = find.byKey(const Key('financial_scroll'));
+    await tester.dragUntilVisible(
+      find.text('Receita filtrada'),
+      scrollable,
+      const Offset(0, -200),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Receita filtrada'), findsOneWidget);
@@ -207,6 +230,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(container.read(financialEntriesProvider).value, hasLength(1));
+
+    final scrollable = find.byKey(const Key('financial_scroll'));
+    await tester.dragUntilVisible(
+      find.text('Buffet do evento'),
+      scrollable,
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+
     expect(find.text('Buffet do evento'), findsOneWidget);
     expect(find.byKey(const Key('financial_summary_expense')), findsOneWidget);
   });
@@ -219,6 +251,27 @@ void main() {
 
     expect(find.text('Categorias'), findsWidgets);
     expect(find.byKey(const Key('financial_category_list')), findsOneWidget);
+  });
+
+  testWidgets('opens invoicing screen from AppBar', (tester) async {
+    await pumpFinancialApp(tester);
+
+    await tester.tap(find.byKey(const Key('financial_invoices_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('INVOICES_BODY'), findsOneWidget);
+  });
+
+  testWidgets('receipts action is prepared and disabled until a route exists', (
+    tester,
+  ) async {
+    await pumpFinancialApp(tester);
+
+    final receipts = tester.widget<InkWell>(
+      find.byKey(const Key('financial_receipts_button')),
+    );
+    expect(receipts.onTap, isNull);
+    expect(find.byTooltip('Recibos — em breve'), findsOneWidget);
   });
 
   testWidgets('blocks category deletion when in use and shows domain error', (

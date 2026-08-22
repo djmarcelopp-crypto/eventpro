@@ -13,6 +13,8 @@ void main() {
       String description = 'JBL 15"',
       String categoryId = 'cat-sound',
       String? serialNumber = 'SN-001',
+      String? barcode = '7891234567890',
+      String? imageReference = 'equipment/images/eq-1_1.jpg',
       int totalQuantity = 4,
       EquipmentStatus status = EquipmentStatus.available,
     }) {
@@ -22,6 +24,8 @@ void main() {
         description: description,
         categoryId: categoryId,
         serialNumber: serialNumber,
+        barcode: barcode,
+        imageReference: imageReference,
         totalQuantity: totalQuantity,
         status: status,
         createdAt: createdAt,
@@ -29,7 +33,7 @@ void main() {
       );
     }
 
-    test('description defaults to empty and serialNumber to null', () {
+    test('description defaults to empty and optional fields to null', () {
       final equipment = Equipment(
         id: 'eq-1',
         name: 'Microfone',
@@ -42,6 +46,8 @@ void main() {
 
       expect(equipment.description, '');
       expect(equipment.serialNumber, isNull);
+      expect(equipment.barcode, isNull);
+      expect(equipment.imageReference, isNull);
     });
 
     test('status helpers reflect status', () {
@@ -87,6 +93,8 @@ void main() {
         totalQuantity: 8,
         status: EquipmentStatus.maintenance,
         serialNumber: 'SN-999',
+        barcode: '1234567890128',
+        imageReference: 'equipment/images/eq-1_2.png',
       );
 
       expect(copy.id, original.id);
@@ -94,6 +102,8 @@ void main() {
       expect(copy.totalQuantity, 8);
       expect(copy.status, EquipmentStatus.maintenance);
       expect(copy.serialNumber, 'SN-999');
+      expect(copy.barcode, '1234567890128');
+      expect(copy.imageReference, 'equipment/images/eq-1_2.png');
       expect(copy.categoryId, original.categoryId);
     });
 
@@ -103,6 +113,39 @@ void main() {
       final cleared = original.copyWith(clearSerialNumber: true);
 
       expect(cleared.serialNumber, isNull);
+    });
+
+    test('copyWith can clear barcode', () {
+      final original = buildEquipment(barcode: '7891234567890');
+
+      final cleared = original.copyWith(clearBarcode: true);
+
+      expect(cleared.barcode, isNull);
+    });
+
+    test('copyWith can clear imageReference', () {
+      final original = buildEquipment(imageReference: 'equipment/images/eq-1_1.jpg');
+
+      final cleared = original.copyWith(clearImageReference: true);
+
+      expect(cleared.imageReference, isNull);
+    });
+
+    test('equality distinguishes imageReference', () {
+      final withPhoto = buildEquipment();
+      final withoutPhoto =
+          buildEquipment(imageReference: 'equipment/images/eq-1_1.jpg');
+
+      expect(withPhoto, equals(withoutPhoto));
+      expect(withPhoto, isNot(equals(buildEquipment(imageReference: null))));
+    });
+
+    test('equality distinguishes barcode', () {
+      final withBarcode = buildEquipment(barcode: '7891234567890');
+      final withoutBarcode = buildEquipment(barcode: null);
+
+      expect(withBarcode, isNot(equals(withoutBarcode)));
+      expect(withBarcode, isNot(equals(buildEquipment(barcode: '0000000000000'))));
     });
   });
 }

@@ -20,6 +20,8 @@ class DriftQuoteRepository implements QuoteRepository {
         await _database.quotesDao.getAllPackageComponentsOrdered();
     final statusHistory =
         await _database.quotesDao.getAllStatusHistoryOrdered();
+    final revisionChanges =
+        await _database.quotesDao.getAllRevisionChangesOrdered();
 
     final clientByQuoteId = {
       for (final row in clientSnapshots) row.quoteId: row,
@@ -47,6 +49,12 @@ class DriftQuoteRepository implements QuoteRepository {
       historyByQuoteId.putIfAbsent(row.quoteId, () => []).add(row);
     }
 
+    final revisionChangesByQuoteId =
+        <String, List<QuoteRevisionChangeRow>>{};
+    for (final row in revisionChanges) {
+      revisionChangesByQuoteId.putIfAbsent(row.quoteId, () => []).add(row);
+    }
+
     return quoteRows
         .map(
           (quoteRow) => QuoteMapper.toDomain(
@@ -57,6 +65,8 @@ class DriftQuoteRepository implements QuoteRepository {
             lineItems: lineItemsByQuoteId[quoteRow.id] ?? const [],
             packageComponentsByLineItemId: componentsByLineItemId,
             statusHistory: historyByQuoteId[quoteRow.id] ?? const [],
+            revisionChanges:
+                revisionChangesByQuoteId[quoteRow.id] ?? const [],
           ),
         )
         .toList(growable: false);
@@ -83,6 +93,8 @@ class DriftQuoteRepository implements QuoteRepository {
     final statusHistory = await _database.quotesDao.getStatusHistoryByQuoteId(
       id,
     );
+    final revisionChanges = await _database.quotesDao
+        .getRevisionChangesByQuoteId(id);
 
     final componentsByLineItemId =
         <String, List<QuoteLinePackageComponentRow>>{};
@@ -98,6 +110,7 @@ class DriftQuoteRepository implements QuoteRepository {
       lineItems: lineItems,
       packageComponentsByLineItemId: componentsByLineItemId,
       statusHistory: statusHistory,
+      revisionChanges: revisionChanges,
     );
   }
 
@@ -117,6 +130,7 @@ class DriftQuoteRepository implements QuoteRepository {
         lineItemIds,
       ),
       statusHistory: QuoteMapper.toStatusHistoryCompanions(quote),
+      revisionChanges: QuoteMapper.toRevisionChangeCompanions(quote),
     );
 
     return quote.copyWith(number: number);
@@ -138,6 +152,7 @@ class DriftQuoteRepository implements QuoteRepository {
         lineItemIds,
       ),
       statusHistory: QuoteMapper.toStatusHistoryCompanions(quote),
+      revisionChanges: QuoteMapper.toRevisionChangeCompanions(quote),
     );
 
     if (!updated) {

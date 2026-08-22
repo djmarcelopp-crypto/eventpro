@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 
 /// The visual background applied to the generated budget PDF.
 ///
-/// - [QuotePdfBackgroundType.white]: neutral white paper (default).
+/// - [QuotePdfBackgroundType.white]: neutral white paper, the classic
+///   "Básico" model (default).
 /// - [QuotePdfBackgroundType.darkPremium]: a premium dark backdrop.
 /// - [QuotePdfBackgroundType.letterhead]: a user-provided image as the paper.
 /// - [QuotePdfBackgroundType.executive]: a white letterhead with high-end
 ///   editorial layout and gold accents.
 enum QuotePdfBackgroundType {
   white(
-    'Branco',
+    'Básico',
     summary: 'Sóbrio e clássico',
     icon: Icons.article_outlined,
     accent: Color(0xFFB8962E),

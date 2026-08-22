@@ -18,14 +18,110 @@ abstract class QuotePdfFormatter {
   /// Builds a wa.me approval link from raw WhatsApp digits. Returns null when
   /// there is nothing usable.
   static String? buildApprovalWhatsAppLink(String? whatsAppDigits) {
+    final full = _whatsAppDigitsFull(whatsAppDigits);
+    if (full == null) {
+      return null;
+    }
+
+    return 'https://wa.me/$full?text='
+        '${Uri.encodeQueryComponent(_approvalMessage)}';
+  }
+
+  /// Builds a wa.me link for the commercial "Ajustar proposta" action, from
+  /// raw WhatsApp digits. The pre-filled message references the quote number
+  /// so the client lands already telling the issuer which proposal they want
+  /// to negotiate. Returns null when there is nothing usable.
+  static String? buildAdjustProposalWhatsAppLink(
+    String? whatsAppDigits,
+    String quoteNumber,
+  ) {
+    final full = _whatsAppDigitsFull(whatsAppDigits);
+    if (full == null) {
+      return null;
+    }
+
+    final message =
+        'Olá! Gostaria de ajustar a proposta ${quoteNumber.trim()}.';
+    return 'https://wa.me/$full?text=${Uri.encodeQueryComponent(message)}';
+  }
+
+  /// Builds a plain wa.me link (no pre-filled message) from raw WhatsApp
+  /// digits, used for the clickable WhatsApp footer icon. Returns null when
+  /// there is nothing usable.
+  static String? buildWhatsAppLink(String? whatsAppDigits) {
+    final full = _whatsAppDigitsFull(whatsAppDigits);
+    if (full == null) {
+      return null;
+    }
+
+    return 'https://wa.me/$full';
+  }
+
+  static String? _whatsAppDigitsFull(String? whatsAppDigits) {
     final digits = _digitsOnly(whatsAppDigits);
     if (digits.isEmpty) {
       return null;
     }
 
-    final full = digits.length <= 11 ? '55$digits' : digits;
-    return 'https://wa.me/$full?text='
-        '${Uri.encodeQueryComponent(_approvalMessage)}';
+    return digits.length <= 11 ? '55$digits' : digits;
+  }
+
+  /// Builds a `https://instagram.com/<handle>` link from a raw handle
+  /// ("@user"), full profile URL or plain "user". Returns null when nothing is
+  /// usable.
+  static String? buildInstagramLink(String? instagram) {
+    final raw = instagram?.trim() ?? '';
+    if (raw.isEmpty) {
+      return null;
+    }
+
+    var handle = raw;
+    final uri = Uri.tryParse(raw);
+    if (uri != null && uri.host.isNotEmpty) {
+      final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+      if (segments.isEmpty) {
+        return null;
+      }
+      handle = segments.last;
+    }
+
+    handle = handle.replaceFirst(RegExp(r'^@+'), '').trim();
+    if (handle.isEmpty) {
+      return null;
+    }
+
+    return 'https://instagram.com/$handle';
+  }
+
+  /// Normalizes a website into a clickable URL, adding the scheme when the
+  /// stored value is just a domain. Returns null when nothing is usable.
+  static String? buildWebsiteLink(String? website) {
+    final raw = website?.trim() ?? '';
+    if (raw.isEmpty) {
+      return null;
+    }
+
+    return raw.contains('://') ? raw : 'https://$raw';
+  }
+
+  /// Builds a mailto link from the company e-mail. Returns null when empty.
+  static String? buildEmailLink(String? email) {
+    final raw = email?.trim() ?? '';
+    if (raw.isEmpty) {
+      return null;
+    }
+
+    return 'mailto:$raw';
+  }
+
+  /// Formats raw phone digits for the PDF footer, or null when empty.
+  static String? formatPhoneDigits(String? digits) {
+    final normalized = _digitsOnly(digits);
+    if (normalized.isEmpty) {
+      return null;
+    }
+
+    return _formatPhone(normalized);
   }
 
   static const _approvalMessage =

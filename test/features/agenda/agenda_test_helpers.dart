@@ -10,6 +10,7 @@ import 'package:eventpro/features/agenda/data/repositories/agenda_block_reposito
 import 'package:eventpro/features/agenda/models/agenda_block.dart';
 import 'package:eventpro/features/agenda/new_agenda_block_screen.dart';
 import 'package:eventpro/features/agenda/providers/agenda_blocks_provider.dart';
+import 'package:eventpro/features/agenda/providers/agenda_block_clock_provider.dart';
 import 'package:eventpro/features/agenda/providers/agendapro_demo_provider.dart';
 import 'package:eventpro/features/quotes/models/quote.dart';
 import 'package:eventpro/features/quotes/providers/quotes_provider.dart';
@@ -43,6 +44,13 @@ Future<ProviderContainer> pumpAgendaApp(
   final container = ProviderContainer(
     overrides: [
       agendaCommercialModeProvider.overrideWith((ref) => commercialMode),
+      // Cenário MASTER congelado: o relógio é fixado em 08/08/2026 para os
+      // testes do modo COMMERCIAL permanecerem determinísticos (a âncora da
+      // Agenda usa a data atual do sistema em produção).
+      if (commercialMode)
+        agendaBlockClockProvider.overrideWithValue(
+          () => commercialReferenceDate,
+        ),
       ...agendaBlockRepositoryOverrides(
         repository: repository ?? FakeAgendaBlockRepository(
           initialBlocks: blocks,

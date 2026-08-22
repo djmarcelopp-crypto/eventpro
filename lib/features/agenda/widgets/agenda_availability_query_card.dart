@@ -271,7 +271,7 @@ class _AgendaAvailabilityQueryCardState
         borderRadius: BorderRadius.circular(14),
       ),
       padding: const EdgeInsets.symmetric(
-        vertical: AgendaProTokens.spaceLg,
+        vertical: AgendaProTokens.spaceMd,
         horizontal: AgendaProTokens.spaceLg,
       ),
       child: Column(
@@ -281,7 +281,7 @@ class _AgendaAvailabilityQueryCardState
           // ASSINATURA: SÍMBOLO TRIANGULAR PROPRIETÁRIO, dourado, com halo
           // sutil (MASTER REFERENCE FINAL v1.0).
           _buildProprietaryMark(),
-          const SizedBox(height: AgendaProTokens.spaceMd + 4),
+          const SizedBox(height: AgendaProTokens.spaceSm),
           // Label em Inter Medium, tracking aberto + LED verde ATIVO (3px,
           // glow sutil) — presença viva, nunca widget/chat. Wrap permite
           // refluir o "ATIVO" para baixo em larguras estreitas (sem overflow).
@@ -316,9 +316,9 @@ class _AgendaAvailabilityQueryCardState
                         color: const Color(0xFF4CAF50),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF4CAF50).withValues(
-                              alpha: 0.9,
-                            ),
+                            color: const Color(
+                              0xFF4CAF50,
+                            ).withValues(alpha: 0.9),
                             blurRadius: 6,
                             spreadRadius: 1,
                           ),
@@ -379,10 +379,9 @@ class _AgendaAvailabilityQueryCardState
               response.message,
               key: const Key('agenda_query_response'),
               style: AgendaProTokens.typoBody.copyWith(
-                color:
-                    response.isError
-                        ? AgendaProTokens.statusError
-                        : AgendaProTokens.textSecondary,
+                color: response.isError
+                    ? AgendaProTokens.statusError
+                    : AgendaProTokens.textSecondary,
               ),
             ),
           ],
@@ -410,49 +409,50 @@ class _AgendaAvailabilityQueryCardState
             _focusNode.requestFocus();
           },
           child: AnimatedBuilder(
-          animation: _pulseController,
-          builder: (context, _) {
-            final t = _pulseController.value; // 0.85..1.0 (scale + halo)
-            return SizedBox(
-              width: AgendaProTokens.orbHaloSize,
-              height: AgendaProTokens.orbHaloSize,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  // Halo dourado que respira (triangular suavizado).
-                  Container(
-                    width: AgendaProTokens.orbHaloSize * t,
-                    height: AgendaProTokens.orbHaloSize * t,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AgendaProTokens.primaryAction.withValues(
-                        alpha: 0.08 + 0.10 * t,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AgendaProTokens.primaryAction
-                              .withValues(alpha: 0.16 * t),
-                          blurRadius: 18 * t,
-                          spreadRadius: 2 * t,
+            animation: _pulseController,
+            builder: (context, _) {
+              final t = _pulseController.value; // 0.85..1.0 (scale + halo)
+              return SizedBox(
+                width: AgendaProTokens.orbHaloSize,
+                height: AgendaProTokens.orbHaloSize,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // Halo dourado que respira (triangular suavizado).
+                    Container(
+                      width: AgendaProTokens.orbHaloSize * t,
+                      height: AgendaProTokens.orbHaloSize * t,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AgendaProTokens.primaryAction.withValues(
+                          alpha: 0.08 + 0.10 * t,
                         ),
-                      ],
-                    ),
-                  ),
-                  // Núcleo: TRIÂNGULO proprietário dourado (32px), glow sutil.
-                  SizedBox(
-                    width: AgendaProTokens.orbSize * t,
-                    height: AgendaProTokens.orbSize * t,
-                    child: CustomPaint(
-                      painter: _ProprietaryMarkPainter(
-                        color: AgendaProTokens.primaryAction,
+                        boxShadow: [
+                          BoxShadow(
+                            color: AgendaProTokens.primaryAction.withValues(
+                              alpha: 0.16 * t,
+                            ),
+                            blurRadius: 18 * t,
+                            spreadRadius: 2 * t,
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
+                    // Núcleo: TRIÂNGULO proprietário dourado (32px), glow sutil.
+                    SizedBox(
+                      width: AgendaProTokens.orbSize * t,
+                      height: AgendaProTokens.orbSize * t,
+                      child: CustomPaint(
+                        painter: _ProprietaryMarkPainter(
+                          color: AgendaProTokens.primaryAction,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -530,7 +530,9 @@ class _AgendaAvailabilityQueryCardState
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
                   // PLAY AJUSTE FINAL §2 — placeholder fixo; some ao focar/digitar.
-                  hintText: _focusNode.hasFocus ? '' : 'Pergunte sobre sua agenda...',
+                  hintText: _focusNode.hasFocus
+                      ? ''
+                      : 'Pergunte sobre sua agenda...',
                   hintStyle: TextStyle(
                     color: AgendaProTokens.textSecondary.withValues(alpha: 0.8),
                     fontSize: 14,
@@ -596,7 +598,9 @@ class _AgendaAvailabilityQueryCardState
       padding: const EdgeInsets.only(right: 8, bottom: 8),
       child: Text(
         label,
-        key: Key(listening ? 'agenda_listening_label' : 'agenda_processing_label'),
+        key: Key(
+          listening ? 'agenda_listening_label' : 'agenda_processing_label',
+        ),
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w500,
@@ -642,7 +646,9 @@ class _AgendaAvailabilityQueryCardState
 
   Future<void> _startListening() async {
     await _ensureSpeechInitialized();
-    if (!_speechInitialized || _isQuerying || _uiState == AgendaAssistantUiState.listening) {
+    if (!_speechInitialized ||
+        _isQuerying ||
+        _uiState == AgendaAssistantUiState.listening) {
       return;
     }
     setState(() {
@@ -692,11 +698,7 @@ class _AgendaAvailabilityQueryCardState
 /// - listening → halo dourado "aceso" (input de voz ativo);
 /// - busy (processing/responding) → ânimo curto de pulso, sem loop infinito.
 class _MicButton extends StatefulWidget {
-  const _MicButton({
-    super.key,
-    required this.state,
-    required this.onPressed,
-  });
+  const _MicButton({super.key, required this.state, required this.onPressed});
 
   /// 'idle' | 'listening' | 'busy'.
   final String state;
@@ -765,10 +767,7 @@ class _MicButtonState extends State<_MicButton>
               hoverColor: AgendaProTokens.primaryAction.withValues(alpha: 0.14),
               highlightColor: Colors.transparent,
             ),
-            icon: Opacity(
-              opacity: ring,
-              child: Icon(icon),
-            ),
+            icon: Opacity(opacity: ring, child: Icon(icon)),
           ),
         );
       },
@@ -791,9 +790,7 @@ class _SendButton extends StatelessWidget {
       builder: (context, value, _) {
         final hasText = value.text.trim().isNotEmpty;
         return MouseRegion(
-          cursor: hasText
-              ? SystemMouseCursors.click
-              : SystemMouseCursors.basic,
+          cursor: hasText ? SystemMouseCursors.click : SystemMouseCursors.basic,
           child: IconButton(
             key: const Key('agenda_send_button'),
             onPressed: hasText ? onSend : null,

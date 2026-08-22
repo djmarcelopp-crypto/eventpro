@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../dashboard_modules.dart';
 
@@ -20,7 +21,6 @@ class DashboardShortcutCard extends StatelessWidget {
     DashboardModuleId.team => const Color(0xFF9B82C4),
     DashboardModuleId.logistics => const Color(0xFF4FA6A6),
     DashboardModuleId.contracts => const Color(0xFFB58BC3),
-    DashboardModuleId.billing => const Color(0xFF64A77A),
     DashboardModuleId.settings => const Color(0xFFA7A7B3),
   };
 
@@ -39,27 +39,35 @@ class DashboardShortcutCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: const BoxConstraints(minHeight: 40),
             child: Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(module.icon, size: 32, color: _accentColor),
-                  const SizedBox(height: 16),
-                  Text(
-                    module.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.titleSmall,
+                  Row(
+                    children: [
+                      AppIcon(module.glyph, size: 24, color: _accentColor),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          module.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.titleSmall,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Text(
                     module.description,
-                    maxLines: 3,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.bodyMedium,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.secondaryText,
+                    ),
                   ),
                 ],
               ),

@@ -1,0 +1,59 @@
+import '../models/contract_pdf_ready_data.dart';
+import 'contract_pdf_formatter.dart';
+
+/// Resolve os placeholders parametrizáveis das cláusulas do contrato.
+///
+/// Placeholders suportados (os mesmos usados no seed da biblioteca):
+/// `{{cliente}}`, `{{contratada}}`, `{{evento}}`, `{{data_evento}}`,
+/// `{{local_evento}}`, `{{valor_total}}`, `{{numero_contrato}}`,
+/// `{{numero_orcamento}}` e `{{forma_pagamento}}`.
+///
+/// Dados indisponíveis são substituídos por texto vazio e o espaço residual é
+/// normalizado — nenhum placeholder fica visível no PDF final. Nenhum dado
+/// fictício é inserido: o resolver usa exclusivamente o [ContractPdfReadyData]
+/// construído a partir do contrato e do orçamento reais.
+class ContractPdfPlaceholderResolver {
+  const ContractPdfPlaceholderResolver({required this.data});
+
+  final ContractPdfReadyData data;
+
+  /// Padrão de qualquer placeholder restante (ex.: variável desconhecida).
+  static final RegExp leftoverPlaceholderPattern =
+      RegExp(r'\{\{[a-z_]*\}\}');
+
+  String resolve(String text) {
+    var resolved = text
+        .replaceAll('{{cliente}}', data.client.displayName)
+        .replaceAll('{{contratada}}', data.company.displayName)
+        .replaceAll('{{evento}}', data.event.name ?? '')
+        .replaceAll(
+          '{{data_evento}}',
+          ContractPdfFormatter.date(data.event.date),
+        )
+        .replaceAll('{{local_evento}}', _eventLocal())
+        .replaceAll('{{valor_total}}', ContractPdfFormatter.money(data.totalCents))
+        .replaceAll('{{numero_contrato}}', data.contractNumber)
+        .replaceAll('{{numero_orcamento}}', data.originQuoteNumber ?? '')
+        .replaceAll('{{forma_pagamento}}', data.paymentTerms ?? '');
+
+    // Nunca deixar sintaxe de template visível no documento final.
+    resolved = resolved.replaceAll(leftoverPlaceholderPattern, '');
+    // Normaliza espaços residuais criados por substituições vazias.
+    resolved = resolved
+        .replaceAll(RegExp(r'\s{2,}'), ' ')
+        .replaceAllMapped(RegExp(r'\s+([.,;:!?])'), (match) => match.group(1)!)
+        .trim();
+    return resolved;
+  }
+
+  String _eventLocal() {
+    final parts = <String>[
+      if (data.event.venueName != null && data.event.venueName!.isNotEmpty)
+        data.event.venueName!,
+      if (data.event.addressSummary != null &&
+          data.event.addressSummary!.isNotEmpty)
+        data.event.addressSummary!,
+    ];
+    return parts.join(' • ');
+  }
+}

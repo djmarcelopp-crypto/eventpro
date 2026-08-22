@@ -65,7 +65,35 @@ class _ContractFiltersBarState extends State<ContractFiltersBar> {
         DropdownButtonFormField<ContractStatus?>(
           key: const Key('contract_filter_status'),
           initialValue: filters.status,
-          decoration: const InputDecoration(labelText: 'Status', filled: true),
+          decoration: InputDecoration(
+            labelText: 'Status',
+            filled: true,
+            fillColor: AppColors.surface,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppColors.border, width: 1),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(
+                color: AppColors.primary.withValues(alpha: 0.8),
+                width: 1,
+              ),
+            ),
+            labelStyle: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.secondaryText,
+              fontSize: 13,
+            ),
+          ),
+          style: AppTextStyles.bodyMedium.copyWith(
+            color: AppColors.white,
+            fontSize: 14,
+          ),
+          dropdownColor: AppColors.surface,
           items: [
             const DropdownMenuItem<ContractStatus?>(
               value: null,
@@ -74,7 +102,7 @@ class _ContractFiltersBarState extends State<ContractFiltersBar> {
             for (final status in ContractStatus.values)
               DropdownMenuItem(
                 value: status,
-                child: Text(status.label),
+                child: Text(_statusDisplayLabel(status)),
               ),
           ],
           onChanged: widget.onStatusChanged,
@@ -97,5 +125,16 @@ class _ContractFiltersBarState extends State<ContractFiltersBar> {
         ],
       ],
     );
+  }
+
+  String _statusDisplayLabel(ContractStatus status) {
+    return switch (status) {
+      ContractStatus.draft => 'Rascunho',
+      ContractStatus.generated => 'Gerado',
+      ContractStatus.sent => 'Aguardando assinatura',
+      ContractStatus.signed => 'Assinado',
+      ContractStatus.cancelled => 'Cancelado',
+      ContractStatus.expired => 'Expirado',
+    };
   }
 }

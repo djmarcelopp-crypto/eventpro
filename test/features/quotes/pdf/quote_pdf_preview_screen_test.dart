@@ -119,7 +119,7 @@ void main() {
       await waitForPdfReady(tester);
 
       expect(find.byKey(const Key('quote_pdf_preview_screen')), findsOneWidget);
-      expect(find.text('ORÇAMENTO 001 - 2026'), findsOneWidget);
+      expect(find.text('ORÇAMENTO'), findsOneWidget);
     });
 
     testWidgets('exibe estado amigável quando orçamento não existe', (
@@ -243,6 +243,52 @@ void main() {
       expect(
         fakeGenerator.lastBackgroundType,
         QuotePdfBackgroundType.darkPremium,
+      );
+    });
+
+    testWidgets('exibe botão Editar orçamento e navega para a edição', (
+      tester,
+    ) async {
+      useWideViewport(tester);
+      await pumpPdfRoute(tester, quoteId: 'quote-pdf-edit');
+      await waitForPdfReady(tester);
+
+      final editButton = find.byKey(
+        const Key('quote_pdf_edit_quote_button'),
+      );
+      expect(editButton, findsOneWidget);
+
+      await tester.ensureVisible(editButton);
+      await tester.tap(editButton);
+      await tester.pumpAndSettle();
+
+      expect(
+        AppRouter.router.state.matchedLocation,
+        AppRoutes.quotesEdit('quote-pdf-edit'),
+      );
+    });
+
+    testWidgets('não exibe mais Ajustar proposta na barra inferior (ação só no PDF)', (
+      tester,
+    ) async {
+      useWideViewport(tester);
+      await pumpPdfRoute(tester, quoteId: 'quote-pdf-no-adjust');
+      await waitForPdfReady(tester);
+
+      // A ação "Ajustar proposta" é exclusiva do documento/PDF. A barra
+      // inferior deve conter apenas "Editar orçamento" e "Gerar PDF".
+      expect(
+        find.byKey(const Key('quote_pdf_adjust_quote_button')),
+        findsNothing,
+      );
+      expect(find.text('Ajustar proposta'), findsNothing);
+      expect(
+        find.byKey(const Key('quote_pdf_edit_quote_button')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('quote_pdf_export_button')),
+        findsOneWidget,
       );
     });
 

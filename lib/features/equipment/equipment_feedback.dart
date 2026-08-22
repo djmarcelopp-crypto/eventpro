@@ -62,6 +62,8 @@ abstract class EquipmentFeedbackPresenter {
       EquipmentDeleteStatus.failure =>
         'Não foi possível excluir o equipamento. Tente novamente.',
       EquipmentDeleteStatus.deleted => '',
+      EquipmentDeleteStatus.deletedWithImageCleanupWarning =>
+        'Equipamento excluído, mas a foto não pôde ser removida.',
     };
   }
 

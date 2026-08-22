@@ -12,6 +12,7 @@ class AppEmptyState extends StatelessWidget {
     required this.title,
     required this.message,
     this.icon = Icons.inbox_outlined,
+    this.iconWidget,
     this.primaryActionLabel,
     this.onPrimaryAction,
     this.primaryActionKey,
@@ -22,6 +23,9 @@ class AppEmptyState extends StatelessWidget {
   final String title;
   final String message;
   final IconData icon;
+
+  /// Optional premium line icon; takes precedence over [icon] when provided.
+  final Widget? iconWidget;
   final String? primaryActionLabel;
   final VoidCallback? onPrimaryAction;
   final Key? primaryActionKey;
@@ -39,7 +43,10 @@ class AppEmptyState extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 48, color: AppColors.primary),
+                if (iconWidget != null)
+                  iconWidget!
+                else
+                  Icon(icon, size: 48, color: AppColors.primary),
                 const SizedBox(height: 16),
                 Text(
                   title,

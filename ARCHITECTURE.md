@@ -1,6 +1,6 @@
 # Arquitetura — EventPro ERP
 
-Documentação oficial da arquitetura do EventPro ERP. Descreve a estrutura atual do projeto, incluindo a camada de persistência local com Drift/SQLite (TASK-024), o módulo de Agenda com ocupação computada (TASK-025), a Agenda Inteligente — consultas de disponibilidade em português, deterministas e sem persistência (TASK-026) —, o módulo Financeiro com categorias, lançamentos, resumos e relatórios por período (TASK-027), o módulo Estoque & Equipamentos com inventário, vínculo a orçamentos e disponibilidade dinâmica (TASK-028), o módulo Equipe & Escalas com roster, vínculo a orçamentos e disponibilidade dinâmica (TASK-029), o módulo Logística & Transporte com frota, vínculo a orçamentos e disponibilidade logística dinâmica (TASK-030), o módulo Contratos & Assinaturas com modelos, contratos vinculados a orçamentos e fluxo interno de status (TASK-031) e o módulo Faturamento & Documentos Fiscais com faturas/itens, totais no serviço e fluxo interno de status (TASK-032).
+Documentação oficial da arquitetura do EventPro ERP. Descreve a estrutura atual do projeto, incluindo a camada de persistência local com Drift/SQLite (TASK-024), o módulo de Agenda com ocupação computada (TASK-025), a Agenda Inteligente — consultas de disponibilidade em português, deterministas e sem persistência (TASK-026) —, o módulo Financeiro com categorias, lançamentos, resumos e relatórios por período (TASK-027), o módulo Estoque & Equipamentos com inventário, vínculo a orçamentos e disponibilidade dinâmica (TASK-028), o módulo Equipe & Escalas com roster, vínculo a orçamentos e disponibilidade dinâmica (TASK-029), o módulo Logística & Transporte com frota, vínculo a orçamentos e disponibilidade logística dinâmica (TASK-030), o módulo Contratos & Assinaturas com modelos, biblioteca de cláusulas, contratos vinculados a orçamentos, cópia automática de cláusulas, editor, pré-visualização e **geração de PDF Premium de 4 páginas** (TASK-031 + fase MASTER) e o módulo Faturamento & Documentos Fiscais com faturas/itens, totais no serviço e fluxo interno de status (TASK-032).
 
 ---
 
@@ -56,7 +56,7 @@ Organização **feature-first**: cada módulo do MVP vive em `lib/features/`.
 | Estoque & Equipamentos | `equipment/` | ✅ Drift — `equipment_categories` + `equipment` (TASK-028 CP-B, schema v5); `quote_equipment` (CP-D, schema v6); disponibilidade **computada** (CP-F), nunca persistida; carregamento sob demanda |
 | Equipe & Escalas | `team/` | ✅ Drift — `team_roles` + `team_members` (TASK-029 CP-B, schema v7); `quote_team_members` (CP-D, schema v8); disponibilidade **computada** (CP-F), nunca persistida; carregamento sob demanda |
 | Logística & Transporte | `logistics/` | ✅ Drift — `vehicle_types` + `vehicles` (TASK-030 CP-B, schema v9); `quote_vehicles` (CP-D, schema v10); disponibilidade **computada** (CP-F), nunca persistida; carregamento sob demanda |
-| Contratos & Assinaturas | `contracts/` | ✅ Drift — `contract_templates` + `contracts` (TASK-031 CP-B, schema v11); fluxo contratual interno (CP-F); sem PDF/assinatura externa; carregamento sob demanda |
+| Contratos & Assinaturas | `contracts/` | ✅ Drift — `contract_templates` + `contracts` (TASK-031 CP-B, schema v11); biblioteca de cláusulas `contract_clause_library` + cláusulas por contrato `contract_clauses` (fase MASTER, schema v17); colunas `applicability`/`summary` (v18); modelos Premium com `category`/`sortOrder` + `contract_template_clauses` (v19); fluxo contratual interno (CP-F); **PDF Premium de 4 páginas** (fase MASTER, aprovado pelo PO); carregamento sob demanda + seed idempotente da biblioteca/modelos no bootstrap |
 | Faturamento & Documentos Fiscais | `billing/` | ✅ Drift — `invoices` + `invoice_items` (TASK-032 CP-B, schema v12); totais/numeração no serviço; matriz `InvoiceStatusTransitions`; workflow consulta a matriz (CP-F); resumo financeiro derivado (sem escrever Financeiro); sem PDF/NF-e/banco; carregamento sob demanda |
 
 ### Estrutura interna de uma feature (quando complexa)
@@ -137,7 +137,12 @@ appDatabaseProvider
 | `vehicleAvailabilityProvider` | Logística | `FutureProvider` | Disponibilidade **computada** (TASK-030 CP-F) |
 | `logisticsPlanSummaryProvider` | Logística | `FutureProvider` | Resumo de planejamento + frete planejado |
 | `contractProvider` | Contratos | `AsyncNotifierProvider` | Contratos; load sob demanda via serviço (TASK-031 CP-E) |
-| `contractTemplateProvider` | Contratos | `AsyncNotifierProvider` | Modelos de contrato |
+| `contractTemplateProvider` | Contratos | `AsyncNotifierProvider` | Modelos de contrato (fase MASTER) |
+| `contractClauseProvider` | Contratos | `AsyncNotifierProvider.family` | Cláusulas de um contrato por `contractId` (fase MASTER) |
+| `contractClauseLibraryProvider` | Contratos | `AsyncNotifierProvider` | Biblioteca de cláusulas (fase MASTER) |
+| `contractRecommendedClausesResolverProvider` | Contratos | `Provider` | Fonte única de cláusulas recomendadas (fase MASTER) |
+| `contractPdfGeneratorServiceProvider` | Contratos | `Provider` | Gera o PDF real do contrato (fase MASTER) |
+| `contractPdfPreviewControllerProvider` | Contratos | `NotifierProvider.autoDispose.family` | Pré-visualização = mesmo documento real (fase MASTER) |
 | `quoteContractProvider` | Contratos | `AsyncNotifierProvider.family` | Contratos por `quoteId` |
 | `contractListSummaryProvider` | Contratos | `Provider` | Contagens para listagem/dashboard |
 | `contractWorkflowServiceProvider` | Contratos | `Provider` | Máquina de estados contratual (TASK-031 CP-F) |
@@ -149,7 +154,7 @@ appDatabaseProvider
 | `invoiceWorkflowServiceProvider` | Faturamento | `Provider` | Coordena fluxo; consulta `InvoiceStatusTransitions` (TASK-032 CP-F) |
 | `invoiceWorkflowSummaryProvider` | Faturamento | `Provider.family` | Flags de ação / próximo status / motivo de bloqueio |
 | `teamAvailabilitySummaryProvider` | Equipe | `FutureProvider` | Totais disponíveis / indisponíveis / conflitos / percentual |
-| `appBootstrapProvider` | Global | `AsyncNotifierProvider<void>` | Orquestra a hidratação dos cinco notifiers no startup (TASK-024 CP-F; estendido na TASK-025 CP-E) — **não** inclui Financeiro, Estoque, Equipe, Contratos nem Faturamento nesta fase |
+| `appBootstrapProvider` | Global | `AsyncNotifierProvider<void>` | Orquestra a hidratação dos notifiers no startup (TASK-024 CP-F; estendido na TASK-025 CP-E) e o **seed idempotente da Biblioteca de Cláusulas (16) e dos Modelos Premium (6)** da fase MASTER — **não** inclui Financeiro, Estoque, Equipe, Logística, Contratos (listas) nem Faturamento nesta fase |
 
 ### Regras
 
@@ -185,8 +190,13 @@ Drift<Feature>Repository     # implementação usando AppDatabase + DAO
 | `EquipmentCategoryRepository` | `DriftEquipmentCategoryRepository` | `EquipmentCategoriesDao` |
 | `EquipmentRepository` | `DriftEquipmentRepository` | `EquipmentsDao` |
 | `QuoteEquipmentRepository` | `DriftQuoteEquipmentRepository` | `QuoteEquipmentDao` |
+| `ContractRepository` | `DriftContractRepository` | `ContractsDao` |
+| `ContractTemplateRepository` | `DriftContractTemplateRepository` | `ContractTemplatesDao` |
+| `ContractTemplateClauseRepository` | `DriftContractTemplateClauseRepository` | `ContractTemplateClausesDao` |
+| `ContractClauseRepository` | `DriftContractClauseRepository` | `ContractClausesDao` |
+| `ContractClauseLibraryRepository` | `DriftContractClauseLibraryRepository` | `ContractClauseLibraryDao` |
 
-`AgendaOccupancy` **não** possui repository, DAO ou mapper — é sempre computado (seção 7). Agregações financeiras (`FinancialGlobalSummary`, `FinancialEventSummary`, `FinancialPeriodReport`) e de estoque (`EquipmentAvailability`, `EquipmentAvailabilitySummary`) também **não** são persistidas — são calculadas em utils/services.
+`AgendaOccupancy` **não** possui repository, DAO ou mapper — é sempre computado (seção 7). Agregações financeiras (`FinancialGlobalSummary`, `FinancialEventSummary`, `FinancialPeriodReport`), de estoque (`EquipmentAvailability`, `EquipmentAvailabilitySummary`) e as demais disponibilidades computadas (equipe, logística) também **não** são persistidas — são calculadas em utils/services.
 
 ### Contrato típico
 
@@ -210,7 +220,7 @@ Operações de pacotes (catálogo) usam transações no DAO (`CatalogDao`) para 
 
 - **Drift** é a camada ORM/type-safe sobre **SQLite**.
 - Banco local: arquivo `eventpro.sqlite` (path resolvido por `database_path.dart`).
-- `schemaVersion`: **12** (v1 TASK-024; v2 TASK-025 `agenda_blocks`; v3–v4 TASK-027 financeiro; v5–v6 TASK-028 estoque; v7–v8 TASK-029 equipe; v9–v10 TASK-030 logística; v11 TASK-031 contratos; v12 TASK-032 faturamento).
+- `schemaVersion`: **19** (v1 TASK-024; v2 TASK-025 `agenda_blocks`; v3–v4 TASK-027 financeiro; v5–v6 TASK-028 estoque; v7–v8 TASK-029 equipe; v9–v10 TASK-030 logística; v11 TASK-031 contratos; v12 TASK-032 faturamento; v13 `user_feedbacks`; v14–v15 `agenda_quick_notes`; v16 revisão/responsável/condições em `quotes` + `quote_revision_changes`; v17–v19 fase MASTER de Contratos — biblioteca de cláusulas e cláusulas por contrato, aplicabilidade/resumo, e modelos Premium).
 - FKs habilitadas via `PRAGMA foreign_keys = ON`.
 
 ### Estrutura em `lib/core/database/`
@@ -243,12 +253,15 @@ lib/core/database/
     vehicles_dao.dart
     quote_vehicles_dao.dart
     contract_templates_dao.dart
+    contract_template_clauses_dao.dart
     contracts_dao.dart
+    contract_clause_library_dao.dart
+    contract_clauses_dao.dart
     invoices_dao.dart
     invoice_items_dao.dart
 ```
 
-### Tabelas (schema v12)
+### Tabelas (schema v19)
 
 | Tabela | Feature | Status DAO | Desde |
 |--------|---------|------------|-------|
@@ -256,7 +269,7 @@ lib/core/database/
 | `company_profile` | Settings | ✅ | v1 |
 | `catalog_items` | Catálogo | ✅ | v1 |
 | `catalog_package_components` | Catálogo | ✅ | v1 |
-| `quotes` + snapshots + lines + history + sequences | Orçamentos | ✅ | v1 |
+| `quotes` + snapshots + lines + history + sequences | Orçamentos | ✅ | v1; `revision`/`responsible_name`/`payment_terms` + `quote_revision_changes` em v16 |
 | `agenda_blocks` | Agenda | ✅ | v2 (TASK-025 CP-A) |
 | `financial_categories` | Financeiro | ✅ | v3 (TASK-027 CP-B) |
 | `financial_entries` | Financeiro | ✅ | v3 (TASK-027 CP-B); coluna `quote_id` em v4 (CP-D) |
@@ -269,10 +282,16 @@ lib/core/database/
 | `vehicle_types` | Logística | ✅ | v9 (TASK-030 CP-B) |
 | `vehicles` | Logística | ✅ | v9 (TASK-030 CP-B) |
 | `quote_vehicles` | Logística ↔ Orçamentos | ✅ | v10 (TASK-030 CP-D) |
-| `contract_templates` | Contratos | ✅ | v11 (TASK-031 CP-B) |
+| `contract_templates` | Contratos | ✅ | v11 (TASK-031 CP-B); `category`/`sort_order` em v19 (fase MASTER) |
 | `contracts` | Contratos ↔ Orçamentos | ✅ | v11 (TASK-031 CP-B) |
+| `contract_clause_library` | Contratos | ✅ | v17 (fase MASTER); `applicability`/`summary` em v18 |
+| `contract_clauses` | Contratos | ✅ | v17 (fase MASTER) |
+| `contract_template_clauses` | Contratos | ✅ | v19 (fase MASTER — modelos Premium) |
 | `invoices` | Faturamento ↔ Orçamentos | ✅ | v12 (TASK-032 CP-B) |
 | `invoice_items` | Faturamento | ✅ | v12 (TASK-032 CP-B) |
+| `user_feedbacks` | Global/UX | ✅ | v13 |
+| `agenda_quick_notes` | Agenda | ✅ | v14; coluna `day_key` em v15 |
+| `quote_revision_changes` | Orçamentos | ✅ | v16 |
 
 ### Geração de código
 
@@ -307,8 +326,15 @@ dart run build_runner build --delete-conflicting-outputs
 - **v9 → v10 (TASK-030 CP-D):** cria `quote_vehicles` (`from <= 9 && to >= 10`); FKs CASCADE (quote) / RESTRICT (vehicle, driver); snapshot legado v9.
 - **v10 → v11 (TASK-031 CP-B):** cria `contract_templates` e `contracts` (`from <= 10 && to >= 11`); FK quote **RESTRICT**; FK template **SET NULL**; snapshot legado v10.
 - **v11 → v12 (TASK-032 CP-B):** cria `invoices` e `invoice_items` (`from <= 11 && to >= 12`); FK quote **RESTRICT**; FK items→invoice **CASCADE**; snapshot legado v11.
+- **v12 → v13:** cria `user_feedbacks` (`from <= 12 && to >= 13`).
+- **v13 → v14:** cria `agenda_quick_notes` (`from <= 13 && to >= 14`).
+- **v14 → v15:** adiciona `day_key` em `agenda_quick_notes` (`from == 14` estrito).
+- **v15 → v16:** adiciona `revision`/`responsible_name`/`payment_terms` em `quotes` + cria `quote_revision_changes` (`from <= 15 && to >= 16`).
+- **v16 → v17 (fase MASTER de Contratos):** cria `contract_clause_library` e `contract_clauses` (`from <= 16 && to >= 17`); FK clause→library **SET NULL**; índice `(contract_id, position)`.
+- **v17 → v18 (fase MASTER):** adiciona `applicability` (default `todos`) e `summary` (nullable) em `contract_clause_library` (`from == 17` estrito — saltos passam pelo bloco v17 com `createTable` já contendo as colunas).
+- **v18 → v19 (fase MASTER):** adiciona `category` (default `geral`) e `sort_order` em `contract_templates` (`from == 18` estrito) + cria `contract_template_clauses` (`from <= 18 && to >= 19`); FK template/library **CASCADE**.
 
-**Quando `schemaVersion` precisar avançar novamente (v12 → v13+), seguir o mesmo checklist:**
+**Quando `schemaVersion` precisar avançar novamente (v19 → v20+), seguir o mesmo checklist:**
 
 1. **Snapshot do schema anterior** — antes de alterar `tables.dart`, gerar um snapshot do schema vigente (ex.: `dart run drift_dev schema dump`) para servir de fixture real de "banco legado" nos testes de migração.
 2. **Alteração incremental** — mudar `tables.dart` e incrementar `schemaVersion` em uma unidade por vez (nunca saltar versões).
@@ -318,7 +344,7 @@ dart run build_runner build --delete-conflicting-outputs
 6. **Suíte completa** — `flutter analyze` e `flutter test` completos antes de considerar a migração concluída.
 7. **Documentar** — registrar a migração em `TASKS.md`/`docs/tasks/` com o motivo da mudança e o par de versões tratado.
 
-Checklist validado na prática na TASK-025 CP-A, reaplicado na TASK-027 CP-B/CP-D, TASK-028 CP-B/CP-D, TASK-029 CP-B/CP-D, TASK-030 CP-B/CP-D, TASK-031 CP-B e TASK-032 CP-B; deve continuar sendo seguido em toda migração futura.
+Checklist validado na prática na TASK-025 CP-A, reaplicado na TASK-027 CP-B/CP-D, TASK-028 CP-B/CP-D, TASK-029 CP-B/CP-D, TASK-030 CP-B/CP-D, TASK-031 CP-B, TASK-032 CP-B e na fase MASTER de Contratos (v17, v18, v19); deve continuar sendo seguido em toda migração futura.
 
 ---
 
@@ -478,25 +504,29 @@ Services (Vehicle / VehicleType / QuoteVehicle / Availability)
 - Disponibilidade = elegibilidade operacional + overlap de períodos logísticos (`draft`/`sent`/`approved`); resultado **nunca** persistido.
 - Detalhes em `docs/business-rules/logistics.md` e `docs/tasks/TASK-030.md`.
 
-### Contratos & Assinaturas — ciclo de vida (TASK-031)
+### Contratos & Assinaturas — ciclo de vida (TASK-031 + fase MASTER)
 
 ```text
-UI (ContractsScreen, templates, QuoteContractsScreen)
+UI (ContractsScreen, Biblioteca, Modelos, Detalhe, Editor, PDF Preview)
       │
       ▼
-Providers (contracts / templates / filters / quoteContract / workflow)
+Providers (contracts / templates / clauseLibrary / clause / pdf / filters /
+          quoteContract / workflow / recommendedClauses)
       │
       ▼
-Services (Contract / ContractTemplate / QuoteContract / Workflow)
+Services (Contract / ContractTemplate / ContractClause / ClauseLibrary /
+          RecommendedClauses / QuoteContract / Workflow / PdfGenerator)
       │
-      └─► Drift repositories → DAOs → SQLite (v11)
+      └─► Drift repositories → DAOs → SQLite (v19)
 ```
 
-- Modelos (`ContractTemplate`) e contratos (`Contract`) vinculados a orçamentos.
+- Modelos (`ContractTemplate`), biblioteca de cláusulas (`ContractClauseLibraryItem`) e contratos (`Contract`) vinculados a orçamentos.
+- **Cópia automática sem duplicação:** ao criar, copia cláusulas aplicáveis somente se o contrato ainda não tiver nenhuma; com `templateId` respeita a composição do modelo; sem modelo usa `ContractRecommendedClausesResolver`; depois da criação o contrato é a única fonte de verdade.
 - Fluxo interno: `draft → generated → sent → signed`, com `cancelled` / `expired` controlados por `ContractWorkflowService` (**única fonte** da matriz de `ContractStatus`).
-- `ContractService` persiste mudanças já autorizadas (`apply*`) — sem segunda matriz de transições.
-- **Não** gera PDF nem integra assinatura digital nesta task.
-- Detalhes em `docs/business-rules/contracts.md` e `docs/tasks/TASK-031.md`.
+- Edição de cláusulas por `ContractClauseService` + `ContractClauseEditPolicy` (RASCUNHO/GERADO editável; ENVIADO bloqueado; ASSINADO congelado). Cláusulas são sempre **cópias independentes** (nunca link mutável com biblioteca/modelo).
+- **PDF Premium de 4 páginas** (fase MASTER, aprovado pelo PO): pré-visualização = mesmo documento real; numeração dinâmica (`_clauseOrdinal`); sem fallback de cláusulas; `filePath` persistido; QR de validação (não é assinatura digital).
+- **Não** integra assinatura digital nesta fase.
+- Detalhes em `docs/business-rules/contracts.md` e `docs/tasks/TASK-031-MASTER.md`.
 
 ### Faturamento & Documentos Fiscais — ciclo de vida (TASK-032)
 
@@ -561,7 +591,7 @@ lib/
 test/                           # espelha lib/features/ e lib/core/
 docs/
   business-rules/               # regras por módulo
-  tasks/                        # histórico TASK-001 … TASK-032
+  tasks/                        # histórico TASK-001 … TASK-032 + TASK-031-MASTER
 ```
 
 ### Navegação (GoRouter)
@@ -574,7 +604,7 @@ docs/
 - Estoque: `/equipment`, `/equipment/new`, `/equipment/categories`, `/equipment/:id`, `/equipment/:id/edit`; associação: `/quotes/:id/equipment`.
 - Equipe: `/team`, `/team/new`, `/team/roles`, `/team/:id`, `/team/:id/edit`; associação: `/quotes/:id/team`.
 - Logística: `/vehicles`, `/vehicles/new`, `/vehicles/types`, `/vehicles/:id`, `/vehicles/:id/edit`; associação: `/quotes/:id/vehicles`.
-- Contratos: `/contracts`, `/contracts/templates`, `/contracts/:id`; associação: `/quotes/:id/contracts`.
+- Contratos: `/contracts`, `/contracts/templates`, `/contracts/clauses`, `/contracts/templates/new`, `/contracts/templates/:id`, `/contracts/:id`, `/contracts/:id/edit`, `/contracts/:id/pdf`; associação: `/quotes/:id/contracts`.
 - Faturamento: `/invoices`, `/invoices/new`, `/invoices/:id`; associação: `/quotes/:id/invoices`.
 
 ---
@@ -607,7 +637,7 @@ Sempre executar `flutter analyze` e `flutter test` após implementação (ver `C
 - Novas features → nova pasta em `lib/features/`.
 - Nova persistência → seguir padrão Repository + DAO + Mapper + Notifier async.
 - Dado que é **função** de outras entidades já persistidas (ex.: `AgendaOccupancy` a partir de Orçamentos + Agenda) → computar via `Provider`, não criar tabela própria.
-- Migrações de schema → seguir a Política de Migrações Futuras (seção 6); migrações reais: TASK-025 CP-A (v1 → v2), TASK-027 CP-B (v2 → v3) e CP-D (v3 → v4), TASK-028 CP-B (v4 → v5) e CP-D (v5 → v6), TASK-029 CP-B (v6 → v7) e CP-D (v7 → v8), TASK-030 CP-B (v8 → v9) e CP-D (v9 → v10), TASK-031 CP-B (v10 → v11), TASK-032 CP-B (v11 → v12).
+- Migrações de schema → seguir a Política de Migrações Futuras (seção 6); migrações reais: TASK-025 CP-A (v1 → v2), TASK-027 CP-B (v2 → v3) e CP-D (v3 → v4), TASK-028 CP-B (v4 → v5) e CP-D (v5 → v6), TASK-029 CP-B (v6 → v7) e CP-D (v7 → v8), TASK-030 CP-B (v8 → v9) e CP-D (v9 → v10), TASK-031 CP-B (v10 → v11), TASK-032 CP-B (v11 → v12), e fase MASTER de Contratos (v16 → v17, v17 → v18, v18 → v19).
 - Integrações externas → encapsuladas em `data/services/`, sem acoplar telas ao provider concreto.
 - Evoluções previstas para a Agenda (IA/LLM na Agenda Inteligente, voz, Recursos, Contratos/Fornecedores/Evento 360°) — ver `docs/business-rules/agenda.md` e `docs/business-rules/agenda-inteligente.md` (seções "Fora de escopo") e `docs/roadmap.md`.
 - Evoluções do Financeiro (gráficos, exportações, multi-moeda, conciliação, fiscal, dashboards avançados) — ver `docs/business-rules/financial.md` e `docs/roadmap.md`.

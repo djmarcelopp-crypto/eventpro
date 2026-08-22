@@ -11,8 +11,10 @@ import 'package:eventpro/features/clients/data/exceptions/cep_lookup_exception.d
 import 'package:eventpro/features/clients/data/exceptions/cnpj_lookup_exception.dart';
 import 'package:eventpro/features/clients/providers/cep_lookup_provider.dart';
 import 'package:eventpro/features/clients/providers/cnpj_lookup_provider.dart';
+import 'package:eventpro/features/clients/widgets/client_list_item.dart';
 import 'package:eventpro/features/clients/client_list_feedback.dart';
 import 'package:eventpro/features/catalog/catalog_list_feedback.dart';
+import 'package:eventpro/features/quotes/widgets/quote_list_item.dart';
 import 'package:eventpro/main.dart';
 
 import 'features/agenda/fakes/agenda_block_repository_test_overrides.dart';
@@ -20,6 +22,7 @@ import 'features/catalog/fakes/catalog_repository_test_overrides.dart';
 import 'features/clients/fakes/client_repository_test_overrides.dart';
 import 'features/clients/fakes/fake_cep_lookup_service.dart';
 import 'features/clients/fakes/fake_cnpj_lookup_service.dart';
+import 'features/contracts/fakes/contracts_repository_test_overrides.dart';
 import 'features/quotes/fakes/quote_repository_test_overrides.dart';
 import 'features/settings/fakes/company_profile_repository_test_overrides.dart';
 
@@ -29,6 +32,7 @@ Widget _createTestApp({List<Override> overrides = const []}) {
       ...clientRepositoryOverrides(),
       ...companyProfileRepositoryOverrides(),
       ...catalogRepositoryOverrides(),
+      ...contractBootstrapOverrides(),
       ...quoteRepositoryOverrides(),
       ...agendaBlockRepositoryOverrides(),
       ...overrides,
@@ -47,6 +51,14 @@ Future<void> _pumpAppFromSplash(
   await tester.pumpAndSettle();
 }
 
+Future<void> _tapDashboardModule(WidgetTester tester, String label) async {
+  final card = find.text(label);
+  await tester.ensureVisible(card);
+  await tester.pumpAndSettle();
+  await tester.tap(card);
+  await tester.pumpAndSettle();
+}
+
 Future<void> _openClientsScreen(
   WidgetTester tester, {
   List<Override> overrides = const [],
@@ -56,8 +68,7 @@ Future<void> _openClientsScreen(
   await tester.tap(find.text('Entrar'));
   await tester.pumpAndSettle();
 
-  await tester.tap(find.text('Clientes'));
-  await tester.pumpAndSettle();
+  await _tapDashboardModule(tester, 'Clientes');
 }
 
 Future<void> _openNewClientForm(
@@ -97,6 +108,17 @@ Future<void> _tapCatalogSave(WidgetTester tester) async {
   await tester.ensureVisible(saveButton);
   await tester.pumpAndSettle();
   await tester.tap(saveButton);
+  await tester.pumpAndSettle();
+}
+
+/// The catalog list opens with the PACOTES filter selected, so the new-item
+/// form starts with "Pacote". Selecting "Equipamento" lets the integration
+/// flows keep creating equipment items.
+Future<void> _selectCatalogEquipmentType(WidgetTester tester) async {
+  final segment = find.text('Equipamento');
+  await tester.ensureVisible(segment);
+  await tester.pumpAndSettle();
+  await tester.tap(segment);
   await tester.pumpAndSettle();
 }
 
@@ -156,7 +178,7 @@ Future<void> _seedClientAndCatalogItem(WidgetTester tester) async {
   await tester.tap(find.text('Entrar'));
   await tester.pumpAndSettle();
 
-  await tester.tap(find.text('Clientes'));
+  await _tapDashboardModule(tester, 'Clientes');
   await tester.pumpAndSettle();
   await tester.tap(find.text('Novo cliente'));
   await tester.pumpAndSettle();
@@ -164,13 +186,14 @@ Future<void> _seedClientAndCatalogItem(WidgetTester tester) async {
   await _tapSave(tester);
   await tester.pumpAndSettle();
 
-  await tester.tap(find.byTooltip('Voltar'));
+  await tester.tap(find.byKey(const Key('client_brand_logo')));
   await tester.pumpAndSettle();
 
-  await tester.tap(find.text('Catálogo'));
+  await _tapDashboardModule(tester, 'Catálogo');
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('catalog_new_item_button')));
   await tester.pumpAndSettle();
+  await _selectCatalogEquipmentType(tester);
   await tester.enterText(
     find.byKey(const Key('catalog_name_field')),
     'Mesa de som',
@@ -179,7 +202,7 @@ Future<void> _seedClientAndCatalogItem(WidgetTester tester) async {
   await _tapCatalogSave(tester);
   await tester.pumpAndSettle();
 
-  await tester.tap(find.byTooltip('Voltar'));
+  await tester.tap(find.byKey(const Key('catalog_brand_logo')));
   await tester.pumpAndSettle();
 }
 
@@ -252,7 +275,7 @@ Future<void> _createClientAndOpenDetail(WidgetTester tester) async {
   );
   await _tapSave(tester);
 
-  await tester.tap(find.text('Maria Silva'));
+  await tester.tap(find.text('Maria Silva').first);
   await tester.pumpAndSettle();
 }
 
@@ -262,11 +285,12 @@ Future<void> _createCatalogItemAndOpenDetail(WidgetTester tester) async {
   await tester.tap(find.text('Entrar'));
   await tester.pumpAndSettle();
 
-  await tester.tap(find.text('Catálogo'));
+  await _tapDashboardModule(tester, 'Catálogo');
   await tester.pumpAndSettle();
 
   await tester.tap(find.byKey(const Key('catalog_new_item_button')));
   await tester.pumpAndSettle();
+  await _selectCatalogEquipmentType(tester);
 
   await tester.enterText(
     find.byKey(const Key('catalog_name_field')),
@@ -274,6 +298,9 @@ Future<void> _createCatalogItemAndOpenDetail(WidgetTester tester) async {
   );
   await tester.enterText(find.byKey(const Key('catalog_price_field')), '1500');
   await _tapCatalogSave(tester);
+  await tester.pumpAndSettle();
+
+  await tester.tap(find.byKey(const Key('catalog_filter_all')));
   await tester.pumpAndSettle();
 
   await tester.tap(find.text('Mesa de som'));
@@ -313,13 +340,13 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.text('Clientes'));
+    await _tapDashboardModule(tester, 'Clientes');
     await tester.pumpAndSettle();
 
     expect(find.text('Nenhum cliente cadastrado'), findsOneWidget);
     expect(find.text('Novo cliente'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Voltar'));
+    await tester.tap(find.byKey(const Key('client_brand_logo')));
     await tester.pumpAndSettle();
 
     expect(
@@ -342,17 +369,17 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.text('Catálogo'));
+    await _tapDashboardModule(tester, 'Catálogo');
     await tester.pumpAndSettle();
 
     expect(find.text('Nenhum item no catálogo'), findsOneWidget);
-    expect(find.text('Novo item'), findsOneWidget);
+    expect(find.text('Novo item'), findsWidgets);
     expect(
       find.byKey(const Key('catalog_item_image_placeholder')),
       findsOneWidget,
     );
 
-    await tester.tap(find.byTooltip('Voltar'));
+    await tester.tap(find.byKey(const Key('catalog_brand_logo')));
     await tester.pumpAndSettle();
 
     expect(
@@ -370,7 +397,7 @@ void main() {
     await tester.tap(find.text('Entrar'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Catálogo'));
+    await _tapDashboardModule(tester, 'Catálogo');
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('catalog_new_item_button')));
@@ -391,11 +418,12 @@ void main() {
     await tester.tap(find.text('Entrar'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Catálogo'));
+    await _tapDashboardModule(tester, 'Catálogo');
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('catalog_new_item_button')));
     await tester.pumpAndSettle();
+    await _selectCatalogEquipmentType(tester);
 
     await tester.enterText(
       find.byKey(const Key('catalog_name_field')),
@@ -408,11 +436,14 @@ void main() {
 
     await _tapCatalogSave(tester);
 
-    expect(find.text('Catálogo'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('catalog_filter_all')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('CATÁLOGO • 1'), findsOneWidget);
     expect(find.text('Mesa de som'), findsOneWidget);
-    expect(find.text('R\$ 1.500,00 / Unidade'), findsOneWidget);
+    expect(find.text('R\$ 1.500,00'), findsOneWidget);
     expect(find.text('Item cadastrado com sucesso'), findsOneWidget);
-    expect(find.byKey(const Key('catalog_items_grid')), findsOneWidget);
+    expect(find.byKey(const Key('catalog_scroll')), findsOneWidget);
   });
 
   testWidgets(
@@ -423,11 +454,12 @@ void main() {
       await tester.tap(find.text('Entrar'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Catálogo'));
+      await _tapDashboardModule(tester, 'Catálogo');
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('catalog_new_item_button')));
       await tester.pumpAndSettle();
+      await _selectCatalogEquipmentType(tester);
 
       await tester.enterText(
         find.byKey(const Key('catalog_name_field')),
@@ -439,10 +471,10 @@ void main() {
       );
       await _tapCatalogSave(tester);
 
-      expect(find.text('Catálogo'), findsOneWidget);
+      expect(find.text('CATÁLOGO • 1'), findsOneWidget);
       expect(find.text('Item cadastrado com sucesso'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Voltar'));
+      await tester.tap(find.byKey(const Key('catalog_brand_logo')));
       await tester.pumpAndSettle();
 
       expect(
@@ -464,9 +496,9 @@ void main() {
     AppRouter.router.go(AppRoutes.catalog);
     await tester.pumpAndSettle();
 
-    expect(find.text('Catálogo'), findsOneWidget);
+    expect(find.text('CATÁLOGO • 0'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Voltar'));
+    await tester.tap(find.byKey(const Key('catalog_brand_logo')));
     await tester.pumpAndSettle();
 
     expect(
@@ -502,7 +534,7 @@ void main() {
     await tester.tap(quotesCard);
     await tester.pumpAndSettle();
 
-    expect(find.text('Orçamentos'), findsOneWidget);
+    expect(find.textContaining('ORÇAMENTOS'), findsOneWidget);
     expect(find.text('Nenhum orçamento cadastrado'), findsOneWidget);
     expect(
       find.text(
@@ -533,7 +565,7 @@ void main() {
     AppRouter.router.go(AppRoutes.quotes);
     await tester.pumpAndSettle();
 
-    expect(find.text('Orçamentos'), findsOneWidget);
+    expect(find.textContaining('ORÇAMENTOS'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
@@ -599,7 +631,7 @@ void main() {
     await tester.tap(find.byKey(const Key('quote_discard_confirm_button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Orçamentos'), findsOneWidget);
+    expect(find.textContaining('ORÇAMENTOS'), findsOneWidget);
     expect(find.byKey(const Key('quote_form_scroll')), findsNothing);
     expect(find.text('Descartar alterações?'), findsNothing);
   });
@@ -613,10 +645,22 @@ void main() {
     await tester.pump();
 
     expect(find.text('Orçamento salvo como rascunho'), findsOneWidget);
-    expect(find.text('Orçamentos'), findsOneWidget);
-    expect(find.byKey(const Key('quotes_list_grid')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.textContaining('ORÇAMENTOS'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('quotes_list')), findsOneWidget);
     expect(find.text('Maria Silva'), findsOneWidget);
-    expect(find.text('Rascunho'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(QuoteListItem),
+        matching: find.text('Rascunho'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Resumo financeiro atualiza desconto e frete em tempo real', (
@@ -668,9 +712,9 @@ void main() {
     await _createCatalogItemAndOpenDetail(tester);
 
     expect(find.byKey(const Key('catalog_edit_button')), findsOneWidget);
-    expect(find.text('Equipamento'), findsOneWidget);
+    expect(find.text('- Equipamentos'), findsOneWidget);
     expect(find.text('R\$ 1.500,00'), findsOneWidget);
-    expect(find.text('Ativo'), findsOneWidget);
+    expect(find.text('• Ativo'), findsOneWidget);
   });
 
   testWidgets('Edita item do Catálogo e retorna com feedback', (
@@ -697,11 +741,11 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Catálogo'), findsOneWidget);
+    expect(find.text('CATÁLOGO • 1'), findsOneWidget);
     expect(find.text('Mesa atualizada'), findsOneWidget);
     expect(find.text('Item atualizado com sucesso'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Voltar'));
+    await tester.tap(find.byKey(const Key('catalog_brand_logo')));
     await tester.pumpAndSettle();
 
     expect(
@@ -724,11 +768,12 @@ void main() {
       await tester.tap(find.text('Entrar'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Catálogo'));
+      await _tapDashboardModule(tester, 'Catálogo');
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('catalog_new_item_button')));
       await tester.pumpAndSettle();
+      await _selectCatalogEquipmentType(tester);
 
       await tester.enterText(
         find.byKey(const Key('catalog_name_field')),
@@ -739,6 +784,9 @@ void main() {
         '3500',
       );
       await _tapCatalogSave(tester);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('catalog_filter_all')));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Painel LED'));
@@ -756,11 +804,11 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('Catálogo'), findsOneWidget);
+      expect(find.text('CATÁLOGO • 1'), findsOneWidget);
       expect(find.text('Painel LED atualizado'), findsOneWidget);
       expect(find.text('Item atualizado com sucesso'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Voltar'));
+      await tester.tap(find.byKey(const Key('catalog_brand_logo')));
       await tester.pumpAndSettle();
 
       expect(
@@ -834,8 +882,8 @@ void main() {
     );
     await _tapSave(tester);
 
-    expect(find.text('Clientes'), findsOneWidget);
-    expect(find.text('Maria Silva'), findsOneWidget);
+    expect(find.textContaining('CLIENTES •'), findsOneWidget);
+    expect(find.text('Maria Silva'), findsWidgets);
     expect(
       find.text('Informe pelo menos um contato: telefone, WhatsApp ou e-mail.'),
       findsNothing,
@@ -857,8 +905,8 @@ void main() {
     );
     await _tapSave(tester);
 
-    expect(find.text('Clientes'), findsOneWidget);
-    expect(find.text('Maria Silva'), findsOneWidget);
+    expect(find.textContaining('CLIENTES •'), findsOneWidget);
+    expect(find.text('Maria Silva'), findsWidgets);
   });
 
   testWidgets('Remove mensagem de contato ao preencher um campo', (
@@ -1001,10 +1049,15 @@ void main() {
     await _tapSave(tester);
 
     expect(find.text('Cliente cadastrado com sucesso'), findsOneWidget);
-    expect(find.text('Maria Silva'), findsOneWidget);
-    expect(find.text('Pessoa Física'), findsOneWidget);
-    expect(find.text('+55 (67) 98149-5959'), findsOneWidget);
-    expect(find.text('CPF: 529.982.247-25'), findsOneWidget);
+    expect(find.text('Maria Silva'), findsWidgets);
+    expect(
+      find.descendant(
+        of: find.byType(ClientListItem),
+        matching: find.text('PF'),
+      ),
+      findsWidgets,
+    );
+    expect(find.text('+55 (67) 98149-5959'), findsWidgets);
     expect(find.text('Salvar'), findsNothing);
   });
 
@@ -1020,7 +1073,7 @@ void main() {
     );
     await _tapSave(tester);
 
-    expect(find.text('Maria Silva'), findsOneWidget);
+    expect(find.text('Maria Silva'), findsWidgets);
     expect(find.text('Observação secreta da equipe'), findsNothing);
   });
 
@@ -1277,9 +1330,15 @@ void main() {
 
     await _tapSave(tester);
 
-    expect(find.text('Marca Ficticia'), findsOneWidget);
-    expect(find.text('Empresa Ficticia LTDA'), findsOneWidget);
-    expect(find.text('Pessoa Jurídica'), findsOneWidget);
+    expect(find.text('Marca Ficticia'), findsWidgets);
+    expect(find.text('Empresa Ficticia LTDA'), findsWidgets);
+    expect(
+      find.descendant(
+        of: find.byType(ClientListItem),
+        matching: find.text('PJ • Cidade Exemplo/SP'),
+      ),
+      findsWidgets,
+    );
   });
 
   testWidgets('Exibe campo Telefone, checkbox e WhatsApp com ícones', (
@@ -1526,7 +1585,7 @@ void main() {
     );
     await _tapSave(tester);
 
-    await tester.tap(find.text('Maria Silva'));
+    await tester.tap(find.text('Maria Silva').first);
     await tester.pumpAndSettle();
 
     expect(find.text('Observações internas'), findsOneWidget);
@@ -1565,8 +1624,8 @@ void main() {
     );
     await _tapSave(tester);
 
-    expect(find.text('Clientes'), findsOneWidget);
-    expect(find.text('Maria Atualizada'), findsOneWidget);
+    expect(find.textContaining('CLIENTES •'), findsOneWidget);
+    expect(find.text('Maria Atualizada'), findsWidgets);
   });
 
   testWidgets('Exclui cliente após confirmação com nome', (

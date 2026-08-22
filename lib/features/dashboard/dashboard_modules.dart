@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import '../../core/theme/app_icons.dart';
 
 enum DashboardModuleId {
   clients,
@@ -10,7 +10,6 @@ enum DashboardModuleId {
   team,
   logistics,
   contracts,
-  billing,
   settings,
 }
 
@@ -19,13 +18,13 @@ class DashboardModule {
     required this.id,
     required this.title,
     required this.description,
-    required this.icon,
+    required this.glyph,
   });
 
   final DashboardModuleId id;
   final String title;
   final String description;
-  final IconData icon;
+  final AppIconGlyph glyph;
 }
 
 const List<DashboardModule> dashboardModules = [
@@ -33,66 +32,60 @@ const List<DashboardModule> dashboardModules = [
     id: DashboardModuleId.clients,
     title: 'Clientes',
     description: 'Gerencie clientes e contatos',
-    icon: Icons.people_outline,
+    glyph: AppIconGlyph.clients,
   ),
   DashboardModule(
     id: DashboardModuleId.catalog,
     title: 'Catálogo',
     description: 'Serviços e equipamentos',
-    icon: Icons.inventory_2_outlined,
+    glyph: AppIconGlyph.catalog,
   ),
   DashboardModule(
     id: DashboardModuleId.quotes,
     title: 'Orçamentos',
     description: 'Crie e envie orçamentos',
-    icon: Icons.request_quote_outlined,
+    glyph: AppIconGlyph.quotes,
   ),
   DashboardModule(
     id: DashboardModuleId.agenda,
     title: 'Agenda',
     description: 'Propostas, eventos confirmados e bloqueios',
-    icon: Icons.calendar_month_outlined,
+    glyph: AppIconGlyph.agenda,
   ),
   DashboardModule(
     id: DashboardModuleId.financial,
     title: 'Financeiro',
     description: 'Receitas, despesas e saldo',
-    icon: Icons.account_balance_wallet_outlined,
+    glyph: AppIconGlyph.financial,
   ),
   DashboardModule(
     id: DashboardModuleId.equipment,
     title: 'Estoque',
     description: 'Equipamentos e inventário',
-    icon: Icons.handyman_outlined,
+    glyph: AppIconGlyph.equipment,
   ),
   DashboardModule(
     id: DashboardModuleId.team,
     title: 'Equipe',
     description: 'Colaboradores e funções',
-    icon: Icons.groups_outlined,
+    glyph: AppIconGlyph.team,
   ),
   DashboardModule(
     id: DashboardModuleId.logistics,
     title: 'Logística',
     description: 'Veículos e transporte',
-    icon: Icons.local_shipping_outlined,
+    glyph: AppIconGlyph.logistics,
   ),
   DashboardModule(
     id: DashboardModuleId.contracts,
     title: 'Contratos',
     description: 'Modelos e assinaturas',
-    icon: Icons.handshake_outlined,
-  ),
-  DashboardModule(
-    id: DashboardModuleId.billing,
-    title: 'Faturamento',
-    description: 'Emissão e pagamentos',
-    icon: Icons.receipt_long_outlined,
+    glyph: AppIconGlyph.contracts,
   ),
   DashboardModule(
     id: DashboardModuleId.settings,
     title: 'Configurações',
     description: 'Dados da empresa',
-    icon: Icons.settings_outlined,
+    glyph: AppIconGlyph.settings,
   ),
 ];

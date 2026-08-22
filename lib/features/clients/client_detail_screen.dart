@@ -9,6 +9,7 @@ import 'client_list_feedback.dart';
 import 'models/client.dart';
 import 'providers/clients_provider.dart';
 import 'utils/client_detail_presenter.dart';
+import 'widgets/client_detail_page_header.dart';
 import 'widgets/client_detail_section.dart';
 
 class ClientDetailScreen extends ConsumerWidget {
@@ -84,19 +85,9 @@ class ClientDetailScreen extends ConsumerWidget {
 
     if (client == null) {
       return Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            tooltip: 'Voltar',
-            onPressed: () => context.pop(),
-          ),
-          title: Text(
-            'Cliente',
-            style: AppTextStyles.headlineMedium.copyWith(fontSize: 20),
-          ),
-          backgroundColor: AppColors.background,
-          foregroundColor: AppColors.white,
-          elevation: 0,
+        appBar: ClientDetailPageHeader(
+          title: 'Cliente',
+          onBack: () => context.pop(),
         ),
         body: Center(
           child: Padding(
@@ -115,19 +106,9 @@ class ClientDetailScreen extends ConsumerWidget {
     final internalNotes = ClientDetailPresenter.internalNotes(resolvedClient);
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Voltar',
-          onPressed: () => context.pop(),
-        ),
-        title: Text(
-          ClientDetailPresenter.displayTitle(resolvedClient),
-          style: AppTextStyles.headlineMedium.copyWith(fontSize: 20),
-        ),
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.white,
-        elevation: 0,
+      appBar: ClientDetailPageHeader(
+        title: ClientDetailPresenter.displayTitle(resolvedClient),
+        onBack: () => context.pop(),
         actions: [
           IconButton(
             key: const Key('client_edit_button'),

@@ -15,6 +15,8 @@ class Equipment {
     required this.updatedAt,
     this.description = '',
     this.serialNumber,
+    this.barcode,
+    this.imageReference,
   });
 
   final String id;
@@ -24,6 +26,14 @@ class Equipment {
 
   /// Optional manufacturer / asset serial. `null` when not applicable.
   final String? serialNumber;
+
+  /// Optional barcode code (filled by typing or by a physical HID reader that
+  /// behaves as a keyboard). `null` when the item has no barcode.
+  final String? barcode;
+
+  /// Optional reference to the committed photo stored via the local app image
+  /// storage. `null` when the item has no photo.
+  final String? imageReference;
 
   /// Total owned quantity. Must be greater than zero (validated by
   /// [EquipmentValidator]).
@@ -44,11 +54,15 @@ class Equipment {
     String? description,
     String? categoryId,
     String? serialNumber,
+    String? barcode,
+    String? imageReference,
     int? totalQuantity,
     EquipmentStatus? status,
     DateTime? createdAt,
     DateTime? updatedAt,
     bool clearSerialNumber = false,
+    bool clearBarcode = false,
+    bool clearImageReference = false,
   }) {
     return Equipment(
       id: id ?? this.id,
@@ -57,6 +71,9 @@ class Equipment {
       categoryId: categoryId ?? this.categoryId,
       serialNumber:
           clearSerialNumber ? null : (serialNumber ?? this.serialNumber),
+      barcode: clearBarcode ? null : (barcode ?? this.barcode),
+      imageReference:
+          clearImageReference ? null : (imageReference ?? this.imageReference),
       totalQuantity: totalQuantity ?? this.totalQuantity,
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
@@ -73,6 +90,8 @@ class Equipment {
             other.description == description &&
             other.categoryId == categoryId &&
             other.serialNumber == serialNumber &&
+            other.barcode == barcode &&
+            other.imageReference == imageReference &&
             other.totalQuantity == totalQuantity &&
             other.status == status &&
             other.createdAt == createdAt &&
@@ -86,6 +105,8 @@ class Equipment {
         description,
         categoryId,
         serialNumber,
+        barcode,
+        imageReference,
         totalQuantity,
         status,
         createdAt,

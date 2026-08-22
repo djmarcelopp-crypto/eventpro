@@ -4,10 +4,11 @@
 
 O módulo **Estoque & Equipamentos** gerencia o inventário operacional da empresa de eventos: categorias, equipamentos com quantidade total e status cadastral, associação planejada a orçamentos e **disponibilidade calculada dinamicamente** a partir dos períodos dos eventos.
 
-- Persistência local: Drift/SQLite (`schemaVersion` **6**).
+- Persistência local: Drift/SQLite (`schemaVersion` **21**).
 - Distinção do **Catálogo**: itens comerciais (preço/venda) ≠ ativos físicos de estoque.
 - `QuoteEquipment` registra quantidade **planejada** — não reserva estoque nem altera `EquipmentStatus`.
 - Disponibilidade (`EquipmentAvailability*`) **não é persistida** — é função de `totalQuantity` + linhas de orçamento + períodos.
+- Foto do equipamento: **opcional**, via `imageReference` (referência ao storage de imagens do EventPRO). Sem foto, a ficha exibe placeholder premium com ação "Adicionar foto".
 
 Documento de task: `docs/tasks/TASK-028.md`.
 
@@ -43,6 +44,7 @@ Documento de task: `docs/tasks/TASK-028.md`.
 | `description` | Texto (pode ser vazio) |
 | `categoryId` | Obrigatório; categoria deve existir e estar **ativa** no create/update |
 | `serialNumber` | Opcional |
+| `imageReference` | Opcional; referência à foto no storage de imagens (nullable) |
 | `totalQuantity` | Inteiro **> 0** — estoque físico total |
 | `status` | Um de `EquipmentStatus` — cadastral |
 
@@ -160,7 +162,7 @@ Orçamento **sem** `eventSnapshot.date` **não** consome disponibilidade.
 | `equipment` | Equipamentos | v5 |
 | `quote_equipment` | Vínculos orçamento ↔ equipamento | v6 |
 
-### Migrações até `schemaVersion` 6
+### Migrações até `schemaVersion` 21
 
 | Transição | Task / CP | O que faz |
 |-----------|-----------|-----------|
@@ -169,6 +171,8 @@ Orçamento **sem** `eventSnapshot.date` **não** consome disponibilidade.
 | v3 → v4 | TASK-027 CP-D | `quote_id` em `financial_entries` |
 | v4 → v5 | TASK-028 CP-B | `equipment_categories` + `equipment` |
 | v5 → v6 | TASK-028 CP-D | `quote_equipment` |
+| v19 → v20 | PLAY Estoque & Equipamentos | `image_reference` em `equipment` (nullable) |
+| v20 → v21 | PLAY Estoque & Equipamentos | `barcode` em `equipment` (nullable) |
 
 Índices em `quote_equipment`: `quote_id`, `equipment_id`.
 

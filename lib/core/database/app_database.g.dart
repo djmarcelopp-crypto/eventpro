@@ -22024,6 +22024,3953 @@ class AgendaQuickNotesCompanion extends UpdateCompanion<AgendaQuickNoteRow> {
   }
 }
 
+class $OperationalLotsTable extends OperationalLots
+    with TableInfo<$OperationalLotsTable, OperationalLotRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OperationalLotsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quoteIdMeta = const VerificationMeta(
+    'quoteId',
+  );
+  @override
+  late final GeneratedColumn<String> quoteId = GeneratedColumn<String>(
+    'quote_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES quotes (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _numberMeta = const VerificationMeta('number');
+  @override
+  late final GeneratedColumn<String> number = GeneratedColumn<String>(
+    'number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _eventNameMeta = const VerificationMeta(
+    'eventName',
+  );
+  @override
+  late final GeneratedColumn<String> eventName = GeneratedColumn<String>(
+    'event_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _clientNameMeta = const VerificationMeta(
+    'clientName',
+  );
+  @override
+  late final GeneratedColumn<String> clientName = GeneratedColumn<String>(
+    'client_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _eventDateMeta = const VerificationMeta(
+    'eventDate',
+  );
+  @override
+  late final GeneratedColumn<int> eventDate = GeneratedColumn<int>(
+    'event_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _venueNameMeta = const VerificationMeta(
+    'venueName',
+  );
+  @override
+  late final GeneratedColumn<String> venueName = GeneratedColumn<String>(
+    'venue_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _responsibleTeamMemberIdMeta =
+      const VerificationMeta('responsibleTeamMemberId');
+  @override
+  late final GeneratedColumn<String> responsibleTeamMemberId =
+      GeneratedColumn<String>(
+        'responsible_team_member_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES team_members (id) ON DELETE SET NULL',
+        ),
+      );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _finalizedAtMeta = const VerificationMeta(
+    'finalizedAt',
+  );
+  @override
+  late final GeneratedColumn<int> finalizedAt = GeneratedColumn<int>(
+    'finalized_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cancelledAtMeta = const VerificationMeta(
+    'cancelledAt',
+  );
+  @override
+  late final GeneratedColumn<int> cancelledAt = GeneratedColumn<int>(
+    'cancelled_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    quoteId,
+    number,
+    status,
+    eventName,
+    clientName,
+    eventDate,
+    venueName,
+    responsibleTeamMemberId,
+    notes,
+    createdAt,
+    updatedAt,
+    finalizedAt,
+    cancelledAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'operational_lots';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OperationalLotRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('quote_id')) {
+      context.handle(
+        _quoteIdMeta,
+        quoteId.isAcceptableOrUnknown(data['quote_id']!, _quoteIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_quoteIdMeta);
+    }
+    if (data.containsKey('number')) {
+      context.handle(
+        _numberMeta,
+        number.isAcceptableOrUnknown(data['number']!, _numberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_numberMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('event_name')) {
+      context.handle(
+        _eventNameMeta,
+        eventName.isAcceptableOrUnknown(data['event_name']!, _eventNameMeta),
+      );
+    }
+    if (data.containsKey('client_name')) {
+      context.handle(
+        _clientNameMeta,
+        clientName.isAcceptableOrUnknown(data['client_name']!, _clientNameMeta),
+      );
+    }
+    if (data.containsKey('event_date')) {
+      context.handle(
+        _eventDateMeta,
+        eventDate.isAcceptableOrUnknown(data['event_date']!, _eventDateMeta),
+      );
+    }
+    if (data.containsKey('venue_name')) {
+      context.handle(
+        _venueNameMeta,
+        venueName.isAcceptableOrUnknown(data['venue_name']!, _venueNameMeta),
+      );
+    }
+    if (data.containsKey('responsible_team_member_id')) {
+      context.handle(
+        _responsibleTeamMemberIdMeta,
+        responsibleTeamMemberId.isAcceptableOrUnknown(
+          data['responsible_team_member_id']!,
+          _responsibleTeamMemberIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('finalized_at')) {
+      context.handle(
+        _finalizedAtMeta,
+        finalizedAt.isAcceptableOrUnknown(
+          data['finalized_at']!,
+          _finalizedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cancelled_at')) {
+      context.handle(
+        _cancelledAtMeta,
+        cancelledAt.isAcceptableOrUnknown(
+          data['cancelled_at']!,
+          _cancelledAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  OperationalLotRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OperationalLotRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      quoteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quote_id'],
+      )!,
+      number: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}number'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      eventName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_name'],
+      ),
+      clientName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}client_name'],
+      ),
+      eventDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}event_date'],
+      ),
+      venueName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}venue_name'],
+      ),
+      responsibleTeamMemberId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}responsible_team_member_id'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      finalizedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}finalized_at'],
+      ),
+      cancelledAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cancelled_at'],
+      ),
+    );
+  }
+
+  @override
+  $OperationalLotsTable createAlias(String alias) {
+    return $OperationalLotsTable(attachedDatabase, alias);
+  }
+}
+
+class OperationalLotRow extends DataClass
+    implements Insertable<OperationalLotRow> {
+  final String id;
+
+  /// Quote that originated the lot. RESTRICT on delete — a lot pins its quote.
+  final String quoteId;
+
+  /// Sequential number in the `LOT-YYYY-NNNN` shape. UNIQUE enforced by index.
+  final String number;
+
+  /// Serialized [OperationalLotStatus] name (`planned`, `preparing`, …).
+  final String status;
+
+  /// Header snapshots copied from the quote at creation time.
+  final String? eventName;
+  final String? clientName;
+  final int? eventDate;
+  final String? venueName;
+
+  /// Team member responsible for the operation. SET NULL on delete.
+  final String? responsibleTeamMemberId;
+  final String? notes;
+  final int createdAt;
+  final int updatedAt;
+  final int? finalizedAt;
+  final int? cancelledAt;
+  const OperationalLotRow({
+    required this.id,
+    required this.quoteId,
+    required this.number,
+    required this.status,
+    this.eventName,
+    this.clientName,
+    this.eventDate,
+    this.venueName,
+    this.responsibleTeamMemberId,
+    this.notes,
+    required this.createdAt,
+    required this.updatedAt,
+    this.finalizedAt,
+    this.cancelledAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['quote_id'] = Variable<String>(quoteId);
+    map['number'] = Variable<String>(number);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || eventName != null) {
+      map['event_name'] = Variable<String>(eventName);
+    }
+    if (!nullToAbsent || clientName != null) {
+      map['client_name'] = Variable<String>(clientName);
+    }
+    if (!nullToAbsent || eventDate != null) {
+      map['event_date'] = Variable<int>(eventDate);
+    }
+    if (!nullToAbsent || venueName != null) {
+      map['venue_name'] = Variable<String>(venueName);
+    }
+    if (!nullToAbsent || responsibleTeamMemberId != null) {
+      map['responsible_team_member_id'] = Variable<String>(
+        responsibleTeamMemberId,
+      );
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || finalizedAt != null) {
+      map['finalized_at'] = Variable<int>(finalizedAt);
+    }
+    if (!nullToAbsent || cancelledAt != null) {
+      map['cancelled_at'] = Variable<int>(cancelledAt);
+    }
+    return map;
+  }
+
+  OperationalLotsCompanion toCompanion(bool nullToAbsent) {
+    return OperationalLotsCompanion(
+      id: Value(id),
+      quoteId: Value(quoteId),
+      number: Value(number),
+      status: Value(status),
+      eventName: eventName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eventName),
+      clientName: clientName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(clientName),
+      eventDate: eventDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eventDate),
+      venueName: venueName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(venueName),
+      responsibleTeamMemberId: responsibleTeamMemberId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(responsibleTeamMemberId),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      finalizedAt: finalizedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(finalizedAt),
+      cancelledAt: cancelledAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cancelledAt),
+    );
+  }
+
+  factory OperationalLotRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OperationalLotRow(
+      id: serializer.fromJson<String>(json['id']),
+      quoteId: serializer.fromJson<String>(json['quoteId']),
+      number: serializer.fromJson<String>(json['number']),
+      status: serializer.fromJson<String>(json['status']),
+      eventName: serializer.fromJson<String?>(json['eventName']),
+      clientName: serializer.fromJson<String?>(json['clientName']),
+      eventDate: serializer.fromJson<int?>(json['eventDate']),
+      venueName: serializer.fromJson<String?>(json['venueName']),
+      responsibleTeamMemberId: serializer.fromJson<String?>(
+        json['responsibleTeamMemberId'],
+      ),
+      notes: serializer.fromJson<String?>(json['notes']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      finalizedAt: serializer.fromJson<int?>(json['finalizedAt']),
+      cancelledAt: serializer.fromJson<int?>(json['cancelledAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'quoteId': serializer.toJson<String>(quoteId),
+      'number': serializer.toJson<String>(number),
+      'status': serializer.toJson<String>(status),
+      'eventName': serializer.toJson<String?>(eventName),
+      'clientName': serializer.toJson<String?>(clientName),
+      'eventDate': serializer.toJson<int?>(eventDate),
+      'venueName': serializer.toJson<String?>(venueName),
+      'responsibleTeamMemberId': serializer.toJson<String?>(
+        responsibleTeamMemberId,
+      ),
+      'notes': serializer.toJson<String?>(notes),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'finalizedAt': serializer.toJson<int?>(finalizedAt),
+      'cancelledAt': serializer.toJson<int?>(cancelledAt),
+    };
+  }
+
+  OperationalLotRow copyWith({
+    String? id,
+    String? quoteId,
+    String? number,
+    String? status,
+    Value<String?> eventName = const Value.absent(),
+    Value<String?> clientName = const Value.absent(),
+    Value<int?> eventDate = const Value.absent(),
+    Value<String?> venueName = const Value.absent(),
+    Value<String?> responsibleTeamMemberId = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
+    int? createdAt,
+    int? updatedAt,
+    Value<int?> finalizedAt = const Value.absent(),
+    Value<int?> cancelledAt = const Value.absent(),
+  }) => OperationalLotRow(
+    id: id ?? this.id,
+    quoteId: quoteId ?? this.quoteId,
+    number: number ?? this.number,
+    status: status ?? this.status,
+    eventName: eventName.present ? eventName.value : this.eventName,
+    clientName: clientName.present ? clientName.value : this.clientName,
+    eventDate: eventDate.present ? eventDate.value : this.eventDate,
+    venueName: venueName.present ? venueName.value : this.venueName,
+    responsibleTeamMemberId: responsibleTeamMemberId.present
+        ? responsibleTeamMemberId.value
+        : this.responsibleTeamMemberId,
+    notes: notes.present ? notes.value : this.notes,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    finalizedAt: finalizedAt.present ? finalizedAt.value : this.finalizedAt,
+    cancelledAt: cancelledAt.present ? cancelledAt.value : this.cancelledAt,
+  );
+  OperationalLotRow copyWithCompanion(OperationalLotsCompanion data) {
+    return OperationalLotRow(
+      id: data.id.present ? data.id.value : this.id,
+      quoteId: data.quoteId.present ? data.quoteId.value : this.quoteId,
+      number: data.number.present ? data.number.value : this.number,
+      status: data.status.present ? data.status.value : this.status,
+      eventName: data.eventName.present ? data.eventName.value : this.eventName,
+      clientName: data.clientName.present
+          ? data.clientName.value
+          : this.clientName,
+      eventDate: data.eventDate.present ? data.eventDate.value : this.eventDate,
+      venueName: data.venueName.present ? data.venueName.value : this.venueName,
+      responsibleTeamMemberId: data.responsibleTeamMemberId.present
+          ? data.responsibleTeamMemberId.value
+          : this.responsibleTeamMemberId,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      finalizedAt: data.finalizedAt.present
+          ? data.finalizedAt.value
+          : this.finalizedAt,
+      cancelledAt: data.cancelledAt.present
+          ? data.cancelledAt.value
+          : this.cancelledAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OperationalLotRow(')
+          ..write('id: $id, ')
+          ..write('quoteId: $quoteId, ')
+          ..write('number: $number, ')
+          ..write('status: $status, ')
+          ..write('eventName: $eventName, ')
+          ..write('clientName: $clientName, ')
+          ..write('eventDate: $eventDate, ')
+          ..write('venueName: $venueName, ')
+          ..write('responsibleTeamMemberId: $responsibleTeamMemberId, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('finalizedAt: $finalizedAt, ')
+          ..write('cancelledAt: $cancelledAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    quoteId,
+    number,
+    status,
+    eventName,
+    clientName,
+    eventDate,
+    venueName,
+    responsibleTeamMemberId,
+    notes,
+    createdAt,
+    updatedAt,
+    finalizedAt,
+    cancelledAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OperationalLotRow &&
+          other.id == this.id &&
+          other.quoteId == this.quoteId &&
+          other.number == this.number &&
+          other.status == this.status &&
+          other.eventName == this.eventName &&
+          other.clientName == this.clientName &&
+          other.eventDate == this.eventDate &&
+          other.venueName == this.venueName &&
+          other.responsibleTeamMemberId == this.responsibleTeamMemberId &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.finalizedAt == this.finalizedAt &&
+          other.cancelledAt == this.cancelledAt);
+}
+
+class OperationalLotsCompanion extends UpdateCompanion<OperationalLotRow> {
+  final Value<String> id;
+  final Value<String> quoteId;
+  final Value<String> number;
+  final Value<String> status;
+  final Value<String?> eventName;
+  final Value<String?> clientName;
+  final Value<int?> eventDate;
+  final Value<String?> venueName;
+  final Value<String?> responsibleTeamMemberId;
+  final Value<String?> notes;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int?> finalizedAt;
+  final Value<int?> cancelledAt;
+  final Value<int> rowid;
+  const OperationalLotsCompanion({
+    this.id = const Value.absent(),
+    this.quoteId = const Value.absent(),
+    this.number = const Value.absent(),
+    this.status = const Value.absent(),
+    this.eventName = const Value.absent(),
+    this.clientName = const Value.absent(),
+    this.eventDate = const Value.absent(),
+    this.venueName = const Value.absent(),
+    this.responsibleTeamMemberId = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.finalizedAt = const Value.absent(),
+    this.cancelledAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OperationalLotsCompanion.insert({
+    required String id,
+    required String quoteId,
+    required String number,
+    required String status,
+    this.eventName = const Value.absent(),
+    this.clientName = const Value.absent(),
+    this.eventDate = const Value.absent(),
+    this.venueName = const Value.absent(),
+    this.responsibleTeamMemberId = const Value.absent(),
+    this.notes = const Value.absent(),
+    required int createdAt,
+    required int updatedAt,
+    this.finalizedAt = const Value.absent(),
+    this.cancelledAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       quoteId = Value(quoteId),
+       number = Value(number),
+       status = Value(status),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<OperationalLotRow> custom({
+    Expression<String>? id,
+    Expression<String>? quoteId,
+    Expression<String>? number,
+    Expression<String>? status,
+    Expression<String>? eventName,
+    Expression<String>? clientName,
+    Expression<int>? eventDate,
+    Expression<String>? venueName,
+    Expression<String>? responsibleTeamMemberId,
+    Expression<String>? notes,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? finalizedAt,
+    Expression<int>? cancelledAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (quoteId != null) 'quote_id': quoteId,
+      if (number != null) 'number': number,
+      if (status != null) 'status': status,
+      if (eventName != null) 'event_name': eventName,
+      if (clientName != null) 'client_name': clientName,
+      if (eventDate != null) 'event_date': eventDate,
+      if (venueName != null) 'venue_name': venueName,
+      if (responsibleTeamMemberId != null)
+        'responsible_team_member_id': responsibleTeamMemberId,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (finalizedAt != null) 'finalized_at': finalizedAt,
+      if (cancelledAt != null) 'cancelled_at': cancelledAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OperationalLotsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? quoteId,
+    Value<String>? number,
+    Value<String>? status,
+    Value<String?>? eventName,
+    Value<String?>? clientName,
+    Value<int?>? eventDate,
+    Value<String?>? venueName,
+    Value<String?>? responsibleTeamMemberId,
+    Value<String?>? notes,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int?>? finalizedAt,
+    Value<int?>? cancelledAt,
+    Value<int>? rowid,
+  }) {
+    return OperationalLotsCompanion(
+      id: id ?? this.id,
+      quoteId: quoteId ?? this.quoteId,
+      number: number ?? this.number,
+      status: status ?? this.status,
+      eventName: eventName ?? this.eventName,
+      clientName: clientName ?? this.clientName,
+      eventDate: eventDate ?? this.eventDate,
+      venueName: venueName ?? this.venueName,
+      responsibleTeamMemberId:
+          responsibleTeamMemberId ?? this.responsibleTeamMemberId,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      finalizedAt: finalizedAt ?? this.finalizedAt,
+      cancelledAt: cancelledAt ?? this.cancelledAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (quoteId.present) {
+      map['quote_id'] = Variable<String>(quoteId.value);
+    }
+    if (number.present) {
+      map['number'] = Variable<String>(number.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (eventName.present) {
+      map['event_name'] = Variable<String>(eventName.value);
+    }
+    if (clientName.present) {
+      map['client_name'] = Variable<String>(clientName.value);
+    }
+    if (eventDate.present) {
+      map['event_date'] = Variable<int>(eventDate.value);
+    }
+    if (venueName.present) {
+      map['venue_name'] = Variable<String>(venueName.value);
+    }
+    if (responsibleTeamMemberId.present) {
+      map['responsible_team_member_id'] = Variable<String>(
+        responsibleTeamMemberId.value,
+      );
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (finalizedAt.present) {
+      map['finalized_at'] = Variable<int>(finalizedAt.value);
+    }
+    if (cancelledAt.present) {
+      map['cancelled_at'] = Variable<int>(cancelledAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OperationalLotsCompanion(')
+          ..write('id: $id, ')
+          ..write('quoteId: $quoteId, ')
+          ..write('number: $number, ')
+          ..write('status: $status, ')
+          ..write('eventName: $eventName, ')
+          ..write('clientName: $clientName, ')
+          ..write('eventDate: $eventDate, ')
+          ..write('venueName: $venueName, ')
+          ..write('responsibleTeamMemberId: $responsibleTeamMemberId, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('finalizedAt: $finalizedAt, ')
+          ..write('cancelledAt: $cancelledAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LotEquipmentItemsTable extends LotEquipmentItems
+    with TableInfo<$LotEquipmentItemsTable, LotEquipmentItemRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LotEquipmentItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lotIdMeta = const VerificationMeta('lotId');
+  @override
+  late final GeneratedColumn<String> lotId = GeneratedColumn<String>(
+    'lot_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES operational_lots (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _equipmentIdMeta = const VerificationMeta(
+    'equipmentId',
+  );
+  @override
+  late final GeneratedColumn<String> equipmentId = GeneratedColumn<String>(
+    'equipment_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES equipment (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _equipmentNameMeta = const VerificationMeta(
+    'equipmentName',
+  );
+  @override
+  late final GeneratedColumn<String> equipmentName = GeneratedColumn<String>(
+    'equipment_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _plannedQuantityMeta = const VerificationMeta(
+    'plannedQuantity',
+  );
+  @override
+  late final GeneratedColumn<int> plannedQuantity = GeneratedColumn<int>(
+    'planned_quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _separatedQuantityMeta = const VerificationMeta(
+    'separatedQuantity',
+  );
+  @override
+  late final GeneratedColumn<int> separatedQuantity = GeneratedColumn<int>(
+    'separated_quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _checkedQuantityMeta = const VerificationMeta(
+    'checkedQuantity',
+  );
+  @override
+  late final GeneratedColumn<int> checkedQuantity = GeneratedColumn<int>(
+    'checked_quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _departureQuantityMeta = const VerificationMeta(
+    'departureQuantity',
+  );
+  @override
+  late final GeneratedColumn<int> departureQuantity = GeneratedColumn<int>(
+    'departure_quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _returnQuantityMeta = const VerificationMeta(
+    'returnQuantity',
+  );
+  @override
+  late final GeneratedColumn<int> returnQuantity = GeneratedColumn<int>(
+    'return_quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _observationMeta = const VerificationMeta(
+    'observation',
+  );
+  @override
+  late final GeneratedColumn<String> observation = GeneratedColumn<String>(
+    'observation',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    lotId,
+    equipmentId,
+    equipmentName,
+    plannedQuantity,
+    separatedQuantity,
+    checkedQuantity,
+    departureQuantity,
+    returnQuantity,
+    observation,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'lot_equipment_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LotEquipmentItemRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('lot_id')) {
+      context.handle(
+        _lotIdMeta,
+        lotId.isAcceptableOrUnknown(data['lot_id']!, _lotIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lotIdMeta);
+    }
+    if (data.containsKey('equipment_id')) {
+      context.handle(
+        _equipmentIdMeta,
+        equipmentId.isAcceptableOrUnknown(
+          data['equipment_id']!,
+          _equipmentIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_equipmentIdMeta);
+    }
+    if (data.containsKey('equipment_name')) {
+      context.handle(
+        _equipmentNameMeta,
+        equipmentName.isAcceptableOrUnknown(
+          data['equipment_name']!,
+          _equipmentNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_equipmentNameMeta);
+    }
+    if (data.containsKey('planned_quantity')) {
+      context.handle(
+        _plannedQuantityMeta,
+        plannedQuantity.isAcceptableOrUnknown(
+          data['planned_quantity']!,
+          _plannedQuantityMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_plannedQuantityMeta);
+    }
+    if (data.containsKey('separated_quantity')) {
+      context.handle(
+        _separatedQuantityMeta,
+        separatedQuantity.isAcceptableOrUnknown(
+          data['separated_quantity']!,
+          _separatedQuantityMeta,
+        ),
+      );
+    }
+    if (data.containsKey('checked_quantity')) {
+      context.handle(
+        _checkedQuantityMeta,
+        checkedQuantity.isAcceptableOrUnknown(
+          data['checked_quantity']!,
+          _checkedQuantityMeta,
+        ),
+      );
+    }
+    if (data.containsKey('departure_quantity')) {
+      context.handle(
+        _departureQuantityMeta,
+        departureQuantity.isAcceptableOrUnknown(
+          data['departure_quantity']!,
+          _departureQuantityMeta,
+        ),
+      );
+    }
+    if (data.containsKey('return_quantity')) {
+      context.handle(
+        _returnQuantityMeta,
+        returnQuantity.isAcceptableOrUnknown(
+          data['return_quantity']!,
+          _returnQuantityMeta,
+        ),
+      );
+    }
+    if (data.containsKey('observation')) {
+      context.handle(
+        _observationMeta,
+        observation.isAcceptableOrUnknown(
+          data['observation']!,
+          _observationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LotEquipmentItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LotEquipmentItemRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      lotId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lot_id'],
+      )!,
+      equipmentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}equipment_id'],
+      )!,
+      equipmentName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}equipment_name'],
+      )!,
+      plannedQuantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}planned_quantity'],
+      )!,
+      separatedQuantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}separated_quantity'],
+      )!,
+      checkedQuantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}checked_quantity'],
+      )!,
+      departureQuantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}departure_quantity'],
+      )!,
+      returnQuantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}return_quantity'],
+      )!,
+      observation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}observation'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LotEquipmentItemsTable createAlias(String alias) {
+    return $LotEquipmentItemsTable(attachedDatabase, alias);
+  }
+}
+
+class LotEquipmentItemRow extends DataClass
+    implements Insertable<LotEquipmentItemRow> {
+  final String id;
+  final String lotId;
+  final String equipmentId;
+
+  /// Snapshot of the equipment name at lot creation time.
+  final String equipmentName;
+
+  /// Planned quantity copied from the quote at creation time (frozen).
+  final int plannedQuantity;
+
+  /// Operational quantities tracked by the team during the flow.
+  final int separatedQuantity;
+  final int checkedQuantity;
+  final int departureQuantity;
+  final int returnQuantity;
+  final String? observation;
+  final int createdAt;
+  final int updatedAt;
+  const LotEquipmentItemRow({
+    required this.id,
+    required this.lotId,
+    required this.equipmentId,
+    required this.equipmentName,
+    required this.plannedQuantity,
+    required this.separatedQuantity,
+    required this.checkedQuantity,
+    required this.departureQuantity,
+    required this.returnQuantity,
+    this.observation,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['lot_id'] = Variable<String>(lotId);
+    map['equipment_id'] = Variable<String>(equipmentId);
+    map['equipment_name'] = Variable<String>(equipmentName);
+    map['planned_quantity'] = Variable<int>(plannedQuantity);
+    map['separated_quantity'] = Variable<int>(separatedQuantity);
+    map['checked_quantity'] = Variable<int>(checkedQuantity);
+    map['departure_quantity'] = Variable<int>(departureQuantity);
+    map['return_quantity'] = Variable<int>(returnQuantity);
+    if (!nullToAbsent || observation != null) {
+      map['observation'] = Variable<String>(observation);
+    }
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  LotEquipmentItemsCompanion toCompanion(bool nullToAbsent) {
+    return LotEquipmentItemsCompanion(
+      id: Value(id),
+      lotId: Value(lotId),
+      equipmentId: Value(equipmentId),
+      equipmentName: Value(equipmentName),
+      plannedQuantity: Value(plannedQuantity),
+      separatedQuantity: Value(separatedQuantity),
+      checkedQuantity: Value(checkedQuantity),
+      departureQuantity: Value(departureQuantity),
+      returnQuantity: Value(returnQuantity),
+      observation: observation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(observation),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory LotEquipmentItemRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LotEquipmentItemRow(
+      id: serializer.fromJson<String>(json['id']),
+      lotId: serializer.fromJson<String>(json['lotId']),
+      equipmentId: serializer.fromJson<String>(json['equipmentId']),
+      equipmentName: serializer.fromJson<String>(json['equipmentName']),
+      plannedQuantity: serializer.fromJson<int>(json['plannedQuantity']),
+      separatedQuantity: serializer.fromJson<int>(json['separatedQuantity']),
+      checkedQuantity: serializer.fromJson<int>(json['checkedQuantity']),
+      departureQuantity: serializer.fromJson<int>(json['departureQuantity']),
+      returnQuantity: serializer.fromJson<int>(json['returnQuantity']),
+      observation: serializer.fromJson<String?>(json['observation']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'lotId': serializer.toJson<String>(lotId),
+      'equipmentId': serializer.toJson<String>(equipmentId),
+      'equipmentName': serializer.toJson<String>(equipmentName),
+      'plannedQuantity': serializer.toJson<int>(plannedQuantity),
+      'separatedQuantity': serializer.toJson<int>(separatedQuantity),
+      'checkedQuantity': serializer.toJson<int>(checkedQuantity),
+      'departureQuantity': serializer.toJson<int>(departureQuantity),
+      'returnQuantity': serializer.toJson<int>(returnQuantity),
+      'observation': serializer.toJson<String?>(observation),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  LotEquipmentItemRow copyWith({
+    String? id,
+    String? lotId,
+    String? equipmentId,
+    String? equipmentName,
+    int? plannedQuantity,
+    int? separatedQuantity,
+    int? checkedQuantity,
+    int? departureQuantity,
+    int? returnQuantity,
+    Value<String?> observation = const Value.absent(),
+    int? createdAt,
+    int? updatedAt,
+  }) => LotEquipmentItemRow(
+    id: id ?? this.id,
+    lotId: lotId ?? this.lotId,
+    equipmentId: equipmentId ?? this.equipmentId,
+    equipmentName: equipmentName ?? this.equipmentName,
+    plannedQuantity: plannedQuantity ?? this.plannedQuantity,
+    separatedQuantity: separatedQuantity ?? this.separatedQuantity,
+    checkedQuantity: checkedQuantity ?? this.checkedQuantity,
+    departureQuantity: departureQuantity ?? this.departureQuantity,
+    returnQuantity: returnQuantity ?? this.returnQuantity,
+    observation: observation.present ? observation.value : this.observation,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  LotEquipmentItemRow copyWithCompanion(LotEquipmentItemsCompanion data) {
+    return LotEquipmentItemRow(
+      id: data.id.present ? data.id.value : this.id,
+      lotId: data.lotId.present ? data.lotId.value : this.lotId,
+      equipmentId: data.equipmentId.present
+          ? data.equipmentId.value
+          : this.equipmentId,
+      equipmentName: data.equipmentName.present
+          ? data.equipmentName.value
+          : this.equipmentName,
+      plannedQuantity: data.plannedQuantity.present
+          ? data.plannedQuantity.value
+          : this.plannedQuantity,
+      separatedQuantity: data.separatedQuantity.present
+          ? data.separatedQuantity.value
+          : this.separatedQuantity,
+      checkedQuantity: data.checkedQuantity.present
+          ? data.checkedQuantity.value
+          : this.checkedQuantity,
+      departureQuantity: data.departureQuantity.present
+          ? data.departureQuantity.value
+          : this.departureQuantity,
+      returnQuantity: data.returnQuantity.present
+          ? data.returnQuantity.value
+          : this.returnQuantity,
+      observation: data.observation.present
+          ? data.observation.value
+          : this.observation,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LotEquipmentItemRow(')
+          ..write('id: $id, ')
+          ..write('lotId: $lotId, ')
+          ..write('equipmentId: $equipmentId, ')
+          ..write('equipmentName: $equipmentName, ')
+          ..write('plannedQuantity: $plannedQuantity, ')
+          ..write('separatedQuantity: $separatedQuantity, ')
+          ..write('checkedQuantity: $checkedQuantity, ')
+          ..write('departureQuantity: $departureQuantity, ')
+          ..write('returnQuantity: $returnQuantity, ')
+          ..write('observation: $observation, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    lotId,
+    equipmentId,
+    equipmentName,
+    plannedQuantity,
+    separatedQuantity,
+    checkedQuantity,
+    departureQuantity,
+    returnQuantity,
+    observation,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LotEquipmentItemRow &&
+          other.id == this.id &&
+          other.lotId == this.lotId &&
+          other.equipmentId == this.equipmentId &&
+          other.equipmentName == this.equipmentName &&
+          other.plannedQuantity == this.plannedQuantity &&
+          other.separatedQuantity == this.separatedQuantity &&
+          other.checkedQuantity == this.checkedQuantity &&
+          other.departureQuantity == this.departureQuantity &&
+          other.returnQuantity == this.returnQuantity &&
+          other.observation == this.observation &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class LotEquipmentItemsCompanion extends UpdateCompanion<LotEquipmentItemRow> {
+  final Value<String> id;
+  final Value<String> lotId;
+  final Value<String> equipmentId;
+  final Value<String> equipmentName;
+  final Value<int> plannedQuantity;
+  final Value<int> separatedQuantity;
+  final Value<int> checkedQuantity;
+  final Value<int> departureQuantity;
+  final Value<int> returnQuantity;
+  final Value<String?> observation;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const LotEquipmentItemsCompanion({
+    this.id = const Value.absent(),
+    this.lotId = const Value.absent(),
+    this.equipmentId = const Value.absent(),
+    this.equipmentName = const Value.absent(),
+    this.plannedQuantity = const Value.absent(),
+    this.separatedQuantity = const Value.absent(),
+    this.checkedQuantity = const Value.absent(),
+    this.departureQuantity = const Value.absent(),
+    this.returnQuantity = const Value.absent(),
+    this.observation = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LotEquipmentItemsCompanion.insert({
+    required String id,
+    required String lotId,
+    required String equipmentId,
+    required String equipmentName,
+    required int plannedQuantity,
+    this.separatedQuantity = const Value.absent(),
+    this.checkedQuantity = const Value.absent(),
+    this.departureQuantity = const Value.absent(),
+    this.returnQuantity = const Value.absent(),
+    this.observation = const Value.absent(),
+    required int createdAt,
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       lotId = Value(lotId),
+       equipmentId = Value(equipmentId),
+       equipmentName = Value(equipmentName),
+       plannedQuantity = Value(plannedQuantity),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<LotEquipmentItemRow> custom({
+    Expression<String>? id,
+    Expression<String>? lotId,
+    Expression<String>? equipmentId,
+    Expression<String>? equipmentName,
+    Expression<int>? plannedQuantity,
+    Expression<int>? separatedQuantity,
+    Expression<int>? checkedQuantity,
+    Expression<int>? departureQuantity,
+    Expression<int>? returnQuantity,
+    Expression<String>? observation,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (lotId != null) 'lot_id': lotId,
+      if (equipmentId != null) 'equipment_id': equipmentId,
+      if (equipmentName != null) 'equipment_name': equipmentName,
+      if (plannedQuantity != null) 'planned_quantity': plannedQuantity,
+      if (separatedQuantity != null) 'separated_quantity': separatedQuantity,
+      if (checkedQuantity != null) 'checked_quantity': checkedQuantity,
+      if (departureQuantity != null) 'departure_quantity': departureQuantity,
+      if (returnQuantity != null) 'return_quantity': returnQuantity,
+      if (observation != null) 'observation': observation,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LotEquipmentItemsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? lotId,
+    Value<String>? equipmentId,
+    Value<String>? equipmentName,
+    Value<int>? plannedQuantity,
+    Value<int>? separatedQuantity,
+    Value<int>? checkedQuantity,
+    Value<int>? departureQuantity,
+    Value<int>? returnQuantity,
+    Value<String?>? observation,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return LotEquipmentItemsCompanion(
+      id: id ?? this.id,
+      lotId: lotId ?? this.lotId,
+      equipmentId: equipmentId ?? this.equipmentId,
+      equipmentName: equipmentName ?? this.equipmentName,
+      plannedQuantity: plannedQuantity ?? this.plannedQuantity,
+      separatedQuantity: separatedQuantity ?? this.separatedQuantity,
+      checkedQuantity: checkedQuantity ?? this.checkedQuantity,
+      departureQuantity: departureQuantity ?? this.departureQuantity,
+      returnQuantity: returnQuantity ?? this.returnQuantity,
+      observation: observation ?? this.observation,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (lotId.present) {
+      map['lot_id'] = Variable<String>(lotId.value);
+    }
+    if (equipmentId.present) {
+      map['equipment_id'] = Variable<String>(equipmentId.value);
+    }
+    if (equipmentName.present) {
+      map['equipment_name'] = Variable<String>(equipmentName.value);
+    }
+    if (plannedQuantity.present) {
+      map['planned_quantity'] = Variable<int>(plannedQuantity.value);
+    }
+    if (separatedQuantity.present) {
+      map['separated_quantity'] = Variable<int>(separatedQuantity.value);
+    }
+    if (checkedQuantity.present) {
+      map['checked_quantity'] = Variable<int>(checkedQuantity.value);
+    }
+    if (departureQuantity.present) {
+      map['departure_quantity'] = Variable<int>(departureQuantity.value);
+    }
+    if (returnQuantity.present) {
+      map['return_quantity'] = Variable<int>(returnQuantity.value);
+    }
+    if (observation.present) {
+      map['observation'] = Variable<String>(observation.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LotEquipmentItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('lotId: $lotId, ')
+          ..write('equipmentId: $equipmentId, ')
+          ..write('equipmentName: $equipmentName, ')
+          ..write('plannedQuantity: $plannedQuantity, ')
+          ..write('separatedQuantity: $separatedQuantity, ')
+          ..write('checkedQuantity: $checkedQuantity, ')
+          ..write('departureQuantity: $departureQuantity, ')
+          ..write('returnQuantity: $returnQuantity, ')
+          ..write('observation: $observation, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LotTeamMembersTable extends LotTeamMembers
+    with TableInfo<$LotTeamMembersTable, LotTeamMemberRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LotTeamMembersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lotIdMeta = const VerificationMeta('lotId');
+  @override
+  late final GeneratedColumn<String> lotId = GeneratedColumn<String>(
+    'lot_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES operational_lots (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _teamMemberIdMeta = const VerificationMeta(
+    'teamMemberId',
+  );
+  @override
+  late final GeneratedColumn<String> teamMemberId = GeneratedColumn<String>(
+    'team_member_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES team_members (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _roleIdMeta = const VerificationMeta('roleId');
+  @override
+  late final GeneratedColumn<String> roleId = GeneratedColumn<String>(
+    'role_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES team_roles (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _roleNameMeta = const VerificationMeta(
+    'roleName',
+  );
+  @override
+  late final GeneratedColumn<String> roleName = GeneratedColumn<String>(
+    'role_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dailyRateMeta = const VerificationMeta(
+    'dailyRate',
+  );
+  @override
+  late final GeneratedColumn<int> dailyRate = GeneratedColumn<int>(
+    'daily_rate',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _professionalRatingMeta =
+      const VerificationMeta('professionalRating');
+  @override
+  late final GeneratedColumn<int> professionalRating = GeneratedColumn<int>(
+    'professional_rating',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isResponsibleMeta = const VerificationMeta(
+    'isResponsible',
+  );
+  @override
+  late final GeneratedColumn<bool> isResponsible = GeneratedColumn<bool>(
+    'is_responsible',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_responsible" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    lotId,
+    teamMemberId,
+    roleId,
+    name,
+    roleName,
+    dailyRate,
+    professionalRating,
+    isResponsible,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'lot_team_members';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LotTeamMemberRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('lot_id')) {
+      context.handle(
+        _lotIdMeta,
+        lotId.isAcceptableOrUnknown(data['lot_id']!, _lotIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lotIdMeta);
+    }
+    if (data.containsKey('team_member_id')) {
+      context.handle(
+        _teamMemberIdMeta,
+        teamMemberId.isAcceptableOrUnknown(
+          data['team_member_id']!,
+          _teamMemberIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_teamMemberIdMeta);
+    }
+    if (data.containsKey('role_id')) {
+      context.handle(
+        _roleIdMeta,
+        roleId.isAcceptableOrUnknown(data['role_id']!, _roleIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_roleIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('role_name')) {
+      context.handle(
+        _roleNameMeta,
+        roleName.isAcceptableOrUnknown(data['role_name']!, _roleNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_roleNameMeta);
+    }
+    if (data.containsKey('daily_rate')) {
+      context.handle(
+        _dailyRateMeta,
+        dailyRate.isAcceptableOrUnknown(data['daily_rate']!, _dailyRateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dailyRateMeta);
+    }
+    if (data.containsKey('professional_rating')) {
+      context.handle(
+        _professionalRatingMeta,
+        professionalRating.isAcceptableOrUnknown(
+          data['professional_rating']!,
+          _professionalRatingMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_responsible')) {
+      context.handle(
+        _isResponsibleMeta,
+        isResponsible.isAcceptableOrUnknown(
+          data['is_responsible']!,
+          _isResponsibleMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LotTeamMemberRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LotTeamMemberRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      lotId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lot_id'],
+      )!,
+      teamMemberId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}team_member_id'],
+      )!,
+      roleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}role_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      roleName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}role_name'],
+      )!,
+      dailyRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}daily_rate'],
+      )!,
+      professionalRating: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}professional_rating'],
+      ),
+      isResponsible: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_responsible'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LotTeamMembersTable createAlias(String alias) {
+    return $LotTeamMembersTable(attachedDatabase, alias);
+  }
+}
+
+class LotTeamMemberRow extends DataClass
+    implements Insertable<LotTeamMemberRow> {
+  final String id;
+  final String lotId;
+  final String teamMemberId;
+  final String roleId;
+
+  /// Operational snapshots at lot creation time.
+  final String name;
+  final String roleName;
+  final int dailyRate;
+
+  /// Snapshot of the professional rating (1–5), `null` when not evaluated.
+  final int? professionalRating;
+
+  /// Marks the member responsible for the operation (display in the lot).
+  final bool isResponsible;
+  final int createdAt;
+  const LotTeamMemberRow({
+    required this.id,
+    required this.lotId,
+    required this.teamMemberId,
+    required this.roleId,
+    required this.name,
+    required this.roleName,
+    required this.dailyRate,
+    this.professionalRating,
+    required this.isResponsible,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['lot_id'] = Variable<String>(lotId);
+    map['team_member_id'] = Variable<String>(teamMemberId);
+    map['role_id'] = Variable<String>(roleId);
+    map['name'] = Variable<String>(name);
+    map['role_name'] = Variable<String>(roleName);
+    map['daily_rate'] = Variable<int>(dailyRate);
+    if (!nullToAbsent || professionalRating != null) {
+      map['professional_rating'] = Variable<int>(professionalRating);
+    }
+    map['is_responsible'] = Variable<bool>(isResponsible);
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  LotTeamMembersCompanion toCompanion(bool nullToAbsent) {
+    return LotTeamMembersCompanion(
+      id: Value(id),
+      lotId: Value(lotId),
+      teamMemberId: Value(teamMemberId),
+      roleId: Value(roleId),
+      name: Value(name),
+      roleName: Value(roleName),
+      dailyRate: Value(dailyRate),
+      professionalRating: professionalRating == null && nullToAbsent
+          ? const Value.absent()
+          : Value(professionalRating),
+      isResponsible: Value(isResponsible),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory LotTeamMemberRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LotTeamMemberRow(
+      id: serializer.fromJson<String>(json['id']),
+      lotId: serializer.fromJson<String>(json['lotId']),
+      teamMemberId: serializer.fromJson<String>(json['teamMemberId']),
+      roleId: serializer.fromJson<String>(json['roleId']),
+      name: serializer.fromJson<String>(json['name']),
+      roleName: serializer.fromJson<String>(json['roleName']),
+      dailyRate: serializer.fromJson<int>(json['dailyRate']),
+      professionalRating: serializer.fromJson<int?>(json['professionalRating']),
+      isResponsible: serializer.fromJson<bool>(json['isResponsible']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'lotId': serializer.toJson<String>(lotId),
+      'teamMemberId': serializer.toJson<String>(teamMemberId),
+      'roleId': serializer.toJson<String>(roleId),
+      'name': serializer.toJson<String>(name),
+      'roleName': serializer.toJson<String>(roleName),
+      'dailyRate': serializer.toJson<int>(dailyRate),
+      'professionalRating': serializer.toJson<int?>(professionalRating),
+      'isResponsible': serializer.toJson<bool>(isResponsible),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  LotTeamMemberRow copyWith({
+    String? id,
+    String? lotId,
+    String? teamMemberId,
+    String? roleId,
+    String? name,
+    String? roleName,
+    int? dailyRate,
+    Value<int?> professionalRating = const Value.absent(),
+    bool? isResponsible,
+    int? createdAt,
+  }) => LotTeamMemberRow(
+    id: id ?? this.id,
+    lotId: lotId ?? this.lotId,
+    teamMemberId: teamMemberId ?? this.teamMemberId,
+    roleId: roleId ?? this.roleId,
+    name: name ?? this.name,
+    roleName: roleName ?? this.roleName,
+    dailyRate: dailyRate ?? this.dailyRate,
+    professionalRating: professionalRating.present
+        ? professionalRating.value
+        : this.professionalRating,
+    isResponsible: isResponsible ?? this.isResponsible,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  LotTeamMemberRow copyWithCompanion(LotTeamMembersCompanion data) {
+    return LotTeamMemberRow(
+      id: data.id.present ? data.id.value : this.id,
+      lotId: data.lotId.present ? data.lotId.value : this.lotId,
+      teamMemberId: data.teamMemberId.present
+          ? data.teamMemberId.value
+          : this.teamMemberId,
+      roleId: data.roleId.present ? data.roleId.value : this.roleId,
+      name: data.name.present ? data.name.value : this.name,
+      roleName: data.roleName.present ? data.roleName.value : this.roleName,
+      dailyRate: data.dailyRate.present ? data.dailyRate.value : this.dailyRate,
+      professionalRating: data.professionalRating.present
+          ? data.professionalRating.value
+          : this.professionalRating,
+      isResponsible: data.isResponsible.present
+          ? data.isResponsible.value
+          : this.isResponsible,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LotTeamMemberRow(')
+          ..write('id: $id, ')
+          ..write('lotId: $lotId, ')
+          ..write('teamMemberId: $teamMemberId, ')
+          ..write('roleId: $roleId, ')
+          ..write('name: $name, ')
+          ..write('roleName: $roleName, ')
+          ..write('dailyRate: $dailyRate, ')
+          ..write('professionalRating: $professionalRating, ')
+          ..write('isResponsible: $isResponsible, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    lotId,
+    teamMemberId,
+    roleId,
+    name,
+    roleName,
+    dailyRate,
+    professionalRating,
+    isResponsible,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LotTeamMemberRow &&
+          other.id == this.id &&
+          other.lotId == this.lotId &&
+          other.teamMemberId == this.teamMemberId &&
+          other.roleId == this.roleId &&
+          other.name == this.name &&
+          other.roleName == this.roleName &&
+          other.dailyRate == this.dailyRate &&
+          other.professionalRating == this.professionalRating &&
+          other.isResponsible == this.isResponsible &&
+          other.createdAt == this.createdAt);
+}
+
+class LotTeamMembersCompanion extends UpdateCompanion<LotTeamMemberRow> {
+  final Value<String> id;
+  final Value<String> lotId;
+  final Value<String> teamMemberId;
+  final Value<String> roleId;
+  final Value<String> name;
+  final Value<String> roleName;
+  final Value<int> dailyRate;
+  final Value<int?> professionalRating;
+  final Value<bool> isResponsible;
+  final Value<int> createdAt;
+  final Value<int> rowid;
+  const LotTeamMembersCompanion({
+    this.id = const Value.absent(),
+    this.lotId = const Value.absent(),
+    this.teamMemberId = const Value.absent(),
+    this.roleId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.roleName = const Value.absent(),
+    this.dailyRate = const Value.absent(),
+    this.professionalRating = const Value.absent(),
+    this.isResponsible = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LotTeamMembersCompanion.insert({
+    required String id,
+    required String lotId,
+    required String teamMemberId,
+    required String roleId,
+    required String name,
+    required String roleName,
+    required int dailyRate,
+    this.professionalRating = const Value.absent(),
+    this.isResponsible = const Value.absent(),
+    required int createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       lotId = Value(lotId),
+       teamMemberId = Value(teamMemberId),
+       roleId = Value(roleId),
+       name = Value(name),
+       roleName = Value(roleName),
+       dailyRate = Value(dailyRate),
+       createdAt = Value(createdAt);
+  static Insertable<LotTeamMemberRow> custom({
+    Expression<String>? id,
+    Expression<String>? lotId,
+    Expression<String>? teamMemberId,
+    Expression<String>? roleId,
+    Expression<String>? name,
+    Expression<String>? roleName,
+    Expression<int>? dailyRate,
+    Expression<int>? professionalRating,
+    Expression<bool>? isResponsible,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (lotId != null) 'lot_id': lotId,
+      if (teamMemberId != null) 'team_member_id': teamMemberId,
+      if (roleId != null) 'role_id': roleId,
+      if (name != null) 'name': name,
+      if (roleName != null) 'role_name': roleName,
+      if (dailyRate != null) 'daily_rate': dailyRate,
+      if (professionalRating != null) 'professional_rating': professionalRating,
+      if (isResponsible != null) 'is_responsible': isResponsible,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LotTeamMembersCompanion copyWith({
+    Value<String>? id,
+    Value<String>? lotId,
+    Value<String>? teamMemberId,
+    Value<String>? roleId,
+    Value<String>? name,
+    Value<String>? roleName,
+    Value<int>? dailyRate,
+    Value<int?>? professionalRating,
+    Value<bool>? isResponsible,
+    Value<int>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return LotTeamMembersCompanion(
+      id: id ?? this.id,
+      lotId: lotId ?? this.lotId,
+      teamMemberId: teamMemberId ?? this.teamMemberId,
+      roleId: roleId ?? this.roleId,
+      name: name ?? this.name,
+      roleName: roleName ?? this.roleName,
+      dailyRate: dailyRate ?? this.dailyRate,
+      professionalRating: professionalRating ?? this.professionalRating,
+      isResponsible: isResponsible ?? this.isResponsible,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (lotId.present) {
+      map['lot_id'] = Variable<String>(lotId.value);
+    }
+    if (teamMemberId.present) {
+      map['team_member_id'] = Variable<String>(teamMemberId.value);
+    }
+    if (roleId.present) {
+      map['role_id'] = Variable<String>(roleId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (roleName.present) {
+      map['role_name'] = Variable<String>(roleName.value);
+    }
+    if (dailyRate.present) {
+      map['daily_rate'] = Variable<int>(dailyRate.value);
+    }
+    if (professionalRating.present) {
+      map['professional_rating'] = Variable<int>(professionalRating.value);
+    }
+    if (isResponsible.present) {
+      map['is_responsible'] = Variable<bool>(isResponsible.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LotTeamMembersCompanion(')
+          ..write('id: $id, ')
+          ..write('lotId: $lotId, ')
+          ..write('teamMemberId: $teamMemberId, ')
+          ..write('roleId: $roleId, ')
+          ..write('name: $name, ')
+          ..write('roleName: $roleName, ')
+          ..write('dailyRate: $dailyRate, ')
+          ..write('professionalRating: $professionalRating, ')
+          ..write('isResponsible: $isResponsible, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LotVehiclesTable extends LotVehicles
+    with TableInfo<$LotVehiclesTable, LotVehicleRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LotVehiclesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lotIdMeta = const VerificationMeta('lotId');
+  @override
+  late final GeneratedColumn<String> lotId = GeneratedColumn<String>(
+    'lot_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES operational_lots (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _vehicleIdMeta = const VerificationMeta(
+    'vehicleId',
+  );
+  @override
+  late final GeneratedColumn<String> vehicleId = GeneratedColumn<String>(
+    'vehicle_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES vehicles (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _plateMeta = const VerificationMeta('plate');
+  @override
+  late final GeneratedColumn<String> plate = GeneratedColumn<String>(
+    'plate',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _driverTeamMemberIdMeta =
+      const VerificationMeta('driverTeamMemberId');
+  @override
+  late final GeneratedColumn<String> driverTeamMemberId =
+      GeneratedColumn<String>(
+        'driver_team_member_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES team_members (id) ON DELETE SET NULL',
+        ),
+      );
+  static const VerificationMeta _plannedDepartureAtMeta =
+      const VerificationMeta('plannedDepartureAt');
+  @override
+  late final GeneratedColumn<int> plannedDepartureAt = GeneratedColumn<int>(
+    'planned_departure_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _plannedReturnAtMeta = const VerificationMeta(
+    'plannedReturnAt',
+  );
+  @override
+  late final GeneratedColumn<int> plannedReturnAt = GeneratedColumn<int>(
+    'planned_return_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    lotId,
+    vehicleId,
+    plate,
+    driverTeamMemberId,
+    plannedDepartureAt,
+    plannedReturnAt,
+    notes,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'lot_vehicles';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LotVehicleRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('lot_id')) {
+      context.handle(
+        _lotIdMeta,
+        lotId.isAcceptableOrUnknown(data['lot_id']!, _lotIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lotIdMeta);
+    }
+    if (data.containsKey('vehicle_id')) {
+      context.handle(
+        _vehicleIdMeta,
+        vehicleId.isAcceptableOrUnknown(data['vehicle_id']!, _vehicleIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_vehicleIdMeta);
+    }
+    if (data.containsKey('plate')) {
+      context.handle(
+        _plateMeta,
+        plate.isAcceptableOrUnknown(data['plate']!, _plateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_plateMeta);
+    }
+    if (data.containsKey('driver_team_member_id')) {
+      context.handle(
+        _driverTeamMemberIdMeta,
+        driverTeamMemberId.isAcceptableOrUnknown(
+          data['driver_team_member_id']!,
+          _driverTeamMemberIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('planned_departure_at')) {
+      context.handle(
+        _plannedDepartureAtMeta,
+        plannedDepartureAt.isAcceptableOrUnknown(
+          data['planned_departure_at']!,
+          _plannedDepartureAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('planned_return_at')) {
+      context.handle(
+        _plannedReturnAtMeta,
+        plannedReturnAt.isAcceptableOrUnknown(
+          data['planned_return_at']!,
+          _plannedReturnAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LotVehicleRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LotVehicleRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      lotId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lot_id'],
+      )!,
+      vehicleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}vehicle_id'],
+      )!,
+      plate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plate'],
+      )!,
+      driverTeamMemberId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}driver_team_member_id'],
+      ),
+      plannedDepartureAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}planned_departure_at'],
+      ),
+      plannedReturnAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}planned_return_at'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LotVehiclesTable createAlias(String alias) {
+    return $LotVehiclesTable(attachedDatabase, alias);
+  }
+}
+
+class LotVehicleRow extends DataClass implements Insertable<LotVehicleRow> {
+  final String id;
+  final String lotId;
+  final String vehicleId;
+
+  /// Plate snapshot at lot creation time.
+  final String plate;
+
+  /// Optional driver. SET NULL on delete.
+  final String? driverTeamMemberId;
+
+  /// Planned window copied from `quote_vehicles` at lot creation time.
+  final int? plannedDepartureAt;
+  final int? plannedReturnAt;
+  final String? notes;
+  final int createdAt;
+  final int updatedAt;
+  const LotVehicleRow({
+    required this.id,
+    required this.lotId,
+    required this.vehicleId,
+    required this.plate,
+    this.driverTeamMemberId,
+    this.plannedDepartureAt,
+    this.plannedReturnAt,
+    this.notes,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['lot_id'] = Variable<String>(lotId);
+    map['vehicle_id'] = Variable<String>(vehicleId);
+    map['plate'] = Variable<String>(plate);
+    if (!nullToAbsent || driverTeamMemberId != null) {
+      map['driver_team_member_id'] = Variable<String>(driverTeamMemberId);
+    }
+    if (!nullToAbsent || plannedDepartureAt != null) {
+      map['planned_departure_at'] = Variable<int>(plannedDepartureAt);
+    }
+    if (!nullToAbsent || plannedReturnAt != null) {
+      map['planned_return_at'] = Variable<int>(plannedReturnAt);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  LotVehiclesCompanion toCompanion(bool nullToAbsent) {
+    return LotVehiclesCompanion(
+      id: Value(id),
+      lotId: Value(lotId),
+      vehicleId: Value(vehicleId),
+      plate: Value(plate),
+      driverTeamMemberId: driverTeamMemberId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(driverTeamMemberId),
+      plannedDepartureAt: plannedDepartureAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(plannedDepartureAt),
+      plannedReturnAt: plannedReturnAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(plannedReturnAt),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory LotVehicleRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LotVehicleRow(
+      id: serializer.fromJson<String>(json['id']),
+      lotId: serializer.fromJson<String>(json['lotId']),
+      vehicleId: serializer.fromJson<String>(json['vehicleId']),
+      plate: serializer.fromJson<String>(json['plate']),
+      driverTeamMemberId: serializer.fromJson<String?>(
+        json['driverTeamMemberId'],
+      ),
+      plannedDepartureAt: serializer.fromJson<int?>(json['plannedDepartureAt']),
+      plannedReturnAt: serializer.fromJson<int?>(json['plannedReturnAt']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'lotId': serializer.toJson<String>(lotId),
+      'vehicleId': serializer.toJson<String>(vehicleId),
+      'plate': serializer.toJson<String>(plate),
+      'driverTeamMemberId': serializer.toJson<String?>(driverTeamMemberId),
+      'plannedDepartureAt': serializer.toJson<int?>(plannedDepartureAt),
+      'plannedReturnAt': serializer.toJson<int?>(plannedReturnAt),
+      'notes': serializer.toJson<String?>(notes),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  LotVehicleRow copyWith({
+    String? id,
+    String? lotId,
+    String? vehicleId,
+    String? plate,
+    Value<String?> driverTeamMemberId = const Value.absent(),
+    Value<int?> plannedDepartureAt = const Value.absent(),
+    Value<int?> plannedReturnAt = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
+    int? createdAt,
+    int? updatedAt,
+  }) => LotVehicleRow(
+    id: id ?? this.id,
+    lotId: lotId ?? this.lotId,
+    vehicleId: vehicleId ?? this.vehicleId,
+    plate: plate ?? this.plate,
+    driverTeamMemberId: driverTeamMemberId.present
+        ? driverTeamMemberId.value
+        : this.driverTeamMemberId,
+    plannedDepartureAt: plannedDepartureAt.present
+        ? plannedDepartureAt.value
+        : this.plannedDepartureAt,
+    plannedReturnAt: plannedReturnAt.present
+        ? plannedReturnAt.value
+        : this.plannedReturnAt,
+    notes: notes.present ? notes.value : this.notes,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  LotVehicleRow copyWithCompanion(LotVehiclesCompanion data) {
+    return LotVehicleRow(
+      id: data.id.present ? data.id.value : this.id,
+      lotId: data.lotId.present ? data.lotId.value : this.lotId,
+      vehicleId: data.vehicleId.present ? data.vehicleId.value : this.vehicleId,
+      plate: data.plate.present ? data.plate.value : this.plate,
+      driverTeamMemberId: data.driverTeamMemberId.present
+          ? data.driverTeamMemberId.value
+          : this.driverTeamMemberId,
+      plannedDepartureAt: data.plannedDepartureAt.present
+          ? data.plannedDepartureAt.value
+          : this.plannedDepartureAt,
+      plannedReturnAt: data.plannedReturnAt.present
+          ? data.plannedReturnAt.value
+          : this.plannedReturnAt,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LotVehicleRow(')
+          ..write('id: $id, ')
+          ..write('lotId: $lotId, ')
+          ..write('vehicleId: $vehicleId, ')
+          ..write('plate: $plate, ')
+          ..write('driverTeamMemberId: $driverTeamMemberId, ')
+          ..write('plannedDepartureAt: $plannedDepartureAt, ')
+          ..write('plannedReturnAt: $plannedReturnAt, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    lotId,
+    vehicleId,
+    plate,
+    driverTeamMemberId,
+    plannedDepartureAt,
+    plannedReturnAt,
+    notes,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LotVehicleRow &&
+          other.id == this.id &&
+          other.lotId == this.lotId &&
+          other.vehicleId == this.vehicleId &&
+          other.plate == this.plate &&
+          other.driverTeamMemberId == this.driverTeamMemberId &&
+          other.plannedDepartureAt == this.plannedDepartureAt &&
+          other.plannedReturnAt == this.plannedReturnAt &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class LotVehiclesCompanion extends UpdateCompanion<LotVehicleRow> {
+  final Value<String> id;
+  final Value<String> lotId;
+  final Value<String> vehicleId;
+  final Value<String> plate;
+  final Value<String?> driverTeamMemberId;
+  final Value<int?> plannedDepartureAt;
+  final Value<int?> plannedReturnAt;
+  final Value<String?> notes;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const LotVehiclesCompanion({
+    this.id = const Value.absent(),
+    this.lotId = const Value.absent(),
+    this.vehicleId = const Value.absent(),
+    this.plate = const Value.absent(),
+    this.driverTeamMemberId = const Value.absent(),
+    this.plannedDepartureAt = const Value.absent(),
+    this.plannedReturnAt = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LotVehiclesCompanion.insert({
+    required String id,
+    required String lotId,
+    required String vehicleId,
+    required String plate,
+    this.driverTeamMemberId = const Value.absent(),
+    this.plannedDepartureAt = const Value.absent(),
+    this.plannedReturnAt = const Value.absent(),
+    this.notes = const Value.absent(),
+    required int createdAt,
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       lotId = Value(lotId),
+       vehicleId = Value(vehicleId),
+       plate = Value(plate),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<LotVehicleRow> custom({
+    Expression<String>? id,
+    Expression<String>? lotId,
+    Expression<String>? vehicleId,
+    Expression<String>? plate,
+    Expression<String>? driverTeamMemberId,
+    Expression<int>? plannedDepartureAt,
+    Expression<int>? plannedReturnAt,
+    Expression<String>? notes,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (lotId != null) 'lot_id': lotId,
+      if (vehicleId != null) 'vehicle_id': vehicleId,
+      if (plate != null) 'plate': plate,
+      if (driverTeamMemberId != null)
+        'driver_team_member_id': driverTeamMemberId,
+      if (plannedDepartureAt != null)
+        'planned_departure_at': plannedDepartureAt,
+      if (plannedReturnAt != null) 'planned_return_at': plannedReturnAt,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LotVehiclesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? lotId,
+    Value<String>? vehicleId,
+    Value<String>? plate,
+    Value<String?>? driverTeamMemberId,
+    Value<int?>? plannedDepartureAt,
+    Value<int?>? plannedReturnAt,
+    Value<String?>? notes,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return LotVehiclesCompanion(
+      id: id ?? this.id,
+      lotId: lotId ?? this.lotId,
+      vehicleId: vehicleId ?? this.vehicleId,
+      plate: plate ?? this.plate,
+      driverTeamMemberId: driverTeamMemberId ?? this.driverTeamMemberId,
+      plannedDepartureAt: plannedDepartureAt ?? this.plannedDepartureAt,
+      plannedReturnAt: plannedReturnAt ?? this.plannedReturnAt,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (lotId.present) {
+      map['lot_id'] = Variable<String>(lotId.value);
+    }
+    if (vehicleId.present) {
+      map['vehicle_id'] = Variable<String>(vehicleId.value);
+    }
+    if (plate.present) {
+      map['plate'] = Variable<String>(plate.value);
+    }
+    if (driverTeamMemberId.present) {
+      map['driver_team_member_id'] = Variable<String>(driverTeamMemberId.value);
+    }
+    if (plannedDepartureAt.present) {
+      map['planned_departure_at'] = Variable<int>(plannedDepartureAt.value);
+    }
+    if (plannedReturnAt.present) {
+      map['planned_return_at'] = Variable<int>(plannedReturnAt.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LotVehiclesCompanion(')
+          ..write('id: $id, ')
+          ..write('lotId: $lotId, ')
+          ..write('vehicleId: $vehicleId, ')
+          ..write('plate: $plate, ')
+          ..write('driverTeamMemberId: $driverTeamMemberId, ')
+          ..write('plannedDepartureAt: $plannedDepartureAt, ')
+          ..write('plannedReturnAt: $plannedReturnAt, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LotChecklistItemsTable extends LotChecklistItems
+    with TableInfo<$LotChecklistItemsTable, LotChecklistItemRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LotChecklistItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lotIdMeta = const VerificationMeta('lotId');
+  @override
+  late final GeneratedColumn<String> lotId = GeneratedColumn<String>(
+    'lot_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES operational_lots (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isDoneMeta = const VerificationMeta('isDone');
+  @override
+  late final GeneratedColumn<bool> isDone = GeneratedColumn<bool>(
+    'is_done',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_done" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _completedAtMeta = const VerificationMeta(
+    'completedAt',
+  );
+  @override
+  late final GeneratedColumn<int> completedAt = GeneratedColumn<int>(
+    'completed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    lotId,
+    title,
+    category,
+    sortOrder,
+    isDone,
+    completedAt,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'lot_checklist_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LotChecklistItemRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('lot_id')) {
+      context.handle(
+        _lotIdMeta,
+        lotId.isAcceptableOrUnknown(data['lot_id']!, _lotIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lotIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sortOrderMeta);
+    }
+    if (data.containsKey('is_done')) {
+      context.handle(
+        _isDoneMeta,
+        isDone.isAcceptableOrUnknown(data['is_done']!, _isDoneMeta),
+      );
+    }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+        _completedAtMeta,
+        completedAt.isAcceptableOrUnknown(
+          data['completed_at']!,
+          _completedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LotChecklistItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LotChecklistItemRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      lotId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lot_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      isDone: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_done'],
+      )!,
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}completed_at'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LotChecklistItemsTable createAlias(String alias) {
+    return $LotChecklistItemsTable(attachedDatabase, alias);
+  }
+}
+
+class LotChecklistItemRow extends DataClass
+    implements Insertable<LotChecklistItemRow> {
+  final String id;
+  final String lotId;
+  final String title;
+
+  /// Serialized [LotChecklistCategory] name.
+  final String category;
+
+  /// Manual ordering inside the lot checklist.
+  final int sortOrder;
+  final bool isDone;
+  final int? completedAt;
+  final int createdAt;
+  const LotChecklistItemRow({
+    required this.id,
+    required this.lotId,
+    required this.title,
+    required this.category,
+    required this.sortOrder,
+    required this.isDone,
+    this.completedAt,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['lot_id'] = Variable<String>(lotId);
+    map['title'] = Variable<String>(title);
+    map['category'] = Variable<String>(category);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['is_done'] = Variable<bool>(isDone);
+    if (!nullToAbsent || completedAt != null) {
+      map['completed_at'] = Variable<int>(completedAt);
+    }
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  LotChecklistItemsCompanion toCompanion(bool nullToAbsent) {
+    return LotChecklistItemsCompanion(
+      id: Value(id),
+      lotId: Value(lotId),
+      title: Value(title),
+      category: Value(category),
+      sortOrder: Value(sortOrder),
+      isDone: Value(isDone),
+      completedAt: completedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completedAt),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory LotChecklistItemRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LotChecklistItemRow(
+      id: serializer.fromJson<String>(json['id']),
+      lotId: serializer.fromJson<String>(json['lotId']),
+      title: serializer.fromJson<String>(json['title']),
+      category: serializer.fromJson<String>(json['category']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      isDone: serializer.fromJson<bool>(json['isDone']),
+      completedAt: serializer.fromJson<int?>(json['completedAt']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'lotId': serializer.toJson<String>(lotId),
+      'title': serializer.toJson<String>(title),
+      'category': serializer.toJson<String>(category),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'isDone': serializer.toJson<bool>(isDone),
+      'completedAt': serializer.toJson<int?>(completedAt),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  LotChecklistItemRow copyWith({
+    String? id,
+    String? lotId,
+    String? title,
+    String? category,
+    int? sortOrder,
+    bool? isDone,
+    Value<int?> completedAt = const Value.absent(),
+    int? createdAt,
+  }) => LotChecklistItemRow(
+    id: id ?? this.id,
+    lotId: lotId ?? this.lotId,
+    title: title ?? this.title,
+    category: category ?? this.category,
+    sortOrder: sortOrder ?? this.sortOrder,
+    isDone: isDone ?? this.isDone,
+    completedAt: completedAt.present ? completedAt.value : this.completedAt,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  LotChecklistItemRow copyWithCompanion(LotChecklistItemsCompanion data) {
+    return LotChecklistItemRow(
+      id: data.id.present ? data.id.value : this.id,
+      lotId: data.lotId.present ? data.lotId.value : this.lotId,
+      title: data.title.present ? data.title.value : this.title,
+      category: data.category.present ? data.category.value : this.category,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      isDone: data.isDone.present ? data.isDone.value : this.isDone,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LotChecklistItemRow(')
+          ..write('id: $id, ')
+          ..write('lotId: $lotId, ')
+          ..write('title: $title, ')
+          ..write('category: $category, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('isDone: $isDone, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    lotId,
+    title,
+    category,
+    sortOrder,
+    isDone,
+    completedAt,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LotChecklistItemRow &&
+          other.id == this.id &&
+          other.lotId == this.lotId &&
+          other.title == this.title &&
+          other.category == this.category &&
+          other.sortOrder == this.sortOrder &&
+          other.isDone == this.isDone &&
+          other.completedAt == this.completedAt &&
+          other.createdAt == this.createdAt);
+}
+
+class LotChecklistItemsCompanion extends UpdateCompanion<LotChecklistItemRow> {
+  final Value<String> id;
+  final Value<String> lotId;
+  final Value<String> title;
+  final Value<String> category;
+  final Value<int> sortOrder;
+  final Value<bool> isDone;
+  final Value<int?> completedAt;
+  final Value<int> createdAt;
+  final Value<int> rowid;
+  const LotChecklistItemsCompanion({
+    this.id = const Value.absent(),
+    this.lotId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.category = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.isDone = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LotChecklistItemsCompanion.insert({
+    required String id,
+    required String lotId,
+    required String title,
+    required String category,
+    required int sortOrder,
+    this.isDone = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    required int createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       lotId = Value(lotId),
+       title = Value(title),
+       category = Value(category),
+       sortOrder = Value(sortOrder),
+       createdAt = Value(createdAt);
+  static Insertable<LotChecklistItemRow> custom({
+    Expression<String>? id,
+    Expression<String>? lotId,
+    Expression<String>? title,
+    Expression<String>? category,
+    Expression<int>? sortOrder,
+    Expression<bool>? isDone,
+    Expression<int>? completedAt,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (lotId != null) 'lot_id': lotId,
+      if (title != null) 'title': title,
+      if (category != null) 'category': category,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (isDone != null) 'is_done': isDone,
+      if (completedAt != null) 'completed_at': completedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LotChecklistItemsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? lotId,
+    Value<String>? title,
+    Value<String>? category,
+    Value<int>? sortOrder,
+    Value<bool>? isDone,
+    Value<int?>? completedAt,
+    Value<int>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return LotChecklistItemsCompanion(
+      id: id ?? this.id,
+      lotId: lotId ?? this.lotId,
+      title: title ?? this.title,
+      category: category ?? this.category,
+      sortOrder: sortOrder ?? this.sortOrder,
+      isDone: isDone ?? this.isDone,
+      completedAt: completedAt ?? this.completedAt,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (lotId.present) {
+      map['lot_id'] = Variable<String>(lotId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (isDone.present) {
+      map['is_done'] = Variable<bool>(isDone.value);
+    }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<int>(completedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LotChecklistItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('lotId: $lotId, ')
+          ..write('title: $title, ')
+          ..write('category: $category, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('isDone: $isDone, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LotMovementsTable extends LotMovements
+    with TableInfo<$LotMovementsTable, LotMovementRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LotMovementsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lotIdMeta = const VerificationMeta('lotId');
+  @override
+  late final GeneratedColumn<String> lotId = GeneratedColumn<String>(
+    'lot_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES operational_lots (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _lotVehicleIdMeta = const VerificationMeta(
+    'lotVehicleId',
+  );
+  @override
+  late final GeneratedColumn<String> lotVehicleId = GeneratedColumn<String>(
+    'lot_vehicle_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES lot_vehicles (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _occurredAtMeta = const VerificationMeta(
+    'occurredAt',
+  );
+  @override
+  late final GeneratedColumn<int> occurredAt = GeneratedColumn<int>(
+    'occurred_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _responsibleTeamMemberIdMeta =
+      const VerificationMeta('responsibleTeamMemberId');
+  @override
+  late final GeneratedColumn<String> responsibleTeamMemberId =
+      GeneratedColumn<String>(
+        'responsible_team_member_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES team_members (id) ON DELETE SET NULL',
+        ),
+      );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    lotId,
+    lotVehicleId,
+    kind,
+    occurredAt,
+    responsibleTeamMemberId,
+    notes,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'lot_movements';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LotMovementRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('lot_id')) {
+      context.handle(
+        _lotIdMeta,
+        lotId.isAcceptableOrUnknown(data['lot_id']!, _lotIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lotIdMeta);
+    }
+    if (data.containsKey('lot_vehicle_id')) {
+      context.handle(
+        _lotVehicleIdMeta,
+        lotVehicleId.isAcceptableOrUnknown(
+          data['lot_vehicle_id']!,
+          _lotVehicleIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('occurred_at')) {
+      context.handle(
+        _occurredAtMeta,
+        occurredAt.isAcceptableOrUnknown(data['occurred_at']!, _occurredAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_occurredAtMeta);
+    }
+    if (data.containsKey('responsible_team_member_id')) {
+      context.handle(
+        _responsibleTeamMemberIdMeta,
+        responsibleTeamMemberId.isAcceptableOrUnknown(
+          data['responsible_team_member_id']!,
+          _responsibleTeamMemberIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LotMovementRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LotMovementRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      lotId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lot_id'],
+      )!,
+      lotVehicleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lot_vehicle_id'],
+      ),
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      occurredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}occurred_at'],
+      )!,
+      responsibleTeamMemberId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}responsible_team_member_id'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LotMovementsTable createAlias(String alias) {
+    return $LotMovementsTable(attachedDatabase, alias);
+  }
+}
+
+class LotMovementRow extends DataClass implements Insertable<LotMovementRow> {
+  final String id;
+  final String lotId;
+
+  /// The vehicle that performed the movement. SET NULL when the vehicle line
+  /// is removed. `null` for lots without vehicles.
+  final String? lotVehicleId;
+
+  /// Serialized [LotMovementKind] name (`departure`, `returning`).
+  final String kind;
+  final int occurredAt;
+
+  /// Responsible for the movement. SET NULL on delete.
+  final String? responsibleTeamMemberId;
+  final String? notes;
+  final int createdAt;
+  const LotMovementRow({
+    required this.id,
+    required this.lotId,
+    this.lotVehicleId,
+    required this.kind,
+    required this.occurredAt,
+    this.responsibleTeamMemberId,
+    this.notes,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['lot_id'] = Variable<String>(lotId);
+    if (!nullToAbsent || lotVehicleId != null) {
+      map['lot_vehicle_id'] = Variable<String>(lotVehicleId);
+    }
+    map['kind'] = Variable<String>(kind);
+    map['occurred_at'] = Variable<int>(occurredAt);
+    if (!nullToAbsent || responsibleTeamMemberId != null) {
+      map['responsible_team_member_id'] = Variable<String>(
+        responsibleTeamMemberId,
+      );
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  LotMovementsCompanion toCompanion(bool nullToAbsent) {
+    return LotMovementsCompanion(
+      id: Value(id),
+      lotId: Value(lotId),
+      lotVehicleId: lotVehicleId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lotVehicleId),
+      kind: Value(kind),
+      occurredAt: Value(occurredAt),
+      responsibleTeamMemberId: responsibleTeamMemberId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(responsibleTeamMemberId),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory LotMovementRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LotMovementRow(
+      id: serializer.fromJson<String>(json['id']),
+      lotId: serializer.fromJson<String>(json['lotId']),
+      lotVehicleId: serializer.fromJson<String?>(json['lotVehicleId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      occurredAt: serializer.fromJson<int>(json['occurredAt']),
+      responsibleTeamMemberId: serializer.fromJson<String?>(
+        json['responsibleTeamMemberId'],
+      ),
+      notes: serializer.fromJson<String?>(json['notes']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'lotId': serializer.toJson<String>(lotId),
+      'lotVehicleId': serializer.toJson<String?>(lotVehicleId),
+      'kind': serializer.toJson<String>(kind),
+      'occurredAt': serializer.toJson<int>(occurredAt),
+      'responsibleTeamMemberId': serializer.toJson<String?>(
+        responsibleTeamMemberId,
+      ),
+      'notes': serializer.toJson<String?>(notes),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  LotMovementRow copyWith({
+    String? id,
+    String? lotId,
+    Value<String?> lotVehicleId = const Value.absent(),
+    String? kind,
+    int? occurredAt,
+    Value<String?> responsibleTeamMemberId = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
+    int? createdAt,
+  }) => LotMovementRow(
+    id: id ?? this.id,
+    lotId: lotId ?? this.lotId,
+    lotVehicleId: lotVehicleId.present ? lotVehicleId.value : this.lotVehicleId,
+    kind: kind ?? this.kind,
+    occurredAt: occurredAt ?? this.occurredAt,
+    responsibleTeamMemberId: responsibleTeamMemberId.present
+        ? responsibleTeamMemberId.value
+        : this.responsibleTeamMemberId,
+    notes: notes.present ? notes.value : this.notes,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  LotMovementRow copyWithCompanion(LotMovementsCompanion data) {
+    return LotMovementRow(
+      id: data.id.present ? data.id.value : this.id,
+      lotId: data.lotId.present ? data.lotId.value : this.lotId,
+      lotVehicleId: data.lotVehicleId.present
+          ? data.lotVehicleId.value
+          : this.lotVehicleId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      occurredAt: data.occurredAt.present
+          ? data.occurredAt.value
+          : this.occurredAt,
+      responsibleTeamMemberId: data.responsibleTeamMemberId.present
+          ? data.responsibleTeamMemberId.value
+          : this.responsibleTeamMemberId,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LotMovementRow(')
+          ..write('id: $id, ')
+          ..write('lotId: $lotId, ')
+          ..write('lotVehicleId: $lotVehicleId, ')
+          ..write('kind: $kind, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('responsibleTeamMemberId: $responsibleTeamMemberId, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    lotId,
+    lotVehicleId,
+    kind,
+    occurredAt,
+    responsibleTeamMemberId,
+    notes,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LotMovementRow &&
+          other.id == this.id &&
+          other.lotId == this.lotId &&
+          other.lotVehicleId == this.lotVehicleId &&
+          other.kind == this.kind &&
+          other.occurredAt == this.occurredAt &&
+          other.responsibleTeamMemberId == this.responsibleTeamMemberId &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt);
+}
+
+class LotMovementsCompanion extends UpdateCompanion<LotMovementRow> {
+  final Value<String> id;
+  final Value<String> lotId;
+  final Value<String?> lotVehicleId;
+  final Value<String> kind;
+  final Value<int> occurredAt;
+  final Value<String?> responsibleTeamMemberId;
+  final Value<String?> notes;
+  final Value<int> createdAt;
+  final Value<int> rowid;
+  const LotMovementsCompanion({
+    this.id = const Value.absent(),
+    this.lotId = const Value.absent(),
+    this.lotVehicleId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.occurredAt = const Value.absent(),
+    this.responsibleTeamMemberId = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LotMovementsCompanion.insert({
+    required String id,
+    required String lotId,
+    this.lotVehicleId = const Value.absent(),
+    required String kind,
+    required int occurredAt,
+    this.responsibleTeamMemberId = const Value.absent(),
+    this.notes = const Value.absent(),
+    required int createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       lotId = Value(lotId),
+       kind = Value(kind),
+       occurredAt = Value(occurredAt),
+       createdAt = Value(createdAt);
+  static Insertable<LotMovementRow> custom({
+    Expression<String>? id,
+    Expression<String>? lotId,
+    Expression<String>? lotVehicleId,
+    Expression<String>? kind,
+    Expression<int>? occurredAt,
+    Expression<String>? responsibleTeamMemberId,
+    Expression<String>? notes,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (lotId != null) 'lot_id': lotId,
+      if (lotVehicleId != null) 'lot_vehicle_id': lotVehicleId,
+      if (kind != null) 'kind': kind,
+      if (occurredAt != null) 'occurred_at': occurredAt,
+      if (responsibleTeamMemberId != null)
+        'responsible_team_member_id': responsibleTeamMemberId,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LotMovementsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? lotId,
+    Value<String?>? lotVehicleId,
+    Value<String>? kind,
+    Value<int>? occurredAt,
+    Value<String?>? responsibleTeamMemberId,
+    Value<String?>? notes,
+    Value<int>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return LotMovementsCompanion(
+      id: id ?? this.id,
+      lotId: lotId ?? this.lotId,
+      lotVehicleId: lotVehicleId ?? this.lotVehicleId,
+      kind: kind ?? this.kind,
+      occurredAt: occurredAt ?? this.occurredAt,
+      responsibleTeamMemberId:
+          responsibleTeamMemberId ?? this.responsibleTeamMemberId,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (lotId.present) {
+      map['lot_id'] = Variable<String>(lotId.value);
+    }
+    if (lotVehicleId.present) {
+      map['lot_vehicle_id'] = Variable<String>(lotVehicleId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (occurredAt.present) {
+      map['occurred_at'] = Variable<int>(occurredAt.value);
+    }
+    if (responsibleTeamMemberId.present) {
+      map['responsible_team_member_id'] = Variable<String>(
+        responsibleTeamMemberId.value,
+      );
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LotMovementsCompanion(')
+          ..write('id: $id, ')
+          ..write('lotId: $lotId, ')
+          ..write('lotVehicleId: $lotVehicleId, ')
+          ..write('kind: $kind, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('responsibleTeamMemberId: $responsibleTeamMemberId, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -22085,6 +26032,16 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AgendaQuickNotesTable agendaQuickNotes = $AgendaQuickNotesTable(
     this,
   );
+  late final $OperationalLotsTable operationalLots = $OperationalLotsTable(
+    this,
+  );
+  late final $LotEquipmentItemsTable lotEquipmentItems =
+      $LotEquipmentItemsTable(this);
+  late final $LotTeamMembersTable lotTeamMembers = $LotTeamMembersTable(this);
+  late final $LotVehiclesTable lotVehicles = $LotVehiclesTable(this);
+  late final $LotChecklistItemsTable lotChecklistItems =
+      $LotChecklistItemsTable(this);
+  late final $LotMovementsTable lotMovements = $LotMovementsTable(this);
   late final Index idxClientsCreatedAt = Index(
     'idx_clients_created_at',
     'CREATE INDEX idx_clients_created_at ON clients (created_at)',
@@ -22285,6 +26242,66 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_agenda_quick_notes_occupancy',
     'CREATE INDEX idx_agenda_quick_notes_occupancy ON agenda_quick_notes (occupancy_id)',
   );
+  late final Index idxOperationalLotsQuoteId = Index(
+    'idx_operational_lots_quote_id',
+    'CREATE INDEX idx_operational_lots_quote_id ON operational_lots (quote_id)',
+  );
+  late final Index idxOperationalLotsNumber = Index(
+    'idx_operational_lots_number',
+    'CREATE UNIQUE INDEX idx_operational_lots_number ON operational_lots (number)',
+  );
+  late final Index idxOperationalLotsStatus = Index(
+    'idx_operational_lots_status',
+    'CREATE INDEX idx_operational_lots_status ON operational_lots (status)',
+  );
+  late final Index idxOperationalLotsCreatedAt = Index(
+    'idx_operational_lots_created_at',
+    'CREATE INDEX idx_operational_lots_created_at ON operational_lots (created_at)',
+  );
+  late final Index idxLotEquipmentItemsLotId = Index(
+    'idx_lot_equipment_items_lot_id',
+    'CREATE INDEX idx_lot_equipment_items_lot_id ON lot_equipment_items (lot_id)',
+  );
+  late final Index idxLotEquipmentItemsEquipmentId = Index(
+    'idx_lot_equipment_items_equipment_id',
+    'CREATE INDEX idx_lot_equipment_items_equipment_id ON lot_equipment_items (equipment_id)',
+  );
+  late final Index idxLotTeamMembersLotId = Index(
+    'idx_lot_team_members_lot_id',
+    'CREATE INDEX idx_lot_team_members_lot_id ON lot_team_members (lot_id)',
+  );
+  late final Index idxLotTeamMembersTeamMemberId = Index(
+    'idx_lot_team_members_team_member_id',
+    'CREATE INDEX idx_lot_team_members_team_member_id ON lot_team_members (team_member_id)',
+  );
+  late final Index idxLotTeamMembersRoleId = Index(
+    'idx_lot_team_members_role_id',
+    'CREATE INDEX idx_lot_team_members_role_id ON lot_team_members (role_id)',
+  );
+  late final Index idxLotVehiclesLotId = Index(
+    'idx_lot_vehicles_lot_id',
+    'CREATE INDEX idx_lot_vehicles_lot_id ON lot_vehicles (lot_id)',
+  );
+  late final Index idxLotVehiclesVehicleId = Index(
+    'idx_lot_vehicles_vehicle_id',
+    'CREATE INDEX idx_lot_vehicles_vehicle_id ON lot_vehicles (vehicle_id)',
+  );
+  late final Index idxLotVehiclesDriverId = Index(
+    'idx_lot_vehicles_driver_id',
+    'CREATE INDEX idx_lot_vehicles_driver_id ON lot_vehicles (driver_team_member_id)',
+  );
+  late final Index idxLotChecklistItemsLotOrder = Index(
+    'idx_lot_checklist_items_lot_order',
+    'CREATE INDEX idx_lot_checklist_items_lot_order ON lot_checklist_items (lot_id, sort_order)',
+  );
+  late final Index idxLotMovementsLotOccurred = Index(
+    'idx_lot_movements_lot_occurred',
+    'CREATE INDEX idx_lot_movements_lot_occurred ON lot_movements (lot_id, occurred_at)',
+  );
+  late final Index idxLotMovementsVehicleId = Index(
+    'idx_lot_movements_vehicle_id',
+    'CREATE INDEX idx_lot_movements_vehicle_id ON lot_movements (lot_vehicle_id)',
+  );
   late final ClientsDao clientsDao = ClientsDao(this as AppDatabase);
   late final CompanyProfilesDao companyProfilesDao = CompanyProfilesDao(
     this as AppDatabase,
@@ -22340,6 +26357,24 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final AgendaQuickNotesDao agendaQuickNotesDao = AgendaQuickNotesDao(
     this as AppDatabase,
   );
+  late final OperationalLotsDao operationalLotsDao = OperationalLotsDao(
+    this as AppDatabase,
+  );
+  late final LotEquipmentItemsDao lotEquipmentItemsDao = LotEquipmentItemsDao(
+    this as AppDatabase,
+  );
+  late final LotTeamMembersDao lotTeamMembersDao = LotTeamMembersDao(
+    this as AppDatabase,
+  );
+  late final LotVehiclesDao lotVehiclesDao = LotVehiclesDao(
+    this as AppDatabase,
+  );
+  late final LotChecklistItemsDao lotChecklistItemsDao = LotChecklistItemsDao(
+    this as AppDatabase,
+  );
+  late final LotMovementsDao lotMovementsDao = LotMovementsDao(
+    this as AppDatabase,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -22379,6 +26414,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     invoiceItems,
     userFeedbacks,
     agendaQuickNotes,
+    operationalLots,
+    lotEquipmentItems,
+    lotTeamMembers,
+    lotVehicles,
+    lotChecklistItems,
+    lotMovements,
     idxClientsCreatedAt,
     idxCatalogItemsActive,
     idxCatalogItemsType,
@@ -22429,6 +26470,21 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxInvoiceItemsInvoiceId,
     idxUserFeedbacksCreatedAt,
     idxAgendaQuickNotesOccupancy,
+    idxOperationalLotsQuoteId,
+    idxOperationalLotsNumber,
+    idxOperationalLotsStatus,
+    idxOperationalLotsCreatedAt,
+    idxLotEquipmentItemsLotId,
+    idxLotEquipmentItemsEquipmentId,
+    idxLotTeamMembersLotId,
+    idxLotTeamMembersTeamMemberId,
+    idxLotTeamMembersRoleId,
+    idxLotVehiclesLotId,
+    idxLotVehiclesVehicleId,
+    idxLotVehiclesDriverId,
+    idxLotChecklistItemsLotOrder,
+    idxLotMovementsLotOccurred,
+    idxLotMovementsVehicleId,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -22639,6 +26695,69 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.update,
       ),
       result: [TableUpdate('invoice_items', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'team_members',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('operational_lots', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'operational_lots',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('lot_equipment_items', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'operational_lots',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('lot_team_members', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'operational_lots',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('lot_vehicles', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'team_members',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('lot_vehicles', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'operational_lots',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('lot_checklist_items', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'operational_lots',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('lot_movements', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'lot_vehicles',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('lot_movements', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'team_members',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('lot_movements', kind: UpdateKind.update)],
     ),
   ]);
 }
@@ -25107,6 +29226,26 @@ final class $$QuotesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$OperationalLotsTable, List<OperationalLotRow>>
+  _operationalLotsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.operationalLots,
+    aliasName: 'quotes__id__operational_lots__quote_id',
+  );
+
+  $$OperationalLotsTableProcessedTableManager get operationalLotsRefs {
+    final manager = $$OperationalLotsTableTableManager(
+      $_db,
+      $_db.operationalLots,
+    ).filter((f) => f.quoteId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _operationalLotsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$QuotesTableFilterComposer
@@ -25490,6 +29629,31 @@ class $$QuotesTableFilterComposer
           }) => $$InvoicesTableFilterComposer(
             $db: $db,
             $table: $db.invoices,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> operationalLotsRefs(
+    Expression<bool> Function($$OperationalLotsTableFilterComposer f) f,
+  ) {
+    final $$OperationalLotsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.operationalLots,
+      getReferencedColumn: (t) => t.quoteId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OperationalLotsTableFilterComposer(
+            $db: $db,
+            $table: $db.operationalLots,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -25970,6 +30134,31 @@ class $$QuotesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> operationalLotsRefs<T extends Object>(
+    Expression<T> Function($$OperationalLotsTableAnnotationComposer a) f,
+  ) {
+    final $$OperationalLotsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.operationalLots,
+      getReferencedColumn: (t) => t.quoteId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OperationalLotsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.operationalLots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$QuotesTableTableManager
@@ -25998,6 +30187,7 @@ class $$QuotesTableTableManager
             bool quoteVehiclesRefs,
             bool contractsRefs,
             bool invoicesRefs,
+            bool operationalLotsRefs,
           })
         > {
   $$QuotesTableTableManager(_$AppDatabase db, $QuotesTable table)
@@ -26107,6 +30297,7 @@ class $$QuotesTableTableManager
                 quoteVehiclesRefs = false,
                 contractsRefs = false,
                 invoicesRefs = false,
+                operationalLotsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -26123,6 +30314,7 @@ class $$QuotesTableTableManager
                     if (quoteVehiclesRefs) db.quoteVehicles,
                     if (contractsRefs) db.contracts,
                     if (invoicesRefs) db.invoices,
+                    if (operationalLotsRefs) db.operationalLots,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -26379,6 +30571,27 @@ class $$QuotesTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (operationalLotsRefs)
+                        await $_getPrefetchedData<
+                          QuoteRow,
+                          $QuotesTable,
+                          OperationalLotRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$QuotesTableReferences
+                              ._operationalLotsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$QuotesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).operationalLotsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.quoteId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -26412,6 +30625,7 @@ typedef $$QuotesTableProcessedTableManager =
         bool quoteVehiclesRefs,
         bool contractsRefs,
         bool invoicesRefs,
+        bool operationalLotsRefs,
       })
     >;
 typedef $$QuoteClientSnapshotsTableCreateCompanionBuilder =
@@ -31543,6 +35757,27 @@ final class $$EquipmentsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$LotEquipmentItemsTable, List<LotEquipmentItemRow>>
+  _lotEquipmentItemsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.lotEquipmentItems,
+        aliasName: 'equipment__id__lot_equipment_items__equipment_id',
+      );
+
+  $$LotEquipmentItemsTableProcessedTableManager get lotEquipmentItemsRefs {
+    final manager = $$LotEquipmentItemsTableTableManager(
+      $_db,
+      $_db.lotEquipmentItems,
+    ).filter((f) => f.equipmentId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _lotEquipmentItemsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$EquipmentsTableFilterComposer
@@ -31643,6 +35878,31 @@ class $$EquipmentsTableFilterComposer
           }) => $$QuoteEquipmentItemsTableFilterComposer(
             $db: $db,
             $table: $db.quoteEquipmentItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> lotEquipmentItemsRefs(
+    Expression<bool> Function($$LotEquipmentItemsTableFilterComposer f) f,
+  ) {
+    final $$LotEquipmentItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotEquipmentItems,
+      getReferencedColumn: (t) => t.equipmentId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotEquipmentItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.lotEquipmentItems,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -31833,6 +36093,32 @@ class $$EquipmentsTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> lotEquipmentItemsRefs<T extends Object>(
+    Expression<T> Function($$LotEquipmentItemsTableAnnotationComposer a) f,
+  ) {
+    final $$LotEquipmentItemsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.lotEquipmentItems,
+          getReferencedColumn: (t) => t.equipmentId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$LotEquipmentItemsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.lotEquipmentItems,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$EquipmentsTableTableManager
@@ -31851,6 +36137,7 @@ class $$EquipmentsTableTableManager
           PrefetchHooks Function({
             bool categoryId,
             bool quoteEquipmentItemsRefs,
+            bool lotEquipmentItemsRefs,
           })
         > {
   $$EquipmentsTableTableManager(_$AppDatabase db, $EquipmentsTable table)
@@ -31929,11 +36216,16 @@ class $$EquipmentsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({categoryId = false, quoteEquipmentItemsRefs = false}) {
+              ({
+                categoryId = false,
+                quoteEquipmentItemsRefs = false,
+                lotEquipmentItemsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (quoteEquipmentItemsRefs) db.quoteEquipmentItems,
+                    if (lotEquipmentItemsRefs) db.lotEquipmentItems,
                   ],
                   addJoins:
                       <
@@ -31991,6 +36283,27 @@ class $$EquipmentsTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (lotEquipmentItemsRefs)
+                        await $_getPrefetchedData<
+                          EquipmentRow,
+                          $EquipmentsTable,
+                          LotEquipmentItemRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$EquipmentsTableReferences
+                              ._lotEquipmentItemsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$EquipmentsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lotEquipmentItemsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.equipmentId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -32011,7 +36324,11 @@ typedef $$EquipmentsTableProcessedTableManager =
       $$EquipmentsTableUpdateCompanionBuilder,
       (EquipmentRow, $$EquipmentsTableReferences),
       EquipmentRow,
-      PrefetchHooks Function({bool categoryId, bool quoteEquipmentItemsRefs})
+      PrefetchHooks Function({
+        bool categoryId,
+        bool quoteEquipmentItemsRefs,
+        bool lotEquipmentItemsRefs,
+      })
     >;
 typedef $$QuoteEquipmentItemsTableCreateCompanionBuilder =
     QuoteEquipmentItemsCompanion Function({
@@ -32518,6 +36835,24 @@ final class $$TeamRolesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$LotTeamMembersTable, List<LotTeamMemberRow>>
+  _lotTeamMembersRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.lotTeamMembers,
+    aliasName: 'team_roles__id__lot_team_members__role_id',
+  );
+
+  $$LotTeamMembersTableProcessedTableManager get lotTeamMembersRefs {
+    final manager = $$LotTeamMembersTableTableManager(
+      $_db,
+      $_db.lotTeamMembers,
+    ).filter((f) => f.roleId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_lotTeamMembersRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$TeamRolesTableFilterComposer
@@ -32600,6 +36935,31 @@ class $$TeamRolesTableFilterComposer
           }) => $$QuoteTeamMembersTableFilterComposer(
             $db: $db,
             $table: $db.quoteTeamMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> lotTeamMembersRefs(
+    Expression<bool> Function($$LotTeamMembersTableFilterComposer f) f,
+  ) {
+    final $$LotTeamMembersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotTeamMembers,
+      getReferencedColumn: (t) => t.roleId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotTeamMembersTableFilterComposer(
+            $db: $db,
+            $table: $db.lotTeamMembers,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -32728,6 +37088,31 @@ class $$TeamRolesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> lotTeamMembersRefs<T extends Object>(
+    Expression<T> Function($$LotTeamMembersTableAnnotationComposer a) f,
+  ) {
+    final $$LotTeamMembersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotTeamMembers,
+      getReferencedColumn: (t) => t.roleId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotTeamMembersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lotTeamMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$TeamRolesTableTableManager
@@ -32746,6 +37131,7 @@ class $$TeamRolesTableTableManager
           PrefetchHooks Function({
             bool teamMembersRefs,
             bool quoteTeamMembersRefs,
+            bool lotTeamMembersRefs,
           })
         > {
   $$TeamRolesTableTableManager(_$AppDatabase db, $TeamRolesTable table)
@@ -32804,12 +37190,17 @@ class $$TeamRolesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({teamMembersRefs = false, quoteTeamMembersRefs = false}) {
+              ({
+                teamMembersRefs = false,
+                quoteTeamMembersRefs = false,
+                lotTeamMembersRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (teamMembersRefs) db.teamMembers,
                     if (quoteTeamMembersRefs) db.quoteTeamMembers,
+                    if (lotTeamMembersRefs) db.lotTeamMembers,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -32856,6 +37247,27 @@ class $$TeamRolesTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (lotTeamMembersRefs)
+                        await $_getPrefetchedData<
+                          TeamRoleRow,
+                          $TeamRolesTable,
+                          LotTeamMemberRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TeamRolesTableReferences
+                              ._lotTeamMembersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TeamRolesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lotTeamMembersRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.roleId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -32876,7 +37288,11 @@ typedef $$TeamRolesTableProcessedTableManager =
       $$TeamRolesTableUpdateCompanionBuilder,
       (TeamRoleRow, $$TeamRolesTableReferences),
       TeamRoleRow,
-      PrefetchHooks Function({bool teamMembersRefs, bool quoteTeamMembersRefs})
+      PrefetchHooks Function({
+        bool teamMembersRefs,
+        bool quoteTeamMembersRefs,
+        bool lotTeamMembersRefs,
+      })
     >;
 typedef $$TeamMembersTableCreateCompanionBuilder =
     TeamMembersCompanion Function({
@@ -32979,6 +37395,84 @@ final class $$TeamMembersTableReferences
         );
 
     final cache = $_typedResult.readTableOrNull(_quoteVehiclesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$OperationalLotsTable, List<OperationalLotRow>>
+  _operationalLotsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.operationalLots,
+    aliasName: 'team_members__id__operational_lots__responsible_team_member_id',
+  );
+
+  $$OperationalLotsTableProcessedTableManager get operationalLotsRefs {
+    final manager =
+        $$OperationalLotsTableTableManager($_db, $_db.operationalLots).filter(
+          (f) => f.responsibleTeamMemberId.id.sqlEquals(
+            $_itemColumn<String>('id')!,
+          ),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _operationalLotsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$LotTeamMembersTable, List<LotTeamMemberRow>>
+  _lotTeamMembersRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.lotTeamMembers,
+    aliasName: 'team_members__id__lot_team_members__team_member_id',
+  );
+
+  $$LotTeamMembersTableProcessedTableManager get lotTeamMembersRefs {
+    final manager = $$LotTeamMembersTableTableManager(
+      $_db,
+      $_db.lotTeamMembers,
+    ).filter((f) => f.teamMemberId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_lotTeamMembersRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$LotVehiclesTable, List<LotVehicleRow>>
+  _lotVehiclesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.lotVehicles,
+    aliasName: 'team_members__id__lot_vehicles__driver_team_member_id',
+  );
+
+  $$LotVehiclesTableProcessedTableManager get lotVehiclesRefs {
+    final manager = $$LotVehiclesTableTableManager($_db, $_db.lotVehicles)
+        .filter(
+          (f) => f.driverTeamMemberId.id.sqlEquals($_itemColumn<String>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(_lotVehiclesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$LotMovementsTable, List<LotMovementRow>>
+  _lotMovementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.lotMovements,
+    aliasName: 'team_members__id__lot_movements__responsible_team_member_id',
+  );
+
+  $$LotMovementsTableProcessedTableManager get lotMovementsRefs {
+    final manager = $$LotMovementsTableTableManager($_db, $_db.lotMovements)
+        .filter(
+          (f) => f.responsibleTeamMemberId.id.sqlEquals(
+            $_itemColumn<String>('id')!,
+          ),
+        );
+
+    final cache = $_typedResult.readTableOrNull(_lotMovementsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -33148,6 +37642,106 @@ class $$TeamMembersTableFilterComposer
           }) => $$QuoteVehiclesTableFilterComposer(
             $db: $db,
             $table: $db.quoteVehicles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> operationalLotsRefs(
+    Expression<bool> Function($$OperationalLotsTableFilterComposer f) f,
+  ) {
+    final $$OperationalLotsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.operationalLots,
+      getReferencedColumn: (t) => t.responsibleTeamMemberId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OperationalLotsTableFilterComposer(
+            $db: $db,
+            $table: $db.operationalLots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> lotTeamMembersRefs(
+    Expression<bool> Function($$LotTeamMembersTableFilterComposer f) f,
+  ) {
+    final $$LotTeamMembersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotTeamMembers,
+      getReferencedColumn: (t) => t.teamMemberId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotTeamMembersTableFilterComposer(
+            $db: $db,
+            $table: $db.lotTeamMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> lotVehiclesRefs(
+    Expression<bool> Function($$LotVehiclesTableFilterComposer f) f,
+  ) {
+    final $$LotVehiclesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotVehicles,
+      getReferencedColumn: (t) => t.driverTeamMemberId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotVehiclesTableFilterComposer(
+            $db: $db,
+            $table: $db.lotVehicles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> lotMovementsRefs(
+    Expression<bool> Function($$LotMovementsTableFilterComposer f) f,
+  ) {
+    final $$LotMovementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotMovements,
+      getReferencedColumn: (t) => t.responsibleTeamMemberId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotMovementsTableFilterComposer(
+            $db: $db,
+            $table: $db.lotMovements,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -33428,6 +38022,106 @@ class $$TeamMembersTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> operationalLotsRefs<T extends Object>(
+    Expression<T> Function($$OperationalLotsTableAnnotationComposer a) f,
+  ) {
+    final $$OperationalLotsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.operationalLots,
+      getReferencedColumn: (t) => t.responsibleTeamMemberId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OperationalLotsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.operationalLots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> lotTeamMembersRefs<T extends Object>(
+    Expression<T> Function($$LotTeamMembersTableAnnotationComposer a) f,
+  ) {
+    final $$LotTeamMembersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotTeamMembers,
+      getReferencedColumn: (t) => t.teamMemberId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotTeamMembersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lotTeamMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> lotVehiclesRefs<T extends Object>(
+    Expression<T> Function($$LotVehiclesTableAnnotationComposer a) f,
+  ) {
+    final $$LotVehiclesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotVehicles,
+      getReferencedColumn: (t) => t.driverTeamMemberId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotVehiclesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lotVehicles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> lotMovementsRefs<T extends Object>(
+    Expression<T> Function($$LotMovementsTableAnnotationComposer a) f,
+  ) {
+    final $$LotMovementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotMovements,
+      getReferencedColumn: (t) => t.responsibleTeamMemberId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotMovementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lotMovements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$TeamMembersTableTableManager
@@ -33447,6 +38141,10 @@ class $$TeamMembersTableTableManager
             bool roleId,
             bool quoteTeamMembersRefs,
             bool quoteVehiclesRefs,
+            bool operationalLotsRefs,
+            bool lotTeamMembersRefs,
+            bool lotVehiclesRefs,
+            bool lotMovementsRefs,
           })
         > {
   $$TeamMembersTableTableManager(_$AppDatabase db, $TeamMembersTable table)
@@ -33561,12 +38259,20 @@ class $$TeamMembersTableTableManager
                 roleId = false,
                 quoteTeamMembersRefs = false,
                 quoteVehiclesRefs = false,
+                operationalLotsRefs = false,
+                lotTeamMembersRefs = false,
+                lotVehiclesRefs = false,
+                lotMovementsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (quoteTeamMembersRefs) db.quoteTeamMembers,
                     if (quoteVehiclesRefs) db.quoteVehicles,
+                    if (operationalLotsRefs) db.operationalLots,
+                    if (lotTeamMembersRefs) db.lotTeamMembers,
+                    if (lotVehiclesRefs) db.lotVehicles,
+                    if (lotMovementsRefs) db.lotMovements,
                   ],
                   addJoins:
                       <
@@ -33646,6 +38352,90 @@ class $$TeamMembersTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (operationalLotsRefs)
+                        await $_getPrefetchedData<
+                          TeamMemberRow,
+                          $TeamMembersTable,
+                          OperationalLotRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TeamMembersTableReferences
+                              ._operationalLotsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TeamMembersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).operationalLotsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.responsibleTeamMemberId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (lotTeamMembersRefs)
+                        await $_getPrefetchedData<
+                          TeamMemberRow,
+                          $TeamMembersTable,
+                          LotTeamMemberRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TeamMembersTableReferences
+                              ._lotTeamMembersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TeamMembersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lotTeamMembersRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.teamMemberId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (lotVehiclesRefs)
+                        await $_getPrefetchedData<
+                          TeamMemberRow,
+                          $TeamMembersTable,
+                          LotVehicleRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TeamMembersTableReferences
+                              ._lotVehiclesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TeamMembersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lotVehiclesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.driverTeamMemberId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (lotMovementsRefs)
+                        await $_getPrefetchedData<
+                          TeamMemberRow,
+                          $TeamMembersTable,
+                          LotMovementRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TeamMembersTableReferences
+                              ._lotMovementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TeamMembersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lotMovementsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.responsibleTeamMemberId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -33670,6 +38460,10 @@ typedef $$TeamMembersTableProcessedTableManager =
         bool roleId,
         bool quoteTeamMembersRefs,
         bool quoteVehiclesRefs,
+        bool operationalLotsRefs,
+        bool lotTeamMembersRefs,
+        bool lotVehiclesRefs,
+        bool lotMovementsRefs,
       })
     >;
 typedef $$QuoteTeamMembersTableCreateCompanionBuilder =
@@ -34629,6 +39423,24 @@ final class $$VehiclesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$LotVehiclesTable, List<LotVehicleRow>>
+  _lotVehiclesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.lotVehicles,
+    aliasName: 'vehicles__id__lot_vehicles__vehicle_id',
+  );
+
+  $$LotVehiclesTableProcessedTableManager get lotVehiclesRefs {
+    final manager = $$LotVehiclesTableTableManager(
+      $_db,
+      $_db.lotVehicles,
+    ).filter((f) => f.vehicleId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_lotVehiclesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$VehiclesTableFilterComposer
@@ -34724,6 +39536,31 @@ class $$VehiclesTableFilterComposer
           }) => $$QuoteVehiclesTableFilterComposer(
             $db: $db,
             $table: $db.quoteVehicles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> lotVehiclesRefs(
+    Expression<bool> Function($$LotVehiclesTableFilterComposer f) f,
+  ) {
+    final $$LotVehiclesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotVehicles,
+      getReferencedColumn: (t) => t.vehicleId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotVehiclesTableFilterComposer(
+            $db: $db,
+            $table: $db.lotVehicles,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -34903,6 +39740,31 @@ class $$VehiclesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> lotVehiclesRefs<T extends Object>(
+    Expression<T> Function($$LotVehiclesTableAnnotationComposer a) f,
+  ) {
+    final $$LotVehiclesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotVehicles,
+      getReferencedColumn: (t) => t.vehicleId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotVehiclesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lotVehicles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$VehiclesTableTableManager
@@ -34918,7 +39780,11 @@ class $$VehiclesTableTableManager
           $$VehiclesTableUpdateCompanionBuilder,
           (VehicleRow, $$VehiclesTableReferences),
           VehicleRow,
-          PrefetchHooks Function({bool vehicleTypeId, bool quoteVehiclesRefs})
+          PrefetchHooks Function({
+            bool vehicleTypeId,
+            bool quoteVehiclesRefs,
+            bool lotVehiclesRefs,
+          })
         > {
   $$VehiclesTableTableManager(_$AppDatabase db, $VehiclesTable table)
     : super(
@@ -34992,11 +39858,16 @@ class $$VehiclesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({vehicleTypeId = false, quoteVehiclesRefs = false}) {
+              ({
+                vehicleTypeId = false,
+                quoteVehiclesRefs = false,
+                lotVehiclesRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (quoteVehiclesRefs) db.quoteVehicles,
+                    if (lotVehiclesRefs) db.lotVehicles,
                   ],
                   addJoins:
                       <
@@ -35053,6 +39924,27 @@ class $$VehiclesTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (lotVehiclesRefs)
+                        await $_getPrefetchedData<
+                          VehicleRow,
+                          $VehiclesTable,
+                          LotVehicleRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$VehiclesTableReferences
+                              ._lotVehiclesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$VehiclesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lotVehiclesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.vehicleId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -35073,7 +39965,11 @@ typedef $$VehiclesTableProcessedTableManager =
       $$VehiclesTableUpdateCompanionBuilder,
       (VehicleRow, $$VehiclesTableReferences),
       VehicleRow,
-      PrefetchHooks Function({bool vehicleTypeId, bool quoteVehiclesRefs})
+      PrefetchHooks Function({
+        bool vehicleTypeId,
+        bool quoteVehiclesRefs,
+        bool lotVehiclesRefs,
+      })
     >;
 typedef $$QuoteVehiclesTableCreateCompanionBuilder =
     QuoteVehiclesCompanion Function({
@@ -39723,6 +44619,3935 @@ typedef $$AgendaQuickNotesTableProcessedTableManager =
       AgendaQuickNoteRow,
       PrefetchHooks Function()
     >;
+typedef $$OperationalLotsTableCreateCompanionBuilder =
+    OperationalLotsCompanion Function({
+      required String id,
+      required String quoteId,
+      required String number,
+      required String status,
+      Value<String?> eventName,
+      Value<String?> clientName,
+      Value<int?> eventDate,
+      Value<String?> venueName,
+      Value<String?> responsibleTeamMemberId,
+      Value<String?> notes,
+      required int createdAt,
+      required int updatedAt,
+      Value<int?> finalizedAt,
+      Value<int?> cancelledAt,
+      Value<int> rowid,
+    });
+typedef $$OperationalLotsTableUpdateCompanionBuilder =
+    OperationalLotsCompanion Function({
+      Value<String> id,
+      Value<String> quoteId,
+      Value<String> number,
+      Value<String> status,
+      Value<String?> eventName,
+      Value<String?> clientName,
+      Value<int?> eventDate,
+      Value<String?> venueName,
+      Value<String?> responsibleTeamMemberId,
+      Value<String?> notes,
+      Value<int> createdAt,
+      Value<int> updatedAt,
+      Value<int?> finalizedAt,
+      Value<int?> cancelledAt,
+      Value<int> rowid,
+    });
+
+final class $$OperationalLotsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $OperationalLotsTable,
+          OperationalLotRow
+        > {
+  $$OperationalLotsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $QuotesTable _quoteIdTable(_$AppDatabase db) =>
+      db.quotes.createAlias('operational_lots__quote_id__quotes__id');
+
+  $$QuotesTableProcessedTableManager get quoteId {
+    final $_column = $_itemColumn<String>('quote_id')!;
+
+    final manager = $$QuotesTableTableManager(
+      $_db,
+      $_db.quotes,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_quoteIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $TeamMembersTable _responsibleTeamMemberIdTable(_$AppDatabase db) =>
+      db.teamMembers.createAlias(
+        'operational_lots__responsible_team_member_id__team_members__id',
+      );
+
+  $$TeamMembersTableProcessedTableManager? get responsibleTeamMemberId {
+    final $_column = $_itemColumn<String>('responsible_team_member_id');
+    if ($_column == null) return null;
+    final manager = $$TeamMembersTableTableManager(
+      $_db,
+      $_db.teamMembers,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(
+      _responsibleTeamMemberIdTable($_db),
+    );
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$LotEquipmentItemsTable, List<LotEquipmentItemRow>>
+  _lotEquipmentItemsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.lotEquipmentItems,
+        aliasName: 'operational_lots__id__lot_equipment_items__lot_id',
+      );
+
+  $$LotEquipmentItemsTableProcessedTableManager get lotEquipmentItemsRefs {
+    final manager = $$LotEquipmentItemsTableTableManager(
+      $_db,
+      $_db.lotEquipmentItems,
+    ).filter((f) => f.lotId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _lotEquipmentItemsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$LotTeamMembersTable, List<LotTeamMemberRow>>
+  _lotTeamMembersRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.lotTeamMembers,
+    aliasName: 'operational_lots__id__lot_team_members__lot_id',
+  );
+
+  $$LotTeamMembersTableProcessedTableManager get lotTeamMembersRefs {
+    final manager = $$LotTeamMembersTableTableManager(
+      $_db,
+      $_db.lotTeamMembers,
+    ).filter((f) => f.lotId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_lotTeamMembersRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$LotVehiclesTable, List<LotVehicleRow>>
+  _lotVehiclesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.lotVehicles,
+    aliasName: 'operational_lots__id__lot_vehicles__lot_id',
+  );
+
+  $$LotVehiclesTableProcessedTableManager get lotVehiclesRefs {
+    final manager = $$LotVehiclesTableTableManager(
+      $_db,
+      $_db.lotVehicles,
+    ).filter((f) => f.lotId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_lotVehiclesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$LotChecklistItemsTable, List<LotChecklistItemRow>>
+  _lotChecklistItemsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.lotChecklistItems,
+        aliasName: 'operational_lots__id__lot_checklist_items__lot_id',
+      );
+
+  $$LotChecklistItemsTableProcessedTableManager get lotChecklistItemsRefs {
+    final manager = $$LotChecklistItemsTableTableManager(
+      $_db,
+      $_db.lotChecklistItems,
+    ).filter((f) => f.lotId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _lotChecklistItemsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$LotMovementsTable, List<LotMovementRow>>
+  _lotMovementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.lotMovements,
+    aliasName: 'operational_lots__id__lot_movements__lot_id',
+  );
+
+  $$LotMovementsTableProcessedTableManager get lotMovementsRefs {
+    final manager = $$LotMovementsTableTableManager(
+      $_db,
+      $_db.lotMovements,
+    ).filter((f) => f.lotId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_lotMovementsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$OperationalLotsTableFilterComposer
+    extends Composer<_$AppDatabase, $OperationalLotsTable> {
+  $$OperationalLotsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eventName => $composableBuilder(
+    column: $table.eventName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get clientName => $composableBuilder(
+    column: $table.clientName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get eventDate => $composableBuilder(
+    column: $table.eventDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get venueName => $composableBuilder(
+    column: $table.venueName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get finalizedAt => $composableBuilder(
+    column: $table.finalizedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cancelledAt => $composableBuilder(
+    column: $table.cancelledAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$QuotesTableFilterComposer get quoteId {
+    final $$QuotesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.quoteId,
+      referencedTable: $db.quotes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuotesTableFilterComposer(
+            $db: $db,
+            $table: $db.quotes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TeamMembersTableFilterComposer get responsibleTeamMemberId {
+    final $$TeamMembersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.responsibleTeamMemberId,
+      referencedTable: $db.teamMembers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TeamMembersTableFilterComposer(
+            $db: $db,
+            $table: $db.teamMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> lotEquipmentItemsRefs(
+    Expression<bool> Function($$LotEquipmentItemsTableFilterComposer f) f,
+  ) {
+    final $$LotEquipmentItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotEquipmentItems,
+      getReferencedColumn: (t) => t.lotId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotEquipmentItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.lotEquipmentItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> lotTeamMembersRefs(
+    Expression<bool> Function($$LotTeamMembersTableFilterComposer f) f,
+  ) {
+    final $$LotTeamMembersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotTeamMembers,
+      getReferencedColumn: (t) => t.lotId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotTeamMembersTableFilterComposer(
+            $db: $db,
+            $table: $db.lotTeamMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> lotVehiclesRefs(
+    Expression<bool> Function($$LotVehiclesTableFilterComposer f) f,
+  ) {
+    final $$LotVehiclesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotVehicles,
+      getReferencedColumn: (t) => t.lotId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotVehiclesTableFilterComposer(
+            $db: $db,
+            $table: $db.lotVehicles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> lotChecklistItemsRefs(
+    Expression<bool> Function($$LotChecklistItemsTableFilterComposer f) f,
+  ) {
+    final $$LotChecklistItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotChecklistItems,
+      getReferencedColumn: (t) => t.lotId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotChecklistItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.lotChecklistItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> lotMovementsRefs(
+    Expression<bool> Function($$LotMovementsTableFilterComposer f) f,
+  ) {
+    final $$LotMovementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotMovements,
+      getReferencedColumn: (t) => t.lotId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotMovementsTableFilterComposer(
+            $db: $db,
+            $table: $db.lotMovements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$OperationalLotsTableOrderingComposer
+    extends Composer<_$AppDatabase, $OperationalLotsTable> {
+  $$OperationalLotsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get eventName => $composableBuilder(
+    column: $table.eventName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get clientName => $composableBuilder(
+    column: $table.clientName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get eventDate => $composableBuilder(
+    column: $table.eventDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get venueName => $composableBuilder(
+    column: $table.venueName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get finalizedAt => $composableBuilder(
+    column: $table.finalizedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cancelledAt => $composableBuilder(
+    column: $table.cancelledAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$QuotesTableOrderingComposer get quoteId {
+    final $$QuotesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.quoteId,
+      referencedTable: $db.quotes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuotesTableOrderingComposer(
+            $db: $db,
+            $table: $db.quotes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TeamMembersTableOrderingComposer get responsibleTeamMemberId {
+    final $$TeamMembersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.responsibleTeamMemberId,
+      referencedTable: $db.teamMembers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TeamMembersTableOrderingComposer(
+            $db: $db,
+            $table: $db.teamMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OperationalLotsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OperationalLotsTable> {
+  $$OperationalLotsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get number =>
+      $composableBuilder(column: $table.number, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get eventName =>
+      $composableBuilder(column: $table.eventName, builder: (column) => column);
+
+  GeneratedColumn<String> get clientName => $composableBuilder(
+    column: $table.clientName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get eventDate =>
+      $composableBuilder(column: $table.eventDate, builder: (column) => column);
+
+  GeneratedColumn<String> get venueName =>
+      $composableBuilder(column: $table.venueName, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get finalizedAt => $composableBuilder(
+    column: $table.finalizedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get cancelledAt => $composableBuilder(
+    column: $table.cancelledAt,
+    builder: (column) => column,
+  );
+
+  $$QuotesTableAnnotationComposer get quoteId {
+    final $$QuotesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.quoteId,
+      referencedTable: $db.quotes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuotesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.quotes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TeamMembersTableAnnotationComposer get responsibleTeamMemberId {
+    final $$TeamMembersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.responsibleTeamMemberId,
+      referencedTable: $db.teamMembers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TeamMembersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.teamMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> lotEquipmentItemsRefs<T extends Object>(
+    Expression<T> Function($$LotEquipmentItemsTableAnnotationComposer a) f,
+  ) {
+    final $$LotEquipmentItemsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.lotEquipmentItems,
+          getReferencedColumn: (t) => t.lotId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$LotEquipmentItemsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.lotEquipmentItems,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> lotTeamMembersRefs<T extends Object>(
+    Expression<T> Function($$LotTeamMembersTableAnnotationComposer a) f,
+  ) {
+    final $$LotTeamMembersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotTeamMembers,
+      getReferencedColumn: (t) => t.lotId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotTeamMembersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lotTeamMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> lotVehiclesRefs<T extends Object>(
+    Expression<T> Function($$LotVehiclesTableAnnotationComposer a) f,
+  ) {
+    final $$LotVehiclesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotVehicles,
+      getReferencedColumn: (t) => t.lotId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotVehiclesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lotVehicles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> lotChecklistItemsRefs<T extends Object>(
+    Expression<T> Function($$LotChecklistItemsTableAnnotationComposer a) f,
+  ) {
+    final $$LotChecklistItemsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.lotChecklistItems,
+          getReferencedColumn: (t) => t.lotId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$LotChecklistItemsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.lotChecklistItems,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> lotMovementsRefs<T extends Object>(
+    Expression<T> Function($$LotMovementsTableAnnotationComposer a) f,
+  ) {
+    final $$LotMovementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotMovements,
+      getReferencedColumn: (t) => t.lotId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotMovementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lotMovements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$OperationalLotsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OperationalLotsTable,
+          OperationalLotRow,
+          $$OperationalLotsTableFilterComposer,
+          $$OperationalLotsTableOrderingComposer,
+          $$OperationalLotsTableAnnotationComposer,
+          $$OperationalLotsTableCreateCompanionBuilder,
+          $$OperationalLotsTableUpdateCompanionBuilder,
+          (OperationalLotRow, $$OperationalLotsTableReferences),
+          OperationalLotRow,
+          PrefetchHooks Function({
+            bool quoteId,
+            bool responsibleTeamMemberId,
+            bool lotEquipmentItemsRefs,
+            bool lotTeamMembersRefs,
+            bool lotVehiclesRefs,
+            bool lotChecklistItemsRefs,
+            bool lotMovementsRefs,
+          })
+        > {
+  $$OperationalLotsTableTableManager(
+    _$AppDatabase db,
+    $OperationalLotsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OperationalLotsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OperationalLotsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OperationalLotsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> quoteId = const Value.absent(),
+                Value<String> number = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> eventName = const Value.absent(),
+                Value<String?> clientName = const Value.absent(),
+                Value<int?> eventDate = const Value.absent(),
+                Value<String?> venueName = const Value.absent(),
+                Value<String?> responsibleTeamMemberId = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int?> finalizedAt = const Value.absent(),
+                Value<int?> cancelledAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OperationalLotsCompanion(
+                id: id,
+                quoteId: quoteId,
+                number: number,
+                status: status,
+                eventName: eventName,
+                clientName: clientName,
+                eventDate: eventDate,
+                venueName: venueName,
+                responsibleTeamMemberId: responsibleTeamMemberId,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                finalizedAt: finalizedAt,
+                cancelledAt: cancelledAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String quoteId,
+                required String number,
+                required String status,
+                Value<String?> eventName = const Value.absent(),
+                Value<String?> clientName = const Value.absent(),
+                Value<int?> eventDate = const Value.absent(),
+                Value<String?> venueName = const Value.absent(),
+                Value<String?> responsibleTeamMemberId = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                required int createdAt,
+                required int updatedAt,
+                Value<int?> finalizedAt = const Value.absent(),
+                Value<int?> cancelledAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OperationalLotsCompanion.insert(
+                id: id,
+                quoteId: quoteId,
+                number: number,
+                status: status,
+                eventName: eventName,
+                clientName: clientName,
+                eventDate: eventDate,
+                venueName: venueName,
+                responsibleTeamMemberId: responsibleTeamMemberId,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                finalizedAt: finalizedAt,
+                cancelledAt: cancelledAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$OperationalLotsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                quoteId = false,
+                responsibleTeamMemberId = false,
+                lotEquipmentItemsRefs = false,
+                lotTeamMembersRefs = false,
+                lotVehiclesRefs = false,
+                lotChecklistItemsRefs = false,
+                lotMovementsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (lotEquipmentItemsRefs) db.lotEquipmentItems,
+                    if (lotTeamMembersRefs) db.lotTeamMembers,
+                    if (lotVehiclesRefs) db.lotVehicles,
+                    if (lotChecklistItemsRefs) db.lotChecklistItems,
+                    if (lotMovementsRefs) db.lotMovements,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (quoteId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.quoteId,
+                                    referencedTable:
+                                        $$OperationalLotsTableReferences
+                                            ._quoteIdTable(db),
+                                    referencedColumn:
+                                        $$OperationalLotsTableReferences
+                                            ._quoteIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (responsibleTeamMemberId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn:
+                                        table.responsibleTeamMemberId,
+                                    referencedTable:
+                                        $$OperationalLotsTableReferences
+                                            ._responsibleTeamMemberIdTable(db),
+                                    referencedColumn:
+                                        $$OperationalLotsTableReferences
+                                            ._responsibleTeamMemberIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (lotEquipmentItemsRefs)
+                        await $_getPrefetchedData<
+                          OperationalLotRow,
+                          $OperationalLotsTable,
+                          LotEquipmentItemRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OperationalLotsTableReferences
+                              ._lotEquipmentItemsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OperationalLotsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lotEquipmentItemsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.lotId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (lotTeamMembersRefs)
+                        await $_getPrefetchedData<
+                          OperationalLotRow,
+                          $OperationalLotsTable,
+                          LotTeamMemberRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OperationalLotsTableReferences
+                              ._lotTeamMembersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OperationalLotsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lotTeamMembersRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.lotId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (lotVehiclesRefs)
+                        await $_getPrefetchedData<
+                          OperationalLotRow,
+                          $OperationalLotsTable,
+                          LotVehicleRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OperationalLotsTableReferences
+                              ._lotVehiclesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OperationalLotsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lotVehiclesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.lotId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (lotChecklistItemsRefs)
+                        await $_getPrefetchedData<
+                          OperationalLotRow,
+                          $OperationalLotsTable,
+                          LotChecklistItemRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OperationalLotsTableReferences
+                              ._lotChecklistItemsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OperationalLotsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lotChecklistItemsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.lotId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (lotMovementsRefs)
+                        await $_getPrefetchedData<
+                          OperationalLotRow,
+                          $OperationalLotsTable,
+                          LotMovementRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OperationalLotsTableReferences
+                              ._lotMovementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OperationalLotsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lotMovementsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.lotId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$OperationalLotsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OperationalLotsTable,
+      OperationalLotRow,
+      $$OperationalLotsTableFilterComposer,
+      $$OperationalLotsTableOrderingComposer,
+      $$OperationalLotsTableAnnotationComposer,
+      $$OperationalLotsTableCreateCompanionBuilder,
+      $$OperationalLotsTableUpdateCompanionBuilder,
+      (OperationalLotRow, $$OperationalLotsTableReferences),
+      OperationalLotRow,
+      PrefetchHooks Function({
+        bool quoteId,
+        bool responsibleTeamMemberId,
+        bool lotEquipmentItemsRefs,
+        bool lotTeamMembersRefs,
+        bool lotVehiclesRefs,
+        bool lotChecklistItemsRefs,
+        bool lotMovementsRefs,
+      })
+    >;
+typedef $$LotEquipmentItemsTableCreateCompanionBuilder =
+    LotEquipmentItemsCompanion Function({
+      required String id,
+      required String lotId,
+      required String equipmentId,
+      required String equipmentName,
+      required int plannedQuantity,
+      Value<int> separatedQuantity,
+      Value<int> checkedQuantity,
+      Value<int> departureQuantity,
+      Value<int> returnQuantity,
+      Value<String?> observation,
+      required int createdAt,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$LotEquipmentItemsTableUpdateCompanionBuilder =
+    LotEquipmentItemsCompanion Function({
+      Value<String> id,
+      Value<String> lotId,
+      Value<String> equipmentId,
+      Value<String> equipmentName,
+      Value<int> plannedQuantity,
+      Value<int> separatedQuantity,
+      Value<int> checkedQuantity,
+      Value<int> departureQuantity,
+      Value<int> returnQuantity,
+      Value<String?> observation,
+      Value<int> createdAt,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$LotEquipmentItemsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $LotEquipmentItemsTable,
+          LotEquipmentItemRow
+        > {
+  $$LotEquipmentItemsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $OperationalLotsTable _lotIdTable(_$AppDatabase db) => db
+      .operationalLots
+      .createAlias('lot_equipment_items__lot_id__operational_lots__id');
+
+  $$OperationalLotsTableProcessedTableManager get lotId {
+    final $_column = $_itemColumn<String>('lot_id')!;
+
+    final manager = $$OperationalLotsTableTableManager(
+      $_db,
+      $_db.operationalLots,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_lotIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $EquipmentsTable _equipmentIdTable(_$AppDatabase db) => db.equipments
+      .createAlias('lot_equipment_items__equipment_id__equipment__id');
+
+  $$EquipmentsTableProcessedTableManager get equipmentId {
+    final $_column = $_itemColumn<String>('equipment_id')!;
+
+    final manager = $$EquipmentsTableTableManager(
+      $_db,
+      $_db.equipments,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_equipmentIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$LotEquipmentItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $LotEquipmentItemsTable> {
+  $$LotEquipmentItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get equipmentName => $composableBuilder(
+    column: $table.equipmentName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get plannedQuantity => $composableBuilder(
+    column: $table.plannedQuantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get separatedQuantity => $composableBuilder(
+    column: $table.separatedQuantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get checkedQuantity => $composableBuilder(
+    column: $table.checkedQuantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get departureQuantity => $composableBuilder(
+    column: $table.departureQuantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get returnQuantity => $composableBuilder(
+    column: $table.returnQuantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get observation => $composableBuilder(
+    column: $table.observation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OperationalLotsTableFilterComposer get lotId {
+    final $$OperationalLotsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotId,
+      referencedTable: $db.operationalLots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OperationalLotsTableFilterComposer(
+            $db: $db,
+            $table: $db.operationalLots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$EquipmentsTableFilterComposer get equipmentId {
+    final $$EquipmentsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.equipmentId,
+      referencedTable: $db.equipments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EquipmentsTableFilterComposer(
+            $db: $db,
+            $table: $db.equipments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LotEquipmentItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $LotEquipmentItemsTable> {
+  $$LotEquipmentItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get equipmentName => $composableBuilder(
+    column: $table.equipmentName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get plannedQuantity => $composableBuilder(
+    column: $table.plannedQuantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get separatedQuantity => $composableBuilder(
+    column: $table.separatedQuantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get checkedQuantity => $composableBuilder(
+    column: $table.checkedQuantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get departureQuantity => $composableBuilder(
+    column: $table.departureQuantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get returnQuantity => $composableBuilder(
+    column: $table.returnQuantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get observation => $composableBuilder(
+    column: $table.observation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OperationalLotsTableOrderingComposer get lotId {
+    final $$OperationalLotsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotId,
+      referencedTable: $db.operationalLots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OperationalLotsTableOrderingComposer(
+            $db: $db,
+            $table: $db.operationalLots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$EquipmentsTableOrderingComposer get equipmentId {
+    final $$EquipmentsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.equipmentId,
+      referencedTable: $db.equipments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EquipmentsTableOrderingComposer(
+            $db: $db,
+            $table: $db.equipments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LotEquipmentItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LotEquipmentItemsTable> {
+  $$LotEquipmentItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get equipmentName => $composableBuilder(
+    column: $table.equipmentName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get plannedQuantity => $composableBuilder(
+    column: $table.plannedQuantity,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get separatedQuantity => $composableBuilder(
+    column: $table.separatedQuantity,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get checkedQuantity => $composableBuilder(
+    column: $table.checkedQuantity,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get departureQuantity => $composableBuilder(
+    column: $table.departureQuantity,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get returnQuantity => $composableBuilder(
+    column: $table.returnQuantity,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get observation => $composableBuilder(
+    column: $table.observation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$OperationalLotsTableAnnotationComposer get lotId {
+    final $$OperationalLotsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotId,
+      referencedTable: $db.operationalLots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OperationalLotsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.operationalLots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$EquipmentsTableAnnotationComposer get equipmentId {
+    final $$EquipmentsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.equipmentId,
+      referencedTable: $db.equipments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EquipmentsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.equipments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LotEquipmentItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LotEquipmentItemsTable,
+          LotEquipmentItemRow,
+          $$LotEquipmentItemsTableFilterComposer,
+          $$LotEquipmentItemsTableOrderingComposer,
+          $$LotEquipmentItemsTableAnnotationComposer,
+          $$LotEquipmentItemsTableCreateCompanionBuilder,
+          $$LotEquipmentItemsTableUpdateCompanionBuilder,
+          (LotEquipmentItemRow, $$LotEquipmentItemsTableReferences),
+          LotEquipmentItemRow,
+          PrefetchHooks Function({bool lotId, bool equipmentId})
+        > {
+  $$LotEquipmentItemsTableTableManager(
+    _$AppDatabase db,
+    $LotEquipmentItemsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LotEquipmentItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LotEquipmentItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LotEquipmentItemsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> lotId = const Value.absent(),
+                Value<String> equipmentId = const Value.absent(),
+                Value<String> equipmentName = const Value.absent(),
+                Value<int> plannedQuantity = const Value.absent(),
+                Value<int> separatedQuantity = const Value.absent(),
+                Value<int> checkedQuantity = const Value.absent(),
+                Value<int> departureQuantity = const Value.absent(),
+                Value<int> returnQuantity = const Value.absent(),
+                Value<String?> observation = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LotEquipmentItemsCompanion(
+                id: id,
+                lotId: lotId,
+                equipmentId: equipmentId,
+                equipmentName: equipmentName,
+                plannedQuantity: plannedQuantity,
+                separatedQuantity: separatedQuantity,
+                checkedQuantity: checkedQuantity,
+                departureQuantity: departureQuantity,
+                returnQuantity: returnQuantity,
+                observation: observation,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String lotId,
+                required String equipmentId,
+                required String equipmentName,
+                required int plannedQuantity,
+                Value<int> separatedQuantity = const Value.absent(),
+                Value<int> checkedQuantity = const Value.absent(),
+                Value<int> departureQuantity = const Value.absent(),
+                Value<int> returnQuantity = const Value.absent(),
+                Value<String?> observation = const Value.absent(),
+                required int createdAt,
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => LotEquipmentItemsCompanion.insert(
+                id: id,
+                lotId: lotId,
+                equipmentId: equipmentId,
+                equipmentName: equipmentName,
+                plannedQuantity: plannedQuantity,
+                separatedQuantity: separatedQuantity,
+                checkedQuantity: checkedQuantity,
+                departureQuantity: departureQuantity,
+                returnQuantity: returnQuantity,
+                observation: observation,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$LotEquipmentItemsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({lotId = false, equipmentId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (lotId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.lotId,
+                                referencedTable:
+                                    $$LotEquipmentItemsTableReferences
+                                        ._lotIdTable(db),
+                                referencedColumn:
+                                    $$LotEquipmentItemsTableReferences
+                                        ._lotIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+                    if (equipmentId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.equipmentId,
+                                referencedTable:
+                                    $$LotEquipmentItemsTableReferences
+                                        ._equipmentIdTable(db),
+                                referencedColumn:
+                                    $$LotEquipmentItemsTableReferences
+                                        ._equipmentIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$LotEquipmentItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LotEquipmentItemsTable,
+      LotEquipmentItemRow,
+      $$LotEquipmentItemsTableFilterComposer,
+      $$LotEquipmentItemsTableOrderingComposer,
+      $$LotEquipmentItemsTableAnnotationComposer,
+      $$LotEquipmentItemsTableCreateCompanionBuilder,
+      $$LotEquipmentItemsTableUpdateCompanionBuilder,
+      (LotEquipmentItemRow, $$LotEquipmentItemsTableReferences),
+      LotEquipmentItemRow,
+      PrefetchHooks Function({bool lotId, bool equipmentId})
+    >;
+typedef $$LotTeamMembersTableCreateCompanionBuilder =
+    LotTeamMembersCompanion Function({
+      required String id,
+      required String lotId,
+      required String teamMemberId,
+      required String roleId,
+      required String name,
+      required String roleName,
+      required int dailyRate,
+      Value<int?> professionalRating,
+      Value<bool> isResponsible,
+      required int createdAt,
+      Value<int> rowid,
+    });
+typedef $$LotTeamMembersTableUpdateCompanionBuilder =
+    LotTeamMembersCompanion Function({
+      Value<String> id,
+      Value<String> lotId,
+      Value<String> teamMemberId,
+      Value<String> roleId,
+      Value<String> name,
+      Value<String> roleName,
+      Value<int> dailyRate,
+      Value<int?> professionalRating,
+      Value<bool> isResponsible,
+      Value<int> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$LotTeamMembersTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $LotTeamMembersTable, LotTeamMemberRow> {
+  $$LotTeamMembersTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $OperationalLotsTable _lotIdTable(_$AppDatabase db) => db
+      .operationalLots
+      .createAlias('lot_team_members__lot_id__operational_lots__id');
+
+  $$OperationalLotsTableProcessedTableManager get lotId {
+    final $_column = $_itemColumn<String>('lot_id')!;
+
+    final manager = $$OperationalLotsTableTableManager(
+      $_db,
+      $_db.operationalLots,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_lotIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $TeamMembersTable _teamMemberIdTable(_$AppDatabase db) => db
+      .teamMembers
+      .createAlias('lot_team_members__team_member_id__team_members__id');
+
+  $$TeamMembersTableProcessedTableManager get teamMemberId {
+    final $_column = $_itemColumn<String>('team_member_id')!;
+
+    final manager = $$TeamMembersTableTableManager(
+      $_db,
+      $_db.teamMembers,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_teamMemberIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $TeamRolesTable _roleIdTable(_$AppDatabase db) =>
+      db.teamRoles.createAlias('lot_team_members__role_id__team_roles__id');
+
+  $$TeamRolesTableProcessedTableManager get roleId {
+    final $_column = $_itemColumn<String>('role_id')!;
+
+    final manager = $$TeamRolesTableTableManager(
+      $_db,
+      $_db.teamRoles,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_roleIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$LotTeamMembersTableFilterComposer
+    extends Composer<_$AppDatabase, $LotTeamMembersTable> {
+  $$LotTeamMembersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get roleName => $composableBuilder(
+    column: $table.roleName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dailyRate => $composableBuilder(
+    column: $table.dailyRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get professionalRating => $composableBuilder(
+    column: $table.professionalRating,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isResponsible => $composableBuilder(
+    column: $table.isResponsible,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OperationalLotsTableFilterComposer get lotId {
+    final $$OperationalLotsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotId,
+      referencedTable: $db.operationalLots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OperationalLotsTableFilterComposer(
+            $db: $db,
+            $table: $db.operationalLots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TeamMembersTableFilterComposer get teamMemberId {
+    final $$TeamMembersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.teamMemberId,
+      referencedTable: $db.teamMembers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TeamMembersTableFilterComposer(
+            $db: $db,
+            $table: $db.teamMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TeamRolesTableFilterComposer get roleId {
+    final $$TeamRolesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.roleId,
+      referencedTable: $db.teamRoles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TeamRolesTableFilterComposer(
+            $db: $db,
+            $table: $db.teamRoles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LotTeamMembersTableOrderingComposer
+    extends Composer<_$AppDatabase, $LotTeamMembersTable> {
+  $$LotTeamMembersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get roleName => $composableBuilder(
+    column: $table.roleName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dailyRate => $composableBuilder(
+    column: $table.dailyRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get professionalRating => $composableBuilder(
+    column: $table.professionalRating,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isResponsible => $composableBuilder(
+    column: $table.isResponsible,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OperationalLotsTableOrderingComposer get lotId {
+    final $$OperationalLotsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotId,
+      referencedTable: $db.operationalLots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OperationalLotsTableOrderingComposer(
+            $db: $db,
+            $table: $db.operationalLots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TeamMembersTableOrderingComposer get teamMemberId {
+    final $$TeamMembersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.teamMemberId,
+      referencedTable: $db.teamMembers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TeamMembersTableOrderingComposer(
+            $db: $db,
+            $table: $db.teamMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TeamRolesTableOrderingComposer get roleId {
+    final $$TeamRolesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.roleId,
+      referencedTable: $db.teamRoles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TeamRolesTableOrderingComposer(
+            $db: $db,
+            $table: $db.teamRoles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LotTeamMembersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LotTeamMembersTable> {
+  $$LotTeamMembersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get roleName =>
+      $composableBuilder(column: $table.roleName, builder: (column) => column);
+
+  GeneratedColumn<int> get dailyRate =>
+      $composableBuilder(column: $table.dailyRate, builder: (column) => column);
+
+  GeneratedColumn<int> get professionalRating => $composableBuilder(
+    column: $table.professionalRating,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isResponsible => $composableBuilder(
+    column: $table.isResponsible,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$OperationalLotsTableAnnotationComposer get lotId {
+    final $$OperationalLotsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotId,
+      referencedTable: $db.operationalLots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OperationalLotsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.operationalLots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TeamMembersTableAnnotationComposer get teamMemberId {
+    final $$TeamMembersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.teamMemberId,
+      referencedTable: $db.teamMembers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TeamMembersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.teamMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TeamRolesTableAnnotationComposer get roleId {
+    final $$TeamRolesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.roleId,
+      referencedTable: $db.teamRoles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TeamRolesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.teamRoles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LotTeamMembersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LotTeamMembersTable,
+          LotTeamMemberRow,
+          $$LotTeamMembersTableFilterComposer,
+          $$LotTeamMembersTableOrderingComposer,
+          $$LotTeamMembersTableAnnotationComposer,
+          $$LotTeamMembersTableCreateCompanionBuilder,
+          $$LotTeamMembersTableUpdateCompanionBuilder,
+          (LotTeamMemberRow, $$LotTeamMembersTableReferences),
+          LotTeamMemberRow,
+          PrefetchHooks Function({bool lotId, bool teamMemberId, bool roleId})
+        > {
+  $$LotTeamMembersTableTableManager(
+    _$AppDatabase db,
+    $LotTeamMembersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LotTeamMembersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LotTeamMembersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LotTeamMembersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> lotId = const Value.absent(),
+                Value<String> teamMemberId = const Value.absent(),
+                Value<String> roleId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> roleName = const Value.absent(),
+                Value<int> dailyRate = const Value.absent(),
+                Value<int?> professionalRating = const Value.absent(),
+                Value<bool> isResponsible = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LotTeamMembersCompanion(
+                id: id,
+                lotId: lotId,
+                teamMemberId: teamMemberId,
+                roleId: roleId,
+                name: name,
+                roleName: roleName,
+                dailyRate: dailyRate,
+                professionalRating: professionalRating,
+                isResponsible: isResponsible,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String lotId,
+                required String teamMemberId,
+                required String roleId,
+                required String name,
+                required String roleName,
+                required int dailyRate,
+                Value<int?> professionalRating = const Value.absent(),
+                Value<bool> isResponsible = const Value.absent(),
+                required int createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => LotTeamMembersCompanion.insert(
+                id: id,
+                lotId: lotId,
+                teamMemberId: teamMemberId,
+                roleId: roleId,
+                name: name,
+                roleName: roleName,
+                dailyRate: dailyRate,
+                professionalRating: professionalRating,
+                isResponsible: isResponsible,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$LotTeamMembersTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({lotId = false, teamMemberId = false, roleId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (lotId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.lotId,
+                                    referencedTable:
+                                        $$LotTeamMembersTableReferences
+                                            ._lotIdTable(db),
+                                    referencedColumn:
+                                        $$LotTeamMembersTableReferences
+                                            ._lotIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (teamMemberId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.teamMemberId,
+                                    referencedTable:
+                                        $$LotTeamMembersTableReferences
+                                            ._teamMemberIdTable(db),
+                                    referencedColumn:
+                                        $$LotTeamMembersTableReferences
+                                            ._teamMemberIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (roleId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.roleId,
+                                    referencedTable:
+                                        $$LotTeamMembersTableReferences
+                                            ._roleIdTable(db),
+                                    referencedColumn:
+                                        $$LotTeamMembersTableReferences
+                                            ._roleIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$LotTeamMembersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LotTeamMembersTable,
+      LotTeamMemberRow,
+      $$LotTeamMembersTableFilterComposer,
+      $$LotTeamMembersTableOrderingComposer,
+      $$LotTeamMembersTableAnnotationComposer,
+      $$LotTeamMembersTableCreateCompanionBuilder,
+      $$LotTeamMembersTableUpdateCompanionBuilder,
+      (LotTeamMemberRow, $$LotTeamMembersTableReferences),
+      LotTeamMemberRow,
+      PrefetchHooks Function({bool lotId, bool teamMemberId, bool roleId})
+    >;
+typedef $$LotVehiclesTableCreateCompanionBuilder =
+    LotVehiclesCompanion Function({
+      required String id,
+      required String lotId,
+      required String vehicleId,
+      required String plate,
+      Value<String?> driverTeamMemberId,
+      Value<int?> plannedDepartureAt,
+      Value<int?> plannedReturnAt,
+      Value<String?> notes,
+      required int createdAt,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$LotVehiclesTableUpdateCompanionBuilder =
+    LotVehiclesCompanion Function({
+      Value<String> id,
+      Value<String> lotId,
+      Value<String> vehicleId,
+      Value<String> plate,
+      Value<String?> driverTeamMemberId,
+      Value<int?> plannedDepartureAt,
+      Value<int?> plannedReturnAt,
+      Value<String?> notes,
+      Value<int> createdAt,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$LotVehiclesTableReferences
+    extends BaseReferences<_$AppDatabase, $LotVehiclesTable, LotVehicleRow> {
+  $$LotVehiclesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $OperationalLotsTable _lotIdTable(_$AppDatabase db) => db
+      .operationalLots
+      .createAlias('lot_vehicles__lot_id__operational_lots__id');
+
+  $$OperationalLotsTableProcessedTableManager get lotId {
+    final $_column = $_itemColumn<String>('lot_id')!;
+
+    final manager = $$OperationalLotsTableTableManager(
+      $_db,
+      $_db.operationalLots,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_lotIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $VehiclesTable _vehicleIdTable(_$AppDatabase db) =>
+      db.vehicles.createAlias('lot_vehicles__vehicle_id__vehicles__id');
+
+  $$VehiclesTableProcessedTableManager get vehicleId {
+    final $_column = $_itemColumn<String>('vehicle_id')!;
+
+    final manager = $$VehiclesTableTableManager(
+      $_db,
+      $_db.vehicles,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_vehicleIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $TeamMembersTable _driverTeamMemberIdTable(_$AppDatabase db) => db
+      .teamMembers
+      .createAlias('lot_vehicles__driver_team_member_id__team_members__id');
+
+  $$TeamMembersTableProcessedTableManager? get driverTeamMemberId {
+    final $_column = $_itemColumn<String>('driver_team_member_id');
+    if ($_column == null) return null;
+    final manager = $$TeamMembersTableTableManager(
+      $_db,
+      $_db.teamMembers,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_driverTeamMemberIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$LotMovementsTable, List<LotMovementRow>>
+  _lotMovementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.lotMovements,
+    aliasName: 'lot_vehicles__id__lot_movements__lot_vehicle_id',
+  );
+
+  $$LotMovementsTableProcessedTableManager get lotMovementsRefs {
+    final manager = $$LotMovementsTableTableManager(
+      $_db,
+      $_db.lotMovements,
+    ).filter((f) => f.lotVehicleId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_lotMovementsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$LotVehiclesTableFilterComposer
+    extends Composer<_$AppDatabase, $LotVehiclesTable> {
+  $$LotVehiclesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get plate => $composableBuilder(
+    column: $table.plate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get plannedDepartureAt => $composableBuilder(
+    column: $table.plannedDepartureAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get plannedReturnAt => $composableBuilder(
+    column: $table.plannedReturnAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OperationalLotsTableFilterComposer get lotId {
+    final $$OperationalLotsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotId,
+      referencedTable: $db.operationalLots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OperationalLotsTableFilterComposer(
+            $db: $db,
+            $table: $db.operationalLots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$VehiclesTableFilterComposer get vehicleId {
+    final $$VehiclesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.vehicleId,
+      referencedTable: $db.vehicles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VehiclesTableFilterComposer(
+            $db: $db,
+            $table: $db.vehicles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TeamMembersTableFilterComposer get driverTeamMemberId {
+    final $$TeamMembersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.driverTeamMemberId,
+      referencedTable: $db.teamMembers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TeamMembersTableFilterComposer(
+            $db: $db,
+            $table: $db.teamMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> lotMovementsRefs(
+    Expression<bool> Function($$LotMovementsTableFilterComposer f) f,
+  ) {
+    final $$LotMovementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotMovements,
+      getReferencedColumn: (t) => t.lotVehicleId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotMovementsTableFilterComposer(
+            $db: $db,
+            $table: $db.lotMovements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$LotVehiclesTableOrderingComposer
+    extends Composer<_$AppDatabase, $LotVehiclesTable> {
+  $$LotVehiclesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get plate => $composableBuilder(
+    column: $table.plate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get plannedDepartureAt => $composableBuilder(
+    column: $table.plannedDepartureAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get plannedReturnAt => $composableBuilder(
+    column: $table.plannedReturnAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OperationalLotsTableOrderingComposer get lotId {
+    final $$OperationalLotsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotId,
+      referencedTable: $db.operationalLots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OperationalLotsTableOrderingComposer(
+            $db: $db,
+            $table: $db.operationalLots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$VehiclesTableOrderingComposer get vehicleId {
+    final $$VehiclesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.vehicleId,
+      referencedTable: $db.vehicles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VehiclesTableOrderingComposer(
+            $db: $db,
+            $table: $db.vehicles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TeamMembersTableOrderingComposer get driverTeamMemberId {
+    final $$TeamMembersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.driverTeamMemberId,
+      referencedTable: $db.teamMembers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TeamMembersTableOrderingComposer(
+            $db: $db,
+            $table: $db.teamMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LotVehiclesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LotVehiclesTable> {
+  $$LotVehiclesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get plate =>
+      $composableBuilder(column: $table.plate, builder: (column) => column);
+
+  GeneratedColumn<int> get plannedDepartureAt => $composableBuilder(
+    column: $table.plannedDepartureAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get plannedReturnAt => $composableBuilder(
+    column: $table.plannedReturnAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$OperationalLotsTableAnnotationComposer get lotId {
+    final $$OperationalLotsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotId,
+      referencedTable: $db.operationalLots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OperationalLotsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.operationalLots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$VehiclesTableAnnotationComposer get vehicleId {
+    final $$VehiclesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.vehicleId,
+      referencedTable: $db.vehicles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VehiclesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.vehicles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TeamMembersTableAnnotationComposer get driverTeamMemberId {
+    final $$TeamMembersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.driverTeamMemberId,
+      referencedTable: $db.teamMembers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TeamMembersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.teamMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> lotMovementsRefs<T extends Object>(
+    Expression<T> Function($$LotMovementsTableAnnotationComposer a) f,
+  ) {
+    final $$LotMovementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lotMovements,
+      getReferencedColumn: (t) => t.lotVehicleId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotMovementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lotMovements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$LotVehiclesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LotVehiclesTable,
+          LotVehicleRow,
+          $$LotVehiclesTableFilterComposer,
+          $$LotVehiclesTableOrderingComposer,
+          $$LotVehiclesTableAnnotationComposer,
+          $$LotVehiclesTableCreateCompanionBuilder,
+          $$LotVehiclesTableUpdateCompanionBuilder,
+          (LotVehicleRow, $$LotVehiclesTableReferences),
+          LotVehicleRow,
+          PrefetchHooks Function({
+            bool lotId,
+            bool vehicleId,
+            bool driverTeamMemberId,
+            bool lotMovementsRefs,
+          })
+        > {
+  $$LotVehiclesTableTableManager(_$AppDatabase db, $LotVehiclesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LotVehiclesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LotVehiclesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LotVehiclesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> lotId = const Value.absent(),
+                Value<String> vehicleId = const Value.absent(),
+                Value<String> plate = const Value.absent(),
+                Value<String?> driverTeamMemberId = const Value.absent(),
+                Value<int?> plannedDepartureAt = const Value.absent(),
+                Value<int?> plannedReturnAt = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LotVehiclesCompanion(
+                id: id,
+                lotId: lotId,
+                vehicleId: vehicleId,
+                plate: plate,
+                driverTeamMemberId: driverTeamMemberId,
+                plannedDepartureAt: plannedDepartureAt,
+                plannedReturnAt: plannedReturnAt,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String lotId,
+                required String vehicleId,
+                required String plate,
+                Value<String?> driverTeamMemberId = const Value.absent(),
+                Value<int?> plannedDepartureAt = const Value.absent(),
+                Value<int?> plannedReturnAt = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                required int createdAt,
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => LotVehiclesCompanion.insert(
+                id: id,
+                lotId: lotId,
+                vehicleId: vehicleId,
+                plate: plate,
+                driverTeamMemberId: driverTeamMemberId,
+                plannedDepartureAt: plannedDepartureAt,
+                plannedReturnAt: plannedReturnAt,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$LotVehiclesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                lotId = false,
+                vehicleId = false,
+                driverTeamMemberId = false,
+                lotMovementsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (lotMovementsRefs) db.lotMovements,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (lotId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.lotId,
+                                    referencedTable:
+                                        $$LotVehiclesTableReferences
+                                            ._lotIdTable(db),
+                                    referencedColumn:
+                                        $$LotVehiclesTableReferences
+                                            ._lotIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (vehicleId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.vehicleId,
+                                    referencedTable:
+                                        $$LotVehiclesTableReferences
+                                            ._vehicleIdTable(db),
+                                    referencedColumn:
+                                        $$LotVehiclesTableReferences
+                                            ._vehicleIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (driverTeamMemberId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.driverTeamMemberId,
+                                    referencedTable:
+                                        $$LotVehiclesTableReferences
+                                            ._driverTeamMemberIdTable(db),
+                                    referencedColumn:
+                                        $$LotVehiclesTableReferences
+                                            ._driverTeamMemberIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (lotMovementsRefs)
+                        await $_getPrefetchedData<
+                          LotVehicleRow,
+                          $LotVehiclesTable,
+                          LotMovementRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$LotVehiclesTableReferences
+                              ._lotMovementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$LotVehiclesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lotMovementsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.lotVehicleId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$LotVehiclesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LotVehiclesTable,
+      LotVehicleRow,
+      $$LotVehiclesTableFilterComposer,
+      $$LotVehiclesTableOrderingComposer,
+      $$LotVehiclesTableAnnotationComposer,
+      $$LotVehiclesTableCreateCompanionBuilder,
+      $$LotVehiclesTableUpdateCompanionBuilder,
+      (LotVehicleRow, $$LotVehiclesTableReferences),
+      LotVehicleRow,
+      PrefetchHooks Function({
+        bool lotId,
+        bool vehicleId,
+        bool driverTeamMemberId,
+        bool lotMovementsRefs,
+      })
+    >;
+typedef $$LotChecklistItemsTableCreateCompanionBuilder =
+    LotChecklistItemsCompanion Function({
+      required String id,
+      required String lotId,
+      required String title,
+      required String category,
+      required int sortOrder,
+      Value<bool> isDone,
+      Value<int?> completedAt,
+      required int createdAt,
+      Value<int> rowid,
+    });
+typedef $$LotChecklistItemsTableUpdateCompanionBuilder =
+    LotChecklistItemsCompanion Function({
+      Value<String> id,
+      Value<String> lotId,
+      Value<String> title,
+      Value<String> category,
+      Value<int> sortOrder,
+      Value<bool> isDone,
+      Value<int?> completedAt,
+      Value<int> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$LotChecklistItemsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $LotChecklistItemsTable,
+          LotChecklistItemRow
+        > {
+  $$LotChecklistItemsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $OperationalLotsTable _lotIdTable(_$AppDatabase db) => db
+      .operationalLots
+      .createAlias('lot_checklist_items__lot_id__operational_lots__id');
+
+  $$OperationalLotsTableProcessedTableManager get lotId {
+    final $_column = $_itemColumn<String>('lot_id')!;
+
+    final manager = $$OperationalLotsTableTableManager(
+      $_db,
+      $_db.operationalLots,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_lotIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$LotChecklistItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $LotChecklistItemsTable> {
+  $$LotChecklistItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDone => $composableBuilder(
+    column: $table.isDone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OperationalLotsTableFilterComposer get lotId {
+    final $$OperationalLotsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotId,
+      referencedTable: $db.operationalLots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OperationalLotsTableFilterComposer(
+            $db: $db,
+            $table: $db.operationalLots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LotChecklistItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $LotChecklistItemsTable> {
+  $$LotChecklistItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isDone => $composableBuilder(
+    column: $table.isDone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OperationalLotsTableOrderingComposer get lotId {
+    final $$OperationalLotsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotId,
+      referencedTable: $db.operationalLots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OperationalLotsTableOrderingComposer(
+            $db: $db,
+            $table: $db.operationalLots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LotChecklistItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LotChecklistItemsTable> {
+  $$LotChecklistItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDone =>
+      $composableBuilder(column: $table.isDone, builder: (column) => column);
+
+  GeneratedColumn<int> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$OperationalLotsTableAnnotationComposer get lotId {
+    final $$OperationalLotsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotId,
+      referencedTable: $db.operationalLots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OperationalLotsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.operationalLots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LotChecklistItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LotChecklistItemsTable,
+          LotChecklistItemRow,
+          $$LotChecklistItemsTableFilterComposer,
+          $$LotChecklistItemsTableOrderingComposer,
+          $$LotChecklistItemsTableAnnotationComposer,
+          $$LotChecklistItemsTableCreateCompanionBuilder,
+          $$LotChecklistItemsTableUpdateCompanionBuilder,
+          (LotChecklistItemRow, $$LotChecklistItemsTableReferences),
+          LotChecklistItemRow,
+          PrefetchHooks Function({bool lotId})
+        > {
+  $$LotChecklistItemsTableTableManager(
+    _$AppDatabase db,
+    $LotChecklistItemsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LotChecklistItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LotChecklistItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LotChecklistItemsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> lotId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<bool> isDone = const Value.absent(),
+                Value<int?> completedAt = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LotChecklistItemsCompanion(
+                id: id,
+                lotId: lotId,
+                title: title,
+                category: category,
+                sortOrder: sortOrder,
+                isDone: isDone,
+                completedAt: completedAt,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String lotId,
+                required String title,
+                required String category,
+                required int sortOrder,
+                Value<bool> isDone = const Value.absent(),
+                Value<int?> completedAt = const Value.absent(),
+                required int createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => LotChecklistItemsCompanion.insert(
+                id: id,
+                lotId: lotId,
+                title: title,
+                category: category,
+                sortOrder: sortOrder,
+                isDone: isDone,
+                completedAt: completedAt,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$LotChecklistItemsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({lotId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (lotId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.lotId,
+                                referencedTable:
+                                    $$LotChecklistItemsTableReferences
+                                        ._lotIdTable(db),
+                                referencedColumn:
+                                    $$LotChecklistItemsTableReferences
+                                        ._lotIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$LotChecklistItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LotChecklistItemsTable,
+      LotChecklistItemRow,
+      $$LotChecklistItemsTableFilterComposer,
+      $$LotChecklistItemsTableOrderingComposer,
+      $$LotChecklistItemsTableAnnotationComposer,
+      $$LotChecklistItemsTableCreateCompanionBuilder,
+      $$LotChecklistItemsTableUpdateCompanionBuilder,
+      (LotChecklistItemRow, $$LotChecklistItemsTableReferences),
+      LotChecklistItemRow,
+      PrefetchHooks Function({bool lotId})
+    >;
+typedef $$LotMovementsTableCreateCompanionBuilder =
+    LotMovementsCompanion Function({
+      required String id,
+      required String lotId,
+      Value<String?> lotVehicleId,
+      required String kind,
+      required int occurredAt,
+      Value<String?> responsibleTeamMemberId,
+      Value<String?> notes,
+      required int createdAt,
+      Value<int> rowid,
+    });
+typedef $$LotMovementsTableUpdateCompanionBuilder =
+    LotMovementsCompanion Function({
+      Value<String> id,
+      Value<String> lotId,
+      Value<String?> lotVehicleId,
+      Value<String> kind,
+      Value<int> occurredAt,
+      Value<String?> responsibleTeamMemberId,
+      Value<String?> notes,
+      Value<int> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$LotMovementsTableReferences
+    extends BaseReferences<_$AppDatabase, $LotMovementsTable, LotMovementRow> {
+  $$LotMovementsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $OperationalLotsTable _lotIdTable(_$AppDatabase db) => db
+      .operationalLots
+      .createAlias('lot_movements__lot_id__operational_lots__id');
+
+  $$OperationalLotsTableProcessedTableManager get lotId {
+    final $_column = $_itemColumn<String>('lot_id')!;
+
+    final manager = $$OperationalLotsTableTableManager(
+      $_db,
+      $_db.operationalLots,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_lotIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $LotVehiclesTable _lotVehicleIdTable(_$AppDatabase db) => db
+      .lotVehicles
+      .createAlias('lot_movements__lot_vehicle_id__lot_vehicles__id');
+
+  $$LotVehiclesTableProcessedTableManager? get lotVehicleId {
+    final $_column = $_itemColumn<String>('lot_vehicle_id');
+    if ($_column == null) return null;
+    final manager = $$LotVehiclesTableTableManager(
+      $_db,
+      $_db.lotVehicles,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_lotVehicleIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $TeamMembersTable _responsibleTeamMemberIdTable(_$AppDatabase db) =>
+      db.teamMembers.createAlias(
+        'lot_movements__responsible_team_member_id__team_members__id',
+      );
+
+  $$TeamMembersTableProcessedTableManager? get responsibleTeamMemberId {
+    final $_column = $_itemColumn<String>('responsible_team_member_id');
+    if ($_column == null) return null;
+    final manager = $$TeamMembersTableTableManager(
+      $_db,
+      $_db.teamMembers,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(
+      _responsibleTeamMemberIdTable($_db),
+    );
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$LotMovementsTableFilterComposer
+    extends Composer<_$AppDatabase, $LotMovementsTable> {
+  $$LotMovementsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OperationalLotsTableFilterComposer get lotId {
+    final $$OperationalLotsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotId,
+      referencedTable: $db.operationalLots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OperationalLotsTableFilterComposer(
+            $db: $db,
+            $table: $db.operationalLots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$LotVehiclesTableFilterComposer get lotVehicleId {
+    final $$LotVehiclesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotVehicleId,
+      referencedTable: $db.lotVehicles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotVehiclesTableFilterComposer(
+            $db: $db,
+            $table: $db.lotVehicles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TeamMembersTableFilterComposer get responsibleTeamMemberId {
+    final $$TeamMembersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.responsibleTeamMemberId,
+      referencedTable: $db.teamMembers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TeamMembersTableFilterComposer(
+            $db: $db,
+            $table: $db.teamMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LotMovementsTableOrderingComposer
+    extends Composer<_$AppDatabase, $LotMovementsTable> {
+  $$LotMovementsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OperationalLotsTableOrderingComposer get lotId {
+    final $$OperationalLotsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotId,
+      referencedTable: $db.operationalLots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OperationalLotsTableOrderingComposer(
+            $db: $db,
+            $table: $db.operationalLots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$LotVehiclesTableOrderingComposer get lotVehicleId {
+    final $$LotVehiclesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotVehicleId,
+      referencedTable: $db.lotVehicles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotVehiclesTableOrderingComposer(
+            $db: $db,
+            $table: $db.lotVehicles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TeamMembersTableOrderingComposer get responsibleTeamMemberId {
+    final $$TeamMembersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.responsibleTeamMemberId,
+      referencedTable: $db.teamMembers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TeamMembersTableOrderingComposer(
+            $db: $db,
+            $table: $db.teamMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LotMovementsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LotMovementsTable> {
+  $$LotMovementsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$OperationalLotsTableAnnotationComposer get lotId {
+    final $$OperationalLotsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotId,
+      referencedTable: $db.operationalLots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OperationalLotsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.operationalLots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$LotVehiclesTableAnnotationComposer get lotVehicleId {
+    final $$LotVehiclesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotVehicleId,
+      referencedTable: $db.lotVehicles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotVehiclesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lotVehicles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TeamMembersTableAnnotationComposer get responsibleTeamMemberId {
+    final $$TeamMembersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.responsibleTeamMemberId,
+      referencedTable: $db.teamMembers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TeamMembersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.teamMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LotMovementsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LotMovementsTable,
+          LotMovementRow,
+          $$LotMovementsTableFilterComposer,
+          $$LotMovementsTableOrderingComposer,
+          $$LotMovementsTableAnnotationComposer,
+          $$LotMovementsTableCreateCompanionBuilder,
+          $$LotMovementsTableUpdateCompanionBuilder,
+          (LotMovementRow, $$LotMovementsTableReferences),
+          LotMovementRow,
+          PrefetchHooks Function({
+            bool lotId,
+            bool lotVehicleId,
+            bool responsibleTeamMemberId,
+          })
+        > {
+  $$LotMovementsTableTableManager(_$AppDatabase db, $LotMovementsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LotMovementsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LotMovementsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LotMovementsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> lotId = const Value.absent(),
+                Value<String?> lotVehicleId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int> occurredAt = const Value.absent(),
+                Value<String?> responsibleTeamMemberId = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LotMovementsCompanion(
+                id: id,
+                lotId: lotId,
+                lotVehicleId: lotVehicleId,
+                kind: kind,
+                occurredAt: occurredAt,
+                responsibleTeamMemberId: responsibleTeamMemberId,
+                notes: notes,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String lotId,
+                Value<String?> lotVehicleId = const Value.absent(),
+                required String kind,
+                required int occurredAt,
+                Value<String?> responsibleTeamMemberId = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                required int createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => LotMovementsCompanion.insert(
+                id: id,
+                lotId: lotId,
+                lotVehicleId: lotVehicleId,
+                kind: kind,
+                occurredAt: occurredAt,
+                responsibleTeamMemberId: responsibleTeamMemberId,
+                notes: notes,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$LotMovementsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                lotId = false,
+                lotVehicleId = false,
+                responsibleTeamMemberId = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (lotId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.lotId,
+                                    referencedTable:
+                                        $$LotMovementsTableReferences
+                                            ._lotIdTable(db),
+                                    referencedColumn:
+                                        $$LotMovementsTableReferences
+                                            ._lotIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (lotVehicleId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.lotVehicleId,
+                                    referencedTable:
+                                        $$LotMovementsTableReferences
+                                            ._lotVehicleIdTable(db),
+                                    referencedColumn:
+                                        $$LotMovementsTableReferences
+                                            ._lotVehicleIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (responsibleTeamMemberId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn:
+                                        table.responsibleTeamMemberId,
+                                    referencedTable:
+                                        $$LotMovementsTableReferences
+                                            ._responsibleTeamMemberIdTable(db),
+                                    referencedColumn:
+                                        $$LotMovementsTableReferences
+                                            ._responsibleTeamMemberIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$LotMovementsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LotMovementsTable,
+      LotMovementRow,
+      $$LotMovementsTableFilterComposer,
+      $$LotMovementsTableOrderingComposer,
+      $$LotMovementsTableAnnotationComposer,
+      $$LotMovementsTableCreateCompanionBuilder,
+      $$LotMovementsTableUpdateCompanionBuilder,
+      (LotMovementRow, $$LotMovementsTableReferences),
+      LotMovementRow,
+      PrefetchHooks Function({
+        bool lotId,
+        bool lotVehicleId,
+        bool responsibleTeamMemberId,
+      })
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -39805,6 +48630,18 @@ class $AppDatabaseManager {
       $$UserFeedbacksTableTableManager(_db, _db.userFeedbacks);
   $$AgendaQuickNotesTableTableManager get agendaQuickNotes =>
       $$AgendaQuickNotesTableTableManager(_db, _db.agendaQuickNotes);
+  $$OperationalLotsTableTableManager get operationalLots =>
+      $$OperationalLotsTableTableManager(_db, _db.operationalLots);
+  $$LotEquipmentItemsTableTableManager get lotEquipmentItems =>
+      $$LotEquipmentItemsTableTableManager(_db, _db.lotEquipmentItems);
+  $$LotTeamMembersTableTableManager get lotTeamMembers =>
+      $$LotTeamMembersTableTableManager(_db, _db.lotTeamMembers);
+  $$LotVehiclesTableTableManager get lotVehicles =>
+      $$LotVehiclesTableTableManager(_db, _db.lotVehicles);
+  $$LotChecklistItemsTableTableManager get lotChecklistItems =>
+      $$LotChecklistItemsTableTableManager(_db, _db.lotChecklistItems);
+  $$LotMovementsTableTableManager get lotMovements =>
+      $$LotMovementsTableTableManager(_db, _db.lotMovements);
 }
 
 mixin _$ClientsDaoMixin on DatabaseAccessor<AppDatabase> {
@@ -40327,4 +49164,238 @@ class AgendaQuickNotesDaoManager {
         _db.attachedDatabase,
         _db.agendaQuickNotes,
       );
+}
+
+mixin _$OperationalLotsDaoMixin on DatabaseAccessor<AppDatabase> {
+  $QuotesTable get quotes => attachedDatabase.quotes;
+  $TeamRolesTable get teamRoles => attachedDatabase.teamRoles;
+  $TeamMembersTable get teamMembers => attachedDatabase.teamMembers;
+  $OperationalLotsTable get operationalLots => attachedDatabase.operationalLots;
+  $EquipmentCategoriesTable get equipmentCategories =>
+      attachedDatabase.equipmentCategories;
+  $EquipmentsTable get equipments => attachedDatabase.equipments;
+  $LotEquipmentItemsTable get lotEquipmentItems =>
+      attachedDatabase.lotEquipmentItems;
+  $LotTeamMembersTable get lotTeamMembers => attachedDatabase.lotTeamMembers;
+  $VehicleTypesTable get vehicleTypes => attachedDatabase.vehicleTypes;
+  $VehiclesTable get vehicles => attachedDatabase.vehicles;
+  $LotVehiclesTable get lotVehicles => attachedDatabase.lotVehicles;
+  $LotChecklistItemsTable get lotChecklistItems =>
+      attachedDatabase.lotChecklistItems;
+  OperationalLotsDaoManager get managers => OperationalLotsDaoManager(this);
+}
+
+class OperationalLotsDaoManager {
+  final _$OperationalLotsDaoMixin _db;
+  OperationalLotsDaoManager(this._db);
+  $$QuotesTableTableManager get quotes =>
+      $$QuotesTableTableManager(_db.attachedDatabase, _db.quotes);
+  $$TeamRolesTableTableManager get teamRoles =>
+      $$TeamRolesTableTableManager(_db.attachedDatabase, _db.teamRoles);
+  $$TeamMembersTableTableManager get teamMembers =>
+      $$TeamMembersTableTableManager(_db.attachedDatabase, _db.teamMembers);
+  $$OperationalLotsTableTableManager get operationalLots =>
+      $$OperationalLotsTableTableManager(
+        _db.attachedDatabase,
+        _db.operationalLots,
+      );
+  $$EquipmentCategoriesTableTableManager get equipmentCategories =>
+      $$EquipmentCategoriesTableTableManager(
+        _db.attachedDatabase,
+        _db.equipmentCategories,
+      );
+  $$EquipmentsTableTableManager get equipments =>
+      $$EquipmentsTableTableManager(_db.attachedDatabase, _db.equipments);
+  $$LotEquipmentItemsTableTableManager get lotEquipmentItems =>
+      $$LotEquipmentItemsTableTableManager(
+        _db.attachedDatabase,
+        _db.lotEquipmentItems,
+      );
+  $$LotTeamMembersTableTableManager get lotTeamMembers =>
+      $$LotTeamMembersTableTableManager(
+        _db.attachedDatabase,
+        _db.lotTeamMembers,
+      );
+  $$VehicleTypesTableTableManager get vehicleTypes =>
+      $$VehicleTypesTableTableManager(_db.attachedDatabase, _db.vehicleTypes);
+  $$VehiclesTableTableManager get vehicles =>
+      $$VehiclesTableTableManager(_db.attachedDatabase, _db.vehicles);
+  $$LotVehiclesTableTableManager get lotVehicles =>
+      $$LotVehiclesTableTableManager(_db.attachedDatabase, _db.lotVehicles);
+  $$LotChecklistItemsTableTableManager get lotChecklistItems =>
+      $$LotChecklistItemsTableTableManager(
+        _db.attachedDatabase,
+        _db.lotChecklistItems,
+      );
+}
+
+mixin _$LotEquipmentItemsDaoMixin on DatabaseAccessor<AppDatabase> {
+  $QuotesTable get quotes => attachedDatabase.quotes;
+  $TeamRolesTable get teamRoles => attachedDatabase.teamRoles;
+  $TeamMembersTable get teamMembers => attachedDatabase.teamMembers;
+  $OperationalLotsTable get operationalLots => attachedDatabase.operationalLots;
+  $EquipmentCategoriesTable get equipmentCategories =>
+      attachedDatabase.equipmentCategories;
+  $EquipmentsTable get equipments => attachedDatabase.equipments;
+  $LotEquipmentItemsTable get lotEquipmentItems =>
+      attachedDatabase.lotEquipmentItems;
+  LotEquipmentItemsDaoManager get managers => LotEquipmentItemsDaoManager(this);
+}
+
+class LotEquipmentItemsDaoManager {
+  final _$LotEquipmentItemsDaoMixin _db;
+  LotEquipmentItemsDaoManager(this._db);
+  $$QuotesTableTableManager get quotes =>
+      $$QuotesTableTableManager(_db.attachedDatabase, _db.quotes);
+  $$TeamRolesTableTableManager get teamRoles =>
+      $$TeamRolesTableTableManager(_db.attachedDatabase, _db.teamRoles);
+  $$TeamMembersTableTableManager get teamMembers =>
+      $$TeamMembersTableTableManager(_db.attachedDatabase, _db.teamMembers);
+  $$OperationalLotsTableTableManager get operationalLots =>
+      $$OperationalLotsTableTableManager(
+        _db.attachedDatabase,
+        _db.operationalLots,
+      );
+  $$EquipmentCategoriesTableTableManager get equipmentCategories =>
+      $$EquipmentCategoriesTableTableManager(
+        _db.attachedDatabase,
+        _db.equipmentCategories,
+      );
+  $$EquipmentsTableTableManager get equipments =>
+      $$EquipmentsTableTableManager(_db.attachedDatabase, _db.equipments);
+  $$LotEquipmentItemsTableTableManager get lotEquipmentItems =>
+      $$LotEquipmentItemsTableTableManager(
+        _db.attachedDatabase,
+        _db.lotEquipmentItems,
+      );
+}
+
+mixin _$LotTeamMembersDaoMixin on DatabaseAccessor<AppDatabase> {
+  $QuotesTable get quotes => attachedDatabase.quotes;
+  $TeamRolesTable get teamRoles => attachedDatabase.teamRoles;
+  $TeamMembersTable get teamMembers => attachedDatabase.teamMembers;
+  $OperationalLotsTable get operationalLots => attachedDatabase.operationalLots;
+  $LotTeamMembersTable get lotTeamMembers => attachedDatabase.lotTeamMembers;
+  LotTeamMembersDaoManager get managers => LotTeamMembersDaoManager(this);
+}
+
+class LotTeamMembersDaoManager {
+  final _$LotTeamMembersDaoMixin _db;
+  LotTeamMembersDaoManager(this._db);
+  $$QuotesTableTableManager get quotes =>
+      $$QuotesTableTableManager(_db.attachedDatabase, _db.quotes);
+  $$TeamRolesTableTableManager get teamRoles =>
+      $$TeamRolesTableTableManager(_db.attachedDatabase, _db.teamRoles);
+  $$TeamMembersTableTableManager get teamMembers =>
+      $$TeamMembersTableTableManager(_db.attachedDatabase, _db.teamMembers);
+  $$OperationalLotsTableTableManager get operationalLots =>
+      $$OperationalLotsTableTableManager(
+        _db.attachedDatabase,
+        _db.operationalLots,
+      );
+  $$LotTeamMembersTableTableManager get lotTeamMembers =>
+      $$LotTeamMembersTableTableManager(
+        _db.attachedDatabase,
+        _db.lotTeamMembers,
+      );
+}
+
+mixin _$LotVehiclesDaoMixin on DatabaseAccessor<AppDatabase> {
+  $QuotesTable get quotes => attachedDatabase.quotes;
+  $TeamRolesTable get teamRoles => attachedDatabase.teamRoles;
+  $TeamMembersTable get teamMembers => attachedDatabase.teamMembers;
+  $OperationalLotsTable get operationalLots => attachedDatabase.operationalLots;
+  $VehicleTypesTable get vehicleTypes => attachedDatabase.vehicleTypes;
+  $VehiclesTable get vehicles => attachedDatabase.vehicles;
+  $LotVehiclesTable get lotVehicles => attachedDatabase.lotVehicles;
+  LotVehiclesDaoManager get managers => LotVehiclesDaoManager(this);
+}
+
+class LotVehiclesDaoManager {
+  final _$LotVehiclesDaoMixin _db;
+  LotVehiclesDaoManager(this._db);
+  $$QuotesTableTableManager get quotes =>
+      $$QuotesTableTableManager(_db.attachedDatabase, _db.quotes);
+  $$TeamRolesTableTableManager get teamRoles =>
+      $$TeamRolesTableTableManager(_db.attachedDatabase, _db.teamRoles);
+  $$TeamMembersTableTableManager get teamMembers =>
+      $$TeamMembersTableTableManager(_db.attachedDatabase, _db.teamMembers);
+  $$OperationalLotsTableTableManager get operationalLots =>
+      $$OperationalLotsTableTableManager(
+        _db.attachedDatabase,
+        _db.operationalLots,
+      );
+  $$VehicleTypesTableTableManager get vehicleTypes =>
+      $$VehicleTypesTableTableManager(_db.attachedDatabase, _db.vehicleTypes);
+  $$VehiclesTableTableManager get vehicles =>
+      $$VehiclesTableTableManager(_db.attachedDatabase, _db.vehicles);
+  $$LotVehiclesTableTableManager get lotVehicles =>
+      $$LotVehiclesTableTableManager(_db.attachedDatabase, _db.lotVehicles);
+}
+
+mixin _$LotChecklistItemsDaoMixin on DatabaseAccessor<AppDatabase> {
+  $QuotesTable get quotes => attachedDatabase.quotes;
+  $TeamRolesTable get teamRoles => attachedDatabase.teamRoles;
+  $TeamMembersTable get teamMembers => attachedDatabase.teamMembers;
+  $OperationalLotsTable get operationalLots => attachedDatabase.operationalLots;
+  $LotChecklistItemsTable get lotChecklistItems =>
+      attachedDatabase.lotChecklistItems;
+  LotChecklistItemsDaoManager get managers => LotChecklistItemsDaoManager(this);
+}
+
+class LotChecklistItemsDaoManager {
+  final _$LotChecklistItemsDaoMixin _db;
+  LotChecklistItemsDaoManager(this._db);
+  $$QuotesTableTableManager get quotes =>
+      $$QuotesTableTableManager(_db.attachedDatabase, _db.quotes);
+  $$TeamRolesTableTableManager get teamRoles =>
+      $$TeamRolesTableTableManager(_db.attachedDatabase, _db.teamRoles);
+  $$TeamMembersTableTableManager get teamMembers =>
+      $$TeamMembersTableTableManager(_db.attachedDatabase, _db.teamMembers);
+  $$OperationalLotsTableTableManager get operationalLots =>
+      $$OperationalLotsTableTableManager(
+        _db.attachedDatabase,
+        _db.operationalLots,
+      );
+  $$LotChecklistItemsTableTableManager get lotChecklistItems =>
+      $$LotChecklistItemsTableTableManager(
+        _db.attachedDatabase,
+        _db.lotChecklistItems,
+      );
+}
+
+mixin _$LotMovementsDaoMixin on DatabaseAccessor<AppDatabase> {
+  $QuotesTable get quotes => attachedDatabase.quotes;
+  $TeamRolesTable get teamRoles => attachedDatabase.teamRoles;
+  $TeamMembersTable get teamMembers => attachedDatabase.teamMembers;
+  $OperationalLotsTable get operationalLots => attachedDatabase.operationalLots;
+  $VehicleTypesTable get vehicleTypes => attachedDatabase.vehicleTypes;
+  $VehiclesTable get vehicles => attachedDatabase.vehicles;
+  $LotVehiclesTable get lotVehicles => attachedDatabase.lotVehicles;
+  $LotMovementsTable get lotMovements => attachedDatabase.lotMovements;
+  LotMovementsDaoManager get managers => LotMovementsDaoManager(this);
+}
+
+class LotMovementsDaoManager {
+  final _$LotMovementsDaoMixin _db;
+  LotMovementsDaoManager(this._db);
+  $$QuotesTableTableManager get quotes =>
+      $$QuotesTableTableManager(_db.attachedDatabase, _db.quotes);
+  $$TeamRolesTableTableManager get teamRoles =>
+      $$TeamRolesTableTableManager(_db.attachedDatabase, _db.teamRoles);
+  $$TeamMembersTableTableManager get teamMembers =>
+      $$TeamMembersTableTableManager(_db.attachedDatabase, _db.teamMembers);
+  $$OperationalLotsTableTableManager get operationalLots =>
+      $$OperationalLotsTableTableManager(
+        _db.attachedDatabase,
+        _db.operationalLots,
+      );
+  $$VehicleTypesTableTableManager get vehicleTypes =>
+      $$VehicleTypesTableTableManager(_db.attachedDatabase, _db.vehicleTypes);
+  $$VehiclesTableTableManager get vehicles =>
+      $$VehiclesTableTableManager(_db.attachedDatabase, _db.vehicles);
+  $$LotVehiclesTableTableManager get lotVehicles =>
+      $$LotVehiclesTableTableManager(_db.attachedDatabase, _db.lotVehicles);
+  $$LotMovementsTableTableManager get lotMovements =>
+      $$LotMovementsTableTableManager(_db.attachedDatabase, _db.lotMovements);
 }

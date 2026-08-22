@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/feedback/app_empty_state.dart';
 
 class EquipmentEmptyState extends StatelessWidget {
@@ -18,7 +20,11 @@ class EquipmentEmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     if (hasActiveFilters && onClearFilters != null) {
       return AppEmptyState(
-        icon: Icons.filter_alt_off_outlined,
+        iconWidget: const AppIcon(
+          AppIconGlyph.filter,
+          size: 48,
+          color: AppColors.primary,
+        ),
         title: 'Nenhum equipamento corresponde aos filtros',
         message: 'Ajuste ou limpe os filtros para ver mais itens.',
         primaryActionLabel: 'Limpar filtros',
@@ -28,7 +34,11 @@ class EquipmentEmptyState extends StatelessWidget {
     }
 
     return AppEmptyState(
-      icon: Icons.handyman_outlined,
+      iconWidget: const AppIcon(
+        AppIconGlyph.box,
+        size: 48,
+        color: AppColors.primary,
+      ),
       title: 'Nenhum equipamento cadastrado',
       message: 'Cadastre o inventário operacional da empresa.',
       primaryActionLabel: 'Novo equipamento',

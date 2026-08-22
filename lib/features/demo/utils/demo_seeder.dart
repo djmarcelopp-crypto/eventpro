@@ -8,7 +8,12 @@ import 'package:eventpro/features/billing/data/repositories/invoice_repository.d
 import 'package:eventpro/features/clients/client_type.dart';
 import 'package:eventpro/features/clients/data/repositories/client_repository.dart';
 import 'package:eventpro/features/clients/models/client.dart';
+import 'package:eventpro/features/contracts/data/contract_clause_library_seed.dart';
+import 'package:eventpro/features/contracts/data/mappers/contract_clause_library_mapper.dart';
+import 'package:eventpro/features/contracts/data/mappers/contract_clause_mapper.dart';
 import 'package:eventpro/features/contracts/data/repositories/contract_repository.dart';
+import 'package:eventpro/features/contracts/models/contract_clause.dart';
+import 'package:eventpro/features/contracts/models/contract_clause_library_item.dart';
 import 'package:eventpro/features/contracts/utils/contract_service.dart';
 import 'package:eventpro/features/contracts/utils/quote_contract_service.dart';
 import 'package:eventpro/features/equipment/models/equipment.dart';
@@ -198,6 +203,12 @@ class DemoSeeder {
           await _contractService.create(quoteId: quoteWeek.id);
       if (contractDraft.contract != null) {
         tracker.contractIds.add(contractDraft.contract!.id);
+      }
+
+      await _seedClauseLibrary(tracker, now);
+      final generatedContract = contractGenerated.contract;
+      if (generatedContract != null) {
+        await _seedContractClauses(generatedContract.id, tracker, now);
       }
 
       final issued = await _invoiceService.create(
@@ -460,6 +471,12 @@ class DemoSeeder {
     for (final id in _usableIds(manifest.contractIds)) {
       await _safe(() => _contractRepository.delete(id));
     }
+    for (final id in _usableIds(manifest.contractClauseIds)) {
+      await _safe(() => _database.contractClausesDao.deleteById(id));
+    }
+    for (final id in _usableIds(manifest.clauseLibraryIds)) {
+      await _safe(() => _database.contractClauseLibraryDao.deleteById(id));
+    }
     for (final id in _usableIds(manifest.financialEntryIds)) {
       await _safe(() => _financialEntryRepository.delete(id));
     }
@@ -552,6 +569,82 @@ class DemoSeeder {
     );
   }
 
+  /// Seeds standard library clauses and applies copies to the generated
+  /// contract. Contract clauses are copies: later library edits never change
+  /// existing contracts. Uses the shared 16-clause initial library.
+  Future<void> _seedClauseLibrary(_DemoIdTracker tracker, DateTime now) async {
+    // If the standard library was already seeded at bootstrap, do not add
+    // duplicate clauses with different IDs.
+    final existing = await _database.contractClauseLibraryDao.getAllOrdered();
+    if (existing.isNotEmpty) return;
+
+    final libraryIds = <String>[];
+    for (var i = 0; i < ContractClauseLibrarySeed.items.length; i++) {
+      final seed = ContractClauseLibrarySeed.items[i];
+      libraryIds.add(seed.id);
+      await _database.contractClauseLibraryDao.insertRow(
+        ContractClauseLibraryMapper.toInsertCompanion(
+          ContractClauseLibraryItem(
+            id: seed.id,
+            title: seed.title,
+            summary: seed.summary,
+            content: seed.content,
+            applicability: seed.applicability,
+            active: true,
+            position: seed.position,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        ),
+      );
+    }
+    tracker.clauseLibraryIds.addAll(libraryIds);
+  }
+
+  Future<void> _seedContractClauses(
+    String contractId,
+    _DemoIdTracker tracker,
+    DateTime now,
+  ) async {
+    const titles = [
+      'CLÁUSULA PRIMEIRA',
+      'CLÁUSULA SEGUNDA',
+      'CLÁUSULA TERCEIRA',
+    ];
+    const contents = [
+      'DO OBJETO — A CONTRATADA prestará os serviços descritos no '
+          'orçamento de origem, que fica fazendo parte integrante deste '
+          'instrumento para todos os fins de direito.',
+      'DO PRAZO — Os serviços serão executados na data e local previstos no '
+          'orçamento, podendo ser ajustados apenas por aditivo.',
+      'DAS CONDIÇÕES COMERCIAIS — O valor do presente contrato é o '
+          'constante do orçamento de origem, com pagamento conforme as '
+          'condições ali pactuadas.',
+    ];
+    final ids = <String>[];
+    for (var i = 0; i < titles.length; i++) {
+      final id = 'demo-contract-clause-$contractId-$i';
+      ids.add(id);
+      final source = i < 2 ? ContractClauseLibrarySeed.items[i] : null;
+      await _database.contractClausesDao.insertRow(
+        ContractClauseMapper.toInsertCompanion(
+          ContractClause(
+            id: id,
+            contractId: contractId,
+            sourceLibraryId: source?.id,
+            position: i,
+            title: titles[i],
+            content: contents[i],
+            editedFromLibrary: source != null,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        ),
+      );
+    }
+    tracker.contractClauseIds.addAll(ids);
+  }
+
   /// QuoteRepository has no delete API. SQL is parameterized and only runs for
   /// a single non-empty ID already listed in the demo manifest.
   Future<void> _deleteQuoteByManifestId(String quoteId) async {
@@ -577,6 +670,8 @@ class _DemoIdTracker {
   final List<String> clientIds = [];
   final List<String> quoteIds = [];
   final List<String> contractIds = [];
+  final List<String> contractClauseIds = [];
+  final List<String> clauseLibraryIds = [];
   final List<String> invoiceIds = [];
   final List<String> teamRoleIds = [];
   final List<String> teamMemberIds = [];
@@ -593,6 +688,8 @@ class _DemoIdTracker {
       clientIds: List.unmodifiable(clientIds),
       quoteIds: List.unmodifiable(quoteIds),
       contractIds: List.unmodifiable(contractIds),
+      contractClauseIds: List.unmodifiable(contractClauseIds),
+      clauseLibraryIds: List.unmodifiable(clauseLibraryIds),
       invoiceIds: List.unmodifiable(invoiceIds),
       teamRoleIds: List.unmodifiable(teamRoleIds),
       teamMemberIds: List.unmodifiable(teamMemberIds),

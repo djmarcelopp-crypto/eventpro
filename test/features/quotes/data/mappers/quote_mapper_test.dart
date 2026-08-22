@@ -9,6 +9,7 @@ import 'package:eventpro/features/quotes/models/quote_event_snapshot.dart';
 import 'package:eventpro/features/quotes/models/quote_line_item.dart';
 import 'package:eventpro/features/quotes/models/quote_package_component_snapshot.dart';
 import 'package:eventpro/features/quotes/models/quote_pix_key_type.dart';
+import 'package:eventpro/features/quotes/models/quote_revision_change.dart';
 import 'package:eventpro/features/quotes/models/quote_status.dart';
 import 'package:eventpro/features/quotes/models/quote_status_history_entry.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -299,6 +300,7 @@ void main() {
         validUntil: '2026-08-01',
         notes: 'Nota',
         internalNotes: 'Interna',
+        revision: 1,
         createdAt: DateTime(2026, 7, 13).toUtc().millisecondsSinceEpoch,
         updatedAt: DateTime(2026, 7, 14).toUtc().millisecondsSinceEpoch,
         approvedAt: null,
@@ -360,6 +362,7 @@ void main() {
           discountCents: 0,
           freightCents: 0,
           totalCents: 0,
+          revision: 1,
           createdAt: DateTime(2026, 7, 13).toUtc().millisecondsSinceEpoch,
           updatedAt: DateTime(2026, 7, 13).toUtc().millisecondsSinceEpoch,
         );
@@ -413,6 +416,7 @@ void main() {
           discountCents: 0,
           freightCents: 0,
           totalCents: 0,
+          revision: 1,
           createdAt: DateTime(2026, 7, 13).toUtc().millisecondsSinceEpoch,
           updatedAt: DateTime(2026, 7, 13).toUtc().millisecondsSinceEpoch,
         );
@@ -453,6 +457,7 @@ void main() {
         discountCents: 0,
         freightCents: 0,
         totalCents: 0,
+        revision: 1,
         createdAt: DateTime(2026, 7, 13).toUtc().millisecondsSinceEpoch,
         updatedAt: DateTime(2026, 7, 13).toUtc().millisecondsSinceEpoch,
       );
@@ -501,5 +506,134 @@ void main() {
       );
       expect(quote.items.single.packageComponents!.single.name, 'Caixa');
     });
+
+    test(
+      'toQuoteCompanion persiste revision, responsibleName e paymentTerms',
+      () {
+        final quote = _buildQuote().copyWith(
+          revision: 2,
+          responsibleName: 'Marcelo PP',
+          paymentTerms: '50% na assinatura, 50% no dia do evento',
+        );
+
+        final companion = QuoteMapper.toQuoteCompanion(quote);
+
+        expect(companion.revision.value, 2);
+        expect(companion.responsibleName.value, 'Marcelo PP');
+        expect(
+          companion.paymentTerms.value,
+          '50% na assinatura, 50% no dia do evento',
+        );
+      },
+    );
+
+    test('toRevisionChangeCompanions preserva ordem e campos da alteração', () {
+      final quote = _buildQuote().copyWith(
+        revisionChanges: [
+          QuoteRevisionChange(
+            id: 'change-1',
+            kind: QuoteRevisionChangeKind.itemQuantityChanged,
+            description: 'Quantidade de Caixa de som alterada de 1 para 2',
+            fieldName: 'quantity',
+            beforeValue: '1',
+            afterValue: '2',
+            changedAt: DateTime(2026, 7, 15, 9, 0),
+          ),
+          QuoteRevisionChange(
+            id: 'change-2',
+            kind: QuoteRevisionChangeKind.paymentTermsChanged,
+            description: 'Condições comerciais alteradas',
+            changedAt: DateTime(2026, 7, 15, 10, 0),
+            reviewed: true,
+            reviewedAt: DateTime(2026, 7, 15, 11, 0),
+          ),
+        ],
+      );
+
+      final companions = QuoteMapper.toRevisionChangeCompanions(quote);
+
+      expect(companions, hasLength(2));
+      expect(companions[0].id.value, 'change-1');
+      expect(companions[0].quoteId.value, 'quote-1');
+      expect(companions[0].sortOrder.value, 0);
+      expect(companions[0].kind.value, 'item_quantity_changed');
+      expect(companions[0].fieldName.value, 'quantity');
+      expect(companions[0].beforeValue.value, '1');
+      expect(companions[0].afterValue.value, '2');
+      expect(companions[0].reviewed.value, isFalse);
+      expect(companions[0].reviewedAt.value, isNull);
+      expect(companions[1].id.value, 'change-2');
+      expect(companions[1].sortOrder.value, 1);
+      expect(companions[1].kind.value, 'payment_terms_changed');
+      expect(companions[1].reviewed.value, isTrue);
+      expect(
+        companions[1].reviewedAt.value,
+        DateTime(2026, 7, 15, 11, 0).toUtc().millisecondsSinceEpoch,
+      );
+    });
+
+    test(
+      'toDomain reconstrói revision, responsibleName, paymentTerms e revision changes',
+      () {
+        final quoteRow = QuoteRow(
+          id: 'quote-6',
+          number: 'ORC-2026-0005',
+          status: 'approved',
+          subtotalCents: 30000,
+          discountCents: 0,
+          freightCents: 0,
+          totalCents: 30000,
+          revision: 3,
+          responsibleName: 'Marcelo PP',
+          paymentTerms: '30 dias',
+          createdAt: DateTime(2026, 7, 13).toUtc().millisecondsSinceEpoch,
+          updatedAt: DateTime(2026, 7, 15).toUtc().millisecondsSinceEpoch,
+          approvedAt: DateTime(2026, 7, 14).toUtc().millisecondsSinceEpoch,
+        );
+        final clientRow = QuoteClientSnapshotRow(
+          quoteId: 'quote-6',
+          type: 'individual',
+          displayName: 'Cliente',
+        );
+        final eventRow = QuoteEventSnapshotRow(quoteId: 'quote-6');
+        final changeRow = QuoteRevisionChangeRow(
+          id: 'change-1',
+          quoteId: 'quote-6',
+          sortOrder: 0,
+          kind: 'item_quantity_changed',
+          description: 'Quantidade alterada após aprovação',
+          fieldName: 'quantity',
+          beforeValue: '1',
+          afterValue: '2',
+          changedAt: DateTime(2026, 7, 15, 9, 0).toUtc().millisecondsSinceEpoch,
+          reviewed: false,
+          reviewedAt: null,
+        );
+
+        final quote = QuoteMapper.toDomain(
+          quote: quoteRow,
+          clientSnapshot: clientRow,
+          eventSnapshot: eventRow,
+          companySnapshot: null,
+          lineItems: const [],
+          packageComponentsByLineItemId: const {},
+          statusHistory: const [],
+          revisionChanges: [changeRow],
+        );
+
+        expect(quote.revision, 3);
+        expect(quote.responsibleName, 'Marcelo PP');
+        expect(quote.paymentTerms, '30 dias');
+        expect(quote.revisionChanges, hasLength(1));
+        final change = quote.revisionChanges.single;
+        expect(change.id, 'change-1');
+        expect(change.kind, QuoteRevisionChangeKind.itemQuantityChanged);
+        expect(change.fieldName, 'quantity');
+        expect(change.beforeValue, '1');
+        expect(change.afterValue, '2');
+        expect(change.reviewed, isFalse);
+        expect(change.reviewedAt, isNull);
+      },
+    );
   });
 }

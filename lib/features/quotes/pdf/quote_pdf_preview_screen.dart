@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:printing/printing.dart';
 
+import '../../../app/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -12,7 +14,6 @@ import 'models/quote_pdf_export_result.dart';
 import 'models/quote_pdf_preview_state.dart';
 import 'providers/quote_pdf_preview_controller.dart';
 import 'services/quote_pdf_export_service.dart';
-import 'utils/quote_pdf_formatter.dart';
 
 class QuotePdfPreviewScreen extends ConsumerWidget {
   const QuotePdfPreviewScreen({super.key, required this.quoteId});
@@ -47,7 +48,9 @@ class QuotePdfPreviewScreen extends ConsumerWidget {
 
   String _appBarTitle(QuotePdfPreviewState state) {
     if (state is QuotePdfPreviewReady) {
-      return QuotePdfFormatter.formatClientFacingQuoteNumber(state.quoteNumber);
+      // O número do orçamento permanece apenas dentro do documento; o
+      // cabeçalho da interface fica simples.
+      return 'ORÇAMENTO';
     }
 
     return 'PDF do orçamento';
@@ -71,13 +74,28 @@ class QuotePdfPreviewScreen extends ConsumerWidget {
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-          child: PrimaryButton(
-            key: const Key('quote_pdf_export_button'),
-            label: 'Gerar PDF',
-            isLoading: state.isExporting,
-            onPressed: state.isExporting
-                ? null
-                : () => _handleExport(context, ref),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: const Key('quote_pdf_edit_quote_button'),
+                  onPressed: () => _openEdit(context, ref),
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: const Text('Editar orçamento'),
+                ),
+              ),
+              const SizedBox(height: 10),
+              PrimaryButton(
+                key: const Key('quote_pdf_export_button'),
+                label: 'Gerar PDF',
+                isLoading: state.isExporting,
+                onPressed: state.isExporting
+                    ? null
+                    : () => _handleExport(context, ref),
+              ),
+            ],
           ),
         ),
       ),
@@ -226,6 +244,20 @@ class QuotePdfPreviewScreen extends ConsumerWidget {
           content: Text(PlatformQuotePdfExportService.genericErrorMessage),
         ),
       );
+    }
+  }
+
+  Future<void> _openEdit(BuildContext context, WidgetRef ref) async {
+    final updated = await context.push<bool>(AppRoutes.quotesEdit(quoteId));
+
+    if (!context.mounted) {
+      return;
+    }
+
+    if (updated == true) {
+      await ref
+          .read(quotePdfPreviewControllerProvider(quoteId).notifier)
+          .regeneratePdf();
     }
   }
 }

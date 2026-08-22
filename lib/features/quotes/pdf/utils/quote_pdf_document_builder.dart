@@ -102,6 +102,10 @@ abstract class QuotePdfDocumentBuilder {
       address: QuotePdfFormatter.formatCompanyAddress(address),
       logoReference: QuotePdfFormatter.optionalText(companySnapshot.logoReference),
       whatsAppDigits: contact.whatsAppDigits,
+      phoneDigits: contact.phoneDigits,
+      email: QuotePdfFormatter.optionalText(contact.email),
+      website: QuotePdfFormatter.optionalText(contact.website),
+      instagram: QuotePdfFormatter.optionalText(contact.instagram),
     );
   }
 

@@ -30,18 +30,19 @@ class AgendaScreen extends ConsumerStatefulWidget {
 }
 
 class _AgendaScreenState extends ConsumerState<AgendaScreen> {
-  static const _maxContentWidth = 1480.0;
+  static const _maxContentWidth = 1560.0;
   // MASTER REFERENCE FINAL v1.0 — cores dos estados dos cards.
   static const _proposalColor = Color(0xFFD4AF37); // âmbar (proposta)
   static const _confirmedColor = Color(0xFF34C759); // verde
   static const _blockColor = Color(0xFF8E8E8E); // cinza
 
-  /// Responsividade Premium (PLAY 022; reequilibrado p/ MASTER v1.0):
-  /// ~71% agenda (esquerda, protagonista) / ~29% módulo direito, dentro da
-  /// área de conteúdo. Abaixo de 860px recompõe empilhando (nada reduzido).
+  /// Responsividade Premium (PLAY 022; reequilibrado FASE C — hierarquia):
+  /// ~74% agenda (esquerda, protagonista) / ~26% módulo direito, dentro da
+  /// área de conteúdo. A IA é assistente discreta e NUNCA domina a tela.
+  /// Abaixo de 860px recompõe empilhando (nada reduzido).
   static (int?, int, double) _splitFor(double width) {
-    if (width >= 1220) return (71, 29, 22);
-    if (width >= 860) return (66, 34, 16);
+    if (width >= 1220) return (74, 26, 24);
+    if (width >= 860) return (70, 30, 18);
     return (null, 0, 0);
   }
 
@@ -105,37 +106,29 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         dayKey: _dateKey(_effectiveSelectedDay()),
         observations: observations,
         conflict:
-            _isConflicting(occupancy, _itemsForDay(
-              _effectiveSelectedDay(),
-              _filteredOccupancies(),
-            )) ||
+            _isConflicting(
+              occupancy,
+              _itemsForDay(_effectiveSelectedDay(), _filteredOccupancies()),
+            ) ||
             _commercialReferenceConflict(occupancy),
-        onEdit:
-            blockId != null
-                ? () => context.push(AppRoutes.agendaEdit(blockId))
-                : null,
-        onDuplicate:
-            blockId != null
-                ? () => _duplicateBlock(blockId)
-                : null,
-        onDelete:
-            blockId != null
-                ? () => _deleteBlock(blockId)
-                : null,
+        onEdit: blockId != null
+            ? () => context.push(AppRoutes.agendaEdit(blockId))
+            : null,
+        onDuplicate: blockId != null ? () => _duplicateBlock(blockId) : null,
+        onDelete: blockId != null ? () => _deleteBlock(blockId) : null,
         // PLAY 024 v1.1 §3 (PO) — card demonstrativo: "Duplicar para minha
         // agenda" copia o exemplo como um BLOCO real persistido.
-        onAddToMyAgenda:
-            blockId == null
-                ? () => _addDemoToMyAgenda(occupancy)
-                : null,
+        onAddToMyAgenda: blockId == null
+            ? () => _addDemoToMyAgenda(occupancy)
+            : null,
         // PLAY 024 v1.1 §3 — ver o conflito: fecha o modal e deixa visível a
         // tag CONFLITO + destaque do dia no calendário/agenda.
         onViewConflict:
-            _isConflicting(occupancy, _itemsForDay(
-              _effectiveSelectedDay(),
-              _filteredOccupancies(),
-            )) ||
-            _commercialReferenceConflict(occupancy)
+            _isConflicting(
+                  occupancy,
+                  _itemsForDay(_effectiveSelectedDay(), _filteredOccupancies()),
+                ) ||
+                _commercialReferenceConflict(occupancy)
             ? () {
                 if (context.canPop()) {
                   Navigator.of(context).pop();
@@ -155,9 +148,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
   /// preenchida com os dados do compromisso de origem, para ajustar
   /// data/horário/local/observações e salvar como novo compromisso.
   Future<void> _duplicateBlock(String blockId) async {
-    final block = ref
-        .read(agendaBlocksProvider.notifier)
-        .findById(blockId);
+    final block = ref.read(agendaBlocksProvider.notifier).findById(blockId);
     if (block == null || !mounted) {
       return;
     }
@@ -187,17 +178,19 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
   /// alterar a MASTER. Fecha o modal e avisa.
   Future<void> _addDemoToMyAgenda(AgendaOccupancy occupancy) async {
     final now = DateTime.now();
-    final added = await ref.read(agendaBlocksProvider.notifier).addBlock(
-      AgendaBlock(
-        id: '',
-        title: occupancy.title,
-        notes: 'Adicionado a partir da demonstração do EventPRO.',
-        start: occupancy.start,
-        end: occupancy.end,
-        createdAt: now,
-        updatedAt: now,
-      ),
-    );
+    final added = await ref
+        .read(agendaBlocksProvider.notifier)
+        .addBlock(
+          AgendaBlock(
+            id: '',
+            title: occupancy.title,
+            notes: 'Adicionado a partir da demonstração do EventPRO.',
+            start: occupancy.start,
+            end: occupancy.end,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
     if (!mounted) {
       return;
     }
@@ -206,9 +199,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     }
     _activeOccupancyId = null;
     if (added) {
-      AgendaBlockFeedbackPresenter.showSnackBar(
-        AgendaBlockFeedback.created,
-      );
+      AgendaBlockFeedbackPresenter.showSnackBar(AgendaBlockFeedback.created);
     }
   }
 
@@ -235,9 +226,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     }
     _activeOccupancyId = null;
     if (deleted) {
-      AgendaBlockFeedbackPresenter.showSnackBar(
-        AgendaBlockFeedback.deleted,
-      );
+      AgendaBlockFeedbackPresenter.showSnackBar(AgendaBlockFeedback.deleted);
     }
   }
 
@@ -299,7 +288,9 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     final dayStart = DateTime(day.year, day.month, day.day);
     final dayEnd = dayStart.add(const Duration(days: 1));
     final items = occupancies
-        .where((item) => item.start.isBefore(dayEnd) && item.end.isAfter(dayStart))
+        .where(
+          (item) => item.start.isBefore(dayEnd) && item.end.isAfter(dayStart),
+        )
         .toList();
     // PLAY FINAL §2 — ORDENAÇÃO DEFINITIVA: a Agenda é SEMPRE cronológica,
     // do horário mais cedo ao mais tarde. Nunca pela origem, tipo ou ordem de
@@ -357,83 +348,83 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
       body: DecoratedBox(
         decoration: AgendaProTokens.chassisBody,
         child: occupancyAsync.when(
-        data: (realOccupancies) {
-          // PLAY 025: a coleção ÚNICA vem do estado central — filtrada pelo
-          // modo ativo (OPERAÇÃO x LIFE). Em ambiente não-comercial (testes de
-          // dados reais), a coleção de fallback continua real + demo.
-          // COMMERCIAL (MASTER REFERENCE) mode: a Agenda mostra EXATAMENTE os
-          // eventos comerciais do cenário congelado (08/08). Nunca misturada
-          // com o dataset completo (que puxaria ex. "Casamento Ana & Pedro").
-          final commercial = ref.read(agendaCommercialModeProvider);
-          // PLAY FINAL v1.2 §1 — o filtro OPERAÇÃO/LIFE deve valer em QUALQUER
-          // modo. Antes era aplicado apenas no COMMERCIAL (que mostra a MASTER);
-          // no caminho de dados reais o filtro era ignorado (mostrava tudo em
-          // OPERAÇÃO e LIFE idênticos). Agora a coleção combinada é sempre
-          // filtrada pelo escopo ativo.
-          final combined = <AgendaOccupancy>[
-            ...realOccupancies,
-            ...demoToday,
-          ];
-          final filtered = commercial
-              ? _filteredOccupancies()
-              : combineScopes(combined, _view().scope);
-          // PLAY 022 (reenviado no PLAY 025): em ambiente não-comercial, ancora
-          // a data inicial no primeiro dado REAL — o modo MASTER (comercial) já
-          // nasce em 08/08 via estado central. Feito em post-frame (não durante
-          // o build) para não modificar o provider no meio da widget tree.
-          if (!commercial && !_ctrl().isAnchoredFromData) {
-            final snapshot = List<AgendaOccupancy>.from(filtered);
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              _ctrl().anchorFromData(snapshot);
-            });
-          }
-          final selectedDay = _effectiveSelectedDay();
-          final selectedItems = _itemsForDay(selectedDay, filtered);
+          data: (realOccupancies) {
+            // PLAY 025: a coleção ÚNICA vem do estado central — filtrada pelo
+            // modo ativo (OPERAÇÃO x LIFE). Em ambiente não-comercial (testes de
+            // dados reais), a coleção de fallback continua real + demo.
+            // COMMERCIAL (MASTER REFERENCE) mode: a Agenda mostra EXATAMENTE os
+            // eventos comerciais do cenário congelado (08/08). Nunca misturada
+            // com o dataset completo (que puxaria ex. "Casamento Ana & Pedro").
+            final commercial = ref.read(agendaCommercialModeProvider);
+            // PLAY FINAL v1.2 §1 — o filtro OPERAÇÃO/LIFE deve valer em QUALQUER
+            // modo. Antes era aplicado apenas no COMMERCIAL (que mostra a MASTER);
+            // no caminho de dados reais o filtro era ignorado (mostrava tudo em
+            // OPERAÇÃO e LIFE idênticos). Agora a coleção combinada é sempre
+            // filtrada pelo escopo ativo.
+            final combined = <AgendaOccupancy>[
+              ...realOccupancies,
+              ...demoToday,
+            ];
+            final filtered = commercial
+                ? _filteredOccupancies()
+                : combineScopes(combined, _view().scope);
+            // PLAY 022 (reenviado no PLAY 025): em ambiente não-comercial, ancora
+            // a data inicial no primeiro dado REAL — o modo MASTER (comercial) já
+            // nasce em 08/08 via estado central. Feito em post-frame (não durante
+            // o build) para não modificar o provider no meio da widget tree.
+            if (!commercial && !_ctrl().isAnchoredFromData) {
+              final snapshot = List<AgendaOccupancy>.from(filtered);
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _ctrl().anchorFromData(snapshot);
+              });
+            }
+            final selectedDay = _effectiveSelectedDay();
+            final selectedItems = _itemsForDay(selectedDay, filtered);
 
-          // PLAY 022 (estrutural): a ÚNICA navegação é a NavigationRail do
-          // AppShell/GoRouter. Não existe navegação duplicada na tela.
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              return SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: _maxContentWidth,
+            // PLAY 022 (estrutural): a ÚNICA navegação é a NavigationRail do
+            // AppShell/GoRouter. Não existe navegação duplicada na tela.
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: _maxContentWidth,
+                      ),
+                      child: _buildContent(filtered, selectedItems),
                     ),
-                    child: _buildContent(filtered, selectedItems),
                   ),
-                ),
-              );
-            },
-          );
-        },
-        loading: () => const Center(
-          key: Key('agenda_loading_indicator'),
-          child: CircularProgressIndicator(),
-        ),
-        error: (error, stackTrace) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Não foi possível carregar a agenda.',
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.bodyLarge,
-                ),
-                const SizedBox(height: 16),
-                OutlinedButton(
-                  key: const Key('agenda_retry_button'),
-                  onPressed: () => ref.invalidate(agendaBlocksProvider),
-                  child: const Text('Tentar novamente'),
-                ),
-              ],
+                );
+              },
+            );
+          },
+          loading: () => const Center(
+            key: Key('agenda_loading_indicator'),
+            child: CircularProgressIndicator(),
+          ),
+          error: (error, stackTrace) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Não foi possível carregar a agenda.',
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.bodyLarge,
+                  ),
+                  const SizedBox(height: 16),
+                  OutlinedButton(
+                    key: const Key('agenda_retry_button'),
+                    onPressed: () => ref.invalidate(agendaBlocksProvider),
+                    child: const Text('Tentar novamente'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -567,10 +558,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
             decoration: AgendaProTokens.glassInsert(
               radius: AgendaProTokens.radiusMachine,
             ),
-            padding: const EdgeInsets.symmetric(
-              horizontal: 6,
-              vertical: 8,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
             child: Text(
               _monthLabel(month).toUpperCase(),
               textAlign: TextAlign.center,
@@ -626,20 +614,15 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
 
   /// PLAY 024 §11 — true quando o dia contém pelo menos um conflito de
   /// horário (sobreposição entre dois ou mais compromissos).
-  bool _dayHasConflict(
-    DateTime day,
-    Iterable<AgendaOccupancy> items,
-  ) {
+  bool _dayHasConflict(DateTime day, Iterable<AgendaOccupancy> items) {
     final list = items.toList(growable: false);
     for (var i = 0; i < list.length; i++) {
-      if (
-        list.any(
-          (other) =>
-              !identical(other, list[i]) &&
-              list[i].start.isBefore(other.end) &&
-              other.start.isBefore(list[i].end),
-        )
-      ) {
+      if (list.any(
+        (other) =>
+            !identical(other, list[i]) &&
+            list[i].start.isBefore(other.end) &&
+            other.start.isBefore(list[i].end),
+      )) {
         return true;
       }
     }
@@ -680,10 +663,10 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     final numberColor = !inMonth
         ? AgendaProTokens.textMuted.withValues(alpha: 0.5)
         : today
-            ? AgendaProTokens.primaryAction
-            : selected
-                ? AgendaProTokens.textPrimary
-                : AgendaProTokens.textSecondary;
+        ? AgendaProTokens.primaryAction
+        : selected
+        ? AgendaProTokens.textPrimary
+        : AgendaProTokens.textSecondary;
 
     return Material(
       color: inMonth ? AgendaProTokens.surfaceVariant : Colors.transparent,
@@ -701,39 +684,37 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         hoverColor: AgendaProTokens.interaction.withValues(alpha: 0.08),
         highlightColor: Colors.transparent,
         splashColor: AgendaProTokens.interaction.withValues(alpha: 0.04),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(AgendaProTokens.radiusMachine),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                // Corpo de METAL do módulo: mesmo material usinado das células
-                // da Agenda do Dia e da IA (fabricado junto — coesão PLAY 031).
-                gradient: inMonth
-                    ? AgendaProTokens.brushedMetalSheen
-                    : null,
-                // Seleção traz um leve tint de interação por cima do metal,
-                // mantendo o material como base (cyan é interação/foco).
-                color: inMonth && selected
-                    ? AgendaProTokens.interaction.withValues(alpha: 0.06)
-                    : null,
-                // Borda uniforme (uniform colors p/ borderRadius válido).
-                border: inMonth
-                    ? Border.all(
-                        color: today
-                            ? AgendaProTokens.primaryAction.withValues(
-                                alpha: 0.55,
-                              )
-                            : selected
-                                ? AgendaProTokens.interaction
-                                : AgendaProTokens.border,
-                      )
-                    : null,
-                boxShadow: inMonth
-                    ? [
-                        ...AgendaProTokens.glassTopSheen(),
-                        ...AgendaProTokens.hardwareDepth(stacks: 1),
-                      ]
-                    : null,
-              ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AgendaProTokens.radiusMachine),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              // Corpo de METAL do módulo: mesmo material usinado das células
+              // da Agenda do Dia e da IA (fabricado junto — coesão PLAY 031).
+              gradient: inMonth ? AgendaProTokens.brushedMetalSheen : null,
+              // Seleção traz um leve tint de interação por cima do metal,
+              // mantendo o material como base (cyan é interação/foco).
+              color: inMonth && selected
+                  ? AgendaProTokens.interaction.withValues(alpha: 0.06)
+                  : null,
+              // Borda uniforme (uniform colors p/ borderRadius válido).
+              border: inMonth
+                  ? Border.all(
+                      color: today
+                          ? AgendaProTokens.primaryAction.withValues(
+                              alpha: 0.55,
+                            )
+                          : selected
+                          ? AgendaProTokens.interaction
+                          : AgendaProTokens.border,
+                    )
+                  : null,
+              boxShadow: inMonth
+                  ? [
+                      ...AgendaProTokens.glassTopSheen(),
+                      ...AgendaProTokens.hardwareDepth(stacks: 1),
+                    ]
+                  : null,
+            ),
             child: Stack(
               children: [
                 // Bisel superior de módulo (cabeçote iluminado) — 1px overlay.
@@ -758,9 +739,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                     child: Container(
                       height: 1,
                       color: today
-                          ? AgendaProTokens.primaryAction.withValues(
-                              alpha: 0.5,
-                            )
+                          ? AgendaProTokens.primaryAction.withValues(alpha: 0.5)
                           : AgendaProTokens.chassisBottomEdge,
                     ),
                   ),
@@ -786,13 +765,12 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                     ),
                   ),
                 Padding(
-                  padding: EdgeInsets.symmetric(
-                    vertical: narrow ? 4 : 6,
-                  ),
+                  padding: EdgeInsets.symmetric(vertical: narrow ? 4 : 6),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
-                    children: [                      // Dia como piloto quando hoje (ouro); cyan-tint quando
+                    children: [
+                      // Dia como piloto quando hoje (ouro); cyan-tint quando
                       // selecionado. Disco com emissão de piloto.
                       AnimatedContainer(
                         duration: AgendaProTokens.microInteractionDuration,
@@ -838,9 +816,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                                 Container(
                                   width: 4,
                                   height: 4,
-                                  margin: EdgeInsets.only(
-                                    left: i == 0 ? 0 : 2,
-                                  ),
+                                  margin: EdgeInsets.only(left: i == 0 ? 0 : 2),
                                   decoration: BoxDecoration(
                                     color: _colorFor(items[i].kind),
                                     shape: BoxShape.circle,
@@ -869,10 +845,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     List<AgendaOccupancy> allOccupancies,
     List<AgendaOccupancy> items,
   ) {
-    final allDayItems = _itemsForDay(
-      _effectiveSelectedDay(),
-      allOccupancies,
-    );
+    final allDayItems = _itemsForDay(_effectiveSelectedDay(), allOccupancies);
     return Container(
       key: const Key('agenda_day_details'),
       padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),

@@ -5,12 +5,10 @@ import '../../../core/widgets/feedback/app_empty_state.dart';
 class FinancialEmptyState extends StatelessWidget {
   const FinancialEmptyState({
     super.key,
-    required this.onNewEntry,
     this.hasActiveFilters = false,
     this.onClearFilters,
   });
 
-  final VoidCallback onNewEntry;
   final bool hasActiveFilters;
   final VoidCallback? onClearFilters;
 
@@ -31,9 +29,6 @@ class FinancialEmptyState extends StatelessWidget {
       icon: Icons.account_balance_wallet_outlined,
       title: 'Nenhum lançamento financeiro',
       message: 'Registre receitas e despesas para acompanhar o saldo.',
-      primaryActionLabel: 'Novo lançamento',
-      primaryActionKey: const Key('financial_empty_new_entry'),
-      onPrimaryAction: onNewEntry,
     );
   }
 }

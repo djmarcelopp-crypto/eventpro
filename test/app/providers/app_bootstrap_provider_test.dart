@@ -18,6 +18,7 @@ import '../../features/agenda/fakes/fake_agenda_block_repository.dart';
 import '../../features/catalog/fakes/catalog_repository_test_overrides.dart';
 import '../../features/catalog/fakes/fake_catalog_repository.dart';
 import '../../features/clients/fakes/fake_client_repository.dart';
+import '../../features/contracts/fakes/contracts_repository_test_overrides.dart';
 import '../../features/quotes/fakes/fake_quote_repository.dart';
 import '../../features/quotes/fakes/quote_repository_test_overrides.dart';
 import '../../features/quotes/quotes_test_helpers.dart';
@@ -49,6 +50,7 @@ void main() {
           ...catalogRepositoryOverrides(repository: catalogRepository),
           ...quoteRepositoryOverrides(repository: quoteRepository),
           ...agendaBlockRepositoryOverrides(repository: agendaBlockRepository),
+          ...contractBootstrapOverrides(),
         ],
       );
     }

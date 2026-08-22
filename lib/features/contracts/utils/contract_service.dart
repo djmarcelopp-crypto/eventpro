@@ -1,11 +1,17 @@
 import 'package:eventpro/features/quotes/data/repositories/quote_repository.dart';
+import 'package:eventpro/features/quotes/models/quote.dart';
 import 'package:uuid/uuid.dart';
 
+import '../data/repositories/contract_clause_library_repository.dart';
+import '../data/repositories/contract_clause_repository.dart';
 import '../data/repositories/contract_repository.dart';
 import '../data/repositories/contract_template_repository.dart';
 import '../models/contract.dart';
+import '../models/contract_clause.dart';
 import '../models/contract_operation_result.dart';
 import '../models/contract_status.dart';
+import '../models/contract_template.dart';
+import 'contract_recommended_clauses_resolver.dart';
 import 'contract_validator.dart';
 
 /// Contract write/read orchestration without workflow transition rules.
@@ -19,14 +25,26 @@ class ContractService {
     required this._contractRepository,
     required this._templateRepository,
     required this._quoteRepository,
+    required this._clauseRepository,
+    required this._libraryRepository,
+    ContractRecommendedClausesResolver? recommendedClausesResolver,
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+  }) : _recommendedClausesResolver =
+           recommendedClausesResolver ??
+           ContractRecommendedClausesResolver(
+             templateRepository: _templateRepository,
+             libraryRepository: _libraryRepository,
+           ),
+       _clock = clock ?? DateTime.now;
 
   static const _uuid = Uuid();
 
   final ContractRepository _contractRepository;
   final ContractTemplateRepository _templateRepository;
   final QuoteRepository _quoteRepository;
+  final ContractClauseRepository _clauseRepository;
+  final ContractClauseLibraryRepository _libraryRepository;
+  final ContractRecommendedClausesResolver _recommendedClausesResolver;
   final DateTime Function() _clock;
 
   Future<ContractOperationResult> create({
@@ -41,8 +59,9 @@ class ContractService {
       return ContractOperationResult.quoteNotFound();
     }
 
+    ContractTemplate? template;
     if (templateId != null) {
-      final template = await _templateRepository.findById(templateId);
+      template = await _templateRepository.findById(templateId);
       if (template == null) {
         return ContractOperationResult.templateNotFound();
       }
@@ -80,9 +99,97 @@ class ContractService {
 
     try {
       await _contractRepository.insert(contract);
+      await _copyApplicableClauses(contract, template, quote, now);
       return ContractOperationResult.success(contract);
     } catch (_) {
       return ContractOperationResult.failure();
+    }
+  }
+
+  /// CÓPIA AUTOMÁTICA SEM DUPLICAÇÃO (regra obrigatória).
+  ///
+  /// Copia cláusulas somente se o contrato ainda não possuir nenhuma; nunca
+  /// duplica cláusulas já persistidas. Com `templateId` a composição do modelo
+  /// é respeitada; sem modelo, usa o [ContractRecommendedClausesResolver].
+  /// Depois da criação, o contrato é a única fonte de verdade.
+  Future<void> _copyApplicableClauses(
+    Contract contract,
+    ContractTemplate? template,
+    Quote quote,
+    DateTime now,
+  ) async {
+    final existing = await _clauseRepository.listByContractId(contract.id);
+    if (existing.isNotEmpty) return;
+
+    if (template != null) {
+      await _copyTemplateClauses(contract, template, now);
+      return;
+    }
+
+    final recommended = await _recommendedClausesResolver.resolve(
+      contract: contract,
+      quote: quote,
+    );
+    await _copyRecommendedClauses(contract, recommended, now);
+  }
+
+  /// COPIAS as cláusulas resolvidas como recomendadas para o contrato.
+  ///
+  /// Cópia independente com `sourceLibraryId` rastreando a origem; nunca há
+  /// vínculo mutável com a biblioteca ou o modelo.
+  Future<void> _copyRecommendedClauses(
+    Contract contract,
+    List<RecommendedClauseSource> sources,
+    DateTime now,
+  ) async {
+    var position = 1;
+    for (final source in sources) {
+      await _clauseRepository.insert(
+        ContractClause(
+          id: _uuid.v7(),
+          contractId: contract.id,
+          sourceLibraryId: source.libraryId,
+          position: position++,
+          title: source.title,
+          content: source.content,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+    }
+  }
+
+  /// COPIAS as cláusulas do modelo para o contrato recém-criado.
+  ///
+  /// Regra fundamental do MODELOS PREMIUM: nunca há vínculo mutável. Cada
+  /// cláusula da biblioteca é COPIADA para o contrato com `sourceLibraryId`
+  /// rastreando a origem — alterar o modelo ou a biblioteca depois não altera
+  /// contratos já gerados, e editar a cláusula do contrato não altera o
+  /// modelo nem a biblioteca.
+  Future<void> _copyTemplateClauses(
+    Contract contract,
+    ContractTemplate template,
+    DateTime now,
+  ) async {
+    if (template.clauses.isEmpty) return;
+    final library = await _libraryRepository.listAll();
+    final byId = {for (final item in library) item.id: item};
+
+    for (final templateClause in template.clauses) {
+      final item = byId[templateClause.libraryClauseId];
+      if (item == null) continue;
+      await _clauseRepository.insert(
+        ContractClause(
+          id: _uuid.v7(),
+          contractId: contract.id,
+          sourceLibraryId: item.id,
+          position: templateClause.position,
+          title: item.title.trim(),
+          content: item.content.trim(),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
     }
   }
 
@@ -187,6 +294,25 @@ class ContractService {
 
   Future<List<Contract>> listByQuoteId(String quoteId) =>
       _contractRepository.listByQuoteId(quoteId);
+
+  /// Persiste o caminho do arquivo PDF gerado em [Contract.filePath].
+  ///
+  /// Preserva os demais campos e stampa [Contract.updatedAt]. Não altera o
+  /// status: apenas registra o documento salvo (regeneração sempre substitui
+  /// o caminho pelo arquivo mais recente).
+  Future<ContractOperationResult> applyFilePath({
+    required String id,
+    required String filePath,
+  }) {
+    return _persist(
+      id: id,
+      apply: (existing, now) => existing.copyWith(
+        filePath: filePath,
+        updatedAt: now,
+        createdAt: existing.createdAt,
+      ),
+    );
+  }
 
   Future<ContractOperationResult> _persist({
     required String id,

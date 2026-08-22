@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
+import '../client_type.dart';
 import '../models/client.dart';
+import '../utils/client_city_state_formatter.dart';
 import '../utils/client_display_formatter.dart';
+import 'client_avatar.dart';
 
 class ClientListItem extends StatelessWidget {
   const ClientListItem({
@@ -18,10 +21,19 @@ class ClientListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final documentDigits = client.document ?? '';
     final tradeName = client.tradeName?.trim();
     final hasTradeName = tradeName != null && tradeName.isNotEmpty;
     final primaryName = hasTradeName ? tradeName : client.name;
+    final cityState = ClientCityStateFormatter.format(client);
+    final phone = client.phone;
+    final whatsApp = client.whatsApp;
+    final primaryContact = whatsApp?.isNotEmpty == true
+        ? ClientDisplayFormatter.formatWhatsApp(whatsApp!)
+        : (phone?.isNotEmpty == true
+            ? ClientDisplayFormatter.formatPhone(phone!)
+            : null);
+    final typeAbbrev = client.type == ClientType.individual ? 'PF' : 'PJ';
+    final meta = cityState == null ? typeAbbrev : '$typeAbbrev • $cityState';
 
     return Material(
       color: Colors.transparent,
@@ -29,51 +41,48 @@ class ClientListItem extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
         child: AppCard(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+          child: Row(
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      primaryName,
-                      style: AppTextStyles.titleSmall,
-                    ),
+              ClientAvatar(client: client),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  primaryName,
+                  style: AppTextStyles.titleSmall.copyWith(
+                    fontWeight: FontWeight.w600,
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    client.type.label,
-                    style: AppTextStyles.caption.copyWith(
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-              if (hasTradeName) ...[
-                const SizedBox(height: 4),
+              const SizedBox(width: 16),
+              Text(
+                meta,
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (primaryContact != null) ...[
+                const SizedBox(width: 24),
                 Text(
-                  client.name,
-                  style: AppTextStyles.bodyMedium.copyWith(
+                  primaryContact,
+                  style: AppTextStyles.caption.copyWith(
                     color: AppColors.secondaryText,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
-              const SizedBox(height: 8),
-              if (ClientDisplayFormatter.formatPrimaryContact(client) != null)
-                Text(
-                  ClientDisplayFormatter.formatPrimaryContact(client)!,
-                  style: AppTextStyles.bodyMedium,
-                ),
-              if (documentDigits.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  '${ClientDisplayFormatter.documentLabel(client.type)}: '
-                  '${ClientDisplayFormatter.formatDocument(client.type, documentDigits)}',
-                  style: AppTextStyles.bodyMedium,
-                ),
-              ],
+              const SizedBox(width: 8),
+              const Icon(
+                Icons.chevron_right,
+                color: AppColors.primary,
+                size: 22,
+              ),
             ],
           ),
         ),

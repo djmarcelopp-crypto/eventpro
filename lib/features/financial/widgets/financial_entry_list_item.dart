@@ -31,7 +31,7 @@ class FinancialEntryListItem extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
       child: AppCard(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: Row(
           children: [
             Container(
@@ -49,7 +49,7 @@ class FinancialEntryListItem extends StatelessWidget {
                 children: [
                   Text(
                     entry.description,
-                    style: AppTextStyles.titleMedium.copyWith(fontSize: 16),
+                    style: AppTextStyles.titleMedium.copyWith(fontSize: 15),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -62,9 +62,9 @@ class FinancialEntryListItem extends StatelessWidget {
                       if (categoryName != null && categoryName!.isNotEmpty)
                         categoryName!,
                     ].join(' · '),
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.mutedWhite,
-                      fontSize: 13,
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.secondaryText,
+                      fontSize: 12,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -91,6 +91,12 @@ class FinancialEntryListItem extends StatelessWidget {
                 color: kindColor,
                 fontSize: 15,
               ),
+            ),
+            const SizedBox(width: 12),
+            const Icon(
+              Icons.chevron_right,
+              color: AppColors.primary,
+              size: 22,
             ),
           ],
         ),

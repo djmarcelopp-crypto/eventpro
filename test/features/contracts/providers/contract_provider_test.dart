@@ -72,5 +72,42 @@ void main() {
       expect(cancelled.isSuccess, isTrue);
       expect(cancelled.contract!.status, ContractStatus.cancelled);
     });
+
+    test('saveFilePath persiste o caminho do PDF e atualiza o provider',
+        () async {
+      final container = ProviderContainer(
+        overrides: contractsRepositoryOverrides(
+          templateRepository: FakeContractTemplateRepository(
+            initialTemplates: [buildTestTemplate()],
+          ),
+          contractRepository: FakeContractRepository(
+            initialContracts: [
+              buildTestContract(status: ContractStatus.generated),
+            ],
+          ),
+          quoteRepository: FakeQuoteRepository(
+            initialQuotes: [buildTestQuote()],
+          ),
+          clock: () => now,
+        ),
+      );
+      addTearDown(container.dispose);
+
+      await container.read(contractProvider.future);
+
+      final result = await container
+          .read(contractProvider.notifier)
+          .saveFilePath('contract-1', '/tmp/contrato_ctr_2026_0001.pdf');
+
+      expect(result.isSuccess, isTrue);
+      expect(result.contract!.filePath, '/tmp/contrato_ctr_2026_0001.pdf');
+
+      // O provider reflete o novo filePath para reabrir/visualizar depois.
+      final updated = container
+          .read(contractProvider)
+          .value!
+          .firstWhere((contract) => contract.id == 'contract-1');
+      expect(updated.filePath, '/tmp/contrato_ctr_2026_0001.pdf');
+    });
   });
 }

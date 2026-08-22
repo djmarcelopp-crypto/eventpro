@@ -5,6 +5,7 @@ import 'quote_pdf_event_section.dart';
 import 'quote_pdf_financial_summary.dart';
 import 'quote_pdf_line_row.dart';
 import 'quote_pdf_payment_section.dart';
+import 'quote_pdf_special_condition.dart';
 import 'quote_pdf_status_overlay.dart';
 
 class QuotePdfDocumentData {
@@ -24,6 +25,7 @@ class QuotePdfDocumentData {
     this.acceptanceSection,
     required this.footerProfessionalText,
     required this.footerProposalDateLabel,
+    this.specialCondition,
   });
 
   final String quoteNumber;
@@ -41,4 +43,8 @@ class QuotePdfDocumentData {
   final QuotePdfAcceptanceSection? acceptanceSection;
   final String footerProfessionalText;
   final String footerProposalDateLabel;
+
+  /// Condição especial preparada para negociação futura. Inerte nesta etapa:
+  /// nunca é aplicada ao subtotal/total nem persistida.
+  final QuotePdfSpecialCondition? specialCondition;
 }

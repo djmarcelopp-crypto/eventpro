@@ -4,12 +4,13 @@ enum DashboardModuleId {
   clients,
   catalog,
   quotes,
+  contracts,
   agenda,
   financial,
   equipment,
   team,
+  operations,
   logistics,
-  contracts,
   settings,
 }
 
@@ -47,6 +48,12 @@ const List<DashboardModule> dashboardModules = [
     glyph: AppIconGlyph.quotes,
   ),
   DashboardModule(
+    id: DashboardModuleId.contracts,
+    title: 'Contratos',
+    description: 'Modelos e assinaturas',
+    glyph: AppIconGlyph.contracts,
+  ),
+  DashboardModule(
     id: DashboardModuleId.agenda,
     title: 'Agenda',
     description: 'Propostas, eventos confirmados e bloqueios',
@@ -71,16 +78,16 @@ const List<DashboardModule> dashboardModules = [
     glyph: AppIconGlyph.team,
   ),
   DashboardModule(
+    id: DashboardModuleId.operations,
+    title: 'Operações',
+    description: 'Operações dos eventos',
+    glyph: AppIconGlyph.checkSeal,
+  ),
+  DashboardModule(
     id: DashboardModuleId.logistics,
     title: 'Logística',
     description: 'Veículos e transporte',
     glyph: AppIconGlyph.logistics,
-  ),
-  DashboardModule(
-    id: DashboardModuleId.contracts,
-    title: 'Contratos',
-    description: 'Modelos e assinaturas',
-    glyph: AppIconGlyph.contracts,
   ),
   DashboardModule(
     id: DashboardModuleId.settings,

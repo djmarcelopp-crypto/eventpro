@@ -24,12 +24,6 @@ const List<AppShellDestination> appShellDestinations = [
     matchPrefixes: [AppRoutes.dashboard],
   ),
   AppShellDestination(
-    label: 'Operações',
-    glyph: AppIconGlyph.checkSeal,
-    route: AppRoutes.operationsLots,
-    matchPrefixes: [AppRoutes.operationsLots],
-  ),
-  AppShellDestination(
     label: 'PLAY',
     glyph: AppIconGlyph.play,
     route: AppRoutes.assistant,
@@ -52,6 +46,12 @@ const List<AppShellDestination> appShellDestinations = [
     glyph: AppIconGlyph.quotes,
     route: AppRoutes.quotes,
     matchPrefixes: [AppRoutes.quotes],
+  ),
+  AppShellDestination(
+    label: 'Contratos',
+    glyph: AppIconGlyph.contracts,
+    route: AppRoutes.contracts,
+    matchPrefixes: [AppRoutes.contracts],
   ),
   AppShellDestination(
     label: 'Agenda',
@@ -78,16 +78,16 @@ const List<AppShellDestination> appShellDestinations = [
     matchPrefixes: [AppRoutes.team],
   ),
   AppShellDestination(
+    label: 'Operações',
+    glyph: AppIconGlyph.checkSeal,
+    route: AppRoutes.operationsLots,
+    matchPrefixes: [AppRoutes.operationsLots],
+  ),
+  AppShellDestination(
     label: 'Logística',
     glyph: AppIconGlyph.logistics,
     route: AppRoutes.vehicles,
     matchPrefixes: [AppRoutes.vehicles],
-  ),
-  AppShellDestination(
-    label: 'Contratos',
-    glyph: AppIconGlyph.contracts,
-    route: AppRoutes.contracts,
-    matchPrefixes: [AppRoutes.contracts],
   ),
   AppShellDestination(
     label: 'Configurações',

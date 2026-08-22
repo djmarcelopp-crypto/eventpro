@@ -21,8 +21,10 @@ class DashboardScreen extends ConsumerWidget {
 
   static const _maxContentWidth = 1200.0;
   static const _horizontalPadding = 24.0;
-  static const _sectionSpacing = 32.0;
-  static const _gridSpacing = 16.0;
+  static const _topPadding = 32.0;
+  static const _sectionSpacing = 40.0;
+  static const _gridSpacing = 20.0;
+  static const _headerToCardsSpacing = 16.0;
 
   int _columnCountForWidth(double width) {
     if (width >= 900) return 4;
@@ -64,6 +66,8 @@ class DashboardScreen extends ConsumerWidget {
         context.go(AppRoutes.equipment);
       case DashboardModuleId.team:
         context.go(AppRoutes.team);
+      case DashboardModuleId.operations:
+        context.go(AppRoutes.operationsLots);
       case DashboardModuleId.logistics:
         context.go(AppRoutes.vehicles);
       case DashboardModuleId.contracts:
@@ -89,7 +93,12 @@ class DashboardScreen extends ConsumerWidget {
           final kpiColumns = _kpiColumnCountForWidth(constraints.maxWidth);
           return SingleChildScrollView(
             key: const Key('dashboard_operations_scroll'),
-            padding: const EdgeInsets.all(_horizontalPadding),
+            padding: const EdgeInsets.fromLTRB(
+              _horizontalPadding,
+              _topPadding,
+              _horizontalPadding,
+              _topPadding,
+            ),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: _maxContentWidth),
@@ -125,6 +134,28 @@ class DashboardScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: _sectionSpacing),
+                    const DashboardSectionHeader(title: 'Módulos'),
+                    const SizedBox(height: _headerToCardsSpacing),
+                    Wrap(
+                      spacing: _gridSpacing,
+                      runSpacing: _gridSpacing,
+                      children: [
+                        for (final module in dashboardModules)
+                          SizedBox(
+                            width: _cardWidthFor(
+                              constraints.maxWidth,
+                              moduleColumns,
+                            ),
+                            child: DashboardShortcutCard(
+                              module: module,
+                              onTap: () => _onModuleTap(context, module.id),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: _sectionSpacing),
+                    const Divider(height: 1, color: AppColors.border),
+                    const SizedBox(height: _sectionSpacing),
                     operationsAsync.when(
                       data: (snapshot) => _OperationsBody(
                         snapshot: snapshot,
@@ -146,26 +177,6 @@ class DashboardScreen extends ConsumerWidget {
                           color: AppColors.error,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: _sectionSpacing),
-                    const DashboardSectionHeader(title: 'Módulos'),
-                    const SizedBox(height: _gridSpacing),
-                    Wrap(
-                      spacing: _gridSpacing,
-                      runSpacing: _gridSpacing,
-                      children: [
-                        for (final module in dashboardModules)
-                          SizedBox(
-                            width: _cardWidthFor(
-                              constraints.maxWidth,
-                              moduleColumns,
-                            ),
-                            child: DashboardShortcutCard(
-                              module: module,
-                              onTap: () => _onModuleTap(context, module.id),
-                            ),
-                          ),
-                      ],
                     ),
                   ],
                 ),

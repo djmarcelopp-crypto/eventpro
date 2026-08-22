@@ -64,10 +64,68 @@ void main() {
 
     expect(find.text('Módulos'), findsOneWidget);
     expect(find.text('Lotes Operacionais'), findsNothing);
+    // A grade contém o módulo Operações no grupo operacional.
+    expect(find.text('Operações'), findsOneWidget);
     // Os demais módulos permanecem.
     expect(find.text('Clientes'), findsOneWidget);
     expect(find.text('Orçamentos'), findsOneWidget);
+    expect(find.text('Contratos'), findsOneWidget);
     expect(find.text('Logística'), findsOneWidget);
     expect(find.text('Configurações'), findsOneWidget);
+  });
+
+  testWidgets('grade de módulos segue a ordem aprovada', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 1200));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          dashboardOperationsProvider.overrideWith(
+            (ref) => const AsyncValue.data(DashboardOperationsSnapshot.empty),
+          ),
+        ],
+        child: const MaterialApp(home: DashboardScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final order = <String>[
+      'Clientes',
+      'Catálogo',
+      'Orçamentos',
+      'Contratos',
+      'Agenda',
+      'Financeiro',
+      'Estoque',
+      'Equipe',
+      'Operações',
+      'Logística',
+      'Configurações',
+    ];
+
+    final topLefts = <String, Offset>{};
+    for (final label in order) {
+      final center = tester.getCenter(find.text(label).first);
+      topLefts[label] = center;
+    }
+
+    // Cada módulo deve aparecer à direita ou abaixo do anterior na leitura
+    // natural da grade (ordem de leitura).
+    for (var i = 1; i < order.length; i++) {
+      final previous = topLefts[order[i - 1]]!;
+      final current = topLefts[order[i]]!;
+      final movesForward =
+          (current.dy > previous.dy) ||
+          (current.dy == previous.dy && current.dx > previous.dx);
+      expect(
+        movesForward,
+        isTrue,
+        reason:
+            '${order[i - 1]} deve vir antes de ${order[i]} na leitura da grade',
+      );
+    }
   });
 }

@@ -145,7 +145,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('PLAY'), findsWidgets);
+      expect(find.textContaining('DJ PRO AI'), findsWidgets);
       c.dispose();
     });
 

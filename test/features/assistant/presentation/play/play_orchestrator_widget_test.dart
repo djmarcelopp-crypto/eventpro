@@ -112,13 +112,14 @@ void main() {
       expect(find.textContaining('canPlayOrchestratorDebug'), findsOneWidget);
     });
 
-    testWidgets('7 suggestion chip montagem', (tester) async {
+    testWidgets('7 empty state sem sugestões', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(body: PlayWorkspacePanel(capabilities: caps)),
         ),
       );
-      expect(find.textContaining('Posso começar a montagem?'), findsOneWidget);
+      expect(find.textContaining('Posso começar a montagem?'), findsNothing);
+      expect(find.text('Fale ou digite o que precisa…'), findsOneWidget);
     });
 
     testWidgets('8 pipeline orchestrates simple', (tester) async {

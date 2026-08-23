@@ -176,7 +176,7 @@ void main() {
       expect(find.textContaining('DISCOVERY'), findsOneWidget);
     });
 
-    testWidgets('11 suggestion chip for proposal exists', (tester) async {
+    testWidgets('11 empty state sem sugestões', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(body: PlayWorkspacePanel(capabilities: caps)),
@@ -184,8 +184,9 @@ void main() {
       );
       expect(
         find.textContaining('Falta alguma informação para a proposta?'),
-        findsOneWidget,
+        findsNothing,
       );
+      expect(find.text('Fale ou digite o que precisa…'), findsOneWidget);
     });
 
     testWidgets('12 pipeline reply mentions proposal', (tester) async {

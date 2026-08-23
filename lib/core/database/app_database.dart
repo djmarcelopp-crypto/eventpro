@@ -139,6 +139,21 @@ class AppDatabase extends _$AppDatabase {
       await migrator.createAll();
     },
     onUpgrade: (Migrator migrator, int from, int to) async {
+      // Salvaguarda idempotente genérica: adiciona a coluna SOMENTE se ela
+      // ainda não existir. A inspeção em `PRAGMA table_info` cobre bancos
+      // legados com `user_version` atrasado (ex.: banco do container v15 com
+      // colunas de v16–v24 já aplicadas), onde um `addColumn` cego falharia
+      // com "duplicate column name" e quebraria o bootstrap.
+      Future<void> ensureColumn(TableInfo table, GeneratedColumn column) async {
+        final columns = await customSelect(
+          'PRAGMA table_info(${table.actualTableName})',
+        ).get();
+        final names = {for (final row in columns) row.read<String>('name')};
+        if (!names.contains(column.name)) {
+          await migrator.addColumn(table, column);
+        }
+      }
+
       // Salvaguarda idempotente para as colunas `category`/`sort_order` da
       // tabela `contract_templates` (introduzidas na v19).
       //
@@ -157,24 +172,8 @@ class AppDatabase extends _$AppDatabase {
           "WHERE type = 'table' AND name = 'contract_templates'",
         ).get();
         if (hasTemplateTable.isEmpty) return;
-        final columns = await customSelect(
-          'PRAGMA table_info(contract_templates)',
-        ).get();
-        final names = {
-          for (final row in columns) row.read<String>('name'),
-        };
-        if (!names.contains('category')) {
-          await migrator.addColumn(
-            contractTemplates,
-            contractTemplates.category,
-          );
-        }
-        if (!names.contains('sort_order')) {
-          await migrator.addColumn(
-            contractTemplates,
-            contractTemplates.sortOrder,
-          );
-        }
+        await ensureColumn(contractTemplates, contractTemplates.category);
+        await ensureColumn(contractTemplates, contractTemplates.sortOrder);
       }
 
       // TASK-025 CP-A — primeira migração real do projeto: v1 (schema
@@ -201,7 +200,7 @@ class AppDatabase extends _$AppDatabase {
       // from the *current* definition — which already includes `quoteId` —
       // so adding the column again here would fail with "duplicate column".
       if (from == 3 && to >= 4) {
-        await migrator.addColumn(financialEntries, financialEntries.quoteId);
+        await ensureColumn(financialEntries, financialEntries.quoteId);
       }
       // TASK-028 CP-B — v4 (schema após a TASK-027) não tinha as tabelas do
       // domínio Estoque & Equipamentos. Nenhuma tabela existente é alterada;
@@ -264,7 +263,7 @@ class AppDatabase extends _$AppDatabase {
       // opcionalmente a um compromisso (occupancyId). Quem criou a tabela na
       // v14 (only occupancyId) ganha a coluna `dayKey`.
       if (from == 14 && to >= 15) {
-        await migrator.addColumn(agendaQuickNotes, agendaQuickNotes.dayKey);
+        await ensureColumn(agendaQuickNotes, agendaQuickNotes.dayKey);
       }
       // FASE 3 ORÇAMENTOS — Etapa 1 (fundação de dados): suporte a revisão,
       // responsável e condições comerciais no orçamento, além do registro
@@ -276,9 +275,9 @@ class AppDatabase extends _$AppDatabase {
       // Usa `from <= 15` (não `== 15`) porque quem pula de versões anteriores
       // direto para a v16 precisa das mesmas colunas/tabela.
       if (from <= 15 && to >= 16) {
-        await migrator.addColumn(quotes, quotes.revision);
-        await migrator.addColumn(quotes, quotes.responsibleName);
-        await migrator.addColumn(quotes, quotes.paymentTerms);
+        await ensureColumn(quotes, quotes.revision);
+        await ensureColumn(quotes, quotes.responsibleName);
+        await ensureColumn(quotes, quotes.paymentTerms);
         await migrator.createTable(quoteRevisionChanges);
       }
       // CONTRATOS FASE 2 — cláusulas do contrato + biblioteca de cláusulas.
@@ -300,11 +299,11 @@ class AppDatabase extends _$AppDatabase {
       // atual (que inclui as duas colunas novas). Adicionar as colunas de novo
       // falharia com "duplicate column".
       if (from == 17 && to >= 18) {
-        await migrator.addColumn(
+        await ensureColumn(
           contractClauseLibrary,
           contractClauseLibrary.applicability,
         );
-        await migrator.addColumn(
+        await ensureColumn(
           contractClauseLibrary,
           contractClauseLibrary.summary,
         );
@@ -337,7 +336,7 @@ class AppDatabase extends _$AppDatabase {
           "WHERE type = 'table' AND name = 'equipment'",
         ).get();
         if (hasEquipmentTable.isNotEmpty) {
-          await migrator.addColumn(equipments, equipments.imageReference);
+          await ensureColumn(equipments, equipments.imageReference);
         }
       }
       // PLAY ESTOQUE & EQUIPAMENTOS — código de barras do equipamento. Adiciona
@@ -354,7 +353,7 @@ class AppDatabase extends _$AppDatabase {
           "WHERE type = 'table' AND name = 'equipment'",
         ).get();
         if (hasEquipmentTable.isNotEmpty) {
-          await migrator.addColumn(equipments, equipments.barcode);
+          await ensureColumn(equipments, equipments.barcode);
         }
       }
       // PLAY EQUIPE & ESCALAS — ficha profissional completa do colaborador:
@@ -373,16 +372,13 @@ class AppDatabase extends _$AppDatabase {
           "WHERE type = 'table' AND name = 'team_members'",
         ).get();
         if (hasTeamMembersTable.isNotEmpty) {
-          await migrator.addColumn(teamMembers, teamMembers.photoReference);
-          await migrator.addColumn(teamMembers, teamMembers.pix);
-          await migrator.addColumn(teamMembers, teamMembers.bank);
-          await migrator.addColumn(teamMembers, teamMembers.agency);
-          await migrator.addColumn(teamMembers, teamMembers.account);
-          await migrator.addColumn(teamMembers, teamMembers.accountType);
-          await migrator.addColumn(
-            teamMembers,
-            teamMembers.professionalRating,
-          );
+          await ensureColumn(teamMembers, teamMembers.photoReference);
+          await ensureColumn(teamMembers, teamMembers.pix);
+          await ensureColumn(teamMembers, teamMembers.bank);
+          await ensureColumn(teamMembers, teamMembers.agency);
+          await ensureColumn(teamMembers, teamMembers.account);
+          await ensureColumn(teamMembers, teamMembers.accountType);
+          await ensureColumn(teamMembers, teamMembers.professionalRating);
         }
       }
       // PLAY EQUIPE & ESCALAS — ajuste final: identificação do titular da
@@ -401,7 +397,7 @@ class AppDatabase extends _$AppDatabase {
           "WHERE type = 'table' AND name = 'team_members'",
         ).get();
         if (hasTeamMembersTable.isNotEmpty) {
-          await migrator.addColumn(teamMembers, teamMembers.pixHolderName);
+          await ensureColumn(teamMembers, teamMembers.pixHolderName);
         }
       }
       // PLAY EQUIPE & ESCALAS — ajuste final de pagamento: tipo do titular da
@@ -418,7 +414,7 @@ class AppDatabase extends _$AppDatabase {
           "WHERE type = 'table' AND name = 'team_members'",
         ).get();
         if (hasTeamMembersTable.isNotEmpty) {
-          await migrator.addColumn(teamMembers, teamMembers.accountHolderType);
+          await ensureColumn(teamMembers, teamMembers.accountHolderType);
         }
       }
       // LOTE OPERACIONAL (FASE 3B) — v24 (schema após a FASE 3A) não tinha o
@@ -467,11 +463,13 @@ class AppDatabase extends _$AppDatabase {
   );
 
   static QueryExecutor _openConnection() {
-    return DatabaseConnection.delayed(Future(() async {
-      return NativeDatabase.createBackgroundConnection(
-        await resolveDatabaseFile(),
-      );
-    }));
+    return DatabaseConnection.delayed(
+      Future(() async {
+        return NativeDatabase.createBackgroundConnection(
+          await resolveDatabaseFile(),
+        );
+      }),
+    );
   }
 }
 

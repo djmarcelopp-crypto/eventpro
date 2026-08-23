@@ -63,7 +63,7 @@ void main() {
       );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
-      expect(find.text('Como o PLAY usará IA'), findsWidgets);
+      expect(find.text('Como o DJ PRO AI usará IA'), findsWidgets);
       expect(find.text('Nenhum dado será enviado nesta etapa.'), findsWidgets);
       expect(find.text('Autorizar uma vez'), findsOneWidget);
       expect(find.text('Não autorizar'), findsOneWidget);

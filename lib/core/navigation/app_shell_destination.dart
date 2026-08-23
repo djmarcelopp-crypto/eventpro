@@ -24,8 +24,8 @@ const List<AppShellDestination> appShellDestinations = [
     matchPrefixes: [AppRoutes.dashboard],
   ),
   AppShellDestination(
-    label: 'PLAY',
-    glyph: AppIconGlyph.play,
+    label: 'DJ PRO AI',
+    glyph: AppIconGlyph.djPro,
     route: AppRoutes.assistant,
     matchPrefixes: [AppRoutes.assistant],
   ),

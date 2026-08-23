@@ -708,7 +708,7 @@ void main() {
     PlayConversationController c,
   ) async {
     // Avoid ensureVisible — it can hang forever on constrained viewports.
-    await tester.tap(find.text('Anexar foto'));
+    await tester.tap(find.byTooltip('Anexar foto'));
     await tester.pump();
     await waitUntil(tester, () => c.draftPhotoAttachment != null);
     await tester.pump();
@@ -729,8 +729,8 @@ void main() {
       clock: () => DateTime.utc(2026, 7, 30, 16),
     );
     await pumpWorkspace(tester, controller: c, caps: caps);
-    expect(find.text('Anexar foto'), findsNothing);
-    expect(find.text('Substituir foto'), findsNothing);
+    expect(find.byTooltip('Anexar foto'), findsNothing);
+    expect(find.byTooltip('Substituir foto'), findsNothing);
     c.dispose();
   });
 
@@ -766,19 +766,17 @@ void main() {
       photoIngest: memIngest,
     );
     await waitUntil(tester, () => c.photoSessionId != null);
-    expect(find.text('Anexar foto'), findsOneWidget);
+    expect(find.byTooltip('Anexar foto'), findsOneWidget);
 
     await tapAttachAndWait(tester, c);
-    expect(find.text(PlayLocalPhotoLimits.userDisclaimerPt), findsOneWidget);
-    expect(find.text('Substituir foto'), findsOneWidget);
+    expect(find.byTooltip('Substituir foto'), findsOneWidget);
     expect(find.text('Remover foto'), findsOneWidget);
     expect(find.byType(PlayLocalPhotoThumbnail), findsWidgets);
 
     await tester.tap(find.text('Remover foto'));
     await waitUntil(tester, () => c.draftPhotoAttachment == null);
     await tester.pump();
-    expect(find.text(PlayLocalPhotoLimits.userDisclaimerPt), findsNothing);
-    expect(find.text('Anexar foto'), findsOneWidget);
+    expect(find.byTooltip('Anexar foto'), findsOneWidget);
     expect(c.photoAttachError, isNull);
 
     // Re-attach for send path.
@@ -793,7 +791,6 @@ void main() {
     expect(user.localPhotoAttachment, isNotNull);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
-    expect(find.text(PlayLocalPhotoLimits.userDisclaimerPt), findsWidgets);
     expect(find.text(PlayLocalPhotoLimits.pipelineMarker), findsNothing);
     expect(find.byType(PlayLocalPhotoThumbnail), findsWidgets);
 
@@ -830,12 +827,12 @@ void main() {
     );
     await waitUntil(tester, () => c.photoSessionId != null);
 
-    await tester.tap(find.text('Anexar foto'));
+    await tester.tap(find.byTooltip('Anexar foto'));
     await tester.pump();
     expect(c.isPhotoBusy, isTrue);
 
-    final attachBtn = tester.widget<OutlinedButton>(
-      find.widgetWithText(OutlinedButton, 'Anexar foto'),
+    final attachBtn = tester.widget<IconButton>(
+      find.widgetWithIcon(IconButton, Icons.add_photo_alternate_outlined),
     );
     expect(attachBtn.onPressed, isNull);
 
@@ -890,7 +887,7 @@ void main() {
 
     // Fail UI thumbnail reads after ingest integrity read succeeds.
     mem.failThumbAfterIntegrityRead = true;
-    await tester.tap(find.text('Anexar foto'));
+    await tester.tap(find.byTooltip('Anexar foto'));
     await waitUntil(tester, () => c.draftPhotoAttachment != null);
     final stagedId = c.draftPhotoAttachment!.attachmentId;
     final session = c.photoSessionId!;
@@ -904,7 +901,7 @@ void main() {
       await mem.attachmentExists(sessionId: session, attachmentId: stagedId),
       isFalse,
     );
-    expect(find.text('Anexar foto'), findsOneWidget);
+    expect(find.byTooltip('Anexar foto'), findsOneWidget);
     c.dispose();
   });
 
@@ -948,12 +945,11 @@ void main() {
       height: 1400,
     );
     await waitUntil(tester, () => c.photoSessionId != null);
-    expect(find.text('Anexar foto'), findsOneWidget);
+    expect(find.byTooltip('Anexar foto'), findsOneWidget);
 
     await tapAttachAndWait(tester, c);
     expect(tester.takeException(), isNull);
-    expect(find.text(PlayLocalPhotoLimits.userDisclaimerPt), findsOneWidget);
-    expect(find.text('Substituir foto'), findsOneWidget);
+    expect(find.byTooltip('Substituir foto'), findsOneWidget);
     expect(find.byType(PlayLocalPhotoThumbnail), findsOneWidget);
     c.dispose();
   });
@@ -989,7 +985,7 @@ void main() {
       photoIngest: memIngest,
     );
     await waitUntil(tester, () => c.photoSessionId != null);
-    expect(find.text('Anexar foto'), findsOneWidget);
+    expect(find.byTooltip('Anexar foto'), findsOneWidget);
     await tester.tap(find.byType(TextField));
     await tester.pump();
     await tester.tapAt(const Offset(8, 8));

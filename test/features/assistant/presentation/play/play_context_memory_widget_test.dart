@@ -141,7 +141,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('PLAY'), findsWidgets);
+      expect(find.textContaining('DJ PRO AI'), findsWidgets);
     });
 
     testWidgets('8 pipeline creates context', (tester) async {

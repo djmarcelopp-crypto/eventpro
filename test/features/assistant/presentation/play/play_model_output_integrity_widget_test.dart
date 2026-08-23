@@ -34,18 +34,17 @@ PlayModelOutputIntegrityObservation _oiObs({
   int rejected = 0,
   int verified = 0,
   int caution = 0,
-}) =>
-    PlayModelOutputIntegrityObservation(
-      outputIntegrityReviewsCompleted: verified + rejected + caution > 0 ? 1 : 0,
-      outputIntegrityVerified: verified,
-      outputIntegrityVerifiedWithCaution: caution,
-      outputIntegrityRejected: rejected,
-      outputIntegrityNotApplicable: 0,
-      outputIntegrityPrerequisitesUnavailable: 0,
-      outputIntegrityCapabilityDisabled: 0,
-      outputIntegrityFallbacks: 0,
-      outputIntegrityOutputsSuppressed: suppressed,
-    );
+}) => PlayModelOutputIntegrityObservation(
+  outputIntegrityReviewsCompleted: verified + rejected + caution > 0 ? 1 : 0,
+  outputIntegrityVerified: verified,
+  outputIntegrityVerifiedWithCaution: caution,
+  outputIntegrityRejected: rejected,
+  outputIntegrityNotApplicable: 0,
+  outputIntegrityPrerequisitesUnavailable: 0,
+  outputIntegrityCapabilityDisabled: 0,
+  outputIntegrityFallbacks: 0,
+  outputIntegrityOutputsSuppressed: suppressed,
+);
 
 String _plan(String s) => 'paep|${playAuthorizedLocalStableDigest(s)}';
 
@@ -78,7 +77,9 @@ PlayAuthorizedLocalExecutionResult _completed(String secret) {
   );
 }
 
-PlayModelOutputIntegrityReview _reviewFor(PlayAuthorizedLocalExecutionResult e) {
+PlayModelOutputIntegrityReview _reviewFor(
+  PlayAuthorizedLocalExecutionResult e,
+) {
   return PlayModelOutputIntegrityReview(
     messageKey: playModelOutputIntegrityMessageKey('m-w'),
     correlationKey: '',
@@ -217,7 +218,10 @@ void main() {
             relatedArtifactKey: playModelOutputIntegrityOutputKey(
               execution.output!.id,
             ),
-            expectedDigest: playModelOutputIntegrityFlagDigest('truncated', false),
+            expectedDigest: playModelOutputIntegrityFlagDigest(
+              'truncated',
+              false,
+            ),
             actualDigest: playModelOutputIntegrityFlagDigest('truncated', true),
           ),
         ],
@@ -298,7 +302,10 @@ void main() {
         home: Scaffold(body: PlayModelOutputIntegrityDebugPanel(model: model)),
       ),
     );
-    expect(find.textContaining('PLAY Model Output Integrity Debug'), findsNothing);
+    expect(
+      find.textContaining('PLAY Model Output Integrity Debug'),
+      findsNothing,
+    );
   });
 
   testWidgets('W09 debug panel shows opaque status without displayText', (
@@ -360,30 +367,31 @@ void main() {
     });
     expect(src, isNotNull);
     expect(src!.contains("'Anexar foto'"), isTrue);
-    expect(src.contains("'Falar com o PLAY'"), isTrue);
+    expect(src.contains("'Falar com o DJ PRO AI'"), isTrue);
     // 025 must not reintroduce a technical multimodal dropdown.
     expect(src.contains('DropdownButton<MultimodalInputType>'), isFalse);
   });
 
-  testWidgets('W12 presentation map has hasDisplayText only — no raw text key', (
-    tester,
-  ) async {
-    final execution = _completed('map-secret');
-    final integrity = PlayModelOutputIntegrityResult(
-      status: PlayModelOutputIntegrityStatus.verified,
-      review: _reviewFor(execution),
-      observation: _oiObs(verified: 1),
-    );
-    final presentation = PlayModelOutputPresentationViewModel.fromResults(
-      execution024: execution,
-      integrity025: integrity,
-      integrityCapEnabled: true,
-    );
-    final map = presentation.toDeterministicMap();
-    expect(map.containsKey('displayText'), isFalse);
-    expect(map['hasDisplayText'], isTrue);
-    expect(map.toString().contains('map-secret'), isFalse);
-  });
+  testWidgets(
+    'W12 presentation map has hasDisplayText only — no raw text key',
+    (tester) async {
+      final execution = _completed('map-secret');
+      final integrity = PlayModelOutputIntegrityResult(
+        status: PlayModelOutputIntegrityStatus.verified,
+        review: _reviewFor(execution),
+        observation: _oiObs(verified: 1),
+      );
+      final presentation = PlayModelOutputPresentationViewModel.fromResults(
+        execution024: execution,
+        integrity025: integrity,
+        integrityCapEnabled: true,
+      );
+      final map = presentation.toDeterministicMap();
+      expect(map.containsKey('displayText'), isFalse);
+      expect(map['hasDisplayText'], isTrue);
+      expect(map.toString().contains('map-secret'), isFalse);
+    },
+  );
 
   testWidgets('W13 cap on + integrity null → secret absent from tree', (
     tester,

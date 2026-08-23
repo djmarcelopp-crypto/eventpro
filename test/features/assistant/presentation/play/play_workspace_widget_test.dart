@@ -20,7 +20,7 @@ void main() {
           home: Scaffold(body: PlayWorkspacePanel(capabilities: caps)),
         ),
       );
-      expect(find.textContaining('eu sou o PLAY'), findsOneWidget);
+      expect(find.textContaining('eu sou o DJ PRO AI'), findsOneWidget);
     });
 
     testWidgets('2 message field present', (tester) async {
@@ -347,7 +347,9 @@ void main() {
       controller.dispose();
     });
 
-    testWidgets('RC-UX-MULTIMODAL: no technical media dropdown', (tester) async {
+    testWidgets('RC-UX-MULTIMODAL: no technical media dropdown', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(body: PlayWorkspacePanel(capabilities: caps)),
@@ -380,8 +382,8 @@ void main() {
           home: Scaffold(body: PlayWorkspacePanel(capabilities: off)),
         ),
       );
-      expect(find.text('Anexar foto'), findsNothing);
-      expect(find.text('Falar com o PLAY'), findsNothing);
+      expect(find.byTooltip('Anexar foto'), findsNothing);
+      expect(find.byTooltip('Falar com o DJ PRO AI'), findsNothing);
       expect(find.byType(TextField), findsOneWidget);
 
       final on = AssistantCapabilities.localPlayUi().copyWith(
@@ -394,14 +396,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Anexar foto'), findsOneWidget);
+      expect(find.byTooltip('Anexar foto'), findsOneWidget);
       // Voice CTA also needs a supported speech port; without port it stays hidden.
       expect(find.byType(TextField), findsOneWidget);
     });
 
-    testWidgets('PlayPage renders PLAY title and subtitle', (tester) async {
+    testWidgets('PlayPage renders DJ PRO AI title and subtitle', (
+      tester,
+    ) async {
       await tester.pumpWidget(const MaterialApp(home: PlayPage()));
-      expect(find.text('PLAY'), findsWidgets);
+      expect(find.text('DJ PRO AI'), findsWidgets);
       expect(find.text('Assistente inteligente do EventPRO'), findsOneWidget);
       expect(find.byType(PlayWorkspacePanel), findsOneWidget);
     });
@@ -410,16 +414,18 @@ void main() {
       expect(AppRoutes.assistant, '/assistant');
     });
 
-    test('PLAY destination is present in appShellDestinations', () {
-      expect(appShellDestinations.any((d) => d.label == 'PLAY'), isTrue);
-      final play = appShellDestinations.firstWhere((d) => d.label == 'PLAY');
+    test('DJ PRO AI destination is present in appShellDestinations', () {
+      expect(appShellDestinations.any((d) => d.label == 'DJ PRO AI'), isTrue);
+      final play = appShellDestinations.firstWhere(
+        (d) => d.label == 'DJ PRO AI',
+      );
       expect(play.route, AppRoutes.assistant);
       expect(play.matchPrefixes, contains(AppRoutes.assistant));
     });
 
-    test('appShellSelectedIndex(/assistant) selects PLAY', () {
+    test('appShellSelectedIndex(/assistant) selects DJ PRO AI', () {
       final playIndex = appShellDestinations.indexWhere(
-        (d) => d.label == 'PLAY',
+        (d) => d.label == 'DJ PRO AI',
       );
       expect(playIndex, greaterThanOrEqualTo(0));
       expect(appShellSelectedIndex(AppRoutes.assistant), playIndex);
@@ -430,7 +436,7 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: PlayPage()));
       expect(find.byType(PlayWorkspacePanel), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
-      expect(find.textContaining('eu sou o PLAY'), findsOneWidget);
+      expect(find.textContaining('eu sou o DJ PRO AI'), findsOneWidget);
     });
 
     testWidgets('PlayPage no overflow desktop width', (tester) async {
@@ -472,8 +478,52 @@ void main() {
       await tester.pumpWidget(MaterialApp.router(routerConfig: router));
       await tester.pumpAndSettle();
       expect(find.byType(PlayPage), findsOneWidget);
-      expect(find.text('PLAY'), findsWidgets);
+      expect(find.text('DJ PRO AI'), findsWidgets);
       expect(find.byType(PlayWorkspacePanel), findsOneWidget);
+    });
+
+    testWidgets('quick access cards navigate to the four modules', (
+      tester,
+    ) async {
+      final destinations = <String, String>{
+        'AGENDA': AppRoutes.agenda,
+        'ORÇAMENTOS': AppRoutes.quotes,
+        'OPERAÇÃO': AppRoutes.operationsLots,
+        'ANÁLISE': AppRoutes.dashboard,
+      };
+      final router = GoRouter(
+        initialLocation: AppRoutes.assistant,
+        routes: [
+          GoRoute(
+            path: AppRoutes.assistant,
+            builder: (context, state) => const PlayPage(),
+          ),
+          for (final entry in destinations.entries)
+            GoRoute(
+              path: entry.value,
+              builder: (context, state) =>
+                  Scaffold(body: Center(child: Text('DESTINO:${entry.key}'))),
+            ),
+        ],
+      );
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      for (final entry in destinations.entries) {
+        final label = entry.key;
+        final route = entry.value;
+        await tester.tap(
+          find.descendant(
+            of: find.byType(PlayWorkspacePanel),
+            matching: find.text(label),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final current = router.routerDelegate.currentConfiguration.uri.path;
+        expect(current, route, reason: 'card $label deve navegar');
+        expect(find.text('DESTINO:$label'), findsOneWidget);
+        router.go(AppRoutes.assistant);
+        await tester.pumpAndSettle();
+      }
     });
   });
 }

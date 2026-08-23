@@ -19,7 +19,7 @@ abstract final class PlayLocalSpeechLimits {
   static const String engineFailedPt =
       'Não foi possível iniciar a captura de áudio.';
   static const String unsupportedPlatformPt =
-      'Fala local do PLAY está disponível apenas no macOS.';
+      'Fala local do DJ PRO AI está disponível apenas no macOS.';
   static const String busyPt = 'Já existe uma sessão de fala em andamento.';
   static const String genericFailedPt =
       'Não foi possível reconhecer a fala. Tente novamente.';

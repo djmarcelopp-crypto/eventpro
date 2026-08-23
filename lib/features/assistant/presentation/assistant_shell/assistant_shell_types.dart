@@ -36,7 +36,7 @@ extension AssistantShellSectionLabel on AssistantShellSection {
   String get labelPt => switch (this) {
     AssistantShellSection.overview => 'Overview',
     AssistantShellSection.conversation => 'Conversation',
-    AssistantShellSection.play => 'PLAY',
+    AssistantShellSection.play => 'DJ PRO AI',
     AssistantShellSection.operational => 'Operational',
     AssistantShellSection.commercial => 'Commercial',
     AssistantShellSection.proposal => 'Proposal Copilot',

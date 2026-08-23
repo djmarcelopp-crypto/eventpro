@@ -183,13 +183,14 @@ void main() {
       expect(find.textContaining('canEventLifecycle'), findsOneWidget);
     });
 
-    testWidgets('11 suggestion chip exists', (tester) async {
+    testWidgets('11 empty state sem sugestões', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(body: PlayWorkspacePanel(capabilities: caps)),
         ),
       );
-      expect(find.textContaining('Como está meu evento?'), findsOneWidget);
+      expect(find.textContaining('Como está meu evento?'), findsNothing);
+      expect(find.text('Fale ou digite o que precisa…'), findsOneWidget);
     });
 
     testWidgets('12 pipeline reply mentions lifecycle', (tester) async {

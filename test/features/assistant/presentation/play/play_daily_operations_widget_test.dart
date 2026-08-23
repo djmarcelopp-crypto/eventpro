@@ -137,13 +137,14 @@ void main() {
       expect(find.textContaining('2026-07-23'), findsOneWidget);
     });
 
-    testWidgets('9 suggestion chip', (tester) async {
+    testWidgets('9 empty state sem sugestões', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(body: PlayWorkspacePanel(capabilities: caps)),
         ),
       );
-      expect(find.textContaining('Como está meu dia?'), findsOneWidget);
+      expect(find.textContaining('Como está meu dia?'), findsNothing);
+      expect(find.text('Fale ou digite o que precisa…'), findsOneWidget);
     });
 
     testWidgets('10 pipeline reply', (tester) async {
@@ -239,13 +240,15 @@ void main() {
       c.dispose();
     });
 
-    testWidgets('15 resumo do dia chip path', (tester) async {
+    testWidgets('15 resumo do dia — empty state sem sugestões', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(body: PlayWorkspacePanel(capabilities: caps)),
         ),
       );
-      expect(find.textContaining('Qual evento é prioridade?'), findsOneWidget);
+      // A parede de sugestões foi removida; o campo é o convite principal.
+      expect(find.textContaining('Qual evento é prioridade?'), findsNothing);
+      expect(find.text('Fale ou digite o que precisa…'), findsOneWidget);
     });
 
     testWidgets('scenario quiet day', (tester) async {

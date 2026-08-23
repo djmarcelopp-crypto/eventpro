@@ -17,14 +17,14 @@ abstract final class PlayLocalPhotoLimits {
   static const String pipelineMarker = '[playLocalPhoto:attached]';
 
   static const String userDisclaimerPt =
-      'Foto anexada localmente — conteúdo ainda não interpretado pelo PLAY';
+      'Foto anexada localmente — conteúdo ainda não interpretado pelo DJ PRO AI';
 
   static const String uninterpretedReplyPt =
-      'Recebi a foto anexada localmente. O PLAY ainda não interpreta o '
+      'Recebi a foto anexada localmente. O DJ PRO AI ainda não interpreta o '
       'conteúdo da imagem.';
 
   static const String dimensionsTooLargePt =
-      'A imagem é grande demais para anexar com segurança no PLAY.';
+      'A imagem é grande demais para anexar com segurança no DJ PRO AI.';
 
   static const String corruptImagePt =
       'Não foi possível ler a imagem. Tente outro arquivo.';

@@ -3,7 +3,7 @@ enum TimelineActor { play, user, system }
 
 extension TimelineActorLabel on TimelineActor {
   String get labelPt => switch (this) {
-    TimelineActor.play => 'PLAY',
+    TimelineActor.play => 'DJ PRO AI',
     TimelineActor.user => 'USER',
     TimelineActor.system => 'SYSTEM',
   };

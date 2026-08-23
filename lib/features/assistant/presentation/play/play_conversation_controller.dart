@@ -393,7 +393,7 @@ class PlayConversationController extends ChangeNotifier {
   int _recsViewed = 0;
 
   static const emptyGreeting =
-      'Olá, eu sou o PLAY. Posso ajudar a organizar informações do evento, '
+      'Olá, eu sou o DJ PRO AI. Posso ajudar a organizar informações do evento, '
       'identificar pendências, riscos e oportunidades comerciais.';
 
   static const suggestions = <String>[
@@ -620,7 +620,7 @@ class PlayConversationController extends ChangeNotifier {
           role: PlayMessageRole.play,
           text: replyText,
           createdAt: _clock().toUtc(),
-          originLabel: 'PLAY',
+          originLabel: 'DJ PRO AI',
           toolLabel: result.toolId,
           confidenceLabel: result.confidenceLabel,
           limitation: result.limitation,

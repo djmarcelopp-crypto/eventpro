@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -290,12 +292,6 @@ class PlayMessageBubble extends StatelessWidget {
                     onLoadFailure: onLocalPhotoPreviewFailure,
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    PlayLocalPhotoLimits.userDisclaimerPt,
-                    style: AppTextStyles.caption.copyWith(
-                      color: AppColors.secondaryText,
-                    ),
-                  ),
                   if (message.text.trim().isNotEmpty) const SizedBox(height: 8),
                 ],
                 if (message.text.trim().isNotEmpty)
@@ -1443,12 +1439,12 @@ class PlayAiConsentTransparencyDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Como o PLAY usará IA'),
+      title: const Text('Como o DJ PRO AI usará IA'),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
           child: Semantics(
-            label: 'Como o PLAY usará IA',
+            label: 'Como o DJ PRO AI usará IA',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1813,6 +1809,14 @@ class PlayComposer extends StatelessWidget {
     required this.onSend,
     this.focusNode,
     this.enabled = true,
+    this.speechStatus,
+    this.speechPartialText,
+    this.onMicTap,
+    this.micEnabled = true,
+    this.onFinishSpeech,
+    this.onCancelSpeech,
+    this.onAttachPhoto,
+    this.attachPhotoLabel = 'Anexar foto',
   });
 
   final TextEditingController controller;
@@ -1820,80 +1824,406 @@ class PlayComposer extends StatelessWidget {
   final VoidCallback onSend;
   final bool enabled;
 
+  /// Estado real da captura de voz (IDLE/OUVINDO/PROCESSANDO) — o
+  /// visualizador de áudio reage a ele.
+  final PlayLocalSpeechUiStatus? speechStatus;
+
+  /// Transcrição parcial exibida enquanto o DJ PRO AI ouve.
+  final String? speechPartialText;
+
+  /// Quando fornecido, exibe o botão de microfone integrado ao campo.
+  final VoidCallback? onMicTap;
+  final bool micEnabled;
+
+  /// Quando ouvindo, exibe os controles de finalizar/cancelar a captura.
+  final VoidCallback? onFinishSpeech;
+  final VoidCallback? onCancelSpeech;
+
+  /// Quando fornecido, exibe o botão de anexar mídia integrado ao campo.
+  final VoidCallback? onAttachPhoto;
+  final String attachPhotoLabel;
+
   @override
   Widget build(BuildContext context) {
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final status = speechStatus;
+    final listening = status == PlayLocalSpeechUiStatus.listening;
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.enter): onSend},
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: controller,
-              focusNode: focusNode,
-              enabled: enabled,
-              minLines: 1,
-              maxLines: 4,
-              decoration: const InputDecoration(
-                hintText: 'Digite uma mensagem para o PLAY…',
-                border: OutlineInputBorder(),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 1400),
+        curve: Curves.easeOut,
+        builder: (context, t, child) {
+          final glowAlpha = reducedMotion ? 0.0 : 0.55 * t;
+          return Container(
+            padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceVariant,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: status == PlayLocalSpeechUiStatus.listening
+                    ? AppColors.success.withValues(alpha: 0.55)
+                    : AppColors.primary.withValues(
+                        alpha: 0.28 + 0.35 * glowAlpha,
+                      ),
               ),
-              textInputAction: TextInputAction.send,
-              onSubmitted: enabled ? (_) => onSend() : null,
+              boxShadow: [
+                if (glowAlpha > 0)
+                  BoxShadow(
+                    color: AppColors.primary.withValues(
+                      alpha: 0.16 * glowAlpha,
+                    ),
+                    blurRadius: 18,
+                    spreadRadius: 0.5,
+                  ),
+              ],
             ),
-          ),
-          const SizedBox(width: 8),
-          Tooltip(
-            message: enabled ? 'Enviar' : 'Envio desabilitado',
-            child: IconButton(
-              onPressed: enabled ? onSend : null,
-              icon: Icon(
-                Icons.send,
-                color: enabled ? AppColors.primary : AppColors.secondaryText,
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (listening &&
+                    (speechPartialText != null ||
+                        onFinishSpeech != null ||
+                        onCancelSpeech != null)) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(0, 2, 10, 6),
+                    child: Row(
+                      children: [
+                        if (speechPartialText != null &&
+                            speechPartialText!.isNotEmpty)
+                          Expanded(
+                            child: Text(
+                              speechPartialText!,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.caption.copyWith(
+                                color: AppColors.secondaryText,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ),
+                        if (onFinishSpeech != null)
+                          TextButton(
+                            key: const Key('play_local_speech_finish'),
+                            onPressed: onFinishSpeech,
+                            child: const Text('Finalizar fala'),
+                          ),
+                        if (onCancelSpeech != null)
+                          TextButton(
+                            key: const Key('play_local_speech_cancel'),
+                            onPressed: onCancelSpeech,
+                            child: const Text('Cancelar fala'),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (onAttachPhoto != null) ...[
+                      Tooltip(
+                        message: attachPhotoLabel,
+                        child: IconButton(
+                          onPressed: enabled ? onAttachPhoto : null,
+                          icon: const Icon(
+                            Icons.add_photo_alternate_outlined,
+                            size: 20,
+                          ),
+                          color: AppColors.secondaryText,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                    ],
+                    if (onMicTap != null) ...[
+                      MouseRegion(
+                        cursor: micEnabled && enabled
+                            ? SystemMouseCursors.click
+                            : SystemMouseCursors.basic,
+                        child: Tooltip(
+                          message: enabled && micEnabled
+                              ? 'Falar com o DJ PRO AI'
+                              : 'Fala indisponível',
+                          child: IconButton(
+                            key: const Key('play_local_speech_start'),
+                            onPressed: enabled && micEnabled ? onMicTap : null,
+                            icon: Icon(
+                              Icons.mic_none,
+                              size: 20,
+                              color: listening
+                                  ? AppColors.success
+                                  : AppColors.secondaryText,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                    ],
+                    Expanded(
+                      child: TextField(
+                        controller: controller,
+                        focusNode: focusNode,
+                        enabled: enabled,
+                        minLines: 1,
+                        maxLines: 4,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: AppColors.white,
+                        ),
+                        cursorColor: AppColors.primary,
+                        decoration: InputDecoration(
+                          hintText: 'Fale ou digite o que precisa…',
+                          hintStyle: AppTextStyles.bodyMedium.copyWith(
+                            color: AppColors.secondaryText,
+                          ),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 12,
+                          ),
+                        ),
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: enabled ? (_) => onSend() : null,
+                      ),
+                    ),
+                    if (status != null &&
+                        (status == PlayLocalSpeechUiStatus.listening ||
+                            status ==
+                                PlayLocalSpeechUiStatus.processingFinalResult))
+                      _PlayVUMeter(
+                        status: status,
+                        reducedMotion: reducedMotion,
+                      ),
+                    const SizedBox(width: 6),
+                    MouseRegion(
+                      cursor: enabled
+                          ? SystemMouseCursors.click
+                          : SystemMouseCursors.basic,
+                      child: Tooltip(
+                        message: enabled ? 'Enviar' : 'Envio desabilitado',
+                        child: IconButton(
+                          onPressed: enabled ? onSend : null,
+                          style: IconButton.styleFrom(
+                            backgroundColor: enabled
+                                ? AppColors.primary
+                                : AppColors.surfaceVariant,
+                            disabledBackgroundColor: AppColors.surfaceVariant,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            minimumSize: const Size(44, 40),
+                          ),
+                          icon: Icon(
+                            Icons.send,
+                            size: 18,
+                            color: enabled
+                                ? AppColors.background
+                                : AppColors.secondaryText,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
 }
 
-class PlayEmptyState extends StatelessWidget {
-  const PlayEmptyState({super.key, required this.onSuggestion});
+/// Visualizador de áudio leve (VU) que reage ao estado real de fala.
+class _PlayVUMeter extends StatefulWidget {
+  const _PlayVUMeter({required this.status, required this.reducedMotion});
 
-  final ValueChanged<String> onSuggestion;
+  final PlayLocalSpeechUiStatus status;
+  final bool reducedMotion;
+
+  @override
+  State<_PlayVUMeter> createState() => _PlayVUMeterState();
+}
+
+class _PlayVUMeterState extends State<_PlayVUMeter>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _vu;
+
+  @override
+  void initState() {
+    super.initState();
+    _vu = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+    if (!widget.reducedMotion) {
+      _vu.repeat();
+    } else {
+      _vu.value = 0.5;
+    }
+  }
+
+  @override
+  void didUpdateWidget(_PlayVUMeter oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.reducedMotion != widget.reducedMotion) {
+      if (widget.reducedMotion) {
+        _vu.stop();
+        _vu.value = 0.5;
+      } else if (!_vu.isAnimating) {
+        _vu.repeat();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _vu.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _vu,
+      builder: (context, child) {
+        final t = widget.reducedMotion ? 0.5 : _vu.value;
+        final base =
+            widget.status == PlayLocalSpeechUiStatus.processingFinalResult
+            ? 6.0
+            : 10.0;
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            for (var i = 0; i < 5; i++)
+              Container(
+                width: 3,
+                height: 4 + base * (0.35 + 0.65 * _bar(i, t)),
+                margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(
+                    alpha: 0.55 + 0.45 * _bar(i, t),
+                  ),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  double _bar(int i, double t) {
+    final wave = math.sin(2 * math.pi * t + i * 1.1);
+    final pulse = 0.5 + 0.5 * math.sin(2 * math.pi * t * 2 + i * 0.7);
+    return 0.35 + 0.65 * (0.5 + 0.5 * wave) * (0.55 + 0.45 * pulse);
+  }
+}
+
+class PlayEmptyState extends StatefulWidget {
+  const PlayEmptyState({super.key, this.speechStatus});
+
+  /// Estado real da captura de voz — o avatar e as ondas reagem a ele.
+  final PlayLocalSpeechUiStatus? speechStatus;
+
+  _DjProAvatarInteraction get _interaction {
+    final s = speechStatus;
+    if (s == PlayLocalSpeechUiStatus.listening) {
+      return _DjProAvatarInteraction.listening;
+    }
+    if (s == PlayLocalSpeechUiStatus.requestingPermission ||
+        s == PlayLocalSpeechUiStatus.processingFinalResult) {
+      return _DjProAvatarInteraction.processing;
+    }
+    return _DjProAvatarInteraction.idle;
+  }
+
+  @override
+  State<PlayEmptyState> createState() => _PlayEmptyStateState();
+}
+
+class _PlayEmptyStateState extends State<PlayEmptyState>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _breath;
+
+  @override
+  void initState() {
+    super.initState();
+    _breath = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 5),
+    );
+    // Presença viva porém quieta: uma respiração completa (0→1) na entrada;
+    // em seguida o avatar se aquieta. Animações finitas e autotermináveis
+    // para pumpAndSettle dos testes e consumo de CPU em repouso.
+    _breath.forward();
+  }
+
+  @override
+  void dispose() {
+    _breath.dispose();
+    super.dispose();
+  }
+
+  void _reBreath() {
+    if (!_breath.isAnimating) {
+      _breath.forward(from: 0);
+    }
+  }
+
+  void _openRoute(String route) {
+    final router = GoRouter.of(context);
+    router.go(route);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final compact = width < 620;
+    final avatarSize = compact ? 148.0 : 248.0;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
+                constraints: const BoxConstraints(maxWidth: 760),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      PlayConversationController.emptyGreeting,
-                      style: AppTextStyles.bodyMedium,
-                      textAlign: TextAlign.center,
+                    const _DjProTitle(),
+                    const SizedBox(height: 12),
+                    const _DjProOnlineStatus(),
+                    const SizedBox(height: 18),
+                    MouseRegion(
+                      onEnter: (_) => _reBreath(),
+                      child: _DjProHeroAvatar(
+                        size: avatarSize,
+                        reducedMotion: reducedMotion,
+                        breath: _breath,
+                        interaction: widget._interaction,
+                      ),
                     ),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.center,
-                      children: [
-                        for (final s in PlayConversationController.suggestions)
-                          ActionChip(
-                            label: Text(s),
-                            onPressed: () => onSuggestion(s),
-                          ),
-                      ],
+                    const SizedBox(height: 18),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 560),
+                      child: Text(
+                        PlayConversationController.emptyGreeting,
+                        style: AppTextStyles.bodyLarge.copyWith(
+                          color: AppColors.secondaryText,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
+                    const SizedBox(height: 28),
+                    _DjProQuickCards(compact: compact, onOpen: _openRoute),
                   ],
                 ),
               ),
@@ -1902,6 +2232,431 @@ class PlayEmptyState extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+/// Estado real de interação do avatar — derivado do controller de conversa
+/// (fala + envio + resposta). Mantém o avatar como presença viva durante
+/// toda a experiência: IDLE → OUVINDO → PROCESSANDO → RESPONDENDO → IDLE.
+enum _DjProAvatarInteraction { idle, listening, processing, responding }
+
+/// Avatar 3D do DJ PRO AI com glow dourado respirando, halo de iluminação,
+/// ondas discretas e partículas sutis ao redor — a imagem em si nunca é
+/// deformada. O avatar é o protagonista: presença, profundidade e vida.
+class _DjProHeroAvatar extends StatelessWidget {
+  const _DjProHeroAvatar({
+    required this.size,
+    required this.reducedMotion,
+    required this.breath,
+    required this.interaction,
+  });
+
+  final double size;
+  final bool reducedMotion;
+  final AnimationController breath;
+  final _DjProAvatarInteraction interaction;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: breath,
+      builder: (context, child) {
+        final t = reducedMotion ? 0.5 : breath.value;
+        final listening = interaction == _DjProAvatarInteraction.listening;
+        // RESPONDENDO decai suavemente para IDLE conforme a animação de
+        // despertar (breath) se assenta — FINALIZAÇÃO sem timer nem loop.
+        final activity = switch (interaction) {
+          _DjProAvatarInteraction.listening => 1.0,
+          _DjProAvatarInteraction.processing => 0.85,
+          _DjProAvatarInteraction.responding => 0.55 * (1 - t),
+          _DjProAvatarInteraction.idle => 0.0,
+        };
+        final breathing = 1.0 + 0.03 * math.sin(2 * math.pi * t);
+        final glow =
+            0.55 +
+            0.45 * (0.5 + 0.5 * math.sin(2 * math.pi * t)) +
+            activity * 0.25;
+        return SizedBox(
+          width: size * 1.60,
+          height: size * 1.34,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // Halo de iluminação atrás do avatar (profundidade).
+              Container(
+                width: size * 1.28,
+                height: size * 1.28,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      AppColors.primary.withValues(alpha: 0.16 * glow + 0.05),
+                      AppColors.primary.withValues(alpha: 0.0),
+                    ],
+                    stops: const [0.25, 1.0],
+                  ),
+                ),
+              ),
+              CustomPaint(
+                size: Size(size * 1.60, size * 1.34),
+                painter: _DjProAmbientPainter(
+                  t: t,
+                  reducedMotion: reducedMotion,
+                  size: size,
+                  activity: activity,
+                  listening: listening,
+                ),
+              ),
+              Container(
+                width: size * 1.18,
+                height: size * 1.18,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.30 * glow),
+                      blurRadius: size * 0.34,
+                      spreadRadius: size * 0.05,
+                    ),
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.14 * glow),
+                      blurRadius: size * 0.20,
+                      spreadRadius: 0,
+                    ),
+                    if (listening)
+                      BoxShadow(
+                        color: AppColors.success.withValues(alpha: 0.24),
+                        blurRadius: size * 0.36,
+                        spreadRadius: size * 0.06,
+                      ),
+                  ],
+                ),
+              ),
+              Transform.translate(
+                offset: Offset(0, -size * 0.015 * (1 + 0.5 * activity)),
+                child: Transform.scale(
+                  scale: breathing,
+                  child: Image.asset(
+                    'assets/agenda/dj_pro_ai.png',
+                    width: size,
+                    height: size,
+                    fit: BoxFit.contain,
+                    gaplessPlayback: true,
+                    excludeFromSemantics: true,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Ondas de áudio quase imperceptíveis + partículas sutis ao redor do avatar.
+/// Reage ao estado real de fala: `activity` aumenta ondas e partículas.
+class _DjProAmbientPainter extends CustomPainter {
+  const _DjProAmbientPainter({
+    required this.t,
+    required this.reducedMotion,
+    required this.size,
+    this.activity = 0.0,
+    this.listening = false,
+  });
+
+  final double t;
+  final bool reducedMotion;
+  final double size;
+  final double activity;
+  final bool listening;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final gold = AppColors.primary;
+    final wave = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5 + activity * 0.8
+      ..strokeCap = StrokeCap.round
+      ..color = gold.withValues(alpha: 0.26 + activity * 0.30);
+
+    // Ondas laterais (VU sutil); concentram-se quando ouvindo/processando.
+    final base = this.size * 0.64;
+    for (var i = 0; i < 3; i++) {
+      final phase = reducedMotion ? 0.0 : t * 2 * math.pi * 2 + i * 0.9;
+      final r = base + i * this.size * 0.10;
+      final arc = (0.7 + 0.20 * math.sin(phase)) * (1.0 + activity * 0.55);
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: r),
+        -0.55 - arc,
+        arc * 2,
+        false,
+        wave,
+      );
+    }
+
+    // Anel de energia concentrada durante o processamento/escuta.
+    if (activity > 0) {
+      final pulse = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = gold.withValues(alpha: 0.36 * activity);
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: this.size * 0.62),
+        -0.5 - math.pi * (0.55 + 0.45 * activity),
+        math.pi * (0.5 + activity),
+        false,
+        pulse,
+      );
+    }
+
+    // Partículas discretas (mais vivas durante interação).
+    final particleCount = (7 + activity * 5).round();
+    final particle = Paint()
+      ..color = gold.withValues(alpha: 0.38 + activity * 0.3);
+    for (var i = 0; i < particleCount; i++) {
+      final phase = reducedMotion ? 0.25 * i : (t * 2 * math.pi + i * 1.7);
+      final angle = i * 1.256 + phase * 0.4;
+      final dist =
+          this.size * (0.74 + 0.11 * math.sin(phase) + activity * 0.06);
+      final p = Offset(
+        center.dx + dist * math.cos(angle),
+        center.dy + dist * math.sin(angle) * 0.7,
+      );
+      canvas.drawCircle(p, 1.8 + activity * 0.8, particle);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DjProAmbientPainter oldDelegate) =>
+      oldDelegate.t != t ||
+      oldDelegate.reducedMotion != reducedMotion ||
+      oldDelegate.size != size ||
+      oldDelegate.activity != activity ||
+      oldDelegate.listening != listening;
+}
+
+class _DjProOnlineStatus extends StatelessWidget {
+  const _DjProOnlineStatus();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.success.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.success.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.success,
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.success,
+                  blurRadius: 6,
+                  spreadRadius: 1,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 7),
+          Text(
+            'Online',
+            style: AppTextStyles.labelLarge.copyWith(
+              fontSize: 13,
+              color: AppColors.white,
+              letterSpacing: 0.4,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DjProTitle extends StatelessWidget {
+  const _DjProTitle();
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 620;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'DJ PRO AI',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: compact ? 30 : 40,
+            fontWeight: FontWeight.w700,
+            color: AppColors.white,
+            letterSpacing: 4.5,
+            shadows: [
+              Shadow(
+                color: AppColors.primary.withValues(alpha: 0.85),
+                blurRadius: 26,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'O assistente inteligente do EventPRO',
+          textAlign: TextAlign.center,
+          style: AppTextStyles.bodyMedium.copyWith(
+            color: AppColors.mutedWhite,
+            letterSpacing: 0.4,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DjProQuickCards extends StatelessWidget {
+  const _DjProQuickCards({required this.compact, required this.onOpen});
+
+  final bool compact;
+  final ValueChanged<String> onOpen;
+
+  static const _cards = <({String label, String route, int index})>[
+    (label: 'AGENDA', route: AppRoutes.agenda, index: 0),
+    (label: 'ORÇAMENTOS', route: AppRoutes.quotes, index: 1),
+    (label: 'OPERAÇÃO', route: AppRoutes.operationsLots, index: 2),
+    (label: 'ANÁLISE', route: AppRoutes.dashboard, index: 3),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final available = constraints.maxWidth;
+        final tileWidth = compact
+            ? (available / 2) - 6
+            : ((available / 4) - 6).clamp(120.0, 172.0).toDouble();
+        return Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          alignment: WrapAlignment.center,
+          children: [
+            for (final card in _cards)
+              _DjProQuickCard(
+                label: card.label,
+                width: tileWidth,
+                index: card.index,
+                onTap: () => onOpen(card.route),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _DjProQuickCard extends StatefulWidget {
+  const _DjProQuickCard({
+    required this.label,
+    required this.width,
+    required this.index,
+    required this.onTap,
+  });
+
+  final String label;
+  final double width;
+  final int index;
+  final VoidCallback onTap;
+
+  @override
+  State<_DjProQuickCard> createState() => _DjProQuickCardState();
+}
+
+class _DjProQuickCardState extends State<_DjProQuickCard> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedScale(
+        scale: _hovered ? 1.03 : 1.0,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: widget.onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: widget.width,
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              decoration: BoxDecoration(
+                color: _hovered ? AppColors.surfaceVariant : AppColors.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: _hovered
+                      ? AppColors.primary.withValues(alpha: 0.55)
+                      : AppColors.border,
+                ),
+                boxShadow: [
+                  if (_hovered)
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.14),
+                      blurRadius: 18,
+                      spreadRadius: 0,
+                    ),
+                ],
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      _cardGlyph(widget.index),
+                      style: const TextStyle(
+                        fontSize: 18,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      widget.label,
+                      style: AppTextStyles.titleSmall.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: _hovered
+                            ? AppColors.white
+                            : AppColors.mutedWhite,
+                        letterSpacing: 1.1,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _cardGlyph(int index) {
+    return switch (index) {
+      0 => '▤',
+      1 => '₣',
+      2 => '◉',
+      _ => '◈',
+    };
   }
 }
 
@@ -1920,7 +2675,7 @@ class PlayLoadingIndicator extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2),
           ),
           SizedBox(width: 8),
-          Text('PLAY processando…', style: AppTextStyles.bodyMedium),
+          Text('DJ PRO AI processando…', style: AppTextStyles.bodyMedium),
         ],
       ),
     );
@@ -2521,7 +3276,7 @@ class PlayOrchestratorDebugPanel extends StatelessWidget {
       return const PlaySectionCard(
         title: 'Orchestrator Debug',
         child: Text(
-          'Nenhum plano de sessão ainda. Envie uma mensagem no PLAY.',
+          'Nenhum plano de sessão ainda. Envie uma mensagem no DJ PRO AI.',
           style: AppTextStyles.bodyMedium,
         ),
       );
@@ -2573,7 +3328,7 @@ class PlayContextMemoryDebugPanel extends StatelessWidget {
       return const PlaySectionCard(
         title: 'Context Memory Debug',
         child: Text(
-          'Nenhum contexto de sessão ainda. Envie uma mensagem no PLAY.',
+          'Nenhum contexto de sessão ainda. Envie uma mensagem no DJ PRO AI.',
           style: AppTextStyles.bodyMedium,
         ),
       );
@@ -2819,17 +3574,28 @@ class PlayWorkspacePanel extends StatefulWidget {
 }
 
 class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   late final PlayConversationController _controller;
   late final TextEditingController _composer;
   late final FocusNode _composerFocus;
   final _scroll = ScrollController();
   String? _appliedSpeechEditSessionId;
 
+  /// Despertar finito do avatar vivo na conversa: cada transição real de
+  /// estado (ouvir/processar/responder) dispara um pulso curto e autoterminável.
+  /// Respeita reduced motion, é descartado em dispose e não gera loop em
+  /// repouso (pumpAndSettle-friendly).
+  late final AnimationController _avatarWake;
+  _DjProAvatarInteraction _lastAvatarInteraction = _DjProAvatarInteraction.idle;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _avatarWake = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    );
     _composer = TextEditingController();
     _composerFocus = FocusNode();
     _controller =
@@ -2847,6 +3613,24 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
     _controller.addListener(_onChanged);
   }
 
+  /// Estado real de interação do avatar, derivado da conversa viva.
+  _DjProAvatarInteraction get _avatarInteraction {
+    final s = _controller.speechStatus;
+    if (s == PlayLocalSpeechUiStatus.listening) {
+      return _DjProAvatarInteraction.listening;
+    }
+    if (s == PlayLocalSpeechUiStatus.requestingPermission ||
+        s == PlayLocalSpeechUiStatus.processingFinalResult) {
+      return _DjProAvatarInteraction.processing;
+    }
+    if (_controller.isSending) return _DjProAvatarInteraction.processing;
+    final msgs = _controller.messages;
+    if (msgs.isNotEmpty && msgs.last.role == PlayMessageRole.play) {
+      return _DjProAvatarInteraction.responding;
+    }
+    return _DjProAvatarInteraction.idle;
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.inactive ||
@@ -2860,6 +3644,14 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
     if (!mounted) return;
     _tryApplyPendingSpeechEdit();
     setState(() {});
+    // Avatar vivo: um pulso curto e finito a cada transição real de estado.
+    final next = _avatarInteraction;
+    if (next != _lastAvatarInteraction) {
+      _lastAvatarInteraction = next;
+      if (!MediaQuery.disableAnimationsOf(context)) {
+        _avatarWake.forward(from: 0);
+      }
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
         _scroll.jumpTo(_scroll.position.maxScrollExtent);
@@ -2904,6 +3696,7 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _avatarWake.dispose();
     _controller.removeListener(_onChanged);
     if (widget.controller == null) {
       _controller.dispose();
@@ -3029,6 +3822,13 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
     final panels = _buildPanels();
 
     if (wide) {
+      final isEmptyState =
+          _controller.messages.isEmpty && !_controller.isSending;
+      // Estado vazio: experiência centralizada, sem painel direito vazio.
+      // O espaço negativo é parte do design premium.
+      if (isEmptyState) {
+        return conversation;
+      }
       return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -3073,35 +3873,52 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
   Widget _buildConversation() {
     final msgs = _controller.messages;
     final sending = _controller.isSending;
+    final hasConversation = msgs.isNotEmpty || sending;
+    final showClearOnly = !hasConversation && _controller.isSpeechBusy;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'PLAY — Assistente inteligente do EventPRO',
-                style: AppTextStyles.titleSmall,
-              ),
+        if (hasConversation)
+          SizedBox(
+            height: 116,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                _DjProHeroAvatar(
+                  size: 84,
+                  reducedMotion: MediaQuery.disableAnimationsOf(context),
+                  breath: _avatarWake,
+                  interaction: _avatarInteraction,
+                ),
+                Positioned(
+                  right: 0,
+                  top: 6,
+                  child: Tooltip(
+                    message: 'Limpar conversa',
+                    child: IconButton(
+                      onPressed: _controller.clearConversation,
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            Tooltip(
+          )
+        else if (showClearOnly)
+          Align(
+            alignment: Alignment.centerRight,
+            child: Tooltip(
               message: 'Limpar conversa',
               child: IconButton(
                 onPressed: _controller.clearConversation,
                 icon: const Icon(Icons.delete_outline),
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 8),
+          ),
+        const SizedBox(height: 4),
         Expanded(
           child: msgs.isEmpty && !sending
-              ? PlayEmptyState(
-                  onSuggestion: (s) {
-                    _composer.text = s;
-                    _send();
-                  },
-                )
+              ? PlayEmptyState(speechStatus: _controller.speechStatus)
               : SingleChildScrollView(
                   controller: _scroll,
                   child: Column(
@@ -3136,9 +3953,8 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
                           authorizedLocalDebugEnabled: widget
                               .capabilities
                               .canPlayAuthorizedLocalModelExecutionDebug,
-                          modelOutputIntegrityEnabled: widget
-                              .capabilities
-                              .canPlayModelOutputIntegrity,
+                          modelOutputIntegrityEnabled:
+                              widget.capabilities.canPlayModelOutputIntegrity,
                           modelOutputIntegrityDebugEnabled: widget
                               .capabilities
                               .canPlayModelOutputIntegrityDebug,
@@ -3186,14 +4002,9 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          PlayLocalPhotoLimits.userDisclaimerPt,
-                          style: AppTextStyles.caption.copyWith(
-                            color: AppColors.secondaryText,
-                          ),
-                        ),
                         TextButton(
-                          onPressed: sending ||
+                          onPressed:
+                              sending ||
                                   _controller.isPhotoBusy ||
                                   _controller.isSpeechBusy
                               ? null
@@ -3206,108 +4017,26 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
                 ],
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: !_controller.canAttachLocalPhoto ||
-                        sending ||
-                        _controller.isSpeechBusy
-                    ? null
-                    : () => _controller.attachLocalPhoto(),
-                icon: const Icon(Icons.photo_outlined, size: 18),
-                label: Text(
-                  _controller.draftPhotoAttachment == null
-                      ? 'Anexar foto'
-                      : 'Substituir foto',
-                ),
-              ),
-            ),
-          ),
         ],
         if (widget.capabilities.canPlayLocalSpeechInput &&
             widget.speechPort != null &&
-            widget.speechPort!.isPlatformSupported) ...[
-          if (_controller.speechErrorMessage != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                _controller.speechErrorMessage!,
-                style: AppTextStyles.caption.copyWith(color: Colors.redAccent),
-              ),
-            ),
-          if (_controller.isSpeechBusy &&
-              _controller.speechPartialText != null &&
-              _controller.speechPartialText!.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                _controller.speechPartialText!,
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.secondaryText,
-                  fontStyle: FontStyle.italic,
-                ),
-              ),
-            ),
+            widget.speechPort!.isPlatformSupported &&
+            _controller.speechErrorMessage != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (!_controller.isSpeechBusy)
-                  OutlinedButton.icon(
-                    key: const Key('play_local_speech_start'),
-                    onPressed: sending || !_controller.canStartLocalSpeech
-                        ? null
-                        : () => unawaited(_startSpeech()),
-                    icon: const Icon(Icons.mic_none, size: 18),
-                    label: const Text('Falar com o PLAY'),
-                  ),
-                if (_controller.speechStatus ==
-                    PlayLocalSpeechUiStatus.listening) ...[
-                  FilledButton.tonalIcon(
-                    key: const Key('play_local_speech_finish'),
-                    onPressed: () => unawaited(_controller.finishLocalSpeech()),
-                    icon: const Icon(Icons.check, size: 18),
-                    label: const Text('Finalizar fala'),
-                  ),
-                  OutlinedButton(
-                    key: const Key('play_local_speech_cancel'),
-                    onPressed: () => unawaited(_controller.cancelLocalSpeech()),
-                    child: const Text('Cancelar fala'),
-                  ),
-                ],
-                if (_controller.speechStatus ==
-                    PlayLocalSpeechUiStatus.processingFinalResult)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ),
-                if (_controller.speechStatus ==
-                    PlayLocalSpeechUiStatus.requestingPermission)
-                  Text(
-                    'Solicitando permissão…',
-                    style: AppTextStyles.caption.copyWith(
-                      color: AppColors.secondaryText,
-                    ),
-                  ),
-              ],
+            child: Text(
+              _controller.speechErrorMessage!,
+              style: AppTextStyles.caption.copyWith(color: Colors.redAccent),
             ),
           ),
-        ],
         if (widget.capabilities.canPlayFollowUpContinuity &&
             _controller.continuityBannerAnchor != null &&
             _controller.followUpAnchorPhase != PlayFollowUpAnchorPhase.none)
           PlayFollowUpContinuityBanner(
             anchor: _controller.continuityBannerAnchor!,
             phase: _controller.followUpAnchorPhase,
-            cancelEnabled: !sending &&
+            cancelEnabled:
+                !sending &&
                 !_controller.isPhotoBusy &&
                 !_controller.isSpeechBusy,
             onCancel: _controller.cancelFollowUpAnchor,
@@ -3316,9 +4045,33 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
           controller: _composer,
           focusNode: _composerFocus,
           onSend: _send,
-          enabled: !sending &&
-              !_controller.isPhotoBusy &&
-              !_controller.isSpeechBusy,
+          enabled:
+              !sending && !_controller.isPhotoBusy && !_controller.isSpeechBusy,
+          speechStatus: _controller.speechStatus,
+          speechPartialText: _controller.isSpeechBusy
+              ? _controller.speechPartialText
+              : null,
+          onMicTap:
+              widget.capabilities.canPlayLocalSpeechInput &&
+                  widget.speechPort != null &&
+                  widget.speechPort!.isPlatformSupported
+              ? () => unawaited(_startSpeech())
+              : null,
+          micEnabled: _controller.canStartLocalSpeech,
+          onFinishSpeech:
+              _controller.speechStatus == PlayLocalSpeechUiStatus.listening
+              ? () => unawaited(_controller.finishLocalSpeech())
+              : null,
+          onCancelSpeech:
+              _controller.speechStatus == PlayLocalSpeechUiStatus.listening
+              ? () => unawaited(_controller.cancelLocalSpeech())
+              : null,
+          onAttachPhoto: widget.capabilities.canPlayLocalPhotoAttach
+              ? () => _controller.attachLocalPhoto()
+              : null,
+          attachPhotoLabel: _controller.draftPhotoAttachment == null
+              ? 'Anexar foto'
+              : 'Substituir foto',
         ),
       ],
     );
@@ -3507,15 +4260,6 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
               ],
             ),
           ),
-        const SizedBox(height: 8),
-        PlayMultimodalAnalysisCard(
-          model:
-              _controller.multimodal ??
-              PlayMultimodalSummaryViewModel(
-                enabled: widget.capabilities.canMultimodalIntelligence,
-                empty: true,
-              ),
-        ),
       ],
     );
   }
@@ -3551,8 +4295,7 @@ class PlayAuthorizedLocalExecutionOutputPanel extends StatelessWidget {
       integrity025: integrity,
       integrityCapEnabled: integrityCapEnabled,
     );
-    final ok =
-        result!.status == PlayAuthorizedLocalExecutionStatus.completed;
+    final ok = result!.status == PlayAuthorizedLocalExecutionStatus.completed;
     return PlaySectionCard(
       title: panelTitlePt,
       child: Column(
@@ -3652,10 +4395,7 @@ class PlayAuthorizedLocalExecutionDebugPanel extends StatelessWidget {
 
 /// FEATURE-025 — debug panel (opaque keys only; gated by capability).
 class PlayModelOutputIntegrityDebugPanel extends StatelessWidget {
-  const PlayModelOutputIntegrityDebugPanel({
-    super.key,
-    required this.model,
-  });
+  const PlayModelOutputIntegrityDebugPanel({super.key, required this.model});
 
   final PlayModelOutputIntegrityDebugViewModel model;
 

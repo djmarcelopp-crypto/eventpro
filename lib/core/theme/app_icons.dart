@@ -17,6 +17,10 @@ enum AppIconGlyph {
   /// PLAY — estrela de 4 pontas.
   play,
 
+  /// DJ PRO AI — headphones com símbolo triangular dourado (identidade do
+  /// assistente 3D).
+  djPro,
+
   /// Clientes — duas pessoas.
   clients,
 
@@ -188,6 +192,8 @@ class _AppIconPainter extends CustomPainter {
         return _operations();
       case AppIconGlyph.play:
         return _play();
+      case AppIconGlyph.djPro:
+        return _djPro();
       case AppIconGlyph.clients:
         return _clients();
       case AppIconGlyph.catalog:
@@ -307,6 +313,29 @@ class _AppIconPainter extends CustomPainter {
       ..lineTo(9.6, 14.4)
       ..lineTo(2.5, 12)
       ..lineTo(9.6, 9.6)
+      ..close();
+  }
+
+  /// DJ PRO AI — arco de headphones sobre um triângulo central (o símbolo do
+  /// assistente), traço único na grade 24×24.
+  Path _djPro() {
+    return Path()
+      // Arco do headphone (headband).
+      ..moveTo(5.5, 13.2)
+      ..cubicTo(5.5, 8.2, 8.2, 5.2, 12, 5.2)
+      ..cubicTo(15.8, 5.2, 18.5, 8.2, 18.5, 13.2)
+      // Earcup esquerdo.
+      ..moveTo(5.5, 13.2)
+      ..cubicTo(5.5, 15.4, 6.6, 16.6, 7.8, 16.6)
+      ..cubicTo(9, 16.6, 9.6, 15.6, 9.6, 14.2)
+      // Earcup direito.
+      ..moveTo(18.5, 13.2)
+      ..cubicTo(18.5, 15.4, 17.4, 16.6, 16.2, 16.6)
+      ..cubicTo(15, 16.6, 14.4, 15.6, 14.4, 14.2)
+      // Símbolo triangular central.
+      ..moveTo(12, 10.4)
+      ..lineTo(13.6, 13.4)
+      ..lineTo(10.4, 13.4)
       ..close();
   }
 
@@ -723,9 +752,7 @@ class _AppIconPainter extends CustomPainter {
 
   Path _search() {
     return Path()
-      ..addOval(
-        Rect.fromCircle(center: const Offset(10.5, 10.5), radius: 6.3),
-      )
+      ..addOval(Rect.fromCircle(center: const Offset(10.5, 10.5), radius: 6.3))
       ..moveTo(15.2, 15.2)
       ..lineTo(20.5, 20.5);
   }

@@ -116,13 +116,15 @@ void main() {
       expect(find.text('EVENTPRO'), findsOneWidget);
     });
 
-    test('PLAY destination exists and maps to /assistant', () {
+    test('DJ PRO AI destination exists and maps to /assistant', () {
       expect(AppRoutes.assistant, '/assistant');
-      final play = appShellDestinations.firstWhere((d) => d.label == 'PLAY');
+      final play = appShellDestinations.firstWhere(
+        (d) => d.label == 'DJ PRO AI',
+      );
       expect(play.route, AppRoutes.assistant);
       expect(
         appShellSelectedIndex(AppRoutes.assistant),
-        appShellDestinations.indexWhere((d) => d.label == 'PLAY'),
+        appShellDestinations.indexWhere((d) => d.label == 'DJ PRO AI'),
       );
     });
 
@@ -164,7 +166,7 @@ void main() {
       expect(appShellSelectedIndex(AppRoutes.dashboard), overviewIndex);
     });
 
-    testWidgets('rail selects PLAY when location is /assistant', (
+    testWidgets('rail selects DJ PRO AI when location is /assistant', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(const Size(1100, 800));
@@ -178,7 +180,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(PlayPage), findsOneWidget);
-      expect(find.text('PLAY'), findsWidgets);
+      expect(find.text('DJ PRO AI'), findsWidgets);
       expect(find.text('Assistente inteligente do EventPRO'), findsOneWidget);
 
       final rail = tester.widget<NavigationRail>(
@@ -186,7 +188,7 @@ void main() {
       );
       expect(
         rail.selectedIndex,
-        appShellDestinations.indexWhere((d) => d.label == 'PLAY'),
+        appShellDestinations.indexWhere((d) => d.label == 'DJ PRO AI'),
       );
     });
   });

@@ -134,13 +134,14 @@ void main() {
       expect(find.textContaining('canEventPreparation'), findsOneWidget);
     });
 
-    testWidgets('8 suggestion chip', (tester) async {
+    testWidgets('8 empty state sem sugestões', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(body: PlayWorkspacePanel(capabilities: caps)),
         ),
       );
-      expect(find.textContaining('Meu evento está pronto?'), findsOneWidget);
+      expect(find.textContaining('Meu evento está pronto?'), findsNothing);
+      expect(find.text('Fale ou digite o que precisa…'), findsOneWidget);
     });
 
     testWidgets('9 pipeline reply', (tester) async {

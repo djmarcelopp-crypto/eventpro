@@ -52,7 +52,7 @@ class LocalPlayResponseBuilderEngine {
           id: 'lim|insufficient|no-sources',
           code: 'insufficient_context',
           message:
-              'Contexto PLAY insuficiente: nenhuma fonte consolidada disponível.',
+              'Contexto DJ PRO AI insuficiente: nenhuma fonte consolidada disponível.',
         ),
       );
     } else if (!hasSubstance) {

@@ -57,7 +57,7 @@ class PlayPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('PLAY', style: AppTextStyles.titleMedium),
+            Text('DJ PRO AI', style: AppTextStyles.titleMedium),
             Text(
               'Assistente inteligente do EventPRO',
               style: AppTextStyles.caption.copyWith(

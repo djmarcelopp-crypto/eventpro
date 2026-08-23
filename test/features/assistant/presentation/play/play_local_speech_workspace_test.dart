@@ -28,7 +28,8 @@ class _FakeSpeechPort implements PlayLocalSpeechPort {
   Stream<PlayLocalSpeechEvent> get events => _controller.stream;
 
   @override
-  Future<PlayLocalSpeechProbeResult> probe() async => PlayLocalSpeechProbeResult(
+  Future<PlayLocalSpeechProbeResult> probe() async =>
+      PlayLocalSpeechProbeResult(
         supported: platformSupported,
         localeId: PlayLocalSpeechLimits.localeId,
         recognizerAvailable: platformSupported,
@@ -118,12 +119,11 @@ AssistantCapabilities _caps({bool speech = true, bool photo = true}) =>
 PlayConversationController _ctrl(
   _FakeSpeechPort port, {
   DateTime Function()? clock,
-}) =>
-    PlayConversationController(
-      capabilities: _caps(),
-      speechPort: port,
-      clock: clock,
-    );
+}) => PlayConversationController(
+  capabilities: _caps(),
+  speechPort: port,
+  clock: clock,
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -286,21 +286,24 @@ void main() {
     expect(c.pendingSpeechComposerEdit, isNull);
   });
 
-  test('permission pending + dispose rejects late permission callback', () async {
-    final port = _FakeSpeechPort()..holdStart = true;
-    final c = _ctrl(port);
+  test(
+    'permission pending + dispose rejects late permission callback',
+    () async {
+      final port = _FakeSpeechPort()..holdStart = true;
+      final c = _ctrl(port);
 
-    final startFuture = c.startLocalSpeech(
-      composerText: '',
-      selectionBase: 0,
-      selectionExtent: 0,
-    );
-    await Future<void>.delayed(Duration.zero);
-    c.dispose();
-    port.releaseHeldStart();
-    await startFuture;
-    expect(port.engineStarted, isFalse);
-  });
+      final startFuture = c.startLocalSpeech(
+        composerText: '',
+        selectionBase: 0,
+        selectionExtent: 0,
+      );
+      await Future<void>.delayed(Duration.zero);
+      c.dispose();
+      port.releaseHeldStart();
+      await startFuture;
+      expect(port.engineStarted, isFalse);
+    },
+  );
 
   test('late permission failure after cancel is ignored', () async {
     final port = _FakeSpeechPort()..holdStart = true;
@@ -320,8 +323,9 @@ void main() {
     expect(c.speechErrorMessage, isNull);
   });
 
-  testWidgets('empty sanitized partial does not cancel silence timeout',
-      (tester) async {
+  testWidgets('empty sanitized partial does not cancel silence timeout', (
+    tester,
+  ) async {
     final port = _FakeSpeechPort();
     final c = _ctrl(port);
     addTearDown(c.dispose);
@@ -513,42 +517,46 @@ void main() {
 
   test('speech flow prints no transcript', () async {
     final lines = <String>[];
-    await runZoned(() async {
-      final port = _FakeSpeechPort();
-      final c = _ctrl(port);
-      addTearDown(c.dispose);
-      await c.startLocalSpeech(
-        composerText: 'x',
-        selectionBase: 1,
-        selectionExtent: 1,
-      );
-      final session = c.speechSessionId!;
-      port.emit(
-        PlayLocalSpeechEvent(
-          sessionId: session,
-          type: PlayLocalSpeechEventType.partial,
-          text: 'segredo parcial',
-        ),
-      );
-      await Future<void>.delayed(Duration.zero);
-      await c.finishLocalSpeech();
-      port.emit(
-        PlayLocalSpeechEvent(
-          sessionId: session,
-          type: PlayLocalSpeechEventType.finalResult,
-          text: 'segredo final',
-        ),
-      );
-      await Future<void>.delayed(Duration.zero);
-      c.consumePendingSpeechComposerEdit();
-    }, zoneSpecification: ZoneSpecification(
-      print: (self, parent, zone, line) => lines.add(line),
-    ));
+    await runZoned(
+      () async {
+        final port = _FakeSpeechPort();
+        final c = _ctrl(port);
+        addTearDown(c.dispose);
+        await c.startLocalSpeech(
+          composerText: 'x',
+          selectionBase: 1,
+          selectionExtent: 1,
+        );
+        final session = c.speechSessionId!;
+        port.emit(
+          PlayLocalSpeechEvent(
+            sessionId: session,
+            type: PlayLocalSpeechEventType.partial,
+            text: 'segredo parcial',
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        await c.finishLocalSpeech();
+        port.emit(
+          PlayLocalSpeechEvent(
+            sessionId: session,
+            type: PlayLocalSpeechEventType.finalResult,
+            text: 'segredo final',
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        c.consumePendingSpeechComposerEdit();
+      },
+      zoneSpecification: ZoneSpecification(
+        print: (self, parent, zone, line) => lines.add(line),
+      ),
+    );
     expect(lines, isEmpty);
   });
 
-  testWidgets('workspace shows Falar CTA and applies final into composer',
-      (tester) async {
+  testWidgets('workspace shows Falar CTA and applies final into composer', (
+    tester,
+  ) async {
     final port = _FakeSpeechPort();
     final controller = PlayConversationController(
       capabilities: _caps(photo: false),
@@ -569,7 +577,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Falar com o PLAY'), findsOneWidget);
+    expect(find.byTooltip('Falar com o DJ PRO AI'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Antes ');
     await tester.tap(find.byKey(const Key('play_local_speech_start')));
     await tester.pump();
@@ -633,7 +641,9 @@ void main() {
     expect(find.text('Finalizar fala'), findsNothing);
   });
 
-  testWidgets('clear conversation cancels active speech safely', (tester) async {
+  testWidgets('clear conversation cancels active speech safely', (
+    tester,
+  ) async {
     final port = _FakeSpeechPort();
     final controller = PlayConversationController(
       capabilities: _caps(photo: false),
@@ -693,8 +703,9 @@ void main() {
     expect(controller.pendingSpeechComposerEdit, isNull);
   });
 
-  testWidgets('composer join spaces place caret after inserted text',
-      (tester) async {
+  testWidgets('composer join spaces place caret after inserted text', (
+    tester,
+  ) async {
     final port = _FakeSpeechPort();
     final controller = PlayConversationController(
       capabilities: _caps(photo: false),

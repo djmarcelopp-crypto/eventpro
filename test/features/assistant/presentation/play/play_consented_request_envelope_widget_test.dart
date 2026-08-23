@@ -236,7 +236,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Como o PLAY usará IA'), findsOneWidget);
+      expect(find.text('Como o DJ PRO AI usará IA'), findsOneWidget);
     });
 
     testWidgets('144 debug panel hidden without cap', (tester) async {

@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
+import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -13,27 +14,30 @@ import '../providers/agenda_quick_notes_provider.dart';
 import '../utils/agenda_availability_assistant_service.dart';
 import '../utils/agenda_availability_request_parser.dart';
 
-/// PLAY 024 v1.1 §2 — estados de interação da IA da Agenda. O ícone superior
-/// (símbolo triangular proprietário) indica o estado corrente com animação
-/// discreta.
+/// PLAY 024 v1.1 §2 — estados de interação da IA da Agenda. O DJ PRO AI
+/// (modelo 3D oficial `DJ PRO AI 3D.png`) indica o estado corrente com
+/// micro-animações de ambiente ([_DjAmbientPainter]) ao redor da imagem.
 enum AgendaAssistantUiState { idle, listening, processing, responding, error }
 
-/// "AGENDA PRO IA" — camada VISUAL premium do card de consulta da Agenda
-/// Inteligente (PLAY 021 / BLOCO 4).
+const Color _djGold = Color(0xFFD4AF37);
+const Color _djGreen = Color(0xFF34C759);
+
+/// "DJ PRO AI" — camada VISUAL premium do card de consulta da Agenda
+/// Inteligente (PLAY 021 / BLOCO 4), referência oficial `DJ PRO AI 3D.png`.
 ///
-/// Reproduz o Design Freeze (posição 31). **Somente a apresentação muda**: a
-/// lógica de consulta (parser/assistant), o estado e o fluxo permanecem
-/// exatamente como antes — a Agenda Inteligente não é removida nem alterada.
+/// **Somente a apresentação muda**: a lógica de consulta (parser/assistant),
+/// o estado e o fluxo permanecem exatamente como antes — a Agenda Inteligente
+/// não é removida nem alterada.
 ///
 /// Layout reproduzido:
-/// - Título pequeno "AGENDA PRO IA" (letter spacing discreto).
-/// - Saudação "Bom dia." em destaque.
-/// - "Você possui 4 compromissos hoje." + "Existe um conflito às 14h."
-///   (com "14h" em dourado).
-/// - Sparkle dourado no canto superior direito.
-/// - Input quiet premium ("Pergunte qualquer coisa sobre sua agenda"): altura
-///   baixa, borda extremamente discreta, fundo levemente distinto, ícone de
-///   enviar minimalista.
+/// - Avatar DJ PRO AI — IMAGEM 3D ORIGINAL (referência `DJ PRO AI 3D.png`),
+///   extraída para `assets/agenda/dj_pro_ai.png`, com micro-animações ao REDOR
+///   (glow, ondas, partículas, VU) — nunca redesenhada por CustomPainter.
+/// - Label "DJ PRO AI" (tracking aberto).
+/// - Saudação "Bom dia, Marcelo." em destaque.
+/// - Input quiet premium ("Pergunte sobre sua agenda..."): altura baixa,
+///   borda extremamente discreta, fundo levemente distinto, ícone de enviar
+///   minimalista.
 /// - Muito respiro e silêncio visual.
 class AgendaAvailabilityQueryCard extends ConsumerStatefulWidget {
   const AgendaAvailabilityQueryCard({
@@ -60,6 +64,21 @@ class _AgendaAvailabilityQueryCardState
   final _controller = TextEditingController();
   final _focusNode = FocusNode();
 
+  /// DJ PRO AI — avatar oficial 3D (SOMENTE A CABEÇA extraída da referência
+  /// `DJ PRO AI 3D.png`, recortada para `assets/agenda/dj_pro_ai.png`,
+  /// proporção ~1:1). O personagem (cabeça + headphones + colar) é exibido
+  /// inteiro e centralizado com `BoxFit.contain` — nunca esticado nem
+  /// cortado. O canvas é maior que a imagem para dar espaço às ondas/glow/
+  /// partículas ao redor; o [CustomPaint] anima apenas o entorno.
+  ///
+  /// PRESENÇA — tamanho aumentado (~1,5×) para o personagem ter presença
+  /// física real no card, com respiro ao redor (o canvas continua maior que a
+  /// imagem em todos os lados).
+  static const double _avatarCanvasWidth = 360;
+  static const double _avatarCanvasHeight = 225;
+  static const double _avatarImageWidth = 150;
+  static const double _avatarImageHeight = 150;
+
   // PLAY 024 v1.1 §2 — voz: reconhecedor nativo (macOS já configurado com
   // audio-input entitlement + NSSpeechRecognitionUsageDescription).
   final SpeechToText _speech = SpeechToText();
@@ -67,19 +86,20 @@ class _AgendaAvailabilityQueryCardState
   AgendaAssistantUiState _uiState = AgendaAssistantUiState.idle;
   bool _greetingHidden = false;
 
-  // Orbe de PRESENÇA da Intelligence: respiração/pulso extremamente lento
-  // (ciclo de 3s) — vivo mas quieto. É a assinatura visual (Design Freeze).
-  // O pulso é FINITO (~2 ciclos completos e retorna ao repouso) para nunca
-  // manter frames infinitos: nem pumpAndSettle dos testes nem consumo de
-  // CPU em repouso.
-  late final AnimationController _pulseController;
+  // Respiro do avatar DJ: finito na entrada (~2.6s) e reacendido no hover —
+  // vivo mas quieto. É a assinatura visual (referência DJ PRO AI 3D).
+  late final AnimationController _breathController;
 
-  // PLAY 024 §2 — MICROINTERAÇÃO: ao abrir a Agenda, o LED "ATIVO" acende
-  // suavemente (fade-in do halo verde em ~1s) e permanece estático. Finito e
-  // autoterminável: não mantém animação contínua e o estado final é idêntico
-  // ao repouso (não altera a MASTER congelada nem o golden).
-  late final AnimationController _statusRevealController;
-  late final Animation<double> _statusRevealAnimation;
+  // Loop de ESTADO: animação contínua SOMENTE em estados transitórios
+  // (listening/processing/responding). No repouso fica parado — nunca mantém
+  // frames infinitos: nem pumpAndSettle dos testes nem consumo de CPU.
+  late final AnimationController _stateController;
+
+  // NOTIFICAÇÃO: pulso curto e elegante ao receber nova resposta (finito).
+  late final AnimationController _notificationController;
+
+  // Revelação inicial do avatar (fade-in suave, finito).
+  late final AnimationController _revealController;
 
   AgendaAvailabilityResponse? _response;
   bool _isQuerying = false;
@@ -87,27 +107,31 @@ class _AgendaAvailabilityQueryCardState
   @override
   void initState() {
     super.initState();
-    _pulseController = AnimationController(
+    _breathController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 2),
-      lowerBound: 0.85,
-      upperBound: 1.0,
+      duration: const Duration(milliseconds: 3400),
     );
-    // PRESENÇA viva porém quieta: um respiro lento (0.85→1.0 em 2s) na
-    // entrada; em seguida o orbe se aquieta. Só volta a respirar sob
+    // PRESENÇA viva porém quieta: uma respiração completa (0→1→0) na
+    // entrada; em seguida o avatar se aquieta. Só volta a respirar sob
     // interação (hover/foco). Como a animação é finita e autoterminável, os
-    // pumpAndSettle e SnackBars dos testes sempre convergem em ~2s.
-    _pulseController.forward();
+    // pumpAndSettle e SnackBars dos testes sempre convergem em ~3.4s.
+    _breathController.forward();
 
-    _statusRevealController = AnimationController(
+    _stateController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 950),
+      duration: const Duration(milliseconds: 1600),
     );
-    _statusRevealAnimation = CurvedAnimation(
-      parent: _statusRevealController,
-      curve: Curves.easeOut,
+
+    _notificationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
     );
-    _statusRevealController.forward();
+
+    _revealController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    );
+    _revealController.forward();
 
     // PLAY 024 v1.1 §2 — comportamento similar a ChatGPT: ao focar no campo,
     // a saudação desaparece e o cursor fica pronto para digitação.
@@ -122,8 +146,10 @@ class _AgendaAvailabilityQueryCardState
   @override
   void dispose() {
     _speech.cancel();
-    _statusRevealController.dispose();
-    _pulseController.dispose();
+    _revealController.dispose();
+    _notificationController.dispose();
+    _stateController.dispose();
+    _breathController.dispose();
     _controller.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -177,6 +203,10 @@ class _AgendaAvailabilityQueryCardState
         _response = response;
         _uiState = AgendaAssistantUiState.responding;
       });
+
+      // NOTIFICAÇÃO — pulso curto e elegante no avatar ao receber nova
+      // resposta. Finito e autoterminável (~900ms).
+      _notificationController.forward(from: 0);
 
       // PLAY 024 §5 — pedido de NOTA RÁPIDA: a IA captura o texto e o
       // persistimos vinculado ao dia em foco (sem formulário). O erro de
@@ -257,9 +287,51 @@ class _AgendaAvailabilityQueryCardState
   Widget build(BuildContext context) {
     final response = _response;
 
+    // Governa o loop de animação do avatar conforme o estado corrente
+    // (contínuo apenas nos estados transitórios).
+    _syncStateAnimations();
+
+    return _buildCard(response);
+  }
+
+  /// SOMENTE PARA DIAGNÓSTICO VISUAL (testes `.tmp_ref`): força um estado de
+  /// animação do avatar para captura de evidência. Não altera a lógica da IA,
+  /// voz ou parser — apenas o estado de apresentação.
+  @visibleForTesting
+  void forceUiStateForDiagnostics(AgendaAssistantUiState state) {
+    setState(() => _uiState = state);
+  }
+
+  /// SOMENTE PARA DIAGNÓSTICO VISUAL (testes `.tmp_ref`): injeta uma resposta
+  /// arbitrária para capturar a área de resposta em evidência (curta/longa).
+  /// Não passa pelo parser/assistant — é apenas apresentação.
+  @visibleForTesting
+  void forceResponseForDiagnostics(
+    String message, {
+    bool isError = false,
+    AgendaAssistantUiState state = AgendaAssistantUiState.idle,
+  }) {
+    setState(() {
+      _response = AgendaAvailabilityResponse(
+        kind: isError
+            ? AgendaAvailabilityResponseKind.unsupported
+            : AgendaAvailabilityResponseKind.success,
+        message: message,
+      );
+      _uiState = state;
+      _greetingHidden = true;
+    });
+    _notificationController.forward(from: 0);
+  }
+
+  Widget _buildCard(AgendaAvailabilityResponse? response) {
     // Estado de REPOUSO: painel integrado à superfície, hairline quase
-    // invisível, altura compacta, SEM espaço morto. A assinatura é o orbe
-    // dourado pulsante — "a inteligência está sempre presente e pronta".
+    // invisível, altura compacta, SEM espaço morto. A assinatura é o avatar
+    // DJ dourado — "a inteligência está sempre presente e pronta".
+
+    // Estado de REPOUSO: painel integrado à superfície, hairline quase
+    // invisível, altura compacta, SEM espaço morto. A assinatura é o avatar
+    // DJ dourado — "a inteligência está sempre presente e pronta".
     return Container(
       decoration: BoxDecoration(
         color: Colors.transparent,
@@ -278,71 +350,31 @@ class _AgendaAvailabilityQueryCardState
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ASSINATURA: SÍMBOLO TRIANGULAR PROPRIETÁRIO, dourado, com halo
-          // sutil (MASTER REFERENCE FINAL v1.0).
-          _buildProprietaryMark(),
-          const SizedBox(height: AgendaProTokens.spaceSm),
-          // Label em Inter Medium, tracking aberto + LED verde ATIVO (3px,
-          // glow sutil) — presença viva, nunca widget/chat. Wrap permite
-          // refluir o "ATIVO" para baixo em larguras estreitas (sem overflow).
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              Text(
-                'AGENDA PRO INTELLIGENCE',
-                key: const Key('agenda_intelligence_label'),
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  color: AgendaProTokens.textSecondary,
-                  letterSpacing: 2.4,
-                  height: 1.2,
-                ),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // PLAY 024 §2 — LED "ATIVO" acende suavemente ao abrir a
-                  // Agenda (~1s, finito) e permanece estático no repouso.
-                  FadeTransition(
-                    opacity: _statusRevealAnimation,
-                    child: Container(
-                      width: 3,
-                      height: 3,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: const Color(0xFF4CAF50),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(
-                              0xFF4CAF50,
-                            ).withValues(alpha: 0.9),
-                            blurRadius: 6,
-                            spreadRadius: 1,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'ATIVO',
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w600,
-                      color: AgendaProTokens.textSecondary,
-                      letterSpacing: 1.0,
-                      height: 1,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          // DJ PRO AI — avatar vivo da assistente (referência DJ PRO AI 3D):
+          // imagem original + ambiente animado ao redor (glow, ondas,
+          // partículas). Somente a apresentação muda; a IA
+          // (parser/voz/fluxo) permanece intacta.
+          _buildDjAvatar(),
+          // Respiro generoso avatar → título, como na referência `DJ PRO IA`.
+          const SizedBox(height: AgendaProTokens.spaceLg - 4),
+          // Label "DJ PRO AI" — itálico inclinado com tracking aberto (como na
+          // referência `DJ PRO IA.png`): a assistente é um DJ discreto e
+          // sofisticado, nunca um widget/chat.
+          const Text(
+            'DJ PRO AI',
+            key: Key('agenda_intelligence_label'),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: AgendaProTokens.primaryAction,
+              letterSpacing: 3.2,
+              fontStyle: FontStyle.italic,
+              height: 1.2,
+            ),
           ),
           const SizedBox(height: AgendaProTokens.spaceSm),
-          if (response == null && !_greetingHidden) ...[
+          if (!_greetingHidden) ...[
             // PLAY 024 v1.1 §2 — saudação enxuta, conversacional (similar a
             // ChatGPT). Apenas duas linhas; métricas/conflitos/convidativas
             // removidas (já aparecem na própria Agenda).
@@ -372,97 +404,354 @@ class _AgendaAvailabilityQueryCardState
             ),
             const SizedBox(height: AgendaProTokens.spaceMd),
           ],
-          _buildInputRow(),
+          // PLAY — CARD EXPANSÍVEL: a resposta da IA entra ACIMA do campo de
+          // pergunta e cresce verticalmente conforme o conteúdo (textos
+          // longos, listas e respostas complexas) sem esmagar nada. O campo
+          // permanece sempre acessível logo abaixo.
           if (response != null) ...[
+            _buildResponseArea(response),
             const SizedBox(height: AgendaProTokens.spaceMd),
-            Text(
-              response.message,
-              key: const Key('agenda_query_response'),
-              style: AgendaProTokens.typoBody.copyWith(
-                color: response.isError
-                    ? AgendaProTokens.statusError
-                    : AgendaProTokens.textSecondary,
-              ),
-            ),
           ],
+          _buildInputRow(),
         ],
       ),
     );
   }
 
-  /// SÍMBOLO TRIANGULAR PROPRIETÁRIO — a assinatura visual da EventPRO
-  /// Intelligence (MASTER REFERENCE FINAL v1.0). Triângulo dourado #D4AF37
-  /// com halo macio e respiro no mesmo pulso lentíssimo da antiga presença.
-  /// É um glifo desenhado (não um orbe): forma estável, sutil, proprietária.
-  Widget _buildProprietaryMark() {
-    return Center(
-      child: MouseRegion(
-        onEnter: (_) => _reBreath(),
-        onHover: (_) => _reBreath(),
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          key: const Key('agenda_intelligence_mark'),
-          behavior: HitTestBehavior.opaque,
-          // PLAY 025 — clique foca a caixa de diálogo (prepara p/ voz).
-          onTap: () {
-            _reBreath();
-            _focusNode.requestFocus();
-          },
-          child: AnimatedBuilder(
-            animation: _pulseController,
+  /// Área de resposta da IA — painel inteligente PREMIUM e EXPANSÍVEL: cresce
+  /// verticalmente para suportar textos longos, listas e respostas complexas
+  /// sem altura fixa. O campo de pergunta permanece acessível logo abaixo.
+  ///
+  /// O [Text] com a mensagem preserva `key: agenda_query_response` e `data`
+  /// (asserções textuais existentes dependem disso). O que muda é o ENVOLTÓRIO:
+  /// fundo grafite com gradiente sutil, borda hairline dourada discreta e um
+  /// indicador de autoria do DJ com pulso dourado (finito, via notificação).
+  Widget _buildResponseArea(AgendaAvailabilityResponse response) {
+    final isError = response.isError;
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            isError ? const Color(0xFF221515) : const Color(0xFF1A1917),
+            const Color(0xFF141414),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(AgendaProTokens.radiusChassis),
+        border: Border.all(
+          color:
+              (isError
+                      ? AgendaProTokens.statusError
+                      : AgendaProTokens.primaryAction)
+                  .withValues(alpha: isError ? 0.30 : 0.20),
+          width: 1,
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AgendaProTokens.spaceMd,
+        vertical: AgendaProTokens.spaceMd,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Indicador de autoria — discreto, com pulso dourado curto ao
+          // receber a resposta (finito, não quebra pumpAndSettle).
+          AnimatedBuilder(
+            animation: _notificationController,
             builder: (context, _) {
-              final t = _pulseController.value; // 0.85..1.0 (scale + halo)
-              return SizedBox(
-                width: AgendaProTokens.orbHaloSize,
-                height: AgendaProTokens.orbHaloSize,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    // Halo dourado que respira (triangular suavizado).
-                    Container(
-                      width: AgendaProTokens.orbHaloSize * t,
-                      height: AgendaProTokens.orbHaloSize * t,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AgendaProTokens.primaryAction.withValues(
-                          alpha: 0.08 + 0.10 * t,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AgendaProTokens.primaryAction.withValues(
-                              alpha: 0.16 * t,
-                            ),
-                            blurRadius: 18 * t,
-                            spreadRadius: 2 * t,
+              final pulse = _notificationController.value;
+              final glow = pulse > 0
+                  ? (1 - Curves.easeOut.transform(pulse)) * 0.8
+                  : 0.25;
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AgendaProTokens.primaryAction.withValues(
+                        alpha: glow,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AgendaProTokens.primaryAction.withValues(
+                            alpha: glow * 0.6,
                           ),
-                        ],
-                      ),
-                    ),
-                    // Núcleo: TRIÂNGULO proprietário dourado (32px), glow sutil.
-                    SizedBox(
-                      width: AgendaProTokens.orbSize * t,
-                      height: AgendaProTokens.orbSize * t,
-                      child: CustomPaint(
-                        painter: _ProprietaryMarkPainter(
-                          color: AgendaProTokens.primaryAction,
+                          blurRadius: 6,
+                          spreadRadius: 1,
                         ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    'DJ PRO AI',
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 2.4,
+                      fontStyle: FontStyle.italic,
+                      color: AgendaProTokens.primaryAction.withValues(
+                        alpha: 0.85,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               );
             },
+          ),
+          const SizedBox(height: AgendaProTokens.spaceSm),
+          Text(
+            response.message,
+            key: const Key('agenda_query_response'),
+            textAlign: TextAlign.left,
+            style: AgendaProTokens.typoBody.copyWith(
+              color: isError
+                  ? AgendaProTokens.statusError
+                  : AgendaProTokens.textSecondary,
+              fontSize: 13,
+              height: 1.6,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// DJ PRO AI — avatar vivo (referência `DJ PRO AI 3D.png`). A IMAGEM
+  /// ORIGINAL é o avatar; o [CustomPaint] desenha SOMENTE o ambiente ao redor
+  /// (ondas, glow, partículas e VU), nunca o personagem. Lógica/voz/parser
+  /// intactos.
+  Widget _buildDjAvatar() {
+    return Center(
+      child: Semantics(
+        label: 'DJ PRO AI',
+        button: true,
+        child: MouseRegion(
+          onEnter: (_) => _reBreath(),
+          onHover: (_) => _reBreath(),
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            key: const Key('agenda_intelligence_mark'),
+            behavior: HitTestBehavior.opaque,
+            // PLAY 025 — clique foca a caixa de diálogo (prepara p/ voz).
+            onTap: () {
+              _reBreath();
+              _focusNode.requestFocus();
+            },
+            child: SizedBox(
+              height: _avatarCanvasHeight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SizedBox(
+                  width: _avatarCanvasWidth,
+                  height: _avatarCanvasHeight,
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge([
+                      _breathController,
+                      _stateController,
+                      _notificationController,
+                      _revealController,
+                    ]),
+                    builder: (context, _) {
+                      final reducedMotion = MediaQuery.disableAnimationsOf(
+                        context,
+                      );
+                      final reveal = Curves.easeOutCubic.transform(
+                        _revealController.value,
+                      );
+                      final breathing = _breathingValue(reducedMotion);
+                      final float = _floatValue(reducedMotion);
+                      final avatarGlow = _avatarGlowValue(reducedMotion);
+                      return Opacity(
+                        opacity: reveal.clamp(0.0, 1.0),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          clipBehavior: Clip.none,
+                          children: [
+                            // Halo/glow ao redor da imagem (ambiente).
+                            _buildHaloGlow(breathing, reducedMotion),
+                            // Ondas sonoras + partículas + VU ao redor.
+                            Positioned.fill(
+                              child: CustomPaint(
+                                painter: _DjAmbientPainter(
+                                  state: _uiState,
+                                  breath: _breathController.value,
+                                  stateT: _stateController.value,
+                                  notification: _notificationController.value,
+                                  reducedMotion: reducedMotion,
+                                ),
+                              ),
+                            ),
+                            // IMAGEM ORIGINAL do DJ PRO AI — respiração
+                            // (scale 1.00 → 1.03 → 1.00) + flutuação vertical
+                            // muito sutil (±2px) + BRILHO suave animado
+                            // (iluminação muda nos estados ativos). A imagem é
+                            // preservada integralmente — sem redesenho/corte.
+                            Transform.translate(
+                              offset: Offset(0, float),
+                              child: Transform.scale(
+                                scale: 1.0 + 0.03 * breathing,
+                                child: ColorFiltered(
+                                  colorFilter: ColorFilter.matrix([
+                                    1,
+                                    0,
+                                    0,
+                                    0,
+                                    22 * avatarGlow,
+                                    0,
+                                    1,
+                                    0,
+                                    0,
+                                    22 * avatarGlow,
+                                    0,
+                                    0,
+                                    1,
+                                    0,
+                                    22 * avatarGlow,
+                                    0,
+                                    0,
+                                    0,
+                                    1,
+                                    0,
+                                  ]),
+                                  child: Image.asset(
+                                    'assets/agenda/dj_pro_ai.png',
+                                    key: const Key(
+                                      'agenda_intelligence_avatar',
+                                    ),
+                                    width: _avatarImageWidth,
+                                    height: _avatarImageHeight,
+                                    fit: BoxFit.contain,
+                                    gaplessPlayback: true,
+                                    excludeFromSemantics: true,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
     );
   }
 
-  /// Reacende o respiro do símbolo sob interação (hover) — permanece vivo
+  /// Progresso da respiração (0→1→0) usado pela imagem e pelo glow.
+  double _breathingValue(bool reducedMotion) {
+    final b = reducedMotion ? 0.5 : _breathController.value;
+    return 0.5 - 0.5 * math.cos(2 * math.pi * b.clamp(0.0, 1.0));
+  }
+
+  /// Flutuação vertical MUITO SUTIL da cabeça (presença viva, porém quieta):
+  /// ±2px acompanhando o ciclo de respiração no repouso; em estados ativos
+  /// (listening/processing/responding) segue o loop de estado. Respeita
+  /// [MediaQuery.disableAnimations].
+  double _floatValue(bool reducedMotion) {
+    final active =
+        _uiState == AgendaAssistantUiState.listening ||
+        _uiState == AgendaAssistantUiState.processing ||
+        _uiState == AgendaAssistantUiState.responding;
+    final b = reducedMotion ? 0.5 : _breathController.value;
+    final s = reducedMotion ? 0.5 : _stateController.value;
+    final phase = active ? s : b;
+    return 2.0 * math.sin(2 * math.pi * phase.clamp(0.0, 1.0));
+  }
+
+  /// BRILHO suave do avatar — a iluminação da imagem muda de forma sutil nos
+  /// estados ativos (ouvindo/processando/respondendo), como se o personagem
+  /// "acendesse" com a atividade: headphones/símbolo captam um brilho dourado
+  /// discreto. 0 no repouso; pulsa (0→1→0) acompanhando o loop de estado.
+  /// Apenas iluminação sobre a imagem — nunca deforma nem corta o modelo 3D.
+  /// Respeita [MediaQuery.disableAnimations].
+  double _avatarGlowValue(bool reducedMotion) {
+    final active =
+        _uiState == AgendaAssistantUiState.listening ||
+        _uiState == AgendaAssistantUiState.processing ||
+        _uiState == AgendaAssistantUiState.responding;
+    if (!active) {
+      return 0.0;
+    }
+    final s = reducedMotion ? 0.5 : _stateController.value;
+    return 0.5 + 0.5 * math.sin(2 * math.pi * s.clamp(0.0, 1.0));
+  }
+
+  /// Glow/halo atrás da imagem — dourado (verde apenas em OUVINDO);
+  /// intensidade acompanha respiração/estado/notificação.
+  Widget _buildHaloGlow(double breathing, bool reducedMotion) {
+    final active =
+        _uiState == AgendaAssistantUiState.listening ||
+        _uiState == AgendaAssistantUiState.processing ||
+        _uiState == AgendaAssistantUiState.responding;
+    final listening = _uiState == AgendaAssistantUiState.listening;
+    final responding = _uiState == AgendaAssistantUiState.responding;
+    final t = reducedMotion ? 0.5 : _stateController.value;
+    final notif = _notificationController.value;
+    final sin = math.sin(2 * math.pi * t);
+    final notifBoost = notif > 0
+        ? (1 - Curves.easeOut.transform(notif)) * 0.35
+        : 0.0;
+    final base = 0.13 + 0.07 * breathing; // presença viva no repouso
+    final activeBoost = active ? 0.14 + 0.10 * sin : 0.0;
+    final respondingBoost = responding ? 0.16 : 0.0;
+    final alpha = (base + activeBoost + respondingBoost + notifBoost).clamp(
+      0.0,
+      0.55,
+    );
+    final radius = 120.0 + 8 * breathing + (active ? 4.0 * sin : 0);
+    final color = listening ? _djGreen : _djGold;
+    return Container(
+      width: radius * 2,
+      height: radius * 2,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color.withValues(alpha: alpha * 0.5),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: alpha),
+            blurRadius: 34,
+            spreadRadius: 10,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Sincroniza o loop de animação de ESTADO com a transição corrente:
+  /// animação contínua SOMENTE em listening/processing/responding; repouso e
+  /// erro ficam estáticos (finitos), preservando pumpAndSettle dos testes e
+  /// o consumo de CPU. Respeita [MediaQuery.disableAnimations].
+  void _syncStateAnimations() {
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final active =
+        _uiState == AgendaAssistantUiState.listening ||
+        _uiState == AgendaAssistantUiState.processing ||
+        _uiState == AgendaAssistantUiState.responding;
+    if (reducedMotion || !active) {
+      if (_stateController.isAnimating) {
+        _stateController.stop();
+      }
+    } else if (!_stateController.isAnimating) {
+      _stateController.repeat();
+    }
+  }
+
+  /// Reacende o respiro do avatar sob interação (hover/foco) — permanece vivo
   /// sempre que a pessoa se aproxima, sem nunca manter animação infinita.
   void _reBreath() {
-    if (!_pulseController.isAnimating) {
-      _pulseController.forward();
+    if (!_breathController.isAnimating) {
+      _breathController.forward(from: 0);
     }
   }
 
@@ -818,57 +1107,218 @@ class _SendButton extends StatelessWidget {
   }
 }
 
-/// Desenha o SÍMBOLO TRIANGULAR PROPRIETÁRIO da EventPRO Intelligence:
-/// triângulo dourado apontando para cima, levemente arredondado, com brilho
-/// central e filete de luz — a assinatura da MASTER REFERENCE FINAL v1.0.
-class _ProprietaryMarkPainter extends CustomPainter {
-  _ProprietaryMarkPainter({required this.color});
+/// Ambiente do DJ PRO AI — desenha SOMENTE o entorno da imagem oficial
+/// (`assets/agenda/dj_pro_ai.png`, recorte da referência `DJ PRO AI 3D.png`):
+/// ondas sonoras, partículas e VU meter. NUNCA desenha o avatar (cabeça,
+/// headphones ou símbolo), que é a própria imagem. Reage a
+/// [AgendaAssistantUiState]:
+///
+/// - idle: ondas douradas quase imperceptíveis que respiram com o avatar.
+/// - listening: ondas/VU verdes + partículas em movimento (imagem intacta).
+/// - processing: ondas concentradas + anel de energia girando + partículas.
+/// - responding: ondas contínuas + anel de confirmação + glow intenso
+///   (o glow é [Container]).
+/// - notificação: pulso curto no halo (via [_AgendaAvailabilityQueryCardState]).
+/// - erro: repouso estático (o pill de erro já comunica o estado).
+///
+/// Respeita [MediaQuery.disableAnimations] (reduced motion) desenhando o
+/// estado intermediário fixo — sem loop.
+class _DjAmbientPainter extends CustomPainter {
+  _DjAmbientPainter({
+    required this.state,
+    required this.breath,
+    required this.stateT,
+    required this.notification,
+    required this.reducedMotion,
+  });
 
-  final Color color;
+  final AgendaAssistantUiState state;
+  final double breath;
+  final double stateT;
+  final double notification;
+  final bool reducedMotion;
+
+  double get _t => reducedMotion ? 0.5 : stateT;
+  double get _b => reducedMotion ? 0.5 : breath;
+
+  bool get _active =>
+      state == AgendaAssistantUiState.listening ||
+      state == AgendaAssistantUiState.processing ||
+      state == AgendaAssistantUiState.responding;
+  bool get _listening => state == AgendaAssistantUiState.listening;
+  bool get _processing => state == AgendaAssistantUiState.processing;
+  bool get _responding => state == AgendaAssistantUiState.responding;
+
+  double _sin(double x) => math.sin(x);
+
+  /// Respiração completa (0→1→0), ciclo vivo e autoterminável.
+  double get _breathing =>
+      0.5 - 0.5 * math.cos(2 * math.pi * _b.clamp(0.0, 1.0));
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final c = Offset(w / 2, h / 2);
-    // Triângulo apontando para cima, inscrito no quadrado [w×h].
-    final path = Path()
-      ..moveTo(c.dx, c.dy - h * 0.44) // ápice
-      ..lineTo(c.dx - w * 0.42, c.dy + h * 0.36) // base esquerda
-      ..lineTo(c.dx + w * 0.42, c.dy + h * 0.36) // base direita
-      ..close();
+    // Cabeça do avatar ≈ centro do canvas (a imagem 3D ocupa todo o quadro,
+    // o centro do halo é o centro do canvas).
+    final center = Offset(size.width / 2, size.height * 0.5);
+    final headR = size.height * 0.28;
+    _drawWaves(canvas, center, headR);
+    _drawParticles(canvas, center, headR);
+    _drawStateRings(canvas, center, headR);
+    _drawVumeter(canvas, size, center);
+  }
 
-    // Halo difuso (brilho exterior).
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color.withValues(alpha: 0.22)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
-    );
+  /// Anéis de estado ao redor da imagem:
+  /// - PROCESSING: anel de energia dourado girando (2 arcos opostos).
+  /// - RESPONDING: anel de confirmação (arco que dá uma volta suave).
+  /// Somente ambiente — nunca desenha o personagem.
+  void _drawStateRings(Canvas canvas, Offset c, double headR) {
+    if (!_processing && !_responding) {
+      return;
+    }
+    final color = _djGold;
+    if (_processing) {
+      final sweep = 1.9; // ~109° de arco
+      for (var i = 0; i < 2; i++) {
+        final start = _t * 2 * math.pi + i * math.pi;
+        final radius = headR * 1.42;
+        canvas.drawArc(
+          Rect.fromCircle(center: c, radius: radius),
+          start,
+          sweep,
+          false,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.8
+            ..strokeCap = StrokeCap.round
+            ..color = color.withValues(
+              alpha: 0.32 + 0.20 * (0.5 + 0.5 * _sin(_t * 2 * math.pi * 2)),
+            ),
+        );
+      }
+    } else {
+      // RESPONDING — arco de confirmação que varre o anel uma vez por loop.
+      final radius = headR * 1.42;
+      final sweep = 0.9 + 0.35 * (0.5 + 0.5 * _sin(_t * 2 * math.pi));
+      final start = _t * 2 * math.pi;
+      canvas.drawArc(
+        Rect.fromCircle(center: c, radius: radius),
+        start,
+        sweep,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0
+          ..strokeCap = StrokeCap.round
+          ..color = color.withValues(alpha: 0.45),
+      );
+    }
+  }
 
-    // Corpo dourado sólido.
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.fill
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2),
-    );
+  /// Ondas sonoras ao redor da imagem — sutis no IDLE (respiram com o avatar),
+  /// contínuas e concentradas em OUVINDO/PROCESSANDO/RESPONDENDO.
+  void _drawWaves(Canvas canvas, Offset c, double headR) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    final color = _listening ? _djGreen : _djGold;
 
-    // Filete superior iluminado (bisel de luz no ápice).
-    final shine = Path()
-      ..moveTo(c.dx, c.dy - h * 0.44)
-      ..lineTo(c.dx - w * 0.42, c.dy + h * 0.36)
-      ..lineTo(c.dx - w * 0.18, c.dy + h * 0.18)
-      ..close();
-    canvas.drawPath(
-      shine,
-      Paint()
-        ..color = color.withValues(alpha: 0.55)
-        ..style = PaintingStyle.fill,
-    );
+    final int count;
+    final double intensity;
+    final double travel;
+    if (_responding) {
+      count = 3;
+      intensity = 0.45;
+      travel = 10;
+    } else if (_listening) {
+      count = 3;
+      intensity = 0.38;
+      travel = 10;
+    } else if (_processing) {
+      count = 2;
+      intensity = 0.30;
+      travel = 8;
+    } else {
+      // IDLE: ondas quase imperceptíveis, respiram com o avatar.
+      count = 2;
+      intensity = 0.16 + 0.08 * _breathing;
+      travel = 7;
+    }
+
+    for (var i = 0; i < count; i++) {
+      final double phase;
+      if (_active) {
+        phase = (_t + i / count) % 1.0;
+      } else {
+        phase = ((_b + i / count) % 1.0).clamp(0.0, 1.0);
+      }
+      final radius = headR * 1.25 + phase * travel;
+      final alpha = (1 - phase) * intensity;
+      paint.color = color.withValues(alpha: alpha.clamp(0.0, 0.5));
+      canvas.drawArc(
+        Rect.fromCircle(center: c, radius: radius),
+        math.pi,
+        math.pi,
+        false,
+        paint,
+      );
+    }
+  }
+
+  /// Partículas douradas discretas orbitando o halo — presença viva.
+  void _drawParticles(Canvas canvas, Offset c, double headR) {
+    final count = _active ? 6 : 3;
+    for (var i = 0; i < count; i++) {
+      final orbit = (i / count + (_active ? _t * 0.5 : _b * 0.2)) % 1.0;
+      final angle = 2 * math.pi * orbit - math.pi / 2;
+      final r =
+          headR * (1.55 + 0.3 * (0.5 + 0.5 * _sin(_t * 2 * math.pi + i * 2.1)));
+      final p = Offset(c.dx + r * math.cos(angle), c.dy + r * math.sin(angle));
+      final alpha = _active
+          ? 0.30 + 0.20 * (0.5 + 0.5 * _sin(_t * 2 * math.pi + i * 1.3))
+          : 0.08 + 0.07 * _breathing;
+      canvas.drawCircle(
+        p,
+        headR * 0.055,
+        Paint()
+          ..color = (_listening ? _djGreen : _djGold).withValues(alpha: alpha),
+      );
+    }
+  }
+
+  /// Mini VU meter (equalizador) na base — reage ao loop de estado.
+  void _drawVumeter(Canvas canvas, Size size, Offset c) {
+    if (!_active) {
+      return;
+    }
+    const bars = 5;
+    final barWidth = 2.2;
+    final gap = 2.0;
+    final total = bars * barWidth + (bars - 1) * gap;
+    final startX = c.dx - total / 2;
+    final baseY = size.height - 12;
+    for (var i = 0; i < bars; i++) {
+      final x = startX + i * (barWidth + gap) + barWidth / 2;
+      final v = (_sin(_t * 2 * math.pi + i * 1.7) * 0.5 + 0.5).clamp(0.05, 1.0);
+      final height = 3 + v * 10;
+      canvas.drawLine(
+        Offset(x, baseY),
+        Offset(x, baseY - height),
+        Paint()
+          ..color = (_listening ? _djGreen : _djGold).withValues(
+            alpha: 0.25 + 0.55 * v,
+          )
+          ..strokeWidth = barWidth
+          ..strokeCap = StrokeCap.round,
+      );
+    }
   }
 
   @override
-  bool shouldRepaint(_ProprietaryMarkPainter oldDelegate) =>
-      oldDelegate.color != color;
+  bool shouldRepaint(_DjAmbientPainter oldDelegate) =>
+      oldDelegate.state != state ||
+      oldDelegate.breath != breath ||
+      oldDelegate.stateT != stateT ||
+      oldDelegate.notification != notification ||
+      oldDelegate.reducedMotion != reducedMotion;
 }

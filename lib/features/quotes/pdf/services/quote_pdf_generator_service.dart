@@ -14,6 +14,7 @@ import '../models/quote_pdf_payment_section.dart';
 import '../theme/quote_pdf_fonts.dart';
 import '../theme/quote_pdf_theme.dart';
 import '../utils/quote_pdf_formatter.dart';
+import '../utils/quote_pdf_status_policy.dart';
 
 abstract class QuotePdfGenerator {
   Future<Uint8List> generate({
@@ -132,8 +133,9 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
     QuotePdfTheme theme,
   ) {
     final finish = theme.finish;
-    final destination =
-        QuotePdfFormatter.buildApprovalWhatsAppLink(data.company.whatsAppDigits);
+    final destination = QuotePdfFormatter.buildApprovalWhatsAppLink(
+      data.company.whatsAppDigits,
+    );
 
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -177,10 +179,7 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
           style: theme.sectionTitle.copyWith(color: finish.gold),
         ),
         pw.SizedBox(height: 4),
-        pw.Text(
-          '• Prazo de Revisões: 5 dias.',
-          style: theme.body,
-        ),
+        pw.Text('• Prazo de Revisões: 5 dias.', style: theme.body),
         pw.SizedBox(height: 2),
         pw.Text(
           '• Direitos Autorais: Todos os direitos reservados a '
@@ -241,10 +240,7 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
           height: double.infinity,
           decoration: pw.BoxDecoration(
             gradient: pw.LinearGradient(
-              colors: [
-                finish.pageBackground,
-                PdfColor.fromInt(0xFF191F2B),
-              ],
+              colors: [finish.pageBackground, PdfColor.fromInt(0xFF191F2B)],
               begin: pw.Alignment.topLeft,
               end: pw.Alignment.bottomRight,
             ),
@@ -465,74 +461,77 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
         children: [
           pw.SizedBox(height: 2),
           pw.Container(
-        width: double.infinity,
-        padding: const pw.EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: pw.BoxDecoration(
-          color: finish.darkPanel,
-          borderRadius: pw.BorderRadius.circular(4),
-          border: pw.Border.all(color: finish.gold, width: 0.8),
-        ),
-        child: pw.Row(
-          crossAxisAlignment: pw.CrossAxisAlignment.center,
-          children: [
-            pw.Expanded(
-              child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  pw.Text(
-                    company.tradeName,
-                    style: theme.tradeName.copyWith(
-                      color: finish.gold,
-                      fontSize: 16,
-                    ),
-                    textAlign: pw.TextAlign.left,
+            width: double.infinity,
+            padding: const pw.EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
+            decoration: pw.BoxDecoration(
+              color: finish.darkPanel,
+              borderRadius: pw.BorderRadius.circular(4),
+              border: pw.Border.all(color: finish.gold, width: 0.8),
+            ),
+            child: pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.center,
+              children: [
+                pw.Expanded(
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        company.tradeName,
+                        style: theme.tradeName.copyWith(
+                          color: finish.gold,
+                          fontSize: 16,
+                        ),
+                        textAlign: pw.TextAlign.left,
+                      ),
+                      pw.SizedBox(height: 2),
+                      pw.Text(
+                        'FESTAS & EVENTOS',
+                        style: theme.caption.copyWith(
+                          color: finish.goldLight,
+                          fontSize: 7,
+                          letterSpacing: 1.2,
+                        ),
+                        textAlign: pw.TextAlign.left,
+                      ),
+                    ],
                   ),
-                  pw.SizedBox(height: 2),
-                  pw.Text(
-                    'FESTAS & EVENTOS',
-                    style: theme.caption.copyWith(
-                      color: finish.goldLight,
-                      fontSize: 7,
-                      letterSpacing: 1.2,
+                ),
+                if (logoBytes != null && _isSupportedImage(logoBytes)) ...[
+                  pw.SizedBox(width: 12),
+                  pw.Container(
+                    height: 120,
+                    alignment: pw.Alignment.centerLeft,
+                    child: pw.Image(
+                      pw.MemoryImage(logoBytes),
+                      fit: pw.BoxFit.contain,
                     ),
-                    textAlign: pw.TextAlign.left,
                   ),
                 ],
-              ),
-            ),
-            if (logoBytes != null && _isSupportedImage(logoBytes)) ...[
-              pw.SizedBox(width: 12),
-              pw.Container(
-                height: 120,
-                alignment: pw.Alignment.centerLeft,
-                child: pw.Image(
-                  pw.MemoryImage(logoBytes),
-                  fit: pw.BoxFit.contain,
+                pw.SizedBox(width: 12),
+                pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border.all(color: finish.gold, width: 0.9),
+                    borderRadius: pw.BorderRadius.circular(6),
+                  ),
+                  child: pw.Text(
+                    'PROPOSTA COMERCIAL VIP',
+                    style: theme.proposalTitle.copyWith(
+                      fontSize: 8,
+                      color: finish.onDark,
+                    ),
+                    textAlign: pw.TextAlign.center,
+                  ),
                 ),
-              ),
-            ],
-            pw.SizedBox(width: 12),
-            pw.Container(
-              padding: const pw.EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 5,
-              ),
-              decoration: pw.BoxDecoration(
-                border: pw.Border.all(color: finish.gold, width: 0.9),
-                borderRadius: pw.BorderRadius.circular(6),
-              ),
-              child: pw.Text(
-                'PROPOSTA COMERCIAL VIP',
-                style: theme.proposalTitle.copyWith(
-                  fontSize: 8,
-                  color: finish.onDark,
-                ),
-                textAlign: pw.TextAlign.center,
-              ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
         ],
       );
     }
@@ -646,15 +645,12 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
         pw.SizedBox(height: 10),
         pw.Container(width: double.infinity, height: 1.2, color: finish.gold),
         pw.SizedBox(height: 2),
-        pw.Container(
-          width: double.infinity,
-          height: 0.5,
-          color: finish.border,
-        ),
+        pw.Container(width: double.infinity, height: 0.5, color: finish.border),
         pw.SizedBox(height: 14),
       ],
     );
   }
+
   /// Premium hero / cover: a magazine-style opening block with the logo
   /// (translucent, never inside a white box), the company name, a thin rule,
   /// and an organised meta strip with proposal number, client, date and
@@ -665,12 +661,15 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
     Uint8List? logoBytes,
   ) {
     final finish = theme.finish;
-    final eventName = data.event?.name?.isNotEmpty == true ? data.event!.name! : null;
+    final eventName = data.event?.name?.isNotEmpty == true
+        ? data.event!.name!
+        : null;
     final eventDateLabel = data.event?.dateLabel?.isNotEmpty == true
         ? data.event!.dateLabel!
         : null;
-    final clientName =
-        data.client.name.trim().isNotEmpty ? data.client.name.trim() : '—';
+    final clientName = data.client.name.trim().isNotEmpty
+        ? data.client.name.trim()
+        : '—';
     final validity = data.validityDateLabel?.isNotEmpty == true
         ? data.validityDateLabel!
         : '—';
@@ -685,17 +684,11 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
       decoration: pw.BoxDecoration(
         borderRadius: pw.BorderRadius.circular(12),
         gradient: pw.LinearGradient(
-          colors: [
-            finish.pageBackground,
-            finish.darkPanel,
-          ],
+          colors: [finish.pageBackground, finish.darkPanel],
           begin: pw.Alignment.topCenter,
           end: pw.Alignment.bottomCenter,
         ),
-        border: pw.Border.all(
-          color: finish.gold.withAlpha(0.22),
-          width: 0.8,
-        ),
+        border: pw.Border.all(color: finish.gold.withAlpha(0.22), width: 0.8),
       ),
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.center,
@@ -711,8 +704,14 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
             padding: const pw.EdgeInsets.fromLTRB(0, 6, 0, 4),
             decoration: pw.BoxDecoration(
               border: pw.Border(
-                top: pw.BorderSide(color: finish.gold.withAlpha(0.35), width: 0.7),
-                bottom: pw.BorderSide(color: finish.gold.withAlpha(0.35), width: 0.7),
+                top: pw.BorderSide(
+                  color: finish.gold.withAlpha(0.35),
+                  width: 0.7,
+                ),
+                bottom: pw.BorderSide(
+                  color: finish.gold.withAlpha(0.35),
+                  width: 0.7,
+                ),
               ),
             ),
             child: pw.Column(
@@ -956,15 +955,19 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
                   alignLeft: true,
                 ),
               ),
-              pw.Expanded(
-                child: _metaColumn(
-                  label: 'Status',
-                  value: data.statusLabel,
-                  theme: theme,
-                  badge: data.statusOverlay.badgeText,
-                  alignLeft: true,
+              if (QuotePdfStatusPolicy.shouldShowStatusColumn(
+                data.statusOverlay,
+                data.statusLabel,
+              ))
+                pw.Expanded(
+                  child: _metaColumn(
+                    label: 'Status',
+                    value: data.statusLabel,
+                    theme: theme,
+                    badge: data.statusOverlay.badgeText,
+                    alignLeft: true,
+                  ),
                 ),
-              ),
             ],
           ),
         ],
@@ -1000,14 +1003,18 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
                   theme: theme,
                 ),
               ),
-              pw.Expanded(
-                child: _metaColumn(
-                  label: 'Status',
-                  value: data.statusLabel,
-                  theme: theme,
-                  badge: data.statusOverlay.badgeText,
+              if (QuotePdfStatusPolicy.shouldShowStatusColumn(
+                data.statusOverlay,
+                data.statusLabel,
+              ))
+                pw.Expanded(
+                  child: _metaColumn(
+                    label: 'Status',
+                    value: data.statusLabel,
+                    theme: theme,
+                    badge: data.statusOverlay.badgeText,
+                  ),
                 ),
-              ),
             ],
           ),
         ],
@@ -1042,14 +1049,18 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
                 theme: theme,
               ),
             ),
-            pw.Expanded(
-              child: _metaColumn(
-                label: 'Status',
-                value: data.statusLabel,
-                theme: theme,
-                badge: data.statusOverlay.badgeText,
+            if (QuotePdfStatusPolicy.shouldShowStatusColumn(
+              data.statusOverlay,
+              data.statusLabel,
+            ))
+              pw.Expanded(
+                child: _metaColumn(
+                  label: 'Status',
+                  value: data.statusLabel,
+                  theme: theme,
+                  badge: data.statusOverlay.badgeText,
+                ),
               ),
-            ),
           ],
         ),
       ],
@@ -1162,18 +1173,14 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
                       pw.SizedBox(height: 3),
                       pw.Text(
                         location,
-                        style: theme.body.copyWith(
-                          color: finish.textPrimary,
-                        ),
+                        style: theme.body.copyWith(color: finish.textPrimary),
                         textAlign: pw.TextAlign.right,
                       ),
                       if (dateLine != null) ...[
                         pw.SizedBox(height: 3),
                         pw.Text(
                           dateLine,
-                          style: theme.body.copyWith(
-                            color: finish.textPrimary,
-                          ),
+                          style: theme.body.copyWith(color: finish.textPrimary),
                           textAlign: pw.TextAlign.right,
                         ),
                       ],
@@ -1280,8 +1287,9 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
   }
 
   pw.Widget _sectionTitle(String title, QuotePdfTheme theme) {
-    final decoration =
-        theme.finish.isClassic ? pw.TextDecoration.underline : null;
+    final decoration = theme.finish.isClassic
+        ? pw.TextDecoration.underline
+        : null;
     return pw.Padding(
       padding: const pw.EdgeInsets.only(bottom: 4),
       child: pw.Text(
@@ -1300,9 +1308,7 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
   }) {
     final finish = theme.finish;
     final surface = fill ?? finish.panel;
-    final shadowColor = finish.usesDarkBody
-        ? PdfColors.black
-        : finish.border;
+    final shadowColor = finish.usesDarkBody ? PdfColors.black : finish.border;
     return pw.Container(
       decoration: pw.BoxDecoration(
         color: surface,
@@ -1322,7 +1328,7 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
       ('Reserva', 'Proposta aprovada e reserva da data'),
       ('Planejamento', 'Alinhamento de detalhes e logística'),
       ('Montagem', 'Instalação e configuração no local'),
-      ('Evento', 'Execução completa no dia', ),
+      ('Evento', 'Execução completa no dia'),
       ('Desmontagem', 'Retirada e organização final'),
     ];
     final finish = theme.finish;
@@ -1416,10 +1422,7 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
                   color: accent,
                   borderRadius: pw.BorderRadius.circular(3),
                 ),
-                child: pw.Text(
-                  '✓',
-                  style: _iconStyle(theme, 8, onAccent),
-                ),
+                child: pw.Text('✓', style: _iconStyle(theme, 8, onAccent)),
               ),
               pw.SizedBox(width: 7),
               pw.Expanded(
@@ -1468,7 +1471,8 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
             children: [
               for (final (title, body) in items)
                 pw.Container(
-                  width: ((QuotePdfTheme.pageFormat.width -
+                  width:
+                      ((QuotePdfTheme.pageFormat.width -
                               QuotePdfTheme.pageMargin.left -
                               QuotePdfTheme.pageMargin.right -
                               12 * 2) -
@@ -1579,10 +1583,7 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
                     padding: const pw.EdgeInsets.all(10),
                     decoration: pw.BoxDecoration(
                       gradient: pw.LinearGradient(
-                        colors: [
-                          finish.border.withAlpha(0.35),
-                          finish.panel,
-                        ],
+                        colors: [finish.border.withAlpha(0.35), finish.panel],
                         begin: pw.Alignment.topLeft,
                         end: pw.Alignment.bottomRight,
                       ),
@@ -1631,15 +1632,13 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
   /// (therefore on the last page). Shows the WhatsApp action button and the
   /// QR Code side by side. The button always stays green; the cyan accent is
   /// reserved for titles, icons, lines and highlights.
-  pw.Widget _buildCtaSection(
-    QuotePdfDocumentData data,
-    QuotePdfTheme theme,
-  ) {
+  pw.Widget _buildCtaSection(QuotePdfDocumentData data, QuotePdfTheme theme) {
     final finish = theme.finish;
     final waLink = QuotePdfFormatter.buildApprovalWhatsAppLink(
       data.company.whatsAppDigits,
     );
-    final target = waLink ??
+    final target =
+        waLink ??
         'https://api.whatsapp.com/send?phone=${data.company.whatsAppDigits ?? ''}';
 
     // QR Code always on a white surface to preserve readability.
@@ -1880,7 +1879,12 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
                   center: true,
                 ),
                 _tableCell(line.description ?? '', theme, center: true),
-                _tableCell(line.lineTotalLabel, theme, right: true, intense: true),
+                _tableCell(
+                  line.lineTotalLabel,
+                  theme,
+                  right: true,
+                  intense: true,
+                ),
               ],
             ),
         ],
@@ -1928,7 +1932,12 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
                   center: true,
                 ),
                 _tableCell(line.description ?? '', theme),
-                _tableCell(line.lineTotalLabel, theme, right: true, intense: true),
+                _tableCell(
+                  line.lineTotalLabel,
+                  theme,
+                  right: true,
+                  intense: true,
+                ),
               ],
             ),
         ],
@@ -2214,13 +2223,26 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
 
     final mutedSubtle = finish.usesDarkBody;
     final columnChildren = <pw.Widget>[
-      _financialRow('Subtotal', financial.subtotalLabel, theme, muted: mutedSubtle),
+      _financialRow(
+        'Subtotal',
+        financial.subtotalLabel,
+        theme,
+        muted: mutedSubtle,
+      ),
       if (financial.discountLabel != null)
-        _financialRow('Desconto', financial.discountLabel!, theme,
-            muted: mutedSubtle),
+        _financialRow(
+          'Desconto',
+          financial.discountLabel!,
+          theme,
+          muted: mutedSubtle,
+        ),
       if (financial.freightLabel != null)
-        _financialRow('Frete', financial.freightLabel!, theme,
-            muted: mutedSubtle),
+        _financialRow(
+          'Frete',
+          financial.freightLabel!,
+          theme,
+          muted: mutedSubtle,
+        ),
       pw.SizedBox(height: 4),
       totalCard,
     ];
@@ -2415,10 +2437,7 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
               ),
             ],
           ),
-          if (contactStrip != null) ...[
-            pw.SizedBox(height: 8),
-            contactStrip,
-          ],
+          if (contactStrip != null) ...[pw.SizedBox(height: 8), contactStrip],
           pw.SizedBox(height: 6),
         ],
       );
@@ -2533,7 +2552,9 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
       addItem(linkItem('WhatsApp', whatsAppLink));
     }
 
-    final instagramLink = QuotePdfFormatter.buildInstagramLink(company.instagram);
+    final instagramLink = QuotePdfFormatter.buildInstagramLink(
+      company.instagram,
+    );
     if (instagramLink != null) {
       addItem(linkItem('Instagram', instagramLink));
     }
@@ -2549,7 +2570,8 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
     }
 
     final phoneLabel = QuotePdfFormatter.formatPhoneDigits(company.phoneDigits);
-    final phoneDigits = company.phoneDigits?.replaceAll(RegExp(r'\D'), '') ?? '';
+    final phoneDigits =
+        company.phoneDigits?.replaceAll(RegExp(r'\D'), '') ?? '';
     final whatsAppDigits =
         company.whatsAppDigits?.replaceAll(RegExp(r'\D'), '') ?? '';
     if (phoneLabel != null && phoneDigits != whatsAppDigits) {

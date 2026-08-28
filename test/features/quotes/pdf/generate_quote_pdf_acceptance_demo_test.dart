@@ -62,8 +62,8 @@ void main() {
 
     test('gera demo Aprovado PJ com approvedAt e nomes longos', () async {
       final quote = buildAcceptanceApprovedDemoQuote();
-      final data = (QuotePdfDocumentBuilder.build(quote) as QuotePdfBuildSuccess)
-          .data;
+      final data =
+          (QuotePdfDocumentBuilder.build(quote) as QuotePdfBuildSuccess).data;
 
       expect(data.acceptanceSection!.approvedAtLabel, isNotNull);
       expect(
@@ -85,14 +85,15 @@ void main() {
       );
     });
 
-    test('gera demo Rascunho com aceite e marca d\'água RASCUNHO', () async {
+    test('gera demo Rascunho com aceite e documento final limpo', () async {
       final quote = buildAcceptanceDraftDemoQuote();
-      final data = (QuotePdfDocumentBuilder.build(quote) as QuotePdfBuildSuccess)
-          .data;
+      final data =
+          (QuotePdfDocumentBuilder.build(quote) as QuotePdfBuildSuccess).data;
 
       expect(data.acceptanceSection, isNotNull);
-      expect(data.statusOverlay.watermarkText, 'RASCUNHO');
-      expect(data.statusLabel, 'Rascunho');
+      expect(data.statusOverlay.watermarkText, isNull);
+      expect(data.statusOverlay.badgeText, isNull);
+      expect(data.statusLabel, isEmpty);
 
       await writeDemoPdf(
         path: 'build/quote_pdf_acceptance_draft.pdf',

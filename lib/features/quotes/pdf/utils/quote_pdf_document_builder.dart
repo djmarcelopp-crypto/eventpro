@@ -55,7 +55,7 @@ abstract class QuotePdfDocumentBuilder {
         validityDateLabel: quote.validUntil == null
             ? null
             : QuotePdfFormatter.formatProposalDate(quote.validUntil!),
-        statusLabel: quote.status.label,
+        statusLabel: QuotePdfStatusPolicy.documentStatusLabel(quote.status),
         statusOverlay: QuotePdfStatusPolicy.overlayFor(quote.status),
         company: _buildCompanySection(companySnapshot),
         client: _buildClientSection(quote.clientSnapshot),
@@ -66,7 +66,9 @@ abstract class QuotePdfDocumentBuilder {
           discountLabel: QuotePdfFormatter.positiveMoneyLabel(
             quote.discountCents,
           ),
-          freightLabel: QuotePdfFormatter.positiveMoneyLabel(quote.freightCents),
+          freightLabel: QuotePdfFormatter.positiveMoneyLabel(
+            quote.freightCents,
+          ),
           totalLabel: QuotePdfFormatter.formatMoney(quote.totalCents),
         ),
         payment: _buildPaymentSection(companySnapshot.payment),
@@ -89,7 +91,9 @@ abstract class QuotePdfDocumentBuilder {
     final contact = companySnapshot.contact;
     final address = companySnapshot.address;
 
-    final contactsInline = QuotePdfFormatter.formatCompanyContactsInline(contact);
+    final contactsInline = QuotePdfFormatter.formatCompanyContactsInline(
+      contact,
+    );
 
     return QuotePdfCompanySection(
       tradeName: identification.tradeName,
@@ -100,7 +104,9 @@ abstract class QuotePdfDocumentBuilder {
       ),
       contactLines: contactsInline == null ? const [] : [contactsInline],
       address: QuotePdfFormatter.formatCompanyAddress(address),
-      logoReference: QuotePdfFormatter.optionalText(companySnapshot.logoReference),
+      logoReference: QuotePdfFormatter.optionalText(
+        companySnapshot.logoReference,
+      ),
       whatsAppDigits: contact.whatsAppDigits,
       phoneDigits: contact.phoneDigits,
       email: QuotePdfFormatter.optionalText(contact.email),
@@ -186,7 +192,9 @@ abstract class QuotePdfDocumentBuilder {
   }
 
   static QuotePdfAcceptanceSection? _buildAcceptanceSection(Quote quote) {
-    if (!QuotePdfAcceptancePolicy.shouldIncludeAcceptanceSection(quote.status)) {
+    if (!QuotePdfAcceptancePolicy.shouldIncludeAcceptanceSection(
+      quote.status,
+    )) {
       return null;
     }
 

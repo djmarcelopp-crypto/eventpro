@@ -38,23 +38,24 @@ void main() {
       List<QuoteLineItem>? items,
       bool clearApprovedAt = false,
     }) async {
-      final quote = sampleQuoteDraft(
-        status: status,
-        companySnapshot: companySnapshot ?? sampleCompanySnapshot(),
-        items: items ?? [sampleLineItem()],
-      ).copyWith(
-        number: 'ORC-2026-0001',
-        clientSnapshot: clientSnapshot,
-        approvedAt: approvedAt,
-        clearApprovedAt: clearApprovedAt,
-        subtotalCents: 300_000,
-        discountCents: 0,
-        freightCents: 0,
-        totalCents: 300_000,
-      );
+      final quote =
+          sampleQuoteDraft(
+            status: status,
+            companySnapshot: companySnapshot ?? sampleCompanySnapshot(),
+            items: items ?? [sampleLineItem()],
+          ).copyWith(
+            number: 'ORC-2026-0001',
+            clientSnapshot: clientSnapshot,
+            approvedAt: approvedAt,
+            clearApprovedAt: clearApprovedAt,
+            subtotalCents: 300_000,
+            discountCents: 0,
+            freightCents: 0,
+            totalCents: 300_000,
+          );
 
-      final data = (QuotePdfDocumentBuilder.build(quote) as QuotePdfBuildSuccess)
-          .data;
+      final data =
+          (QuotePdfDocumentBuilder.build(quote) as QuotePdfBuildSuccess).data;
       return generateData(data);
     }
 
@@ -86,12 +87,14 @@ void main() {
       expect(hasPdfSignature(bytes), isTrue);
     });
 
-    test('Rascunho gera PDF com aceite e mantém marca d\'água RASCUNHO', () async {
+    test('Rascunho gera PDF comercial limpo: sem marca d\'água, sem rótulo de '
+        'status, mantendo o aceite', () async {
       final data = buildSamplePdfDocumentData(status: QuoteStatus.draft);
 
       expect(data.acceptanceSection, isNotNull);
-      expect(data.statusOverlay.watermarkText, 'RASCUNHO');
-      expect(data.statusLabel, 'Rascunho');
+      expect(data.statusOverlay.watermarkText, isNull);
+      expect(data.statusOverlay.badgeText, isNull);
+      expect(data.statusLabel, isEmpty);
 
       final bytes = await generateData(data);
 
@@ -104,10 +107,7 @@ void main() {
         status: QuoteStatus.sent,
         companySnapshot: sampleCompanySnapshot(),
         items: buildManyQuoteLineItems(count: 30),
-      ).copyWith(
-        subtotalCents: 3_000_000,
-        totalCents: 3_000_000,
-      );
+      ).copyWith(subtotalCents: 3_000_000, totalCents: 3_000_000);
 
       final data =
           (QuotePdfDocumentBuilder.build(quote) as QuotePdfBuildSuccess).data;
@@ -119,22 +119,25 @@ void main() {
       expect(estimatePdfPageCount(bytes), greaterThan(1));
     });
 
-    test('aceite com 30 itens permanece na última página do documento', () async {
-      final withAcceptance = await generateQuote(
-        status: QuoteStatus.sent,
-        items: buildManyQuoteLineItems(count: 30),
-      );
-      final withoutAcceptance = await generateQuote(
-        status: QuoteStatus.rejected,
-        items: buildManyQuoteLineItems(count: 30),
-      );
+    test(
+      'aceite com 30 itens permanece na última página do documento',
+      () async {
+        final withAcceptance = await generateQuote(
+          status: QuoteStatus.sent,
+          items: buildManyQuoteLineItems(count: 30),
+        );
+        final withoutAcceptance = await generateQuote(
+          status: QuoteStatus.rejected,
+          items: buildManyQuoteLineItems(count: 30),
+        );
 
-      final pagesWith = estimatePdfPageCount(withAcceptance);
-      final pagesWithout = estimatePdfPageCount(withoutAcceptance);
+        final pagesWith = estimatePdfPageCount(withAcceptance);
+        final pagesWithout = estimatePdfPageCount(withoutAcceptance);
 
-      expect(pagesWith, greaterThanOrEqualTo(pagesWithout));
-      expect(pagesWith, greaterThan(1));
-    });
+        expect(pagesWith, greaterThanOrEqualTo(pagesWithout));
+        expect(pagesWith, greaterThan(1));
+      },
+    );
 
     test(
       'Rascunho com 30 itens gera aceite inseparável sem exceção de paginação',
@@ -143,15 +146,13 @@ void main() {
           status: QuoteStatus.draft,
           companySnapshot: sampleCompanySnapshot(),
           items: buildManyQuoteLineItems(count: 30),
-        ).copyWith(
-          subtotalCents: 3_000_000,
-          totalCents: 3_000_000,
-        );
+        ).copyWith(subtotalCents: 3_000_000, totalCents: 3_000_000);
 
-        final data = (QuotePdfDocumentBuilder.build(quote) as QuotePdfBuildSuccess)
-            .data;
+        final data =
+            (QuotePdfDocumentBuilder.build(quote) as QuotePdfBuildSuccess).data;
         expect(data.acceptanceSection, isNotNull);
-        expect(data.statusOverlay.watermarkText, 'RASCUNHO');
+        expect(data.statusOverlay.watermarkText, isNull);
+        expect(data.statusOverlay.badgeText, isNull);
 
         final bytes = await generateData(data);
 
@@ -163,8 +164,7 @@ void main() {
     test('suporta nomes e razões sociais longos sem overflow', () async {
       const longName =
           'Associação Beneficente de Eventos e Festas do Centro-Oeste LTDA';
-      const longRepresentative =
-          'Dr. Marcelo de Oliveira Pires Pereira Junior';
+      const longRepresentative = 'Dr. Marcelo de Oliveira Pires Pereira Junior';
 
       final company = QuoteCompanySnapshot(
         identification: const QuoteCompanyIdentification(
@@ -266,10 +266,7 @@ void main() {
     });
 
     test('Recusado e Cancelado geram PDF sem aceite', () async {
-      for (final status in [
-        QuoteStatus.rejected,
-        QuoteStatus.cancelled,
-      ]) {
+      for (final status in [QuoteStatus.rejected, QuoteStatus.cancelled]) {
         final data = buildSamplePdfDocumentData(status: status);
         expect(data.acceptanceSection, isNull);
 
@@ -278,14 +275,17 @@ void main() {
       }
     });
 
-    test('regressão: documento mínimo sem aceite mantém geração válida', () async {
-      final rejectedBytes = await generateData(
-        buildSamplePdfDocumentData(status: QuoteStatus.rejected),
-      );
+    test(
+      'regressão: documento mínimo sem aceite mantém geração válida',
+      () async {
+        final rejectedBytes = await generateData(
+          buildSamplePdfDocumentData(status: QuoteStatus.rejected),
+        );
 
-      expect(estimatePdfPageCount(rejectedBytes), greaterThanOrEqualTo(1));
-      expect(hasPdfSignature(rejectedBytes), isTrue);
-    });
+        expect(estimatePdfPageCount(rejectedBytes), greaterThanOrEqualTo(1));
+        expect(hasPdfSignature(rejectedBytes), isTrue);
+      },
+    );
 
     test('regressão: Rascunho com aceite mantém geração válida', () async {
       final draftBytes = await generateData(

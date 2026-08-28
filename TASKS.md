@@ -4,6 +4,36 @@ Registro da task ativa. Tasks concluídas permanecem documentadas em `docs/tasks
 
 ---
 
+## CORREÇÃO CRÍTICA — PDFs EventPRO sem marca "RASCUNHO"
+
+**Branch:** `recovery/eventpro-congelado-aprovado`
+
+**Status:** **APROVADO pelo PO ✅** — 28/08/2026.
+
+**Problema:** o PDF do orçamento em rascunho (`draft`) era gerado com marca d'água gigante de desenvolvimento ("RASCUNHO") sobre todas as páginas, além da coluna "Status: Rascunho" no cabeçalho — resultado inaceitável para envio ao cliente.
+
+**Correção (na origem compartilhada):**
+
+- `quote_pdf_status_policy.dart`: `overlayFor(QuoteStatus.draft)` agora devolve overlay **vazio** (sem marca d'água, sem badge); novo `documentStatusLabel(draft)` devolve rótulo vazio; novo `shouldShowStatusColumn()` omite a coluna de status no draft.
+- `quote_pdf_document_builder.dart`: usa `QuotePdfStatusPolicy.documentStatusLabel(...)`.
+- `quote_pdf_generator_service.dart`: coluna "Status" do cabeçalho só é renderizada quando há estado comercial a comunicar.
+- Estados comerciais **preservados**: `ENVIADO`/`APROVADO` (badge), `RECUSADO`/`CANCELADO` (marca + badge).
+- Auditoria: Contrato e Checklist Operacional já estavam limpos; Faturamento não gera PDF.
+
+**Testes:**
+
+- `quote_pdf_no_dev_mark_test.dart` (novo): proteção via `extractPdfText` — nenhum PDF de produção contém `RASCUNHO`/`DRAFT`/`DEMO`/`PREVIEW`/`TESTE`, em todos os templates e statuses.
+- `generate_clean_draft_evidence_test.dart` + `generate_contract_clean_evidence_test.dart` (novos): geram PDFs reais de evidência e validam o texto extraído.
+- Testes existentes atualizados para o novo comportamento do draft (sem marca).
+
+**Verificação:** `flutter analyze` (0 erros), `flutter test` (suíte de produto **4.826** passando), `flutter build macos --debug` ✅. Evidências visuais em `build/evidence_pdfs/`.
+
+**Histórico completo:** `docs/tasks/CORRECAO-PDF-RASCUNHO.md`.
+
+**Commit:** `CORREÇÃO_PDF` — *este commit*.
+
+---
+
 ## FASE MASTER — Contratos & Assinaturas (PDF Premium + cláusulas + modelos)
 
 **Branch:** `recovery/eventpro-congelado-aprovado`

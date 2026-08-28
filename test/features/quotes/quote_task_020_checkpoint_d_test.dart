@@ -194,7 +194,7 @@ void main() {
       }
     }
 
-    testWidgets('rascunho abre preview com política de marca d’água', (
+    testWidgets('rascunho abre preview sem marca de desenvolvimento', (
       tester,
     ) async {
       useTallViewport(tester);
@@ -215,8 +215,8 @@ void main() {
 
       expect(find.byKey(const Key('quote_pdf_preview')), findsOneWidget);
       expect(
-        QuotePdfStatusPolicy.overlayFor(QuoteStatus.draft).watermarkText,
-        QuotePdfStatusPolicy.draftWatermark,
+        QuotePdfStatusPolicy.overlayFor(QuoteStatus.draft).hasWatermark,
+        isFalse,
       );
       expect(fakeGenerator.generateCallCount, 1);
     });

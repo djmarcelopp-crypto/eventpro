@@ -24,8 +24,7 @@ void main() {
         id: 'quote-pdf',
         status: status,
         createdAt: created,
-        companySnapshot:
-            withCompanySnapshot ? sampleCompanySnapshot() : null,
+        companySnapshot: withCompanySnapshot ? sampleCompanySnapshot() : null,
       ).copyWith(
         number: 'ORC-2026-0001',
         notes: notes,
@@ -182,25 +181,27 @@ void main() {
       expect(data.event, isNull);
     });
 
-    test('aplica overlay de rascunho no documento', () {
+    test('aplica overlay de rascunho limpo no documento', () {
       final result = QuotePdfDocumentBuilder.build(
         buildRichQuote(status: QuoteStatus.draft),
       );
 
-      final overlay = (result as QuotePdfBuildSuccess).data.statusOverlay;
-      expect(overlay.watermarkText, 'RASCUNHO');
-      expect(overlay.badgeText, isNull);
+      final data = (result as QuotePdfBuildSuccess).data;
+      expect(data.statusOverlay.watermarkText, isNull);
+      expect(data.statusOverlay.badgeText, isNull);
+      expect(data.statusLabel, isEmpty);
     });
 
     test('preserva textos acentuados no view model', () {
-      final quote = buildRichQuote(
-        notes: 'Proposta válida em São Paulo — condição especial.',
-      ).copyWith(
-        eventSnapshot: QuoteEventSnapshot(
-          name: 'Ação beneficente',
-          type: 'Corporativo',
-        ),
-      );
+      final quote =
+          buildRichQuote(
+            notes: 'Proposta válida em São Paulo — condição especial.',
+          ).copyWith(
+            eventSnapshot: QuoteEventSnapshot(
+              name: 'Ação beneficente',
+              type: 'Corporativo',
+            ),
+          );
 
       final result = QuotePdfDocumentBuilder.build(quote);
       final data = (result as QuotePdfBuildSuccess).data;

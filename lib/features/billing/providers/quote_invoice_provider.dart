@@ -41,16 +41,16 @@ class QuoteInvoiceNotifier extends AsyncNotifier<List<Invoice>> {
     );
     if (result.isSuccess && result.invoice != null) {
       final current = state.value ?? const <Invoice>[];
-      state = AsyncValue.data(
-        List.unmodifiable([result.invoice!, ...current]),
-      );
+      state = AsyncValue.data(List.unmodifiable([result.invoice!, ...current]));
       ref.invalidate(invoiceProvider);
     }
     return result;
   }
 
   Future<InvoiceOperationResult> issue(String invoiceId) async {
-    final result = await ref.read(invoiceProvider.notifier).issueInvoice(invoiceId);
+    final result = await ref
+        .read(invoiceProvider.notifier)
+        .issueInvoice(invoiceId);
     if (result.isSuccess) {
       ref.invalidateSelf();
     }
@@ -58,8 +58,7 @@ class QuoteInvoiceNotifier extends AsyncNotifier<List<Invoice>> {
   }
 
   Future<InvoiceOperationResult> registerPayment(String invoiceId) async {
-    final result =
-        await ref.read(invoiceProvider.notifier).markPaid(invoiceId);
+    final result = await ref.read(invoiceProvider.notifier).markPaid(invoiceId);
     if (result.isSuccess && result.invoice != null) {
       _replace(result.invoice!);
     }
@@ -67,8 +66,9 @@ class QuoteInvoiceNotifier extends AsyncNotifier<List<Invoice>> {
   }
 
   Future<InvoiceOperationResult> cancel(String invoiceId) async {
-    final result =
-        await ref.read(invoiceProvider.notifier).cancelInvoice(invoiceId);
+    final result = await ref
+        .read(invoiceProvider.notifier)
+        .cancelInvoice(invoiceId);
     if (result.isSuccess && result.invoice != null) {
       _replace(result.invoice!);
     }
@@ -86,18 +86,29 @@ class QuoteInvoiceNotifier extends AsyncNotifier<List<Invoice>> {
   }
 }
 
-final quoteInvoiceProvider = AsyncNotifierProvider.family<
+/// Quote-scoped invoice list.
+///
+/// `.autoDispose`: when the user leaves a quote's "Faturamentos do orçamento",
+/// the provider is discarded. On the next entry `build()` re-runs against the
+/// database, so an invoice created elsewhere (e.g. global "Novo faturamento")
+/// is visible immediately after reopening — no stale empty list is kept while
+/// the app session lives.
+final quoteInvoiceProvider = AsyncNotifierProvider.family.autoDispose<
   QuoteInvoiceNotifier,
   List<Invoice>,
   String
 >(QuoteInvoiceNotifier.new);
 
 final quoteInvoiceSummaryProvider =
-    Provider.family<AsyncValue<QuoteInvoiceSummary>, String>((ref, quoteId) {
-  return ref.watch(quoteInvoiceProvider(quoteId)).whenData(
-        (invoices) => QuoteInvoiceSummary(
-          quoteId: quoteId,
-          invoices: invoices,
-        ),
-      );
-});
+    Provider.family.autoDispose<AsyncValue<QuoteInvoiceSummary>, String>(
+      (ref, quoteId) {
+        return ref
+            .watch(quoteInvoiceProvider(quoteId))
+            .whenData(
+              (invoices) => QuoteInvoiceSummary(
+                quoteId: quoteId,
+                invoices: invoices,
+              ),
+            );
+      },
+    );

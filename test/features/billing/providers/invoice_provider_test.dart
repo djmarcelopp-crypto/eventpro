@@ -1,3 +1,4 @@
+import 'package:eventpro/features/billing/models/invoice.dart';
 import 'package:eventpro/features/billing/models/invoice_item_input.dart';
 import 'package:eventpro/features/billing/models/invoice_status.dart';
 import 'package:eventpro/features/billing/models/invoice_type.dart';
@@ -24,9 +25,7 @@ void main() {
       final container = ProviderContainer(
         overrides: billingRepositoryOverrides(
           invoiceRepository: FakeInvoiceRepository(
-            initialInvoices: [
-              buildTestInvoice(status: InvoiceStatus.draft),
-            ],
+            initialInvoices: [buildTestInvoice(status: InvoiceStatus.draft)],
           ),
           itemRepository: FakeInvoiceItemRepository(),
           quoteRepository: FakeQuoteRepository(
@@ -40,8 +39,9 @@ void main() {
       final invoices = await container.read(invoiceProvider.future);
       expect(invoices, hasLength(1));
 
-      final workflow =
-          container.read(invoiceWorkflowSummaryProvider('invoice-1')).value!;
+      final workflow = container
+          .read(invoiceWorkflowSummaryProvider('invoice-1'))
+          .value!;
       expect(workflow.canIssue, isTrue);
       expect(workflow.canMarkPaid, isFalse);
       expect(workflow.canCancel, isTrue);
@@ -63,7 +63,9 @@ void main() {
 
       await container.read(invoiceProvider.future);
 
-      final created = await container.read(invoiceProvider.notifier).createInvoice(
+      final created = await container
+          .read(invoiceProvider.notifier)
+          .createInvoice(
             quoteId: 'quote-1',
             type: InvoiceType.service,
             items: const [
@@ -89,9 +91,9 @@ void main() {
       expect(paid.isSuccess, isTrue);
       expect(paid.invoice!.status, InvoiceStatus.paid);
 
-      container.read(invoiceFiltersProvider.notifier).setStatus(
-            InvoiceStatus.paid,
-          );
+      container
+          .read(invoiceFiltersProvider.notifier)
+          .setStatus(InvoiceStatus.paid);
       final filtered = container.read(filteredInvoicesProvider).value!;
       expect(filtered, hasLength(1));
       expect(filtered.single.status, InvoiceStatus.paid);
@@ -114,25 +116,98 @@ void main() {
       );
       addTearDown(container.dispose);
 
+      // `quoteInvoiceProvider` é autoDispose: mantemos um listener ativo para
+      // simular a tela "Faturamentos do orçamento" aberta (provider vivo).
+      _keepAlive(container, 'quote-1');
+
       await container.read(quoteInvoiceProvider('quote-1').future);
 
-      final generated =
-          await container.read(quoteInvoiceProvider('quote-1').notifier).generate(
-                items: const [
-                  InvoiceItemInput(
-                    description: 'DJ',
-                    quantity: 1,
-                    unitPriceCents: 20000,
-                  ),
-                ],
-              );
+      final generated = await container
+          .read(quoteInvoiceProvider('quote-1').notifier)
+          .generate(
+            items: const [
+              InvoiceItemInput(
+                description: 'DJ',
+                quantity: 1,
+                unitPriceCents: 20000,
+              ),
+            ],
+          );
       expect(generated.isSuccess, isTrue);
       expect(generated.invoice!.status, InvoiceStatus.issued);
 
-      final summary =
-          container.read(quoteInvoiceSummaryProvider('quote-1')).value!;
+      final summary = container
+          .read(quoteInvoiceSummaryProvider('quote-1'))
+          .value!;
       expect(summary.invoices, hasLength(1));
       expect(summary.latestStatus, InvoiceStatus.issued);
     });
+
+    test(
+      'global write immediately refreshes a live quote invoice list (B)',
+      () async {
+        final container = ProviderContainer(
+          overrides: billingRepositoryOverrides(
+            invoiceRepository: FakeInvoiceRepository(),
+            itemRepository: FakeInvoiceItemRepository(),
+            quoteRepository: FakeQuoteRepository(
+              initialQuotes: [buildTestQuote()],
+            ),
+            clock: () => now,
+          ),
+        );
+        addTearDown(container.dispose);
+
+        // Tela do orçamento aberta, ainda SEM faturas (caso do bug original).
+        final events = <int>[];
+        _keepAlive(container, 'quote-1', onData: (data) {
+          events.add(
+            data.value?.length ?? 0,
+          );
+        });
+
+        await container.read(quoteInvoiceProvider('quote-1').future);
+        expect(
+          container.read(quoteInvoiceProvider('quote-1')).value,
+          isEmpty,
+        );
+
+        // Criação feita pelo fluxo GLOBAL ("＋ Novo faturamento"), fora do
+        // provider quote-escopado — precisa aparecer na hora, sem reabrir.
+        final created = await container
+            .read(invoiceProvider.notifier)
+            .createInvoice(
+              quoteId: 'quote-1',
+              type: InvoiceType.service,
+              items: const [
+                InvoiceItemInput(
+                  description: 'Pagamento contratual',
+                  quantity: 1,
+                  unitPriceCents: 30000,
+                ),
+              ],
+            );
+        expect(created.isSuccess, isTrue);
+
+        await container.read(quoteInvoiceProvider('quote-1').future);
+        final live = container.read(quoteInvoiceProvider('quote-1')).value!;
+        expect(live, hasLength(1));
+        expect(live.single.id, created.invoice!.id);
+        expect(events, contains(1));
+      },
+    );
   });
+}
+
+/// Mantém um provider autoDispose vivo (simulando a tela aberta) e, opcional,
+/// observa as emissões de `data.value?.length`.
+void _keepAlive(
+  ProviderContainer container,
+  String quoteId, {
+  void Function(AsyncValue<List<Invoice>> data)? onData,
+}) {
+  container.listen<AsyncValue<List<Invoice>>>(
+    quoteInvoiceProvider(quoteId),
+    (_, next) => onData?.call(next),
+  );
 }

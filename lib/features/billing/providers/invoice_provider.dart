@@ -1,3 +1,4 @@
+import 'package:eventpro/features/financial/providers/financial_entries_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/repositories/invoice_repository.dart';
@@ -73,6 +74,10 @@ class InvoiceNotifier extends AsyncNotifier<List<Invoice>> {
     final result = await _workflow.markPaid(id);
     if (result.isSuccess && result.invoice != null) {
       await _upsert(result.invoice!);
+      // A receita automática da fatura paga foi criada no Financeiro pelo
+      // InvoicePaidRevenueService — invalida a lista de lançamentos para que
+      // o módulo Financeiro reflita o novo lançamento imediatamente.
+      ref.invalidate(financialEntriesProvider);
     }
     return result;
   }

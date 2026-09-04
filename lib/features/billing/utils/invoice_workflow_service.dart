@@ -3,6 +3,7 @@ import '../models/invoice.dart';
 import '../models/invoice_operation_result.dart';
 import '../models/invoice_status.dart';
 import '../models/invoice_workflow_summary.dart';
+import 'invoice_paid_revenue_service.dart';
 import 'invoice_service.dart';
 import 'invoice_status_transitions.dart';
 
@@ -11,16 +12,24 @@ import 'invoice_status_transitions.dart';
 /// **Does not own a transition matrix.** All transition checks delegate to
 /// [InvoiceStatusTransitions]. Persistence is delegated to [InvoiceService].
 ///
+/// When [paidRevenueService] is provided, the `paid` transition is delegated
+/// to it so the automatic Faturamento → Financeiro revenue is created in the
+/// same database transaction. When absent (legacy/direct tests), the plain
+/// [InvoiceService.markPaid] behavior is preserved.
+///
 /// No fiscal emission, PDF, boleto, PIX or bank integrations.
 class InvoiceWorkflowService {
   InvoiceWorkflowService({
     required InvoiceService invoiceService,
     required InvoiceRepository invoiceRepository,
-  })  : _invoiceService = invoiceService,
-        _invoiceRepository = invoiceRepository;
+    InvoicePaidRevenueService? paidRevenueService,
+  }) : _invoiceService = invoiceService,
+       _invoiceRepository = invoiceRepository,
+       _paidRevenueService = paidRevenueService;
 
   final InvoiceService _invoiceService;
   final InvoiceRepository _invoiceRepository;
+  final InvoicePaidRevenueService? _paidRevenueService;
 
   bool canTransition(InvoiceStatus from, InvoiceStatus to) {
     return InvoiceStatusTransitions.canTransition(from, to);
@@ -39,8 +48,15 @@ class InvoiceWorkflowService {
     final canIssue = allowed.contains(InvoiceStatus.issued);
     final canMarkPaid = allowed.contains(InvoiceStatus.paid);
     final canCancel = allowed.contains(InvoiceStatus.cancelled);
-    final isFinal = invoice.status == InvoiceStatus.paid ||
+    final isFinal =
+        invoice.status == InvoiceStatus.paid ||
         invoice.status == InvoiceStatus.cancelled;
+    // Edit / delete are NOT status transitions: they are decided directly by
+    // the lifecycle policy. A paid invoice is never editable nor deletable;
+    // only a draft can be edited; draft/issued/cancelled (never-paid) can be
+    // deleted to clean up mistaken records.
+    final canEdit = invoice.status == InvoiceStatus.draft;
+    final canDelete = invoice.status != InvoiceStatus.paid;
 
     final nextStatus = _preferredNextStatus(invoice.status, allowed);
     final blockReason = _blockReason(
@@ -48,6 +64,8 @@ class InvoiceWorkflowService {
       canIssue: canIssue,
       canMarkPaid: canMarkPaid,
       canCancel: canCancel,
+      canEdit: canEdit,
+      canDelete: canDelete,
       isFinal: isFinal,
     );
 
@@ -57,6 +75,8 @@ class InvoiceWorkflowService {
       canIssue: canIssue,
       canMarkPaid: canMarkPaid,
       canCancel: canCancel,
+      canEdit: canEdit,
+      canDelete: canDelete,
       isFinal: isFinal,
       nextStatus: nextStatus,
       blockReason: blockReason,
@@ -97,7 +117,8 @@ class InvoiceWorkflowService {
 
     return switch (to) {
       InvoiceStatus.issued => _invoiceService.issue(id),
-      InvoiceStatus.paid => _invoiceService.markPaid(id),
+      InvoiceStatus.paid =>
+        (_paidRevenueService?.pay(id) ?? _invoiceService.markPaid(id)),
       InvoiceStatus.cancelled => _invoiceService.cancel(id),
       InvoiceStatus.draft => InvoiceOperationResult.invalidTransition(),
     };
@@ -129,6 +150,8 @@ class InvoiceWorkflowService {
     required bool canIssue,
     required bool canMarkPaid,
     required bool canCancel,
+    required bool canEdit,
+    required bool canDelete,
     required bool isFinal,
   }) {
     if (status == InvoiceStatus.paid) {

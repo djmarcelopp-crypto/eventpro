@@ -22,7 +22,10 @@ class _RawExecutorUser implements QueryExecutorUser {
   int get schemaVersion => 21;
 
   @override
-  Future<void> beforeOpen(QueryExecutor executor, OpeningDetails details) async {}
+  Future<void> beforeOpen(
+    QueryExecutor executor,
+    OpeningDetails details,
+  ) async {}
 }
 
 void main() {
@@ -74,7 +77,14 @@ void main() {
       await native.runCustom(
         'INSERT INTO team_roles (id, name, description, active, created_at, updated_at) '
         'VALUES (?, ?, ?, ?, ?, ?)',
-        ['role-dj', 'DJ', 'Disc jockey', 1, 1_700_000_000_000, 1_700_000_000_000],
+        [
+          'role-dj',
+          'DJ',
+          'Disc jockey',
+          1,
+          1_700_000_000_000,
+          1_700_000_000_000,
+        ],
       );
       await native.runCustom(
         'INSERT INTO team_members '
@@ -117,12 +127,12 @@ void main() {
       final upgraded = AppDatabase.forTesting(dbFile);
       addTearDown(upgraded.close);
 
-      expect(upgraded.schemaVersion, 26);
+      expect(upgraded.schemaVersion, 31);
 
       final version = await upgraded
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.read<int>('user_version'), 26);
+      expect(version.read<int>('user_version'), 31);
 
       final columns = await upgraded
           .customSelect('PRAGMA table_info(team_members)')

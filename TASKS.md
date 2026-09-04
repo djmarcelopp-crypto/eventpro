@@ -4,6 +4,33 @@ Registro da task ativa. Tasks concluídas permanecem documentadas em `docs/tasks
 
 ---
 
+## FATURAMENTO → FINANCEIRO — Receita automática ao pagar Invoice
+
+**Branch:** `recovery/eventpro-congelado-aprovado`
+
+**Status:** **APROVADO pelo PO ✅** — 03/09/2026.
+
+**Objetivo:** integrar automaticamente Billing/Faturamento ao Financeiro: quando uma Invoice é marcada como `paid`, uma receita (income) é criada automaticamente no Financeiro, de forma **atômica e não-duplicável**.
+
+**Regras registradas:**
+
+- A partir do **schema v31**, marcar uma Invoice como `paid` gera automaticamente uma receita no Financeiro.
+- A receita fica vinculada diretamente à **`invoiceId`** e também ao **`quoteId`** (agregação por orçamento preservada).
+- **1 Invoice paga = 1 receita financeira** (índice único `idx_financial_entries_invoice_id` + guarda de idempotência + matriz de status).
+- **Não existe backfill** para invoices/pagamentos históricos — a integração vale daqui para frente; histórico intocado.
+- A categoria automática segue a regra aprovada **`single_active`**: exatamente 1 categoria de receita ativa; caso contrário o pagamento é **bloqueado** com mensagem para configurar.
+- A operação é **atômica** (transação única) para evitar Invoice paga sem receita ou receita sem pagamento correspondente.
+
+**Implementação:** `InvoicePaidRevenueService` (transação + idempotência + categoria), vínculo `FinancialEntry.invoiceId` (coluna + índice único, migration v30→v31), wiring no `InvoiceWorkflowService`/`InvoiceNotifier` com invalidação do Financeiro.
+
+**Verificação:** `flutter analyze` (0 erros), suíte de produto **5.015 testes passando** (17 falhas apenas em probes `test/.tmp_ref`, ignorados), `flutter build macos --debug` ✅.
+
+**Histórico completo:** `docs/tasks/FATURAMENTO-FINANCEIRO-RECEITA-AUTOMATICA.md`.
+
+**Commit:** `FATURAMENTO → FINANCEIRO — receita automática ao pagar Invoice` — *este commit*.
+
+---
+
 ## CORREÇÃO CRÍTICA — PDFs EventPRO sem marca "RASCUNHO"
 
 **Branch:** `recovery/eventpro-congelado-aprovado`

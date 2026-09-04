@@ -85,7 +85,7 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 26);
+        expect(upgraded.schemaVersion, 31);
 
         expect(
           (await upgraded.select(upgraded.quotes).get()).single.id,
@@ -104,7 +104,9 @@ void main() {
             .getSingle();
         expect(integrity.data.values.single, 'ok');
 
-        await upgraded.into(upgraded.vehicleTypes).insert(
+        await upgraded
+            .into(upgraded.vehicleTypes)
+            .insert(
               VehicleTypesCompanion.insert(
                 id: 'type-1',
                 name: 'Van',
@@ -113,7 +115,9 @@ void main() {
                 updatedAt: 1_700_000_000_000,
               ),
             );
-        await upgraded.into(upgraded.vehicles).insert(
+        await upgraded
+            .into(upgraded.vehicles)
+            .insert(
               VehiclesCompanion.insert(
                 id: 'vehicle-1',
                 plate: 'ABC1D23',

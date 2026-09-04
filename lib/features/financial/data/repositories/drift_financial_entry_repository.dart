@@ -25,10 +25,17 @@ class DriftFinancialEntryRepository implements FinancialEntryRepository {
 
   @override
   Future<List<FinancialEntry>> listByQuoteId(String quoteId) async {
-    final rows = await _database.financialEntriesDao.getAllByQuoteId(
-      quoteId,
-    );
+    final rows = await _database.financialEntriesDao.getAllByQuoteId(quoteId);
     return rows.map(FinancialEntryMapper.toDomain).toList(growable: false);
+  }
+
+  @override
+  Future<FinancialEntry?> findByInvoiceId(String invoiceId) async {
+    final row = await _database.financialEntriesDao.getByInvoiceId(invoiceId);
+    if (row == null) {
+      return null;
+    }
+    return FinancialEntryMapper.toDomain(row);
   }
 
   @override

@@ -22,6 +22,7 @@ class FinancialEntry {
     this.paidAt,
     this.notes,
     this.quoteId,
+    this.invoiceId,
   });
 
   final String id;
@@ -48,6 +49,14 @@ class FinancialEntry {
   /// (client, date, venue, etc.) is duplicated here. `null` means this entry
   /// is not tied to any specific event (e.g. general company overhead).
   final String? quoteId;
+
+  /// Optional direct link to the [Invoice] that originated this entry through
+  /// the automatic Faturamento → Financeiro integration (invoice marked paid
+  /// → income entry). `null` means this is a manual entry not backed by an
+  /// invoice. Paired with [quoteId]: the quote keeps event aggregation while
+  /// `invoiceId` gives 1:1 invoice ↔ entry traceability (1 paid invoice = 1
+  /// automatic revenue).
+  final String? invoiceId;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -66,11 +75,13 @@ class FinancialEntry {
     DateTime? paidAt,
     String? notes,
     String? quoteId,
+    String? invoiceId,
     DateTime? createdAt,
     DateTime? updatedAt,
     bool clearPaidAt = false,
     bool clearNotes = false,
     bool clearQuoteId = false,
+    bool clearInvoiceId = false,
   }) {
     return FinancialEntry(
       id: id ?? this.id,
@@ -83,6 +94,7 @@ class FinancialEntry {
       paidAt: clearPaidAt ? null : (paidAt ?? this.paidAt),
       notes: clearNotes ? null : (notes ?? this.notes),
       quoteId: clearQuoteId ? null : (quoteId ?? this.quoteId),
+      invoiceId: clearInvoiceId ? null : (invoiceId ?? this.invoiceId),
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

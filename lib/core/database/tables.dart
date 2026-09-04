@@ -291,6 +291,11 @@ class AgendaBlocks extends Table {
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
 
+  /// Escopo do compromisso: `commercial` (OPERAÇÃO) ou `personal` (LIFE),
+  /// persistido como texto. Nulo preserva o comportamento legado — itens sem
+  /// valor são tratados como `commercial` pelo mapper/domínio.
+  TextColumn get scope => text().withDefault(const Constant('commercial'))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -312,6 +317,11 @@ class FinancialCategories extends Table {
 @TableIndex(name: 'idx_financial_entries_date', columns: {#date})
 @TableIndex(name: 'idx_financial_entries_kind', columns: {#kind})
 @TableIndex(name: 'idx_financial_entries_quote_id', columns: {#quoteId})
+@TableIndex(
+  name: 'idx_financial_entries_invoice_id',
+  columns: {#invoiceId},
+  unique: true,
+)
 class FinancialEntries extends Table {
   TextColumn get id => text()();
   TextColumn get kind => text()();
@@ -321,8 +331,11 @@ class FinancialEntries extends Table {
   /// Civil date (competência), stored as an ISO `YYYY-MM-DD` string via
   /// `CivilDateConverter` — this field has no time-of-day meaning.
   TextColumn get date => text()();
-  TextColumn get categoryId => text()
-      .references(FinancialCategories, #id, onDelete: KeyAction.restrict)();
+  TextColumn get categoryId => text().references(
+    FinancialCategories,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   TextColumn get status => text()();
   IntColumn get paidAt => integer().nullable()();
   TextColumn get notes => text().nullable()();
@@ -333,6 +346,18 @@ class FinancialEntries extends Table {
   /// for events; no event data is duplicated here.
   TextColumn get quoteId =>
       text().nullable().references(Quotes, #id, onDelete: KeyAction.setNull)();
+
+  /// Direct link to the [Invoices] row that generated this entry via the
+  /// automatic Faturamento → Financeiro integration (invoice paid → income
+  /// entry). Nullable — manual entries are not tied to an invoice. `quoteId`
+  /// keeps event aggregation while `invoiceId` provides 1:1 invoice ↔ entry
+  /// traceability, enforced unique by `idx_financial_entries_invoice_id`
+  /// (1 paid invoice = 1 automatic revenue, never duplicated).
+  TextColumn get invoiceId => text().nullable().references(
+    Invoices,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
 
@@ -370,10 +395,10 @@ class Equipments extends Table {
   TextColumn get name => text()();
   TextColumn get description => text()();
   TextColumn get categoryId => text().references(
-        EquipmentCategories,
-        #id,
-        onDelete: KeyAction.restrict,
-      )();
+    EquipmentCategories,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   TextColumn get serialNumber => text().nullable()();
 
   /// Optional barcode code, filled by manual typing or by a physical HID
@@ -452,11 +477,11 @@ class TeamMembers extends Table {
   TextColumn get phone => text()();
   TextColumn get email => text().nullable()();
   TextColumn get roleId => text().references(
-        TeamRoles,
-        #id,
-        onDelete: KeyAction.restrict,
-        onUpdate: KeyAction.cascade,
-      )();
+    TeamRoles,
+    #id,
+    onDelete: KeyAction.restrict,
+    onUpdate: KeyAction.cascade,
+  )();
   TextColumn get observations => text().nullable()();
   IntColumn get dailyRate => integer()();
 
@@ -559,11 +584,11 @@ class Vehicles extends Table {
   TextColumn get plate => text()();
   TextColumn get description => text()();
   TextColumn get vehicleTypeId => text().references(
-        VehicleTypes,
-        #id,
-        onDelete: KeyAction.restrict,
-        onUpdate: KeyAction.cascade,
-      )();
+    VehicleTypes,
+    #id,
+    onDelete: KeyAction.restrict,
+    onUpdate: KeyAction.cascade,
+  )();
   RealColumn get payloadCapacityKg => real()();
   RealColumn get volumeCapacityM3 => real()();
   TextColumn get observations => text().nullable()();
@@ -595,10 +620,10 @@ class QuoteVehicles extends Table {
   TextColumn get vehicleId =>
       text().references(Vehicles, #id, onDelete: KeyAction.restrict)();
   TextColumn get driverTeamMemberId => text().nullable().references(
-        TeamMembers,
-        #id,
-        onDelete: KeyAction.restrict,
-      )();
+    TeamMembers,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   IntColumn get plannedDepartureAt => integer().nullable()();
   IntColumn get plannedReturnAt => integer().nullable()();
   IntColumn get freightCostCents => integer()();
@@ -623,8 +648,7 @@ class ContractTemplates extends Table {
   TextColumn get description => text().nullable()();
 
   /// StorageKey de [ContractTemplateCategory].
-  TextColumn get category =>
-      text().withDefault(const Constant('geral'))();
+  TextColumn get category => text().withDefault(const Constant('geral'))();
 
   /// Ordenação manual dos modelos na listagem.
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
@@ -642,7 +666,10 @@ class ContractTemplates extends Table {
 /// texto jurídico vive na biblioteca.
 @DataClassName('ContractTemplateClauseRow')
 @TableIndex(name: 'idx_template_clauses_template_id', columns: {#templateId})
-@TableIndex(name: 'idx_template_clauses_library_id', columns: {#libraryClauseId})
+@TableIndex(
+  name: 'idx_template_clauses_library_id',
+  columns: {#libraryClauseId},
+)
 class ContractTemplateClauses extends Table {
   @override
   String get tableName => 'contract_template_clauses';
@@ -650,18 +677,18 @@ class ContractTemplateClauses extends Table {
   TextColumn get id => text()();
 
   TextColumn get templateId => text().references(
-        ContractTemplates,
-        #id,
-        onDelete: KeyAction.cascade,
-        onUpdate: KeyAction.cascade,
-      )();
+    ContractTemplates,
+    #id,
+    onDelete: KeyAction.cascade,
+    onUpdate: KeyAction.cascade,
+  )();
 
   TextColumn get libraryClauseId => text().references(
-        ContractClauseLibrary,
-        #id,
-        onDelete: KeyAction.cascade,
-        onUpdate: KeyAction.cascade,
-      )();
+    ContractClauseLibrary,
+    #id,
+    onDelete: KeyAction.cascade,
+    onUpdate: KeyAction.cascade,
+  )();
 
   /// Posição da cláusula no modelo (1, 2, 3…).
   IntColumn get position => integer()();
@@ -688,17 +715,17 @@ class Contracts extends Table {
 
   TextColumn get id => text()();
   TextColumn get quoteId => text().references(
-        Quotes,
-        #id,
-        onDelete: KeyAction.restrict,
-        onUpdate: KeyAction.cascade,
-      )();
+    Quotes,
+    #id,
+    onDelete: KeyAction.restrict,
+    onUpdate: KeyAction.cascade,
+  )();
   TextColumn get templateId => text().nullable().references(
-        ContractTemplates,
-        #id,
-        onDelete: KeyAction.setNull,
-        onUpdate: KeyAction.cascade,
-      )();
+    ContractTemplates,
+    #id,
+    onDelete: KeyAction.setNull,
+    onUpdate: KeyAction.cascade,
+  )();
   TextColumn get contractNumber => text()();
 
   /// Serialized [ContractStatus] name.
@@ -727,11 +754,11 @@ class Invoices extends Table {
 
   TextColumn get id => text()();
   TextColumn get quoteId => text().references(
-        Quotes,
-        #id,
-        onDelete: KeyAction.restrict,
-        onUpdate: KeyAction.cascade,
-      )();
+    Quotes,
+    #id,
+    onDelete: KeyAction.restrict,
+    onUpdate: KeyAction.cascade,
+  )();
   TextColumn get invoiceNumber => text()();
 
   /// Serialized [InvoiceType] name.
@@ -763,11 +790,11 @@ class InvoiceItems extends Table {
 
   TextColumn get id => text()();
   TextColumn get invoiceId => text().references(
-        Invoices,
-        #id,
-        onDelete: KeyAction.cascade,
-        onUpdate: KeyAction.cascade,
-      )();
+    Invoices,
+    #id,
+    onDelete: KeyAction.cascade,
+    onUpdate: KeyAction.cascade,
+  )();
   TextColumn get description => text()();
   RealColumn get quantity => real()();
   IntColumn get unitPriceCents => integer()();
@@ -775,6 +802,24 @@ class InvoiceItems extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Monotonic per-year high-watermark for automatic invoice numbering.
+///
+/// Holds the largest `INV-YEAR-####` sequence already reserved for [year].
+/// It survives invoice deletion on purpose: a number that was ever used is
+/// never reused, so the "next available" is (persisted lastSequence + 1) —
+/// even when the highest invoice row has since been removed.
+@DataClassName('InvoiceNumberSequenceRow')
+class InvoiceNumberSequences extends Table {
+  @override
+  String get tableName => 'invoice_number_sequences';
+
+  IntColumn get year => integer()();
+  IntColumn get lastSequence => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {year};
 }
 
 /// User feedback collected from the UI (LOTE 6), e.g. about the quotes
@@ -786,8 +831,10 @@ class UserFeedbacks extends Table {
   String get tableName => 'user_feedbacks';
 
   TextColumn get id => text()();
+
   /// A stable key identifying what the feedback is about, e.g. 'quotes_search'.
   TextColumn get contextKey => text()();
+
   /// 'positive' or 'negative'.
   TextColumn get reaction => text()();
   TextColumn get comment => text().nullable()();
@@ -910,8 +957,7 @@ class ContractClauseLibrary extends Table {
   TextColumn get content => text()();
 
   /// Aplicabilidade/categoria (storageKey de [ContractClauseApplicability]).
-  TextColumn get applicability =>
-      text().withDefault(const Constant('todos'))();
+  TextColumn get applicability => text().withDefault(const Constant('todos'))();
 
   /// Se a cláusula está disponível para novos contratos (ativa/inativa).
   BoolColumn get active => boolean().withDefault(const Constant(true))();
@@ -934,10 +980,10 @@ class ContractClauseLibrary extends Table {
 /// para contratos já emitidos. [ContractClauses.editedFromLibrary] sinaliza
 /// quando o usuário editou o texto após a cópia.
 @DataClassName('ContractClauseRow')
-@TableIndex(name: 'idx_contract_clauses_contract_order', columns: {
-  #contractId,
-  #position,
-})
+@TableIndex(
+  name: 'idx_contract_clauses_contract_order',
+  columns: {#contractId, #position},
+)
 class ContractClauses extends Table {
   @override
   String get tableName => 'contract_clauses';
@@ -945,19 +991,19 @@ class ContractClauses extends Table {
   TextColumn get id => text()();
 
   TextColumn get contractId => text().references(
-        Contracts,
-        #id,
-        onDelete: KeyAction.cascade,
-        onUpdate: KeyAction.cascade,
-      )();
+    Contracts,
+    #id,
+    onDelete: KeyAction.cascade,
+    onUpdate: KeyAction.cascade,
+  )();
 
   /// Origem na biblioteca, quando aplicada a partir dela (nullable).
   TextColumn get sourceLibraryId => text().nullable().references(
-        ContractClauseLibrary,
-        #id,
-        onDelete: KeyAction.setNull,
-        onUpdate: KeyAction.cascade,
-      )();
+    ContractClauseLibrary,
+    #id,
+    onDelete: KeyAction.setNull,
+    onUpdate: KeyAction.cascade,
+  )();
 
   /// Posição da cláusula no contrato (1, 2, 3…).
   IntColumn get position => integer()();
@@ -984,7 +1030,11 @@ class ContractClauses extends Table {
 /// nunca muta o orçamento.
 @DataClassName('OperationalLotRow')
 @TableIndex(name: 'idx_operational_lots_quote_id', columns: {#quoteId})
-@TableIndex(name: 'idx_operational_lots_number', columns: {#number}, unique: true)
+@TableIndex(
+  name: 'idx_operational_lots_number',
+  columns: {#number},
+  unique: true,
+)
 @TableIndex(name: 'idx_operational_lots_status', columns: {#status})
 @TableIndex(name: 'idx_operational_lots_created_at', columns: {#createdAt})
 class OperationalLots extends Table {
@@ -994,11 +1044,8 @@ class OperationalLots extends Table {
   TextColumn get id => text()();
 
   /// Quote that originated the lot. RESTRICT on delete — a lot pins its quote.
-  TextColumn get quoteId => text().references(
-        Quotes,
-        #id,
-        onDelete: KeyAction.restrict,
-      )();
+  TextColumn get quoteId =>
+      text().references(Quotes, #id, onDelete: KeyAction.restrict)();
 
   /// Sequential number in the `LOT-YYYY-NNNN` shape. UNIQUE enforced by index.
   TextColumn get number => text()();
@@ -1014,10 +1061,10 @@ class OperationalLots extends Table {
 
   /// Team member responsible for the operation. SET NULL on delete.
   TextColumn get responsibleTeamMemberId => text().nullable().references(
-        TeamMembers,
-        #id,
-        onDelete: KeyAction.setNull,
-      )();
+    TeamMembers,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 
   TextColumn get notes => text().nullable()();
   IntColumn get createdAt => integer()();
@@ -1037,22 +1084,19 @@ class OperationalLots extends Table {
 /// pela equipe e nunca mutam o registro de estoque.
 @DataClassName('LotEquipmentItemRow')
 @TableIndex(name: 'idx_lot_equipment_items_lot_id', columns: {#lotId})
-@TableIndex(name: 'idx_lot_equipment_items_equipment_id', columns: {#equipmentId})
+@TableIndex(
+  name: 'idx_lot_equipment_items_equipment_id',
+  columns: {#equipmentId},
+)
 class LotEquipmentItems extends Table {
   @override
   String get tableName => 'lot_equipment_items';
 
   TextColumn get id => text()();
-  TextColumn get lotId => text().references(
-        OperationalLots,
-        #id,
-        onDelete: KeyAction.cascade,
-      )();
-  TextColumn get equipmentId => text().references(
-        Equipments,
-        #id,
-        onDelete: KeyAction.restrict,
-      )();
+  TextColumn get lotId =>
+      text().references(OperationalLots, #id, onDelete: KeyAction.cascade)();
+  TextColumn get equipmentId =>
+      text().references(Equipments, #id, onDelete: KeyAction.restrict)();
 
   /// Snapshot of the equipment name at lot creation time.
   TextColumn get equipmentName => text()();
@@ -1061,11 +1105,9 @@ class LotEquipmentItems extends Table {
   IntColumn get plannedQuantity => integer()();
 
   /// Operational quantities tracked by the team during the flow.
-  IntColumn get separatedQuantity =>
-      integer().withDefault(const Constant(0))();
+  IntColumn get separatedQuantity => integer().withDefault(const Constant(0))();
   IntColumn get checkedQuantity => integer().withDefault(const Constant(0))();
-  IntColumn get departureQuantity =>
-      integer().withDefault(const Constant(0))();
+  IntColumn get departureQuantity => integer().withDefault(const Constant(0))();
   IntColumn get returnQuantity => integer().withDefault(const Constant(0))();
 
   TextColumn get observation => text().nullable()();
@@ -1084,28 +1126,22 @@ class LotEquipmentItems extends Table {
 /// operacional mesmo que o cadastro mude depois.
 @DataClassName('LotTeamMemberRow')
 @TableIndex(name: 'idx_lot_team_members_lot_id', columns: {#lotId})
-@TableIndex(name: 'idx_lot_team_members_team_member_id', columns: {#teamMemberId})
+@TableIndex(
+  name: 'idx_lot_team_members_team_member_id',
+  columns: {#teamMemberId},
+)
 @TableIndex(name: 'idx_lot_team_members_role_id', columns: {#roleId})
 class LotTeamMembers extends Table {
   @override
   String get tableName => 'lot_team_members';
 
   TextColumn get id => text()();
-  TextColumn get lotId => text().references(
-        OperationalLots,
-        #id,
-        onDelete: KeyAction.cascade,
-      )();
-  TextColumn get teamMemberId => text().references(
-        TeamMembers,
-        #id,
-        onDelete: KeyAction.restrict,
-      )();
-  TextColumn get roleId => text().references(
-        TeamRoles,
-        #id,
-        onDelete: KeyAction.restrict,
-      )();
+  TextColumn get lotId =>
+      text().references(OperationalLots, #id, onDelete: KeyAction.cascade)();
+  TextColumn get teamMemberId =>
+      text().references(TeamMembers, #id, onDelete: KeyAction.restrict)();
+  TextColumn get roleId =>
+      text().references(TeamRoles, #id, onDelete: KeyAction.restrict)();
 
   /// Operational snapshots at lot creation time.
   TextColumn get name => text()();
@@ -1140,26 +1176,20 @@ class LotVehicles extends Table {
   String get tableName => 'lot_vehicles';
 
   TextColumn get id => text()();
-  TextColumn get lotId => text().references(
-        OperationalLots,
-        #id,
-        onDelete: KeyAction.cascade,
-      )();
-  TextColumn get vehicleId => text().references(
-        Vehicles,
-        #id,
-        onDelete: KeyAction.restrict,
-      )();
+  TextColumn get lotId =>
+      text().references(OperationalLots, #id, onDelete: KeyAction.cascade)();
+  TextColumn get vehicleId =>
+      text().references(Vehicles, #id, onDelete: KeyAction.restrict)();
 
   /// Plate snapshot at lot creation time.
   TextColumn get plate => text()();
 
   /// Optional driver. SET NULL on delete.
   TextColumn get driverTeamMemberId => text().nullable().references(
-        TeamMembers,
-        #id,
-        onDelete: KeyAction.setNull,
-      )();
+    TeamMembers,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 
   /// Planned window copied from `quote_vehicles` at lot creation time.
   IntColumn get plannedDepartureAt => integer().nullable()();
@@ -1178,20 +1208,17 @@ class LotVehicles extends Table {
 /// Checklist híbrido: itens são gerados a partir do perfil do orçamento e
 /// podem ser editados/adicionados manualmente. Vinculado ao lote (CASCADE).
 @DataClassName('LotChecklistItemRow')
-@TableIndex(name: 'idx_lot_checklist_items_lot_order', columns: {
-  #lotId,
-  #sortOrder,
-})
+@TableIndex(
+  name: 'idx_lot_checklist_items_lot_order',
+  columns: {#lotId, #sortOrder},
+)
 class LotChecklistItems extends Table {
   @override
   String get tableName => 'lot_checklist_items';
 
   TextColumn get id => text()();
-  TextColumn get lotId => text().references(
-        OperationalLots,
-        #id,
-        onDelete: KeyAction.cascade,
-      )();
+  TextColumn get lotId =>
+      text().references(OperationalLots, #id, onDelete: KeyAction.cascade)();
   TextColumn get title => text()();
 
   /// Serialized [LotChecklistCategory] name.
@@ -1214,29 +1241,26 @@ class LotChecklistItems extends Table {
 /// [LotVehicles] o realizou (`lotVehicleId`, SET NULL quando aplicável).
 /// Registra também o tipo, momento, responsável e notas.
 @DataClassName('LotMovementRow')
-@TableIndex(name: 'idx_lot_movements_lot_occurred', columns: {
-  #lotId,
-  #occurredAt,
-})
+@TableIndex(
+  name: 'idx_lot_movements_lot_occurred',
+  columns: {#lotId, #occurredAt},
+)
 @TableIndex(name: 'idx_lot_movements_vehicle_id', columns: {#lotVehicleId})
 class LotMovements extends Table {
   @override
   String get tableName => 'lot_movements';
 
   TextColumn get id => text()();
-  TextColumn get lotId => text().references(
-        OperationalLots,
-        #id,
-        onDelete: KeyAction.cascade,
-      )();
+  TextColumn get lotId =>
+      text().references(OperationalLots, #id, onDelete: KeyAction.cascade)();
 
   /// The vehicle that performed the movement. SET NULL when the vehicle line
   /// is removed. `null` for lots without vehicles.
   TextColumn get lotVehicleId => text().nullable().references(
-        LotVehicles,
-        #id,
-        onDelete: KeyAction.setNull,
-      )();
+    LotVehicles,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 
   /// Serialized [LotMovementKind] name (`departure`, `arrival`, `returning`).
   TextColumn get kind => text()();
@@ -1244,13 +1268,165 @@ class LotMovements extends Table {
 
   /// Responsible for the movement. SET NULL on delete.
   TextColumn get responsibleTeamMemberId => text().nullable().references(
-        TeamMembers,
-        #id,
-        onDelete: KeyAction.setNull,
-      )();
+    TeamMembers,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 
   TextColumn get notes => text().nullable()();
   IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// LOGÍSTICA + CHECKPOINT (FASE 3F) — checkpoint operacional registrado no
+/// ciclo logístico do lote.
+///
+/// Cada checkpoint representa uma etapa do ciclo
+/// (separação → conferência → carregamento → em trânsito → entrega →
+/// checkpoint → retorno → devolução → finalização) com data/hora, responsável,
+/// status de conclusão, observação e, quando aplicável, a quantidade conferida.
+///
+/// O status persistente do lote (`OperationalLots.status`) é preservado da
+/// UI homologada da FASE 3E; este conceito é um evento operacional
+/// complementar (a "situação logística atual" é derivada dos checkpoints).
+///
+/// Evoluções futuras (assinatura, fotos, evidências, barcode, localização,
+/// ocorrências) entram como colunas nullable em uma migration posterior.
+@DataClassName('LotCheckpointRow')
+@TableIndex(
+  name: 'idx_lot_checkpoints_lot_occurred',
+  columns: {#lotId, #occurredAt},
+)
+@TableIndex(name: 'idx_lot_checkpoints_lot_type', columns: {#lotId, #type})
+class LotCheckpoints extends Table {
+  @override
+  String get tableName => 'lot_checkpoints';
+
+  TextColumn get id => text()();
+  TextColumn get lotId =>
+      text().references(OperationalLots, #id, onDelete: KeyAction.cascade)();
+
+  /// Serialized [LotCheckpointType] name — the logistics step of the cycle.
+  TextColumn get type => text()();
+
+  /// Serialized [LotCheckpointStatus] name (`pending`, `completed`).
+  TextColumn get status => text()();
+  IntColumn get occurredAt => integer()();
+
+  /// Responsible for the checkpoint. SET NULL on delete.
+  TextColumn get responsibleTeamMemberId => text().nullable().references(
+    TeamMembers,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+
+  TextColumn get observation => text().nullable()();
+
+  /// Quantity checked at this checkpoint when applicable (conference steps).
+  IntColumn get quantityChecked => integer().nullable()();
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// LOGÍSTICA + CHECKPOINT (FASE 3F) — histórico/auditoria das mudanças de
+/// status do lote.
+///
+/// Registra status anterior → novo status, data/hora, responsável e observação
+/// a cada transição persistida por [OperationalLotService.transition].
+/// Soluciona "o que aconteceu com este lote e quando?" sem soluções frágeis
+/// baseadas em texto.
+@DataClassName('LotStatusHistoryRow')
+@TableIndex(
+  name: 'idx_lot_status_history_lot_changed',
+  columns: {#lotId, #changedAt},
+)
+class LotStatusHistory extends Table {
+  @override
+  String get tableName => 'lot_status_history';
+
+  TextColumn get id => text()();
+  TextColumn get lotId =>
+      text().references(OperationalLots, #id, onDelete: KeyAction.cascade)();
+
+  /// Serialized [OperationalLotStatus] name of the previous status.
+  TextColumn get fromStatus => text()();
+
+  /// Serialized [OperationalLotStatus] name of the new status.
+  TextColumn get toStatus => text()();
+  IntColumn get changedAt => integer()();
+
+  /// Responsible for the transition. SET NULL on delete.
+  TextColumn get responsibleTeamMemberId => text().nullable().references(
+    TeamMembers,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+
+  TextColumn get observation => text().nullable()();
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// WHATSAPP MVP (FASE LOTE BETA — D1) — registro local de interações
+/// WhatsApp processadas pelo EventPRO.
+///
+/// Cada mensagem recebida e cada resposta enviada ficam registradas no SQLite
+/// local (nunca apenas no relé Supabase), permitindo posteriormente histórico,
+/// contexto, auditoria e a evolução para a memória operacional do DJ PRO AI.
+/// `wamid` é único: a idempotência local reforça a deduplicação do bridge.
+@DataClassName('WhatsAppInteractionRow')
+@TableIndex(name: 'idx_whatsapp_interactions_wamid', columns: {#wamid})
+@TableIndex(name: 'idx_whatsapp_interactions_created_at', columns: {#createdAt})
+class WhatsAppInteractions extends Table {
+  @override
+  String get tableName => 'whatsapp_interactions';
+
+  TextColumn get id => text()();
+
+  /// Meta message id — chave de idempotência local (única).
+  TextColumn get wamid => text().unique()();
+
+  /// `inbound` | `outbound`.
+  TextColumn get direction => text()();
+
+  /// Telefone do contato normalizado (somente dígitos).
+  TextColumn get contactIdentifier => text()();
+
+  /// `text` | `button` | ...
+  TextColumn get messageType => text().withDefault(const Constant('text'))();
+
+  /// Conteúdo da mensagem (null quando não suportado).
+  TextColumn get content => text().nullable()();
+
+  /// `received` | `processed` | `replied` | `failed`.
+  TextColumn get status => text()();
+
+  /// Cliente resolvido pelo resolvedor determinístico (quando identificado).
+  TextColumn get resolvedClientId => text().nullable()();
+
+  /// Orçamento resolvido (quando há contexto suficiente).
+  TextColumn get resolvedQuoteId => text().nullable()();
+
+  /// Texto da resposta enviada (quando houve reply).
+  TextColumn get replyContent => text().nullable()();
+
+  /// Código de erro estruturado (quando o processamento falhou).
+  TextColumn get errorCode => text().nullable()();
+
+  IntColumn get createdAt => integer()();
+  IntColumn get updatedAt => integer()();
+
+  /// Momento em que o processamento determinístico terminou.
+  IntColumn get processedAt => integer().nullable()();
+
+  /// Momento em que a resposta foi confirmada como enviada pela Meta.
+  IntColumn get sentAt => integer().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

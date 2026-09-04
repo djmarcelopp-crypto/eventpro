@@ -71,7 +71,7 @@ void main() {
     });
 
     test('schemaVersion matches the current schema', () {
-      expect(database.schemaVersion, 26);
+      expect(database.schemaVersion, 31);
     });
 
     test('foreign key enforcement is enabled by beforeOpen', () async {
@@ -395,141 +395,137 @@ void main() {
       },
     );
 
+    test('reopening the database file preserves a full quote graph', () async {
+      await database.close();
+
+      final freshDir = await Directory.systemTemp.createTemp(
+        'eventpro_graph_reopen_',
+      );
+      addTearDown(() async {
+        if (await freshDir.exists()) {
+          await freshDir.delete(recursive: true);
+        }
+      });
+
+      final graphFile = File('${freshDir.path}/eventpro.sqlite');
+      final writer = AppDatabase.forTesting(graphFile);
+      await writer.batch((batch) {
+        batch.insertAll(writer.clients, [
+          ClientsCompanion.insert(
+            id: 'client-graph',
+            createdAt: 1_700_000_000_000,
+            type: 'individual',
+            name: 'Cliente Grafo',
+          ),
+        ]);
+        batch.insertAll(writer.catalogItems, [
+          CatalogItemsCompanion.insert(
+            id: 'catalog-graph',
+            createdAt: 1_700_000_000_000,
+            type: 'equipment',
+            name: 'Item Grafo',
+            category: 'sound',
+            unit: 'un',
+            priceCents: 5_000,
+            active: true,
+          ),
+        ]);
+        batch.insert(
+          writer.quotes,
+          QuotesCompanion.insert(
+            id: 'quote-graph',
+            number: 'ORC-2026-0200',
+            status: 'draft',
+            subtotalCents: 10_000,
+            discountCents: 0,
+            freightCents: 0,
+            totalCents: 10_000,
+            createdAt: 1_700_000_000_000,
+            updatedAt: 1_700_000_000_000,
+          ),
+        );
+        batch.insert(
+          writer.quoteClientSnapshots,
+          QuoteClientSnapshotsCompanion.insert(
+            quoteId: 'quote-graph',
+            type: 'individual',
+            displayName: 'Cliente Grafo',
+          ),
+        );
+        batch.insert(
+          writer.quoteLineItems,
+          QuoteLineItemsCompanion.insert(
+            id: 'line-graph',
+            quoteId: 'quote-graph',
+            sortOrder: 0,
+            name: 'Item Grafo',
+            unit: 'un',
+            quantity: 2,
+            unitPriceCents: 5_000,
+            lineTotalCents: 10_000,
+          ),
+        );
+        batch.insert(
+          writer.quoteStatusHistory,
+          QuoteStatusHistoryCompanion.insert(
+            id: 'history-graph',
+            quoteId: 'quote-graph',
+            sortOrder: 0,
+            newStatus: 'draft',
+            changedAt: 1_700_000_000_000,
+          ),
+        );
+      });
+      await writer.close();
+
+      final reopened = AppDatabase.forTesting(graphFile);
+      addTearDown(reopened.close);
+
+      expect(await reopened.select(reopened.clients).get(), hasLength(1));
+      expect(await reopened.select(reopened.catalogItems).get(), hasLength(1));
+      expect(await reopened.select(reopened.quotes).get(), hasLength(1));
+      expect(
+        await reopened.select(reopened.quoteClientSnapshots).get(),
+        hasLength(1),
+      );
+      expect(
+        await reopened.select(reopened.quoteLineItems).get(),
+        hasLength(1),
+      );
+      expect(
+        await reopened.select(reopened.quoteStatusHistory).get(),
+        hasLength(1),
+      );
+
+      final quote = await reopened.select(reopened.quotes).getSingle();
+      expect(quote.id, 'quote-graph');
+      expect(quote.number, 'ORC-2026-0200');
+      expect(quote.totalCents, 10_000);
+    });
+
     test(
-      'reopening the database file preserves a full quote graph',
+      'PRAGMA integrity_check reports ok after complex operations',
       () async {
-        await database.close();
+        await _insertQuoteGraph(database, quoteId: 'quote-integrity');
 
-        final freshDir = await Directory.systemTemp.createTemp(
-          'eventpro_graph_reopen_',
-        );
-        addTearDown(() async {
-          if (await freshDir.exists()) {
-            await freshDir.delete(recursive: true);
-          }
-        });
+        await (database.update(database.quotes)
+              ..where((tbl) => tbl.id.equals('quote-integrity')))
+            .write(const QuotesCompanion(status: Value('sent')));
 
-        final graphFile = File('${freshDir.path}/eventpro.sqlite');
-        final writer = AppDatabase.forTesting(graphFile);
-        await writer.batch((batch) {
-          batch.insertAll(writer.clients, [
-            ClientsCompanion.insert(
-              id: 'client-graph',
-              createdAt: 1_700_000_000_000,
-              type: 'individual',
-              name: 'Cliente Grafo',
-            ),
-          ]);
-          batch.insertAll(writer.catalogItems, [
-            CatalogItemsCompanion.insert(
-              id: 'catalog-graph',
-              createdAt: 1_700_000_000_000,
-              type: 'equipment',
-              name: 'Item Grafo',
-              category: 'sound',
-              unit: 'un',
-              priceCents: 5_000,
-              active: true,
-            ),
-          ]);
-          batch.insert(
-            writer.quotes,
-            QuotesCompanion.insert(
-              id: 'quote-graph',
-              number: 'ORC-2026-0200',
-              status: 'draft',
-              subtotalCents: 10_000,
-              discountCents: 0,
-              freightCents: 0,
-              totalCents: 10_000,
-              createdAt: 1_700_000_000_000,
-              updatedAt: 1_700_000_000_000,
-            ),
-          );
-          batch.insert(
-            writer.quoteClientSnapshots,
-            QuoteClientSnapshotsCompanion.insert(
-              quoteId: 'quote-graph',
-              type: 'individual',
-              displayName: 'Cliente Grafo',
-            ),
-          );
-          batch.insert(
-            writer.quoteLineItems,
-            QuoteLineItemsCompanion.insert(
-              id: 'line-graph',
-              quoteId: 'quote-graph',
-              sortOrder: 0,
-              name: 'Item Grafo',
-              unit: 'un',
-              quantity: 2,
-              unitPriceCents: 5_000,
-              lineTotalCents: 10_000,
-            ),
-          );
-          batch.insert(
-            writer.quoteStatusHistory,
-            QuoteStatusHistoryCompanion.insert(
-              id: 'history-graph',
-              quoteId: 'quote-graph',
-              sortOrder: 0,
-              newStatus: 'draft',
-              changedAt: 1_700_000_000_000,
-            ),
-          );
-        });
-        await writer.close();
+        await (database.delete(
+          database.quoteLinePackageComponents,
+        )..where((tbl) => tbl.id.equals('pkg-line-1'))).go();
 
-        final reopened = AppDatabase.forTesting(graphFile);
-        addTearDown(reopened.close);
+        await (database.delete(
+          database.quotes,
+        )..where((tbl) => tbl.id.equals('quote-integrity'))).go();
 
-        expect(await reopened.select(reopened.clients).get(), hasLength(1));
-        expect(
-          await reopened.select(reopened.catalogItems).get(),
-          hasLength(1),
-        );
-        expect(await reopened.select(reopened.quotes).get(), hasLength(1));
-        expect(
-          await reopened.select(reopened.quoteClientSnapshots).get(),
-          hasLength(1),
-        );
-        expect(
-          await reopened.select(reopened.quoteLineItems).get(),
-          hasLength(1),
-        );
-        expect(
-          await reopened.select(reopened.quoteStatusHistory).get(),
-          hasLength(1),
-        );
-
-        final quote = await reopened.select(reopened.quotes).getSingle();
-        expect(quote.id, 'quote-graph');
-        expect(quote.number, 'ORC-2026-0200');
-        expect(quote.totalCents, 10_000);
+        final result = await database
+            .customSelect('PRAGMA integrity_check')
+            .getSingle();
+        expect(result.data.values.single, 'ok');
       },
     );
-
-    test('PRAGMA integrity_check reports ok after complex operations', () async {
-      await _insertQuoteGraph(database, quoteId: 'quote-integrity');
-
-      await (database.update(database.quotes)..where(
-            (tbl) => tbl.id.equals('quote-integrity'),
-          ))
-          .write(const QuotesCompanion(status: Value('sent')));
-
-      await (database.delete(
-        database.quoteLinePackageComponents,
-      )..where((tbl) => tbl.id.equals('pkg-line-1'))).go();
-
-      await (database.delete(
-        database.quotes,
-      )..where((tbl) => tbl.id.equals('quote-integrity'))).go();
-
-      final result = await database
-          .customSelect('PRAGMA integrity_check')
-          .getSingle();
-      expect(result.data.values.single, 'ok');
-    });
 
     test(
       'all declared table indexes exist in the physical sqlite file',
@@ -551,9 +547,7 @@ void main() {
         ];
 
         final rows = await database
-            .customSelect(
-              "SELECT name FROM sqlite_master WHERE type = 'index'",
-            )
+            .customSelect("SELECT name FROM sqlite_master WHERE type = 'index'")
             .get();
         final actualIndexes = rows.map((row) => row.data['name']).toSet();
 
@@ -567,27 +561,30 @@ void main() {
       },
     );
 
-    test('agenda block validates end after start at the database level', () async {
-      await database
-          .into(database.agendaBlocks)
-          .insert(
-            AgendaBlocksCompanion.insert(
-              id: 'block-1',
-              title: 'Manutenção do galpão',
-              start: 1_700_000_000_000,
-              end: 1_700_003_600_000,
-              createdAt: 1_700_000_000_000,
-              updatedAt: 1_700_000_000_000,
-            ),
-          );
+    test(
+      'agenda block validates end after start at the database level',
+      () async {
+        await database
+            .into(database.agendaBlocks)
+            .insert(
+              AgendaBlocksCompanion.insert(
+                id: 'block-1',
+                title: 'Manutenção do galpão',
+                start: 1_700_000_000_000,
+                end: 1_700_003_600_000,
+                createdAt: 1_700_000_000_000,
+                updatedAt: 1_700_000_000_000,
+              ),
+            );
 
-      final row = await (database.select(
-        database.agendaBlocks,
-      )..where((tbl) => tbl.id.equals('block-1'))).getSingle();
-      expect(row.title, 'Manutenção do galpão');
-      expect(row.start, 1_700_000_000_000);
-      expect(row.end, 1_700_003_600_000);
-    });
+        final row = await (database.select(
+          database.agendaBlocks,
+        )..where((tbl) => tbl.id.equals('block-1'))).getSingle();
+        expect(row.title, 'Manutenção do galpão');
+        expect(row.start, 1_700_000_000_000);
+        expect(row.end, 1_700_003_600_000);
+      },
+    );
 
     test(
       'reopening the database file preserves persisted agenda blocks',
@@ -702,7 +699,10 @@ void main() {
             )
             .get();
         final indexNames = indexRows.map((row) => row.data['name']).toSet();
-        expect(indexNames, containsAll(['idx_agenda_blocks_start', 'idx_agenda_blocks_end']));
+        expect(
+          indexNames,
+          containsAll(['idx_agenda_blocks_start', 'idx_agenda_blocks_end']),
+        );
 
         final startPlan = await database
             .customSelect(

@@ -104,14 +104,15 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 26);
+        expect(upgraded.schemaVersion, 31);
 
         // As 3 colunas novas existem em quotes.
         final quoteColumns = await upgraded
             .customSelect('PRAGMA table_info(quotes)')
             .get();
-        final quoteColumnNames =
-            quoteColumns.map((row) => row.data['name']).toList();
+        final quoteColumnNames = quoteColumns
+            .map((row) => row.data['name'])
+            .toList();
         expect(quoteColumnNames, contains('revision'));
         expect(quoteColumnNames, contains('responsible_name'));
         expect(quoteColumnNames, contains('payment_terms'));
@@ -166,7 +167,9 @@ void main() {
         expect(integrity.data.values.single, 'ok');
 
         // A tabela nova aceita registros e lê de volta (FK quote_id ok).
-        await upgraded.into(upgraded.quoteRevisionChanges).insert(
+        await upgraded
+            .into(upgraded.quoteRevisionChanges)
+            .insert(
               QuoteRevisionChangesCompanion.insert(
                 id: 'change-post-migration',
                 quoteId: 'quote-v15',
@@ -191,7 +194,9 @@ void main() {
         expect(change.reviewedAt, isNull);
 
         // Orçamento novo (pós-migração) persiste os campos novos.
-        await upgraded.into(upgraded.quotes).insert(
+        await upgraded
+            .into(upgraded.quotes)
+            .insert(
               QuotesCompanion.insert(
                 id: 'quote-new',
                 number: 'ORC-2026-0002',
@@ -207,9 +212,9 @@ void main() {
                 updatedAt: 1_700_000_000_000,
               ),
             );
-        final newQuote = await (upgraded.select(upgraded.quotes)
-              ..where((row) => row.id.equals('quote-new')))
-            .getSingle();
+        final newQuote = await (upgraded.select(
+          upgraded.quotes,
+        )..where((row) => row.id.equals('quote-new'))).getSingle();
         expect(newQuote.revision, 3);
         expect(newQuote.responsibleName, 'Marcelo');
         expect(newQuote.paymentTerms, '50% entrada');

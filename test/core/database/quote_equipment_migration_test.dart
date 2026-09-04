@@ -73,7 +73,7 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 26);
+        expect(upgraded.schemaVersion, 31);
 
         final quotes = await upgraded.select(upgraded.quotes).get();
         expect(quotes.single.id, 'quote-v5');
@@ -82,8 +82,7 @@ void main() {
         expect(equipment.single.id, 'eq-v5');
         expect(equipment.single.status, 'available');
 
-        final links =
-            await upgraded.select(upgraded.quoteEquipmentItems).get();
+        final links = await upgraded.select(upgraded.quoteEquipmentItems).get();
         expect(links, isEmpty);
 
         final integrity = await upgraded
@@ -91,7 +90,9 @@ void main() {
             .getSingle();
         expect(integrity.data.values.single, 'ok');
 
-        await upgraded.into(upgraded.quoteEquipmentItems).insert(
+        await upgraded
+            .into(upgraded.quoteEquipmentItems)
+            .insert(
               QuoteEquipmentItemsCompanion.insert(
                 id: 'link-1',
                 quoteId: 'quote-v5',

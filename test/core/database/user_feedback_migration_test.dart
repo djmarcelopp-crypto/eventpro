@@ -52,7 +52,7 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 26);
+        expect(upgraded.schemaVersion, 31);
         expect(
           (await upgraded.select(upgraded.quotes).get()).single.id,
           'quote-legacy',
@@ -64,15 +64,17 @@ void main() {
             .getSingle();
         expect(integrity.data.values.single, 'ok');
 
-        await upgraded.into(upgraded.userFeedbacks).insert(
-          UserFeedbacksCompanion.insert(
-            id: 'fb-1',
-            contextKey: 'quotes_search',
-            reaction: 'positive',
-            comment: const Value(null),
-            createdAt: 1_700_000_000_000,
-          ),
-        );
+        await upgraded
+            .into(upgraded.userFeedbacks)
+            .insert(
+              UserFeedbacksCompanion.insert(
+                id: 'fb-1',
+                contextKey: 'quotes_search',
+                reaction: 'positive',
+                comment: const Value(null),
+                createdAt: 1_700_000_000_000,
+              ),
+            );
         expect(
           (await upgraded.select(upgraded.userFeedbacks).get()).single.id,
           'fb-1',

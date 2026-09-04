@@ -20,7 +20,10 @@ class _RawExecutorUser implements QueryExecutorUser {
   int get schemaVersion => 20;
 
   @override
-  Future<void> beforeOpen(QueryExecutor executor, OpeningDetails details) async {}
+  Future<void> beforeOpen(
+    QueryExecutor executor,
+    OpeningDetails details,
+  ) async {}
 }
 
 void main() {
@@ -115,12 +118,12 @@ void main() {
       final upgraded = AppDatabase.forTesting(dbFile);
       addTearDown(upgraded.close);
 
-      expect(upgraded.schemaVersion, 26);
+      expect(upgraded.schemaVersion, 31);
 
       final version = await upgraded
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.read<int>('user_version'), 26);
+      expect(version.read<int>('user_version'), 31);
 
       final columns = await upgraded
           .customSelect('PRAGMA table_info(equipment)')

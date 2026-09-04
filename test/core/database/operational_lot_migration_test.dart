@@ -23,7 +23,10 @@ class _RawExecutorUser implements QueryExecutorUser {
   int get schemaVersion => 24;
 
   @override
-  Future<void> beforeOpen(QueryExecutor executor, OpeningDetails details) async {}
+  Future<void> beforeOpen(
+    QueryExecutor executor,
+    OpeningDetails details,
+  ) async {}
 }
 
 void main() {
@@ -178,7 +181,14 @@ void main() {
         'INSERT INTO equipment_categories '
         '(id, name, description, active, created_at, updated_at) '
         'VALUES (?, ?, ?, ?, ?, ?)',
-        ['eq-cat-1', 'Som', 'Caixas e mesas', 1, 1_700_000_000_000, 1_700_000_000_000],
+        [
+          'eq-cat-1',
+          'Som',
+          'Caixas e mesas',
+          1,
+          1_700_000_000_000,
+          1_700_000_000_000,
+        ],
       );
       await native.runCustom(
         'INSERT INTO equipment '
@@ -200,7 +210,14 @@ void main() {
         'INSERT INTO team_roles '
         '(id, name, description, active, created_at, updated_at) '
         'VALUES (?, ?, ?, ?, ?, ?)',
-        ['role-1', 'Técnico de Áudio', null, 1, 1_700_000_000_000, 1_700_000_000_000],
+        [
+          'role-1',
+          'Técnico de Áudio',
+          null,
+          1,
+          1_700_000_000_000,
+          1_700_000_000_000,
+        ],
       );
       await native.runCustom(
         'INSERT INTO team_members '
@@ -266,12 +283,12 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 26);
+        expect(upgraded.schemaVersion, 31);
 
         final version = await upgraded
             .customSelect('PRAGMA user_version')
             .getSingle();
-        expect(version.read<int>('user_version'), 26);
+        expect(version.read<int>('user_version'), 31);
 
         // Dados existentes preservados intactos.
         final quotes = await upgraded.select(upgraded.quotes).get();
@@ -302,14 +319,17 @@ void main() {
             )
             .get();
         final tableNames = tables.map((row) => row.data['name']).toSet();
-        expect(tableNames, containsAll([
-          'operational_lots',
-          'lot_equipment_items',
-          'lot_team_members',
-          'lot_vehicles',
-          'lot_checklist_items',
-          'lot_movements',
-        ]));
+        expect(
+          tableNames,
+          containsAll([
+            'operational_lots',
+            'lot_equipment_items',
+            'lot_team_members',
+            'lot_vehicles',
+            'lot_checklist_items',
+            'lot_movements',
+          ]),
+        );
 
         expect(await upgraded.select(upgraded.operationalLots).get(), isEmpty);
         expect(
@@ -344,23 +364,26 @@ void main() {
             )
             .get();
         final names = indexNames.map((row) => row.data['name']).toSet();
-        expect(names, containsAll([
-          'idx_operational_lots_quote_id',
-          'idx_operational_lots_number',
-          'idx_operational_lots_status',
-          'idx_operational_lots_created_at',
-          'idx_lot_equipment_items_lot_id',
-          'idx_lot_equipment_items_equipment_id',
-          'idx_lot_team_members_lot_id',
-          'idx_lot_team_members_team_member_id',
-          'idx_lot_team_members_role_id',
-          'idx_lot_vehicles_lot_id',
-          'idx_lot_vehicles_vehicle_id',
-          'idx_lot_vehicles_driver_id',
-          'idx_lot_checklist_items_lot_order',
-          'idx_lot_movements_lot_occurred',
-          'idx_lot_movements_vehicle_id',
-        ]));
+        expect(
+          names,
+          containsAll([
+            'idx_operational_lots_quote_id',
+            'idx_operational_lots_number',
+            'idx_operational_lots_status',
+            'idx_operational_lots_created_at',
+            'idx_lot_equipment_items_lot_id',
+            'idx_lot_equipment_items_equipment_id',
+            'idx_lot_team_members_lot_id',
+            'idx_lot_team_members_team_member_id',
+            'idx_lot_team_members_role_id',
+            'idx_lot_vehicles_lot_id',
+            'idx_lot_vehicles_vehicle_id',
+            'idx_lot_vehicles_driver_id',
+            'idx_lot_checklist_items_lot_order',
+            'idx_lot_movements_lot_occurred',
+            'idx_lot_movements_vehicle_id',
+          ]),
+        );
 
         final integrity = await upgraded
             .customSelect('PRAGMA integrity_check')
@@ -406,7 +429,7 @@ void main() {
       final upgraded = AppDatabase.forTesting(dbFile);
       addTearDown(upgraded.close);
 
-      expect(upgraded.schemaVersion, 26);
+      expect(upgraded.schemaVersion, 31);
 
       final clients = await upgraded.select(upgraded.clients).get();
       expect(clients.single.id, 'client-v1');
@@ -426,6 +449,8 @@ void main() {
       expect(tables, hasLength(6));
 
       // Índices do lote operacional também presentes no salto v1 -> v25.
+      // A v27 adiciona idx_lot_checkpoints_* (2) e idx_lot_status_history_* (1),
+      // totalizando 18 índices com os prefixos idx_operational_lots_/idx_lot_.
       final indexes = await upgraded
           .customSelect(
             "SELECT name FROM sqlite_master WHERE type = 'index' "
@@ -433,7 +458,7 @@ void main() {
             "OR name LIKE 'idx_lot_%'",
           )
           .get();
-      expect(indexes.length, 15);
+      expect(indexes.length, 18);
 
       final integrity = await upgraded
           .customSelect('PRAGMA integrity_check')

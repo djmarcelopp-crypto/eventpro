@@ -85,7 +85,7 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 26);
+        expect(upgraded.schemaVersion, 31);
 
         final columnNames = await upgraded
             .customSelect('PRAGMA table_info(financial_entries)')
@@ -110,7 +110,8 @@ void main() {
         expect(
           entry.quoteId,
           isNull,
-          reason: 'pre-existing entries have no event association after '
+          reason:
+              'pre-existing entries have no event association after '
               'the migration',
         );
 
@@ -193,10 +194,9 @@ void main() {
               ),
             );
 
-        final linked =
-            await (upgraded.select(upgraded.financialEntries)
-                  ..where((row) => row.quoteId.equals('quote-v3')))
-                .get();
+        final linked = await (upgraded.select(
+          upgraded.financialEntries,
+        )..where((row) => row.quoteId.equals('quote-v3'))).get();
         expect(linked, hasLength(1));
         expect(linked.single.id, 'entry-post-migration');
       },

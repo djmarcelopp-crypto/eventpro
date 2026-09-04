@@ -31,7 +31,10 @@ class _RawExecutorUser implements QueryExecutorUser {
   final int schemaVersion;
 
   @override
-  Future<void> beforeOpen(QueryExecutor executor, OpeningDetails details) async {}
+  Future<void> beforeOpen(
+    QueryExecutor executor,
+    OpeningDetails details,
+  ) async {}
 }
 
 const _legacyContractTemplatesSql = '''
@@ -96,12 +99,8 @@ Future<void> _insertLegacyRows(NativeDatabase native) async {
 }
 
 Future<List<String>> _columns(AppDatabase database, String table) async {
-  final rows = await database
-      .customSelect('PRAGMA table_info($table)',)
-      .get();
-  return [
-    for (final row in rows) row.read<String>('name'),
-  ];
+  final rows = await database.customSelect('PRAGMA table_info($table)').get();
+  return [for (final row in rows) row.read<String>('name')];
 }
 
 ContractTemplateService _service(AppDatabase database) {
@@ -141,97 +140,97 @@ void main() {
       await native.close();
     }
 
+    test('v25 legado → v26: adiciona category/sort_order sem perder dados '
+        '(remediação do banco real do PO)', () async {
+      await buildLegacyV25Database();
+
+      final database = AppDatabase.forTesting(dbFile);
+      try {
+        // Migração v25 → v26 executada pelo Drift no open.
+        final columns = await _columns(database, 'contract_templates');
+        expect(columns, contains('category'));
+        expect(columns, contains('sort_order'));
+
+        final row = await database
+            .customSelect(
+              'SELECT name FROM contract_templates '
+              "WHERE id = 'legacy-template-1'",
+            )
+            .getSingle();
+        expect(row.read<String>('name'), 'Modelo Legado');
+
+        // Seed deixa de falhar e cria os modelos iniciais.
+        final service = _service(database);
+        await service.seedIfMissing();
+        final templates = await DriftContractTemplateRepository(
+          database,
+        ).listAll();
+        expect(templates, isNotEmpty);
+      } finally {
+        await database.close();
+      }
+    });
+
     test(
-      'v25 legado → v26: adiciona category/sort_order sem perder dados '
-      '(remediação do banco real do PO)',
+      'salto v18 → v26: adiciona colunas e cria contract_template_clauses',
       () async {
-        await buildLegacyV25Database();
+        final native = NativeDatabase(dbFile);
+        await native.ensureOpen(_RawExecutorUser(18));
+        await native.runCustom('PRAGMA user_version = 18');
+        await native.runCustom(_legacyContractTemplatesSql);
+        await native.runCustom(_legacyClauseLibrarySql);
+        await _insertLegacyRows(native);
+        await native.close();
 
         final database = AppDatabase.forTesting(dbFile);
         try {
-          // Migração v25 → v26 executada pelo Drift no open.
           final columns = await _columns(database, 'contract_templates');
           expect(columns, contains('category'));
           expect(columns, contains('sort_order'));
 
-          final row = await database
+          final templateClausesExists = await database
               .customSelect(
-                'SELECT name FROM contract_templates '
-                "WHERE id = 'legacy-template-1'",
+                "SELECT name FROM sqlite_master "
+                "WHERE type = 'table' AND name = 'contract_template_clauses'",
               )
-              .getSingle();
-          expect(row.read<String>('name'), 'Modelo Legado');
+              .get();
+          expect(templateClausesExists, isNotEmpty);
 
-          // Seed deixa de falhar e cria os modelos iniciais.
-          final service = _service(database);
-          await service.seedIfMissing();
-          final templates = await DriftContractTemplateRepository(database)
-              .listAll();
-          expect(templates, isNotEmpty);
+          final preserved = await database
+              .customSelect('SELECT count(*) AS total FROM contract_templates')
+              .getSingle();
+          expect(preserved.read<int>('total'), 1);
         } finally {
           await database.close();
         }
       },
     );
 
-    test('salto v18 → v26: adiciona colunas e cria contract_template_clauses',
-        () async {
-      final native = NativeDatabase(dbFile);
-      await native.ensureOpen(_RawExecutorUser(18));
-      await native.runCustom('PRAGMA user_version = 18');
-      await native.runCustom(_legacyContractTemplatesSql);
-      await native.runCustom(_legacyClauseLibrarySql);
-      await _insertLegacyRows(native);
-      await native.close();
-
-      final database = AppDatabase.forTesting(dbFile);
-      try {
-        final columns = await _columns(database, 'contract_templates');
-        expect(columns, contains('category'));
-        expect(columns, contains('sort_order'));
-
-        final templateClausesExists = await database
-            .customSelect(
-              "SELECT name FROM sqlite_master "
-              "WHERE type = 'table' AND name = 'contract_template_clauses'",
-            )
-            .get();
-        expect(templateClausesExists, isNotEmpty);
-
-        final preserved = await database
-            .customSelect(
-              'SELECT count(*) AS total FROM contract_templates',
-            )
-            .getSingle();
-        expect(preserved.read<int>('total'), 1);
-      } finally {
-        await database.close();
-      }
-    });
-
-    test('banco já com as colunas (createAll v26): migração no-op idempotente',
-        () async {
-      final database = AppDatabase.forTesting(dbFile);
-      try {
-        await database.customStatement(
-          'INSERT INTO contract_templates '
-          '(id, name, description, category, sort_order, active, '
-          ' created_at, updated_at) '
-          "VALUES ('fresh-1', 'Modelo', 'Desc', 'geral', 1, 1, "
-          '1724284800000, 1724284800000)',
-        );
-        // Abre/fecha de novo: onUpgrade não roda (mesma versão), sem erro.
-        final service = _service(database);
-        await service.seedIfMissing();
-        final row = await database
-            .customSelect(
-              "SELECT category FROM contract_templates WHERE id = 'fresh-1'",
-            )
-            .getSingle();
-        expect(row.read<String>('category'), 'geral');
-      } finally {
-        await database.close();
-      }
-    });
+    test(
+      'banco já com as colunas (createAll v26): migração no-op idempotente',
+      () async {
+        final database = AppDatabase.forTesting(dbFile);
+        try {
+          await database.customStatement(
+            'INSERT INTO contract_templates '
+            '(id, name, description, category, sort_order, active, '
+            ' created_at, updated_at) '
+            "VALUES ('fresh-1', 'Modelo', 'Desc', 'geral', 1, 1, "
+            '1724284800000, 1724284800000)',
+          );
+          // Abre/fecha de novo: onUpgrade não roda (mesma versão), sem erro.
+          final service = _service(database);
+          await service.seedIfMissing();
+          final row = await database
+              .customSelect(
+                "SELECT category FROM contract_templates WHERE id = 'fresh-1'",
+              )
+              .getSingle();
+          expect(row.read<String>('category'), 'geral');
+        } finally {
+          await database.close();
+        }
+      },
+    );
   });
 }

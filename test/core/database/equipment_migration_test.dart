@@ -112,7 +112,7 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 26);
+        expect(upgraded.schemaVersion, 31);
 
         final clients = await upgraded.select(upgraded.clients).get();
         expect(clients.single.id, 'client-v4');
@@ -123,16 +123,19 @@ void main() {
         final blocks = await upgraded.select(upgraded.agendaBlocks).get();
         expect(blocks.single.id, 'block-v4');
 
-        final finCats =
-            await upgraded.select(upgraded.financialCategories).get();
+        final finCats = await upgraded
+            .select(upgraded.financialCategories)
+            .get();
         expect(finCats.single.id, 'fin-cat-v4');
 
-        final finEntries =
-            await upgraded.select(upgraded.financialEntries).get();
+        final finEntries = await upgraded
+            .select(upgraded.financialEntries)
+            .get();
         expect(finEntries.single.id, 'fin-entry-v4');
 
-        final categories =
-            await upgraded.select(upgraded.equipmentCategories).get();
+        final categories = await upgraded
+            .select(upgraded.equipmentCategories)
+            .get();
         expect(categories, isEmpty);
 
         final equipment = await upgraded.select(upgraded.equipments).get();
@@ -143,7 +146,9 @@ void main() {
             .getSingle();
         expect(integrity.data.values.single, 'ok');
 
-        await upgraded.into(upgraded.equipmentCategories).insert(
+        await upgraded
+            .into(upgraded.equipmentCategories)
+            .insert(
               EquipmentCategoriesCompanion.insert(
                 id: 'eq-cat-1',
                 name: 'Som',
@@ -152,7 +157,9 @@ void main() {
                 updatedAt: 1_700_000_000_000,
               ),
             );
-        await upgraded.into(upgraded.equipments).insert(
+        await upgraded
+            .into(upgraded.equipments)
+            .insert(
               EquipmentsCompanion.insert(
                 id: 'eq-1',
                 name: 'Caixa',
@@ -165,8 +172,7 @@ void main() {
               ),
             );
 
-        final inserted =
-            await upgraded.select(upgraded.equipments).getSingle();
+        final inserted = await upgraded.select(upgraded.equipments).getSingle();
         expect(inserted.name, 'Caixa');
         expect(inserted.categoryId, 'eq-cat-1');
       },
@@ -176,7 +182,9 @@ void main() {
       'jumping from v1 to v5 creates agenda, financial and equipment tables',
       () async {
         final legacy = v1.LegacyAppDatabaseV1.forTesting(dbFile);
-        await legacy.into(legacy.legacyClients).insert(
+        await legacy
+            .into(legacy.legacyClients)
+            .insert(
               v1.LegacyClientsCompanion.insert(
                 id: 'client-v1',
                 createdAt: 1_700_000_000_000,
@@ -190,7 +198,7 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 26);
+        expect(upgraded.schemaVersion, 31);
 
         final clients = await upgraded.select(upgraded.clients).get();
         expect(clients.single.id, 'client-v1');
@@ -198,12 +206,14 @@ void main() {
         final blocks = await upgraded.select(upgraded.agendaBlocks).get();
         expect(blocks, isEmpty);
 
-        final finCats =
-            await upgraded.select(upgraded.financialCategories).get();
+        final finCats = await upgraded
+            .select(upgraded.financialCategories)
+            .get();
         expect(finCats, isEmpty);
 
-        final categories =
-            await upgraded.select(upgraded.equipmentCategories).get();
+        final categories = await upgraded
+            .select(upgraded.equipmentCategories)
+            .get();
         expect(categories, isEmpty);
 
         final equipment = await upgraded.select(upgraded.equipments).get();

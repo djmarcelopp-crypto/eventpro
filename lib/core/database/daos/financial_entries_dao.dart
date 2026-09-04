@@ -6,16 +6,21 @@ class FinancialEntriesDao extends DatabaseAccessor<AppDatabase>
   FinancialEntriesDao(super.db);
 
   Future<List<FinancialEntryRow>> getAllOrdered() {
-    return (select(financialEntries)..orderBy([
-          (row) => OrderingTerm.asc(row.date),
-        ]))
-        .get();
+    return (select(
+      financialEntries,
+    )..orderBy([(row) => OrderingTerm.asc(row.date)])).get();
   }
 
   Future<FinancialEntryRow?> getById(String id) {
     return (select(
       financialEntries,
     )..where((row) => row.id.equals(id))).getSingleOrNull();
+  }
+
+  Future<FinancialEntryRow?> getByInvoiceId(String invoiceId) {
+    return (select(
+      financialEntries,
+    )..where((row) => row.invoiceId.equals(invoiceId))).getSingleOrNull();
   }
 
   Future<List<FinancialEntryRow>> getAllByQuoteId(String quoteId) {

@@ -73,7 +73,7 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 26);
+        expect(upgraded.schemaVersion, 31);
 
         expect(
           (await upgraded.select(upgraded.quotes).get()).single.id,
@@ -92,7 +92,9 @@ void main() {
             .getSingle();
         expect(integrity.data.values.single, 'ok');
 
-        await upgraded.into(upgraded.quoteTeamMembers).insert(
+        await upgraded
+            .into(upgraded.quoteTeamMembers)
+            .insert(
               QuoteTeamMembersCompanion.insert(
                 id: 'link-1',
                 quoteId: 'quote-v7',

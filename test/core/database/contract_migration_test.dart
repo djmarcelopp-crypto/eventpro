@@ -85,7 +85,7 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 26);
+        expect(upgraded.schemaVersion, 31);
         expect(
           (await upgraded.select(upgraded.quotes).get()).single.id,
           'quote-v10',
@@ -94,7 +94,10 @@ void main() {
           (await upgraded.select(upgraded.quoteVehicles).get()).single.id,
           'qv-v10',
         );
-        expect(await upgraded.select(upgraded.contractTemplates).get(), isEmpty);
+        expect(
+          await upgraded.select(upgraded.contractTemplates).get(),
+          isEmpty,
+        );
         expect(await upgraded.select(upgraded.contracts).get(), isEmpty);
 
         final integrity = await upgraded
@@ -102,7 +105,9 @@ void main() {
             .getSingle();
         expect(integrity.data.values.single, 'ok');
 
-        await upgraded.into(upgraded.contractTemplates).insert(
+        await upgraded
+            .into(upgraded.contractTemplates)
+            .insert(
               ContractTemplatesCompanion.insert(
                 id: 'tpl-1',
                 name: 'Padrão',
@@ -111,7 +116,9 @@ void main() {
                 updatedAt: 1_700_000_000_000,
               ),
             );
-        await upgraded.into(upgraded.contracts).insert(
+        await upgraded
+            .into(upgraded.contracts)
+            .insert(
               ContractsCompanion.insert(
                 id: 'ctr-1',
                 quoteId: 'quote-v10',
@@ -124,7 +131,9 @@ void main() {
             );
 
         expect(
-          (await upgraded.select(upgraded.contracts).get()).single.contractNumber,
+          (await upgraded.select(upgraded.contracts).get())
+              .single
+              .contractNumber,
           'CTR-2026-0001',
         );
       },

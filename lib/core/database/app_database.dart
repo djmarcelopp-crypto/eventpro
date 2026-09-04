@@ -38,6 +38,10 @@ part 'daos/lot_team_members_dao.dart';
 part 'daos/lot_vehicles_dao.dart';
 part 'daos/lot_checklist_items_dao.dart';
 part 'daos/lot_movements_dao.dart';
+part 'daos/lot_checkpoints_dao.dart';
+part 'daos/lot_status_history_dao.dart';
+part 'daos/whatsapp_interactions_dao.dart';
+part 'daos/invoice_number_sequences_dao.dart';
 
 @DriftDatabase(
   tables: [
@@ -81,6 +85,10 @@ part 'daos/lot_movements_dao.dart';
     LotVehicles,
     LotChecklistItems,
     LotMovements,
+    LotCheckpoints,
+    LotStatusHistory,
+    WhatsAppInteractions,
+    InvoiceNumberSequences,
   ],
   daos: [
     ClientsDao,
@@ -114,6 +122,10 @@ part 'daos/lot_movements_dao.dart';
     LotVehiclesDao,
     LotChecklistItemsDao,
     LotMovementsDao,
+    LotCheckpointsDao,
+    LotStatusHistoryDao,
+    WhatsAppInteractionsDao,
+    InvoiceNumberSequencesDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -128,7 +140,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 26;
+  int get schemaVersion => 31;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -458,6 +470,115 @@ class AppDatabase extends _$AppDatabase {
       // no-op).
       if (from <= 25 && to >= 26) {
         await ensureContractTemplateColumns();
+      }
+      // LOGÍSTICA + CHECKPOINT (FASE 3F) — v26 não tinha o histórico de status
+      // nem os checkpoints operacionais do ciclo logístico. Nenhuma tabela
+      // existente é alterada; apenas as 2 tabelas novas são criadas:
+      // `lot_checkpoints` e `lot_status_history`. `from <= 26` cobre saltos de
+      // versões anteriores direto para a v27.
+      if (from <= 26 && to >= 27) {
+        await migrator.createTable(lotCheckpoints);
+        await migrator.createTable(lotStatusHistory);
+        // `createTable` cria apenas a tabela — os índices anotados
+        // (`@TableIndex`) são criados explicitamente aqui.
+        await migrator.createIndex(idxLotCheckpointsLotOccurred);
+        await migrator.createIndex(idxLotCheckpointsLotType);
+        await migrator.createIndex(idxLotStatusHistoryLotChanged);
+      }
+      // WHATSAPP MVP (FASE LOTE BETA — D1) — v27 não tinha o registro local de
+      // interações WhatsApp. Nenhuma tabela existente é alterada; apenas a
+      // tabela `whatsapp_interactions` é criada. `from <= 27` cobre saltos de
+      // versões anteriores direto para a v28.
+      if (from <= 27 && to >= 28) {
+        await migrator.createTable(whatsAppInteractions);
+        // `createTable` cria apenas a tabela — os índices anotados
+        // (`@TableIndex`) são criados explicitamente aqui.
+        await migrator.createIndex(idxWhatsappInteractionsWamid);
+        await migrator.createIndex(idxWhatsappInteractionsCreatedAt);
+      }
+      // AGENDA — ESCOPO DO COMPROMISSO (v29): a tabela `agenda_blocks` ganha a
+      // coluna `scope` (commercial/personal) para que o usuário defina na
+      // criação se o compromisso é OPERAÇÃO ou LIFE. Idempotente via
+      // `ensureColumn` (não-destrutivo); linhas existentes herdam o default
+      // `commercial` (comportamento legado). A tabela só é tocada quando já
+      // existe no banco — em bancos legados que saltam direto para uma versão
+      // alta, a `agenda_blocks` pode ainda não ter sido criada neste caminho.
+      if (from <= 28 && to >= 29) {
+        final hasAgendaTable = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'agenda_blocks'",
+        ).get();
+        if (hasAgendaTable.isNotEmpty) {
+          await ensureColumn(agendaBlocks, agendaBlocks.scope);
+        }
+      }
+      // FATURAMENTO — SEQUÊNCIA DE NÚMEROS (v30): passa a gravar o maior
+      // número `INV-YYYY-####` já utilizado por ano numa tabela monotônica,
+      // para que um número nunca seja reutilizado após a exclusão da fatura.
+      // Nenhuma tabela existente é alterada; apenas a nova
+      // `invoice_number_sequences` é criada e populada a partir das faturas
+      // existentes, garantindo continuidade depois da migração.
+      //
+      // `from <= 29`: bancos que saltam de versões anteriores direto para a
+      // v30 também precisam da tabela (criada vazia) e do backfill.
+      if (from <= 29 && to >= 30) {
+        await migrator.createTable(invoiceNumberSequences);
+
+        // Backfill idempotente: para cada ano, fixa o watermark no maior
+        // sufixo `####` encontrado entre as faturas AUTO numeradas vivas
+        // (`INV-YYYY-####`). Se a tabela `invoices` ainda não existir (DB
+        // muito antigo/prune de testes), pula a leitura com segurança. Se a
+        // linha já tiver sido gravada (re-migração parcial),
+        // `insertOnConflictUpdate` não regride o valor.
+        final hasInvoicesTable = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'invoices'",
+        ).get();
+        if (hasInvoicesTable.isNotEmpty) {
+          final invoiceNumbers = await customSelect(
+            "SELECT invoice_number FROM invoices",
+          ).get();
+          final watermark = <int, int>{};
+          for (final row in invoiceNumbers) {
+            final number = row
+                .read<String>('invoice_number')
+                .trim()
+                .toUpperCase();
+            final match = RegExp(r'^INV-(\d{4})-(\d+)$').firstMatch(number);
+            if (match == null) continue;
+            final year = int.parse(match.group(1)!);
+            final sequence = int.parse(match.group(2)!);
+            final current = watermark[year] ?? 0;
+            if (sequence > current) watermark[year] = sequence;
+          }
+          for (final entry in watermark.entries) {
+            await into(invoiceNumberSequences).insertOnConflictUpdate(
+              InvoiceNumberSequencesCompanion.insert(
+                year: Value(entry.key),
+                lastSequence: entry.value,
+              ),
+            );
+          }
+        }
+      }
+      // FATURAMENTO → FINANCEIRO — RECEITA AUTOMÁTICA (v31): integração que
+      // cria a receita no Financeiro quando a fatura é paga. Adiciona a
+      // coluna `financial_entries.invoice_id` (nullable — lançamentos manuais
+      // seguem sem fatura) e o índice único `idx_financial_entries_invoice_id`
+      // que garante "1 fatura paga = 1 receita automática" no nível do banco.
+      // Histórico existente não é alterado: linhas atuais ficam com
+      // `invoice_id = NULL`.
+      if (from <= 30 && to >= 31) {
+        final hasFinancialEntriesTable = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'financial_entries'",
+        ).get();
+        // Bancos legados muito antigos (pré-v3) ou fotografias parciais de
+        // domínio nos testes podem não ter a tabela — aí não há o que migrar.
+        if (hasFinancialEntriesTable.isNotEmpty) {
+          await ensureColumn(financialEntries, financialEntries.invoiceId);
+          await migrator.createIndex(idxFinancialEntriesInvoiceId);
+        }
       }
     },
   );

@@ -18,8 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'legacy_schema/legacy_app_database_v17.dart';
 
 void main() {
-  group('schema migration v17 -> v18 (clause library applicability/summary)',
-      () {
+  group('schema migration v17 -> v18 (clause library applicability/summary)', () {
     late Directory tempDir;
     late File dbFile;
 
@@ -128,14 +127,15 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 26);
+        expect(upgraded.schemaVersion, 31);
 
         // As 2 colunas novas existem em contract_clause_library.
         final libraryColumns = await upgraded
             .customSelect('PRAGMA table_info(contract_clause_library)')
             .get();
-        final libraryColumnNames =
-            libraryColumns.map((row) => row.data['name']).toList();
+        final libraryColumnNames = libraryColumns
+            .map((row) => row.data['name'])
+            .toList();
         expect(libraryColumnNames, contains('applicability'));
         expect(libraryColumnNames, contains('summary'));
 
@@ -145,9 +145,9 @@ void main() {
           await upgraded.select(upgraded.contractClauseLibrary).get(),
           hasLength(2),
         );
-        final legacyItem = await (upgraded.select(upgraded.contractClauseLibrary)
-              ..where((row) => row.id.equals('lib-v17-1')))
-            .getSingle();
+        final legacyItem = await (upgraded.select(
+          upgraded.contractClauseLibrary,
+        )..where((row) => row.id.equals('lib-v17-1'))).getSingle();
         expect(legacyItem.title, 'OBJETO DO CONTRATO');
         expect(legacyItem.content, 'Texto legado da cláusula de objeto.');
         expect(legacyItem.active, isTrue);
@@ -157,14 +157,14 @@ void main() {
         expect(legacyItem.applicability, 'todos');
         expect(legacyItem.summary, isNull);
 
-        final contract = await (upgraded.select(upgraded.contracts)
-              ..where((row) => row.id.equals('ctr-v17')))
-            .getSingle();
+        final contract = await (upgraded.select(
+          upgraded.contracts,
+        )..where((row) => row.id.equals('ctr-v17'))).getSingle();
         expect(contract.contractNumber, 'CTR-2026-0001');
 
-        final clause = await (upgraded.select(upgraded.contractClauses)
-              ..where((row) => row.id.equals('cl-v17')))
-            .getSingle();
+        final clause = await (upgraded.select(
+          upgraded.contractClauses,
+        )..where((row) => row.id.equals('cl-v17'))).getSingle();
         expect(clause.sourceLibraryId, 'lib-v17-1');
         expect(clause.content, 'Cópia legada no contrato.');
 
@@ -174,7 +174,9 @@ void main() {
         expect(integrity.data.values.single, 'ok');
 
         // A biblioteca aceita registros novos com os campos novos.
-        await upgraded.into(upgraded.contractClauseLibrary).insert(
+        await upgraded
+            .into(upgraded.contractClauseLibrary)
+            .insert(
               ContractClauseLibraryCompanion.insert(
                 id: 'lib-post-migration',
                 title: 'FORO',
@@ -190,7 +192,10 @@ void main() {
         final newItem = await upgraded
             .select(upgraded.contractClauseLibrary)
             .get()
-            .then((rows) => rows.singleWhere((row) => row.id == 'lib-post-migration'));
+            .then(
+              (rows) =>
+                  rows.singleWhere((row) => row.id == 'lib-post-migration'),
+            );
         expect(newItem.applicability, 'casamento');
         expect(newItem.summary, 'Foro de eleição.');
       },

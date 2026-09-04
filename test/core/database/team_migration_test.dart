@@ -84,7 +84,7 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 26);
+        expect(upgraded.schemaVersion, 31);
 
         expect(
           (await upgraded.select(upgraded.quotes).get()).single.id,
@@ -95,9 +95,7 @@ void main() {
           'eq-v6',
         );
         expect(
-          (await upgraded.select(upgraded.quoteEquipmentItems).get())
-              .single
-              .id,
+          (await upgraded.select(upgraded.quoteEquipmentItems).get()).single.id,
           'link-v6',
         );
 
@@ -111,7 +109,9 @@ void main() {
             .getSingle();
         expect(integrity.data.values.single, 'ok');
 
-        await upgraded.into(upgraded.teamRoles).insert(
+        await upgraded
+            .into(upgraded.teamRoles)
+            .insert(
               TeamRolesCompanion.insert(
                 id: 'role-1',
                 name: 'DJ',
@@ -120,7 +120,9 @@ void main() {
                 updatedAt: 1_700_000_000_000,
               ),
             );
-        await upgraded.into(upgraded.teamMembers).insert(
+        await upgraded
+            .into(upgraded.teamMembers)
+            .insert(
               TeamMembersCompanion.insert(
                 id: 'member-1',
                 name: 'Ana',

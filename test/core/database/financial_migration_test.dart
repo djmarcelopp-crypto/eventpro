@@ -96,7 +96,7 @@ void main() {
 
         // AppDatabase is now at v5 (TASK-028 CP-B); a v2 database upgrades
         // through v3 (financial), v4 (quoteId) and v5 (equipment tables).
-        expect(upgraded.schemaVersion, 26);
+        expect(upgraded.schemaVersion, 31);
 
         final tableNames = await upgraded
             .customSelect(
@@ -109,10 +109,7 @@ void main() {
           await upgraded.select(upgraded.financialCategories).get(),
           isEmpty,
         );
-        expect(
-          await upgraded.select(upgraded.financialEntries).get(),
-          isEmpty,
-        );
+        expect(await upgraded.select(upgraded.financialEntries).get(), isEmpty);
 
         expect(await upgraded.select(upgraded.clients).get(), hasLength(1));
         final client = await upgraded.select(upgraded.clients).getSingle();
@@ -201,21 +198,15 @@ void main() {
 
         // Direct v1 -> v5 jump: agenda_blocks, financial tables, quoteId and
         // equipment tables are all created across onUpgrade steps.
-        expect(upgraded.schemaVersion, 26);
+        expect(upgraded.schemaVersion, 31);
 
         expect(await upgraded.select(upgraded.clients).get(), hasLength(1));
-        expect(
-          await upgraded.select(upgraded.agendaBlocks).get(),
-          isEmpty,
-        );
+        expect(await upgraded.select(upgraded.agendaBlocks).get(), isEmpty);
         expect(
           await upgraded.select(upgraded.financialCategories).get(),
           isEmpty,
         );
-        expect(
-          await upgraded.select(upgraded.financialEntries).get(),
-          isEmpty,
-        );
+        expect(await upgraded.select(upgraded.financialEntries).get(), isEmpty);
 
         final tableNames = await upgraded
             .customSelect(

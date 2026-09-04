@@ -23,7 +23,10 @@ class _RawExecutorUser implements QueryExecutorUser {
   int get schemaVersion => 23;
 
   @override
-  Future<void> beforeOpen(QueryExecutor executor, OpeningDetails details) async {}
+  Future<void> beforeOpen(
+    QueryExecutor executor,
+    OpeningDetails details,
+  ) async {}
 }
 
 void main() {
@@ -44,12 +47,13 @@ void main() {
       }
     });
 
-    test('adds account_holder_type and preserves existing team member data',
-        () async {
-      final native = NativeDatabase(dbFile);
-      await native.ensureOpen(_RawExecutorUser());
-      await native.runCustom('PRAGMA user_version = 23');
-      await native.runCustom('''
+    test(
+      'adds account_holder_type and preserves existing team member data',
+      () async {
+        final native = NativeDatabase(dbFile);
+        await native.ensureOpen(_RawExecutorUser());
+        await native.runCustom('PRAGMA user_version = 23');
+        await native.runCustom('''
         CREATE TABLE team_roles (
           id TEXT NOT NULL PRIMARY KEY,
           name TEXT NOT NULL,
@@ -59,7 +63,7 @@ void main() {
           updated_at INTEGER NOT NULL
         )
       ''');
-      await native.runCustom('''
+        await native.runCustom('''
         CREATE TABLE team_members (
           id TEXT NOT NULL PRIMARY KEY,
           name TEXT NOT NULL,
@@ -81,107 +85,115 @@ void main() {
           updated_at INTEGER NOT NULL
         )
       ''');
-      await native.runCustom(
-        'INSERT INTO team_roles (id, name, description, active, created_at, updated_at) '
-        'VALUES (?, ?, ?, ?, ?, ?)',
-        ['role-dj', 'DJ', 'Disc jockey', 1, 1_700_000_000_000, 1_700_000_000_000],
-      );
-      await native.runCustom(
-        'INSERT INTO team_members '
-        '(id, name, phone, email, role_id, observations, daily_rate, status, '
-        'photo_reference, pix, pix_holder_name, bank, agency, account, '
-        'account_type, professional_rating, created_at, updated_at) '
-        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [
-          'member-1',
-          'Carlos Demo',
-          '67999990000',
-          'carlos@example.com',
-          'role-dj',
-          'DJ principal',
-          80_000,
-          'active',
-          'team/images/committed/carlos.jpg',
-          '71817344153',
-          'Carlos Demo',
-          'Banco X',
-          '1234',
-          '56789',
-          'savings',
-          5,
-          1_700_000_000_000,
-          1_700_000_000_000,
-        ],
-      );
-      await native.runCustom(
-        'INSERT INTO team_members '
-        '(id, name, phone, email, role_id, observations, daily_rate, status, '
-        'photo_reference, pix, pix_holder_name, bank, agency, account, '
-        'account_type, professional_rating, created_at, updated_at) '
-        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [
-          'member-2',
-          'Ana Fotógrafa',
-          '67999990001',
-          null,
-          'role-dj',
-          null,
-          50_000,
-          'inactive',
-          null,
-          null,
-          null,
-          null,
-          null,
-          null,
-          null,
-          null,
-          1_700_000_000_000,
-          1_700_000_000_000,
-        ],
-      );
-      await native.close();
+        await native.runCustom(
+          'INSERT INTO team_roles (id, name, description, active, created_at, updated_at) '
+          'VALUES (?, ?, ?, ?, ?, ?)',
+          [
+            'role-dj',
+            'DJ',
+            'Disc jockey',
+            1,
+            1_700_000_000_000,
+            1_700_000_000_000,
+          ],
+        );
+        await native.runCustom(
+          'INSERT INTO team_members '
+          '(id, name, phone, email, role_id, observations, daily_rate, status, '
+          'photo_reference, pix, pix_holder_name, bank, agency, account, '
+          'account_type, professional_rating, created_at, updated_at) '
+          'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [
+            'member-1',
+            'Carlos Demo',
+            '67999990000',
+            'carlos@example.com',
+            'role-dj',
+            'DJ principal',
+            80_000,
+            'active',
+            'team/images/committed/carlos.jpg',
+            '71817344153',
+            'Carlos Demo',
+            'Banco X',
+            '1234',
+            '56789',
+            'savings',
+            5,
+            1_700_000_000_000,
+            1_700_000_000_000,
+          ],
+        );
+        await native.runCustom(
+          'INSERT INTO team_members '
+          '(id, name, phone, email, role_id, observations, daily_rate, status, '
+          'photo_reference, pix, pix_holder_name, bank, agency, account, '
+          'account_type, professional_rating, created_at, updated_at) '
+          'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [
+            'member-2',
+            'Ana Fotógrafa',
+            '67999990001',
+            null,
+            'role-dj',
+            null,
+            50_000,
+            'inactive',
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            1_700_000_000_000,
+            1_700_000_000_000,
+          ],
+        );
+        await native.close();
 
-      final upgraded = AppDatabase.forTesting(dbFile);
-      addTearDown(upgraded.close);
+        final upgraded = AppDatabase.forTesting(dbFile);
+        addTearDown(upgraded.close);
 
-      expect(upgraded.schemaVersion, 26);
+        expect(upgraded.schemaVersion, 31);
 
-      final version = await upgraded
-          .customSelect('PRAGMA user_version')
-          .getSingle();
-      expect(version.read<int>('user_version'), 26);
+        final version = await upgraded
+            .customSelect('PRAGMA user_version')
+            .getSingle();
+        expect(version.read<int>('user_version'), 31);
 
-      final columns = await upgraded
-          .customSelect('PRAGMA table_info(team_members)')
-          .get();
-      final columnNames = columns.map((row) => row.data['name']).toSet();
-      expect(columnNames, contains('account_holder_type'));
+        final columns = await upgraded
+            .customSelect('PRAGMA table_info(team_members)')
+            .get();
+        final columnNames = columns.map((row) => row.data['name']).toSet();
+        expect(columnNames, contains('account_holder_type'));
 
-      final rows = await upgraded.select(upgraded.teamMembers).get();
-      expect(rows, hasLength(2));
+        final rows = await upgraded.select(upgraded.teamMembers).get();
+        expect(rows, hasLength(2));
 
-      final first = rows.firstWhere((row) => row.id == 'member-1');
-      expect(first.name, 'Carlos Demo');
-      expect(first.photoReference, 'team/images/committed/carlos.jpg');
-      expect(first.pix, '71817344153');
-      expect(first.pixHolderName, 'Carlos Demo');
-      expect(first.bank, 'Banco X');
-      expect(first.agency, '1234');
-      expect(first.account, '56789');
-      expect(first.accountType, 'savings');
-      expect(first.accountHolderType, isNull);
-      expect(first.professionalRating, 5);
+        final first = rows.firstWhere((row) => row.id == 'member-1');
+        expect(first.name, 'Carlos Demo');
+        expect(first.photoReference, 'team/images/committed/carlos.jpg');
+        expect(first.pix, '71817344153');
+        expect(first.pixHolderName, 'Carlos Demo');
+        expect(first.bank, 'Banco X');
+        expect(first.agency, '1234');
+        expect(first.account, '56789');
+        expect(first.accountType, 'savings');
+        expect(first.accountHolderType, isNull);
+        expect(first.professionalRating, 5);
 
-      final second = rows.firstWhere((row) => row.id == 'member-2');
-      expect(second.name, 'Ana Fotógrafa');
-      expect(second.accountType, isNull);
-      expect(second.accountHolderType, isNull);
+        final second = rows.firstWhere((row) => row.id == 'member-2');
+        expect(second.name, 'Ana Fotógrafa');
+        expect(second.accountType, isNull);
+        expect(second.accountHolderType, isNull);
 
-      final integrity = await upgraded
-          .customSelect('PRAGMA integrity_check')
-          .getSingle();
-      expect(integrity.data.values.single, 'ok');
-    });
+        final integrity = await upgraded
+            .customSelect('PRAGMA integrity_check')
+            .getSingle();
+        expect(integrity.data.values.single, 'ok');
+      },
+    );
   });
 }

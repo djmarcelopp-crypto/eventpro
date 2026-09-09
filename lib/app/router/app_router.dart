@@ -59,6 +59,7 @@ import '../splash_screen.dart';
 import '../../core/navigation/app_shell.dart';
 import '../../features/dashboard/dashboard_screen.dart';
 import '../../features/assistant/presentation/play/play_page.dart';
+import '../../features/whatsapp/whatsapp_screen.dart';
 import '../providers/play_ai_consent_destination_provider.dart';
 import '../providers/play_local_photo_provider.dart';
 import '../providers/play_local_speech_provider.dart';
@@ -68,6 +69,7 @@ abstract class AppRoutes {
   static const splash = '/';
   static const dashboard = '/dashboard';
   static const assistant = '/assistant';
+  static const whatsapp = '/whatsapp';
   static const clients = '/clients';
   static const catalog = '/catalog';
   static const quotes = '/quotes';
@@ -207,6 +209,10 @@ abstract class AppRouter {
               );
             },
           ),
+        ),
+        GoRoute(
+          path: AppRoutes.whatsapp,
+          builder: (context, state) => const WhatsAppScreen(),
         ),
         GoRoute(
           path: AppRoutes.catalog,

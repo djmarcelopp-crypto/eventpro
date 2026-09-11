@@ -1,0 +1,39 @@
+# C5.2/D0 — Supabase config scaffold for the djproai-model Edge Function.
+#
+# No secrets live here. Server-side secrets must be set via
+#   supabase secrets set DEEPSEEK_API_KEY=<key>
+#   supabase secrets set DJPROAI_SECRET=<app-shared-secret>
+# and, optionally, the browser CORS allowlist:
+#   supabase secrets set DJPROAI_CORS_ORIGINS=https://app.eventpro.com.br
+# The project must be linked with `supabase link` before deploying.
+#
+# verify_jwt = false: the app authenticates to this function with its own
+# `Authorization: Bearer <DJPROAI_SECRET>` header, which the function validates
+# itself (fail-closed). The Supabase JWT is not used for this proxy. The
+# function rejects missing/invalid bearers and non-allowlisted browser origins.
+project_id = "djproai"
+
+[functions.djproai-model]
+verify_jwt = false
+
+# D1 — whatsapp-bridge Edge Function.
+#
+# verify_jwt = false: Meta webhooks do not carry a Supabase JWT; the function
+# validates the webhook itself (X-Hub-Signature-256 + verify token) and the app
+# routes with `Authorization: Bearer <BRIDGE_API_KEY>` (fail-closed, constant-
+# time comparison). Required secrets (never hardcoded, never committed):
+#
+#   supabase secrets set WHATSAPP_VERIFY_TOKEN=<random-token>
+#   supabase secrets set WHATSAPP_APP_SECRET=<meta-app-secret>
+#   supabase secrets set WHATSAPP_ACCESS_TOKEN=<meta-system-user-token>
+#   supabase secrets set WHATSAPP_PHONE_NUMBER_ID=<meta-phone-number-id>
+#   supabase secrets set BRIDGE_API_KEY=<app-shared-secret>
+#
+# Optional browser CORS allowlist (same behavior as djproai-model):
+#   supabase secrets set WHATSAPP_CORS_ORIGINS=https://app.eventpro.com.br
+#
+# The Flutter app must never receive WHATSAPP_ACCESS_TOKEN or the Supabase
+# service_role key; it only talks to /inbox, /reply and /processed with its
+# BRIDGE_API_KEY bearer.
+[functions.whatsapp-bridge]
+verify_jwt = false

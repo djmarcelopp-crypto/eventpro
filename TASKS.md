@@ -4,11 +4,45 @@ Registro da task ativa. Tasks concluídas permanecem documentadas em `docs/tasks
 
 ---
 
+## D1 — WhatsApp Bridge (relé Cloud API ↔ EventPRO)
+
+**Branch:** `recovery/eventpro-congelado-aprovado`
+
+**Status:** **IMPLEMENTADO, DEPLOYADO e HOMOLOGADO em runtime ✅ — BLOQUEADO NA META ⏳** — 10/09/2026 (commit `dea88cf`).
+
+**Objetivo:** canal WhatsApp oficial (Meta Cloud API) mantendo o EventPRO **local-first** — o Supabase guarda apenas a caixa de entrada do relé; nenhum dado de ERP é migrado.
+
+**Arquitetura:** Edge Function `whatsapp-bridge` (Deno) recebe o webhook assinado da Meta, persiste o inbox no Supabase e encaminha respostas à Graph API. O app consome `/inbox`, `/reply` e `/processed` via `Bearer BRIDGE_API_KEY`.
+
+**Rotas:** `GET /` (verificação do webhook) · `POST /` (entrega do webhook) · `GET /inbox` · `POST /reply` · `POST /processed`.
+
+**Autenticação:** HMAC-SHA256 (`X-Hub-Signature-256` com `WHATSAPP_APP_SECRET`) no webhook; verify token no `GET /`; `Bearer BRIDGE_API_KEY` nas rotas do app — tudo **fail-closed** e com comparação em **tempo constante**. `verify_jwt = false` é intencional.
+
+**Persistência:** tabelas de relé `whatsapp_conversations` e `whatsapp_messages`, com **RLS habilitado e zero policies** (só a função acessa, via service-role). O app nunca fala com o Supabase direto e nunca recebe a `service_role`.
+
+**Idempotência:** `wamid` único no banco + checagem `findMessageByWamid` na ingestão (protege contra redelivery da Meta); eventos não-mensagem são reconhecidos sem persistir.
+
+**Configuração do app:** `WHATSAPP_BRIDGE_ENDPOINT` + `WHATSAPP_BRIDGE_KEY` via `--dart-define-from-file=env.beta.json` (`WhatsAppBridgeConfig.isConfigured`).
+
+**Bloqueio na Meta:** o número `1360672767125860` (`+55 67 9257-2033`) está em uso no WhatsApp Business App — `is_on_biz_app = true` e `platform_type = ON_PREMISE`. Por isso `POST /register` retorna *"Register endpoint is not available for SMB businesses"*. **Não há caminho self-serve oficial e não destrutivo** para mover esse número para 100% Cloud API; depende de suporte da Meta ou de Tech Provider. Caso encaminhado pelo **WhatsApp Business App** (canal SMB).
+
+**Homologado:** `db push` aplicado · função deployada (`ACTIVE`) · 5 secrets configurados · **44/44** testes em `test/features/whatsapp/` · Beta abriu e a tela WhatsApp reconheceu a configuração **sem** o erro "WhatsApp não configurado neste build" · `isConfigured == true` confirmado na instância viva · `GET /inbox` do app → **HTTP 200** com `lastErrorMessage = null` · bearer inválido → **401**.
+
+**Ainda depende da Meta:** webhook real, `/reply` real, Callback URL e verificação do número.
+
+**Operações proibidas:** `/register` · `/deregister` · exclusão de número/WABA/conta · "Apagar minha conta" no Business App — todas destrutivas ou bloqueadas; exigem aprovação explícita do PO.
+
+**Histórico completo:** `docs/tasks/D1-WHATSAPP-BRIDGE.md`.
+
+**Commit:** `dea88cf` — `feat(whatsapp): persistir bridge e integração WhatsApp D1`.
+
+---
+
 ## FATURAMENTO → FINANCEIRO — Receita automática ao pagar Invoice
 
 **Branch:** `recovery/eventpro-congelado-aprovado`
 
-**Status:** **APROVADO pelo PO ✅** — 03/09/2026.
+**Status:** **APROVADO e HOMOLOGADO no Beta pelo PO ✅** — 03/09/2026 (commit `16103bb`, schema v31).
 
 **Objetivo:** integrar automaticamente Billing/Faturamento ao Financeiro: quando uma Invoice é marcada como `paid`, uma receita (income) é criada automaticamente no Financeiro, de forma **atômica e não-duplicável**.
 

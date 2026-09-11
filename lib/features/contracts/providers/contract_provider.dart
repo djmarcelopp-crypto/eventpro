@@ -68,6 +68,20 @@ class ContractNotifier extends AsyncNotifier<List<Contract>> {
     return result;
   }
 
+  /// Registra a assinatura manual já realizada fora do sistema
+  /// (`sent` → `signed`), persistindo [Contract.signedAt].
+  ///
+  /// Transição terminal: o documento é congelado. A elegibilidade é validada
+  /// exclusivamente por [ContractWorkflowService] — nenhum gate é re-encodado
+  /// aqui.
+  Future<ContractOperationResult> markSigned(String id) async {
+    final result = await _workflow.markSigned(id);
+    if (result.isSuccess && result.contract != null) {
+      await _upsert(result.contract!);
+    }
+    return result;
+  }
+
   /// Registra o caminho do PDF gerado no contrato ([Contract.filePath]).
   Future<ContractOperationResult> saveFilePath(
     String id,

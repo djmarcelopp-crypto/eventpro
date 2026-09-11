@@ -237,6 +237,7 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
         .value;
     final canCancel = workflow?.canCancel ?? false;
     final canMarkSent = workflow?.canMarkSent ?? false;
+    final canSign = workflow?.canSign ?? false;
     final editable =
         contract.status == ContractStatus.draft ||
         contract.status == ContractStatus.generated;
@@ -465,6 +466,63 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
                         if (result.isSuccess) {
                           ContractsFeedbackPresenter.showSnackBar(
                             ContractsFeedback.contractSent,
+                          );
+                        } else {
+                          ContractsFeedbackPresenter.showError(
+                            ContractsFeedbackPresenter.contractWriteError(
+                              result,
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                  ],
+                  if (canSign) ...[
+                    const SizedBox(height: 12),
+                    PrimaryButton(
+                      key: const Key('contract_detail_mark_signed'),
+                      label: 'Marcar como assinado',
+                      onPressed: () async {
+                        final confirmed = await showDialog<bool>(
+                          context: context,
+                          builder: (dialogContext) {
+                            return AlertDialog(
+                              title: const Text('Marcar como assinado'),
+                              content: Text(
+                                'Confirmar que "${contract.contractNumber}" '
+                                'foi assinado?\n\n'
+                                'O contrato será considerado assinado e o '
+                                'documento será congelado: alterações '
+                                'posteriores de cláusulas não serão '
+                                'permitidas.\n\n'
+                                'Esta ação é terminal e não pode ser '
+                                'desfeita.',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.of(dialogContext).pop(false),
+                                  child: const Text('Voltar'),
+                                ),
+                                TextButton(
+                                  key: const Key(
+                                    'contract_mark_signed_confirm',
+                                  ),
+                                  onPressed: () =>
+                                      Navigator.of(dialogContext).pop(true),
+                                  child: const Text('Confirmar assinatura'),
+                                ),
+                              ],
+                            );
+                          },
+                        );
+                        if (confirmed != true) return;
+                        final result = await ref
+                            .read(contractProvider.notifier)
+                            .markSigned(contract.id);
+                        if (result.isSuccess) {
+                          ContractsFeedbackPresenter.showSnackBar(
+                            ContractsFeedback.contractSigned,
                           );
                         } else {
                           ContractsFeedbackPresenter.showError(

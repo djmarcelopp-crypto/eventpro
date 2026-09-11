@@ -290,6 +290,165 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('botão "Marcar como assinado" aparece apenas em sent', (
+    tester,
+  ) async {
+    await pumpContractsApp(
+      tester,
+      contracts: [
+        buildTestContract(
+          id: 'c-1',
+          quoteId: 'quote-1',
+          contractNumber: 'CTR-2026-0001',
+          status: ContractStatus.sent,
+          generatedAt: DateTime(2026, 1, 2),
+          sentAt: DateTime(2026, 1, 3),
+        ),
+      ],
+      quotes: [_buildQuoteWithEvent()],
+    );
+
+    await tester.tap(find.byKey(const Key('contract_list_item_c-1')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('contract_detail_mark_signed')),
+      findsOneWidget,
+    );
+    expect(find.text('Marcar como assinado'), findsOneWidget);
+  });
+
+  testWidgets('botão "Marcar como assinado" não aparece nos demais estados', (
+    tester,
+  ) async {
+    for (final status in [
+      ContractStatus.draft,
+      ContractStatus.generated,
+      ContractStatus.signed,
+      ContractStatus.cancelled,
+      ContractStatus.expired,
+    ]) {
+      await pumpContractsApp(
+        tester,
+        contracts: [
+          buildTestContract(
+            id: 'c-${status.name}',
+            quoteId: 'quote-1',
+            contractNumber: 'CTR-2026-${status.name}',
+            status: status,
+          ),
+        ],
+        quotes: [_buildQuoteWithEvent()],
+      );
+
+      await tester.tap(find.byKey(Key('contract_list_item_c-${status.name}')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('contract_detail_mark_signed')),
+        findsNothing,
+        reason: 'esperado NENHUM botão de assinatura para $status',
+      );
+    }
+  });
+
+  testWidgets('cancelar o diálogo de assinatura mantém o contrato em sent', (
+    tester,
+  ) async {
+    final container = await pumpContractsApp(
+      tester,
+      contracts: [
+        buildTestContract(
+          id: 'c-1',
+          quoteId: 'quote-1',
+          contractNumber: 'CTR-2026-0001',
+          status: ContractStatus.sent,
+          generatedAt: DateTime(2026, 1, 2),
+          sentAt: DateTime(2026, 1, 3),
+        ),
+      ],
+      quotes: [_buildQuoteWithEvent()],
+    );
+
+    await tester.tap(find.byKey(const Key('contract_list_item_c-1')));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.byKey(const Key('contract_detail_mark_signed')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('contract_detail_mark_signed')));
+    await tester.pumpAndSettle();
+
+    // O diálogo explica o congelamento e a natureza terminal da ação.
+    expect(find.text('Confirmar assinatura'), findsOneWidget);
+    expect(
+      find.textContaining('documento será congelado'),
+      findsOneWidget,
+    );
+
+    // "Voltar" fecha sem assinar.
+    await tester.tap(find.widgetWithText(TextButton, 'Voltar'));
+    await tester.pumpAndSettle();
+
+    final contract = container
+        .read(contractProvider)
+        .value!
+        .firstWhere((item) => item.id == 'c-1');
+    expect(contract.status, ContractStatus.sent);
+    expect(contract.signedAt, isNull);
+    expect(
+      find.byKey(const Key('contract_detail_mark_signed')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('confirmar assinatura marca como assinado e congela o documento', (
+    tester,
+  ) async {
+    final container = await pumpContractsApp(
+      tester,
+      contracts: [
+        buildTestContract(
+          id: 'c-1',
+          quoteId: 'quote-1',
+          contractNumber: 'CTR-2026-0001',
+          status: ContractStatus.sent,
+          generatedAt: DateTime(2026, 1, 2),
+          sentAt: DateTime(2026, 1, 3),
+        ),
+      ],
+      quotes: [_buildQuoteWithEvent()],
+    );
+
+    await tester.tap(find.byKey(const Key('contract_list_item_c-1')));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.byKey(const Key('contract_detail_mark_signed')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('contract_detail_mark_signed')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(TextButton, 'Confirmar assinatura'));
+    await tester.pumpAndSettle();
+
+    // Contrato persistido como assinado, com signedAt preenchido.
+    final contract = container
+        .read(contractProvider)
+        .value!
+        .firstWhere((item) => item.id == 'c-1');
+    expect(contract.status, ContractStatus.signed);
+    expect(contract.signedAt, isNotNull);
+
+    // UI atualizada: documento congelado, sem ação de assinatura e sem
+    // cancelamento (signed é terminal).
+    expect(find.byKey(const Key('contract_detail_frozen_banner')), findsOneWidget);
+    expect(find.byKey(const Key('contract_detail_mark_signed')), findsNothing);
+    expect(find.byKey(const Key('contract_detail_cancel')), findsNothing);
+  });
 }
 
 class _FakeGenerator implements ContractPdfGeneratorService {

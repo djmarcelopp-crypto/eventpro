@@ -77,7 +77,7 @@ export interface WhatsappBridgeHandlerDeps {
   now?: () => number;
 }
 
-const metaMessagesUrl = "https://graph.facebook.com/v20.0";
+const metaMessagesUrl = "https://graph.facebook.com/v26.0";
 const maxReplyTextLength = 4096;
 const defaultInboxLimit = 20;
 const maxInboxLimit = 50;

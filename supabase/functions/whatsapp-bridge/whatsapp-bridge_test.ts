@@ -332,7 +332,7 @@ test("reply bem-sucedido → 200, chama Meta e registra outbound", async () => {
         const headers = new Headers(init?.headers);
         metaAuth = headers.get("authorization") ?? "";
         metaBody = typeof init?.body === "string" ? init.body : null;
-        assertEquals(String(url), "https://graph.facebook.com/v20.0/123456789/messages");
+        assertEquals(String(url), "https://graph.facebook.com/v26.0/123456789/messages");
         return new Response(JSON.stringify({ messages: [{ id: "wamid.out" }] }), {
           status: 200,
         });

@@ -69,9 +69,10 @@ fake em memória — nenhum teste toca a rede.
 **Runtime:** Deno. O `Deno.serve` é protegido por guarda (`denoGlobal?.serve`)
 para permitir carregar/testar o módulo fora do Deno.
 
-**Versão da Graph API:** `https://graph.facebook.com/v20.0` (constante
-`metaMessagesUrl`). A Meta sinaliza que a v20.0 está **depreciada** e faz
-*auto-upgrade* para a v26.0 — ver §14 (higiene).
+**Versão da Graph API:** `https://graph.facebook.com/v26.0` (constante
+`metaMessagesUrl`). A versão foi **fixada explicitamente na v26.0** (Fase 1 —
+higiene técnica), substituindo a v20.0 — que a Meta **remove em 24/09/2026** —
+e eliminando a dependência do *auto-upgrade* implícito. Ver §14 (higiene).
 
 ---
 
@@ -408,8 +409,11 @@ prosseguir.
    por decisão do PO.
 5. ⏳ **Pendência da Fase D0:** versionar `supabase/functions/djproai-model/**`
    para eliminar a referência pendente no `supabase/config.toml` (ver §2).
-6. Considerar bump do `metaMessagesUrl` de `v20.0` para uma versão corrente
-   (a Meta já faz auto-upgrade para v26.0 e emite aviso de depreciação).
+6. ✅ **Fase 1 (concluída nesta etapa):** `metaMessagesUrl` atualizado de
+   `v20.0` para `v26.0`, com a asserção correspondente em
+   `whatsapp-bridge_test.ts`. Motivo: a Meta **remove a v20.0 em 24/09/2026**
+   e a v26.0 (lançada em 29/07/2026) é a versão corrente. Sem alteração de
+   rotas, payload, HMAC, CORS, store ou tratamento de erros.
 7. ✅ `.whatsapp-verify-token` adicionado ao `.gitignore` (Fase 3) — o arquivo
    contém um segredo real e estava exposto a um `git add -A`.
 8. Documentar no onboarding de devs o alerta sobre `--dart-define-from-file`

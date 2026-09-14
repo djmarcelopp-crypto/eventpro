@@ -4,13 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/whatsapp/widgets/whatsapp_auto_sync_host.dart';
 
 void main() {
-  runApp(
-    const ProviderScope(
-      child: EventProApp(),
-    ),
-  );
+  runApp(const ProviderScope(child: EventProApp()));
 }
 
 class EventProApp extends StatelessWidget {
@@ -21,19 +18,25 @@ class EventProApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      scaffoldMessengerKey: scaffoldMessengerKey,
-      title: 'EventPro',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.darkTheme,
-      routerConfig: AppRouter.router,
-      locale: locale,
-      supportedLocales: const [locale],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+    // D1 — hospeda o timer de sincronização automática do WhatsApp no nível
+    // mais alto do app (dentro do ProviderScope de `main`), para que os
+    // ciclos rodem com o EventPRO aberto em qualquer tela. Pass-through: não
+    // interfere em layout nem no roteamento.
+    return WhatsAppAutoSyncHost(
+      child: MaterialApp.router(
+        scaffoldMessengerKey: scaffoldMessengerKey,
+        title: 'EventPro',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.darkTheme,
+        routerConfig: AppRouter.router,
+        locale: locale,
+        supportedLocales: const [locale],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+      ),
     );
   }
 }

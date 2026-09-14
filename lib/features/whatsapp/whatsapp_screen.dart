@@ -5,7 +5,9 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/app_page_header.dart';
 import 'models/whatsapp_interaction.dart';
+import 'providers/whatsapp_auto_sync_provider.dart';
 import 'providers/whatsapp_inbox_provider.dart';
+import 'services/whatsapp_auto_sync.dart';
 
 /// D1 — tela WhatsApp: sincronização manual do inbox do relé e histórico local
 /// das interações processadas pelo EventPRO.
@@ -66,6 +68,7 @@ class _SyncCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isSyncing = inbox.isLoading;
     final state = inbox.value;
+    final autoSyncEnabled = ref.watch(whatsappAutoSyncEnabledProvider);
 
     return Card(
       child: Padding(
@@ -82,7 +85,32 @@ class _SyncCard extends ConsumerWidget {
                 color: AppColors.secondaryText,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              key: const Key('whatsapp_auto_sync_switch'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              value: autoSyncEnabled,
+              onChanged: (value) => ref
+                  .read(whatsappAutoSyncEnabledProvider.notifier)
+                  .setEnabled(value),
+              title: Text(
+                'Sincronização automática',
+                style: AppTextStyles.bodyMedium,
+              ),
+              subtitle: Text(
+                autoSyncEnabled
+                    ? 'Busca novas mensagens a cada '
+                          '${WhatsAppAutoSync.defaultInterval.inSeconds} '
+                          'segundos enquanto o app estiver aberto.'
+                    : 'Desligada: as mensagens só são buscadas ao tocar em '
+                          'Sincronizar agora.',
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.secondaryText,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(

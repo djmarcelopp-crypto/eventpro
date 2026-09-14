@@ -184,6 +184,66 @@ test("verification inválida → 403", async () => {
   assertEquals(res.status, 403);
 });
 
+test("barra final na URL do webhook → 200 com hub.challenge (Meta aceita a URL colada)", async () => {
+  const store = new FakeStore();
+  const res = await handleRequest(
+    new Request(
+      "https://x.supabase.co/functions/v1/whatsapp-bridge/?hub.mode=subscribe&hub.verify_token=verify-token-test&hub.challenge=CHALLENGE_123",
+    ),
+    env,
+    { store },
+  );
+  assertEquals(res.status, 200);
+  assertEquals(await res.text(), "CHALLENGE_123");
+});
+
+test("barra final na URL do webhook (POST) → 200 e persiste", async () => {
+  const store = new FakeStore();
+  const res = await handleRequest(
+    new Request("https://x.supabase.co/functions/v1/whatsapp-bridge/", {
+      method: "POST",
+      headers: {
+        "X-Hub-Signature-256": `sha256=${hmacSha256Hex(
+          env.WHATSAPP_APP_SECRET ?? "",
+          textMessageBody,
+        )}`,
+      },
+      body: textMessageBody,
+    }),
+    env,
+    { store },
+  );
+  assertEquals(res.status, 200);
+  assertEquals(store.inserts, 1);
+});
+
+test("barra final em /inbox → mesma rota autenticada", async () => {
+  const store = new FakeStore();
+  const res = await handleRequest(
+    new Request(
+      "https://x.supabase.co/functions/v1/whatsapp-bridge/inbox/?limit=5",
+      { headers: { authorization: "Bearer bridge-key-test" } },
+    ),
+    env,
+    { store },
+  );
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.count, 0);
+});
+
+test("barra final em /reply → mesma rota autenticada (401 sem bearer)", async () => {
+  const store = new FakeStore();
+  const res = await handleRequest(
+    new Request("https://x.supabase.co/functions/v1/whatsapp-bridge/reply/", {
+      method: "POST",
+    }),
+    env,
+    { store },
+  );
+  assertEquals(res.status, 401);
+});
+
 test("webhook com assinatura válida → 200, mensagem persistida e pendente", async () => {
   const store = new FakeStore();
   const res = await handleRequest(signedPost(textMessageBody, store), env, {

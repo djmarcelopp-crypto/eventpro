@@ -925,7 +925,15 @@ function resolveCors(req: Request, env: WhatsappBridgeEnv): CorsResolution {
 
 function routeOf(url: string): string {
   const path = new URL(url).pathname;
-  const normalized = path.replace(/^\/functions\/v1\//, "").replace(/^\/+/, "");
+  // Trailing slashes are stripped so `/whatsapp-bridge/` and
+  // `/whatsapp-bridge/inbox/` resolve to the same routes as their
+  // slash-less forms. Meta's dashboard accepts the callback URL verbatim,
+  // and a pasted trailing slash used to fall through to 404 — a confusing
+  // failure for the *webhook* route, which is the one Meta verifies first.
+  const normalized = path
+    .replace(/^\/functions\/v1\//, "")
+    .replace(/^\/+/, "")
+    .replace(/\/+$/, "");
   if (normalized === "whatsapp-bridge" || normalized === "") return "webhook";
   if (normalized === "whatsapp-bridge/inbox") return "inbox";
   if (normalized === "whatsapp-bridge/reply") return "reply";

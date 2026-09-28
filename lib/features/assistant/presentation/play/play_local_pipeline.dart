@@ -44,7 +44,9 @@ import '../../services/play_synthesis_orchestrator.dart';
 import '../../domain/tool_registry/tool_registry.dart';
 import '../../utils/assistant_text_normalizer.dart';
 import '../../../../core/formatting/brazilian_date_format.dart';
+import 'play_field_extractor.dart';
 import 'play_natural_reply_composer.dart';
+import 'play_tool_selector.dart';
 import 'play_turn_gateway.dart';
 import 'play_turn_state.dart';
 import 'play_view_models.dart';
@@ -392,6 +394,12 @@ class PlayLocalPipeline {
 
   static const int _maxConversationTurns = 8;
 
+  /// CP-P3 — which read tool answers a turn and the deterministic field
+  /// extraction fed to the context memory. Both are pure and stateless; the
+  /// code that used to live inline in this class now lives in these two.
+  static const PlayToolSelector _toolSelector = PlayToolSelector();
+  static const PlayFieldExtractor _fieldExtractor = PlayFieldExtractor();
+
   /// CAMADA 2 — deterministic Agenda mutation grammar. Pure and injectable;
   /// never uses the model to decide that something must be written.
   static const PlayAgendaActionIntentResolver _agendaActionIntent =
@@ -531,7 +539,7 @@ class PlayLocalPipeline {
         readQuotePlayContext = _playContextForFoundQuote(lookup.projection);
       }
     } else {
-      toolId = _toolFor(primary.type, turnText);
+      toolId = _toolSelector.select(type: primary.type, raw: turnText);
       final toolRes = await _tools.execute(
         AssistantToolRequest(
           toolId: AssistantToolId(toolId),
@@ -654,7 +662,7 @@ class PlayLocalPipeline {
     var insights = <PlayInsightViewModel>[];
     String? limitation;
 
-    Map<String, Object?> fields = _extractFields(turnText);
+    Map<String, Object?> fields = _fieldExtractor.extract(turnText);
     var effectiveText = rawText;
     ContextMemoryHandoff? memoryHandoff;
 
@@ -1946,124 +1954,6 @@ class PlayLocalPipeline {
     );
   }
 
-  String _toolFor(AssistantIntentType type, String raw) {
-    if (type == AssistantIntentType.readQuote) {
-      return '';
-    }
-    final folded = raw.toLowerCase();
-    if (folded.contains('posso começar a montagem') ||
-        folded.contains('posso comecar a montagem') ||
-        folded.contains('consulta paralela') ||
-        folded.contains('consulta múltipla') ||
-        folded.contains('consulta multipla') ||
-        folded.contains('linha do tempo') ||
-        folded.contains('timeline') ||
-        folded.contains('cronologia') ||
-        folded.contains('sequência do evento') ||
-        folded.contains('sequencia do evento') ||
-        folded.contains('insights entre módulos') ||
-        folded.contains('insights entre modulos') ||
-        folded.contains('correlação') ||
-        folded.contains('correlacao') ||
-        folded.contains('cross module')) {
-      return 'assistant.operationalIntelligence';
-    }
-    if (folded.contains('qual é a situação geral') ||
-        folded.contains('qual e a situacao geral') ||
-        folded.contains('situação geral') ||
-        folded.contains('situacao geral') ||
-        folded.contains('o que mais preocupa hoje') ||
-        folded.contains('existe alguma inconsistência') ||
-        folded.contains('existe alguma inconsistencia') ||
-        folded.contains('qual decisão devo tomar agora') ||
-        folded.contains('qual decisao devo tomar agora') ||
-        folded.contains('event brain') ||
-        folded.contains('decision center')) {
-      return 'assistant.operationalIntelligence';
-    }
-    if (folded.contains('meu evento está pronto') ||
-        folded.contains('meu evento esta pronto') ||
-        folded.contains('falta alguma coisa') ||
-        folded.contains('posso iniciar a montagem') ||
-        folded.contains('iniciar a montagem') ||
-        folded.contains('ready check') ||
-        folded.contains('prontidão do evento') ||
-        folded.contains('prontidao do evento') ||
-        folded.contains('está preparado') ||
-        folded.contains('esta preparado')) {
-      return 'assistant.operationalIntelligence';
-    }
-    if (folded.contains('como está meu dia') ||
-        folded.contains('como esta meu dia') ||
-        folded.contains('o que precisa da minha atenção') ||
-        folded.contains('qual evento é prioridade') ||
-        folded.contains('qual evento e prioridade') ||
-        folded.contains('resumo do dia') ||
-        folded.contains('meu dia')) {
-      return 'assistant.operationalIntelligence';
-    }
-    if (folded.contains('como está meu evento') ||
-        folded.contains('como esta meu evento') ||
-        folded.contains('estamos atrasados') ||
-        folded.contains('próximo passo') ||
-        folded.contains('proximo passo') ||
-        folded.contains('existe algum bloqueio') ||
-        folded.contains('ciclo de vida') ||
-        folded.contains('lifecycle') ||
-        folded.contains('fase do evento')) {
-      return 'assistant.operationalIntelligence';
-    }
-    if (folded.contains('proposta') ||
-        folded.contains('posso enviar') ||
-        folded.contains('falta alguma informação') ||
-        folded.contains('falta alguma informacao') ||
-        folded.contains('pronto para proposta') ||
-        folded.contains('checklist da proposta')) {
-      // Reuse commercial summary tool — catalog stays at 225.
-      if (folded.contains('risco')) return 'assistant.commercialRisks';
-      return 'assistant.commercialSummary';
-    }
-    if (type.name.contains('Commercial') ||
-        folded.contains('comercial') ||
-        folded.contains('oportunidade')) {
-      if (folded.contains('risco')) return 'assistant.commercialRisks';
-      if (folded.contains('oportunidade')) {
-        return 'assistant.commercialOpportunities';
-      }
-      if (folded.contains('sinal')) return 'assistant.commercialSignals';
-      if (folded.contains('resumo')) return 'assistant.commercialSummary';
-      return 'assistant.commercialContext';
-    }
-    if (type.name.contains('Multimodal') ||
-        folded.contains('foto') ||
-        folded.contains('áudio') ||
-        folded.contains('audio') ||
-        folded.contains('transcri')) {
-      if (folded.contains('risco')) return 'assistant.multimodalRisks';
-      if (folded.contains('requisito')) {
-        return 'assistant.multimodalRequirements';
-      }
-      if (folded.contains('observ')) return 'assistant.multimodalObservations';
-      if (folded.contains('resumo')) return 'assistant.multimodalSummary';
-      return 'assistant.multimodalAnalysis';
-    }
-    if (type.name.contains('Intelligence') ||
-        type.name.contains('Operational') ||
-        folded.contains('operacional') ||
-        folded.contains('pendência') ||
-        folded.contains('pendencia')) {
-      if (folded.contains('status')) return 'assistant.operationalStatus';
-      if (folded.contains('resumo')) return 'assistant.intelligenceSummary';
-      return 'assistant.operationalIntelligence';
-    }
-    if (type.name.contains('Insight')) return 'assistant.operationalInsights';
-    if (type.name.contains('Recommendation')) {
-      return 'assistant.operationalRecommendations';
-    }
-    // Default consultative tool — still goes through tool framework.
-    return 'assistant.commercialSummary';
-  }
-
   MultimodalInputType _multimodalType(String folded) {
     if (folded.contains('tipo:audio') ||
         folded.contains('áudio') ||
@@ -2092,296 +1982,6 @@ class PlayLocalPipeline {
     if (folded.contains('palco')) tags.add('palco');
     if (folded.contains('acesso')) tags.add('acesso');
     return tags;
-  }
-
-  static const Set<String> _contextStopwords = {
-    'o',
-    'a',
-    'os',
-    'as',
-    'um',
-    'uma',
-    'do',
-    'da',
-    'dos',
-    'das',
-    'de',
-    'no',
-    'na',
-    'nos',
-    'nas',
-    'em',
-    'para',
-    'com',
-    'sem',
-    'por',
-    'sobre',
-    'entre',
-    'e',
-    'ou',
-    'se',
-  };
-
-  Map<String, Object?> _extractFields(String text) {
-    // Lightweight heuristics — never ERP writes; never invent missing values.
-    final fields = <String, Object?>{};
-    final lower = text.toLowerCase();
-
-    String? labeled(String key) {
-      final re = RegExp('$key\\s*[:=]\\s*([^;\\n]+)', caseSensitive: false);
-      final m = re.firstMatch(text);
-      if (m == null) return null;
-      final v = m.group(1)?.trim();
-      if (v == null || v.isEmpty) return null;
-      return v;
-    }
-
-    void put(String field, List<String> labels) {
-      for (final l in labels) {
-        final v = labeled(l);
-        if (v != null) {
-          fields[field] = v;
-          return;
-        }
-      }
-    }
-
-    put('client', const ['cliente', 'client']);
-    put('event', const ['evento', 'event']);
-    put('venue', const ['local', 'venue']);
-    put('date', const ['data', 'date']);
-    put('time', const ['horario', 'horário', 'time']);
-    put('power', const ['energia', 'potencia', 'potência', 'power']);
-    put('setup', const ['montagem', 'setup']);
-    put('equipment', const ['equipamentos', 'equipment']);
-    put('team', const ['equipe', 'team']);
-    put('audience', const ['convidados', 'publico', 'público', 'audience']);
-    put('owner', const ['responsavel', 'responsável', 'owner']);
-    put('structure', const ['estrutura', 'structure', 'palco']);
-    put('phase', const ['fase', 'phase', 'stage']);
-
-    // C5.11 — specific equipment search term ("o qsc 12.2 está disponível?").
-    final equipmentSearch = _extractEquipmentSearch(lower);
-    if (equipmentSearch != null) {
-      fields['equipmentSearch'] = equipmentSearch;
-    }
-
-    if (lower.contains('eventos hoje:') || lower.contains('eventoshoje:')) {
-      final part = text.split(
-        RegExp(r'eventos\s*hoje:\s*', caseSensitive: false),
-      );
-      if (part.length > 1) {
-        final names = part[1]
-            .split(RegExp(r'[;\n]'))
-            .map((s) => s.trim())
-            .where((s) => s.isNotEmpty && !s.contains(':'))
-            .take(8)
-            .toList();
-        if (names.isNotEmpty) fields['eventsToday'] = names;
-      }
-    }
-    if (lower.contains('energia pendente') ||
-        lower.contains('energiapendente')) {
-      fields['energiaPendente'] = true;
-    }
-    if (lower.contains('sem equipe') || lower.contains('equipe pendente')) {
-      fields['equipePendente'] = true;
-    }
-    if (lower.contains('risco crítico') || lower.contains('risco critico')) {
-      fields['critical'] = true;
-      fields['riscoCritico'] = true;
-    }
-    if (lower.contains('cronograma apertado')) {
-      fields['cronogramaApertado'] = true;
-    }
-    if (lower.contains('cliente aguardando')) {
-      fields['clienteAguardando'] = true;
-    }
-
-    if (lower.contains('cliente') && fields['client'] == null) {
-      final parts = text.split(RegExp(r'cliente\s+', caseSensitive: false));
-      if (parts.length > 1) {
-        final first = parts[1].split(RegExp(r'[\s,.]')).first.trim();
-        if (!_contextStopwords.contains(first.toLowerCase())) {
-          fields['client'] = first;
-        }
-      }
-    }
-    if (lower.contains('evento') && fields['event'] == null) {
-      fields['eventType'] = 'evento';
-    }
-    if (lower.contains('vip')) fields['eventType'] = 'vip';
-    if (lower.contains('corporativo')) fields['eventType'] = 'corporativo';
-    if (lower.contains('led')) fields['notes'] = 'led';
-    if (lower.contains('gerador')) {
-      fields['notes'] = '${fields['notes'] ?? ''} gerador'.trim();
-    }
-
-    if (lower.contains('local pendente') || lower.contains('sem local')) {
-      fields['localPendente'] = true;
-    }
-    if (lower.contains('equipe incompleta')) {
-      fields['equipeIncompleta'] = true;
-    }
-    if (lower.contains('documentação ausente') ||
-        lower.contains('documentacao ausente')) {
-      fields['documentacaoAusente'] = true;
-    }
-    if (lower.contains('local confirmado')) {
-      fields['localConfirmado'] = true;
-    }
-    if (lower.contains('energia confirmada')) {
-      fields['energiaConfirmada'] = true;
-    }
-    if (lower.contains('equipe confirmada') ||
-        lower.contains('equipe completa')) {
-      fields['equipeConfirmada'] = true;
-    }
-    if (lower.contains('equipamento confirmado') ||
-        lower.contains('equipamentos ok') ||
-        lower.contains('equipamentos prontos')) {
-      fields['equipamentoConfirmado'] = true;
-    }
-    if (lower.contains('cronograma ok') ||
-        lower.contains('cronograma confirmado')) {
-      fields['cronogramaOk'] = true;
-    }
-    if (lower.contains('cliente ok') || lower.contains('cliente alinhado')) {
-      fields['clienteOk'] = true;
-    }
-    if (lower.contains('documentação ok') ||
-        lower.contains('documentacao ok') ||
-        lower.contains('contrato assinado')) {
-      fields['documentacaoOk'] = true;
-    }
-    if (lower.contains('logística ok') || lower.contains('logistica ok')) {
-      fields['logisticaOk'] = true;
-    }
-    if (lower.contains('comunicação ok') ||
-        lower.contains('comunicacao ok') ||
-        lower.contains('briefing ok')) {
-      fields['comunicacaoOk'] = true;
-    }
-
-    if (lower.contains('lifecycle ready') ||
-        lower.contains('lifecycle diz ready')) {
-      fields['lifecycleReady'] = true;
-    }
-    if (lower.contains('preparation blocked') ||
-        lower.contains('preparation diz blocked')) {
-      fields['preparationBlocked'] = true;
-    }
-    if (lower.contains('proposta pronta') ||
-        lower.contains('pronto para proposta')) {
-      fields['proposalReady'] = true;
-    }
-    if (lower.contains('contrato inexistente') ||
-        lower.contains('sem contrato')) {
-      fields['contratoInexistente'] = true;
-    }
-    if (lower.contains('agenda marca reunião') ||
-        lower.contains('agenda marca reuniao') ||
-        lower.contains('reunião na agenda')) {
-      fields['agendaReuniao'] = true;
-    }
-    if (lower.contains('pronto para montagem')) {
-      fields['prontoMontagem'] = true;
-    }
-    if (lower.contains('eventos ativos:')) {
-      final part = text.split(
-        RegExp(r'eventos ativos:\s*', caseSensitive: false),
-      );
-      if (part.length > 1) {
-        final n = int.tryParse(part[1].trim().split(RegExp(r'\s|;')).first);
-        if (n != null) fields['activeEvents'] = n;
-      }
-    }
-
-    return fields;
-  }
-
-  /// C5.11 — extracts a specific equipment search term before a status cue:
-  /// "o qsc 12.2 está disponível?" → "qsc 12.2". Aggregate questions
-  /// ("quais/tem algum/quantos equipamentos...") never match. The term is the
-  /// allowlisted search the C3 planner forwards as a `name contains` filter.
-  /// Accents are folded so "disponível"/"manutenção" match the status cues.
-  static String? _extractEquipmentSearch(String lower) {
-    final folded = AssistantTextNormalizer.fold(lower);
-    if (_hasAggregateEquipmentCue(folded)) return null;
-    final cue = RegExp(
-      r'(est[aá]|est[aã]o|estiver|fica|ficam|encontra-se|encontram-se)\s+'
-      r'(disponive(?:l|is)|em manutencao|indisponive(?:l|is)|livres?'
-      r'|alugados?|reservados?|em uso|parados?|paradas?|inativos?|em estoque)\b',
-    ).firstMatch(folded);
-    if (cue == null) return null;
-    final before = folded.substring(0, cue.start).trim();
-    final tokens = before
-        .split(RegExp(r'\s+'))
-        .where((t) => t.isNotEmpty)
-        .toList();
-
-    final item = <String>[];
-    for (final token in tokens.reversed) {
-      if (item.length >= 4) break;
-      item.insert(0, token);
-    }
-    while (item.isNotEmpty && _isEquipmentSearchPrefix(item.first)) {
-      item.removeAt(0);
-    }
-    if (item.isNotEmpty) {
-      final last = item.length - 1;
-      item[last] = item[last].replaceAll(RegExp(r'[?!.,;:]+$'), '');
-    }
-    if (item.isEmpty) return null;
-    if (item.length == 1 && _isEquipmentArticle(item.first)) return null;
-    return item.join(' ');
-  }
-
-  static bool _isEquipmentSearchPrefix(String token) =>
-      _contextStopwords.contains(token) ||
-      const {
-        'tem',
-        'ha',
-        'há',
-        'qual',
-        'qualquer',
-        'sabe',
-        'saber',
-        'se',
-        'voce',
-        'você',
-        'me',
-        'diga',
-      }.contains(token);
-
-  static bool _isEquipmentArticle(String token) => const {
-    'o',
-    'a',
-    'os',
-    'as',
-    'um',
-    'uma',
-    'este',
-    'esta',
-    'esse',
-    'essa',
-    'isso',
-    'ele',
-    'ela',
-  }.contains(token);
-
-  static bool _hasAggregateEquipmentCue(String lower) {
-    return lower.contains('quais') ||
-        lower.contains('quantos') ||
-        lower.contains('quantas') ||
-        lower.contains('tem algum') ||
-        lower.contains('ha algum') ||
-        lower.contains('algum equipamento') ||
-        lower.contains('tem equipamento') ||
-        lower.contains('ha equipamento') ||
-        lower.contains('listar') ||
-        lower.contains('lista de equipamentos') ||
-        lower.contains('todos os equipamentos');
   }
 
   /// Prefer phrases the planning pipeline already understands.

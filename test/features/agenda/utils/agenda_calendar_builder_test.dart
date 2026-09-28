@@ -8,13 +8,7 @@ AgendaOccupancy _occupancy({
   required DateTime end,
   AgendaOccupancyKind kind = AgendaOccupancyKind.block,
 }) {
-  return AgendaOccupancy(
-    id: id,
-    kind: kind,
-    title: id,
-    start: start,
-    end: end,
-  );
+  return AgendaOccupancy(id: id, kind: kind, title: id, start: start, end: end);
 }
 
 void main() {
@@ -88,8 +82,9 @@ void main() {
         ],
       );
 
-      final daysWithEvents =
-          cells.where((c) => c.isInMonth && c.occupancies.isNotEmpty);
+      final daysWithEvents = cells.where(
+        (c) => c.isInMonth && c.occupancies.isNotEmpty,
+      );
       expect(daysWithEvents, isEmpty);
     });
 
@@ -149,6 +144,48 @@ void main() {
         (c) => c.date.day == 1 && c.date.month == 8,
       );
       expect(dayOne, 5);
+    });
+  });
+
+  group('AgendaCalendarBuilder — fonte ÚNICA da semana (§1 Ajuste Premium)', () {
+    test('rótulos oficiais começam no DOMINGO e terminam no SÁBADO', () {
+      expect(AgendaCalendarBuilder.weekDayLabels, [
+        'Dom',
+        'Seg',
+        'Ter',
+        'Qua',
+        'Qui',
+        'Sex',
+        'Sáb',
+      ]);
+      expect(AgendaCalendarBuilder.weekDayLabels.first, 'Dom');
+      expect(AgendaCalendarBuilder.weekDayLabels.last, 'Sáb');
+      expect(AgendaCalendarBuilder.weekStartDay, DateTime.sunday);
+    });
+
+    test('rótulos longos seguem a MESMA ordem (índice 0 = Domingo)', () {
+      expect(AgendaCalendarBuilder.weekDayLongLabels.length, 7);
+      expect(AgendaCalendarBuilder.weekDayLongLabels.first, 'Domingo');
+      expect(AgendaCalendarBuilder.weekDayLongLabels.last, 'Sábado');
+    });
+
+    test('weekColumnOf: domingo=0, segunda=1, ..., sábado=6', () {
+      expect(AgendaCalendarBuilder.weekColumnOf(DateTime(2026, 8, 2)), 0);
+      expect(AgendaCalendarBuilder.weekColumnOf(DateTime(2026, 8, 3)), 1);
+      expect(AgendaCalendarBuilder.weekColumnOf(DateTime(2026, 8, 8)), 6);
+    });
+
+    test('gridStartFor: agosto/2026 começa no DOMINGO 26/07/2026', () {
+      final gridStart = AgendaCalendarBuilder.gridStartFor(DateTime(2026, 8));
+      expect(gridStart, DateTime(2026, 7, 26));
+      expect(gridStart.weekday, DateTime.sunday);
+    });
+
+    test('gridLengthFor: múltiplo de 7 que cobre o mês inteiro', () {
+      expect(AgendaCalendarBuilder.gridLengthFor(DateTime(2026, 8)), 42);
+      // fev/2026 começa num domingo e tem 28 dias → 4 semanas exatas.
+      expect(AgendaCalendarBuilder.gridLengthFor(DateTime(2026, 2)), 28);
+      expect(AgendaCalendarBuilder.gridLengthFor(DateTime(2026, 2)) % 7, 0);
     });
   });
 }

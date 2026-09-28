@@ -39,11 +39,7 @@ abstract final class AgendaProTokens {
     gradient: RadialGradient(
       center: Alignment(0, 0),
       radius: 1.4,
-      colors: [
-        Color(0xFF161616),
-        Color(0xFF121212),
-        Color(0xFF0F0F0F),
-      ],
+      colors: [Color(0xFF161616), Color(0xFF121212), Color(0xFF0F0F0F)],
       stops: [0.0, 0.55, 1.0],
     ),
   );
@@ -112,6 +108,27 @@ abstract final class AgendaProTokens {
   // --- Date (serif técnica contemporânea) ---
   /// Tamanho da DATA como assinatura da marca (serif técnica). 34px, light.
   static const double dataSerifSize = 34.0;
+
+  /// MASTER REFERENCE — DATA HERO do cabeçalho wide.
+  ///
+  /// Medida na referência (agenda opperai.png, 1586×992): a tinta da data vai
+  /// de y104 a y149 (~45px de altura de tinta) e ocupa ~672px de largura para
+  /// "Domingo, 15 de novembro de 2026". É o MAIOR elemento tipográfico da tela
+  /// e é o que estabelece a escala premium da composição — sem ele o cabeçalho
+  /// fica baixo e o painel AGENDA DO DIA sobe, deixando um vazio no rodapé da
+  /// coluna esquerda. Caixa mista, COM o ano, e tinta branca (não off-white):
+  /// na referência a data é protagonista, não assinatura discreta.
+  static const double dataSerifHeroSize = 44.0;
+
+  static const TextStyle typoDataSerifHero = TextStyle(
+    fontFamily: 'Playfair Display',
+    fontSize: dataSerifHeroSize,
+    fontWeight: FontWeight.w400,
+    color: textPrimary,
+    height: 1.05,
+    letterSpacing: 0.2,
+  );
+
   /// Data em SERIF TÉCNICA CONTEMPORÂNEA (única fonte que usa serif além da
   /// própria data): peso LIGHT 300, tracking 0.02em, OFFWHITE #D4D4D4 com
   /// CONTRASTE REDUZIDO (protagonista quieta, nunca masthead).
@@ -127,8 +144,10 @@ abstract final class AgendaProTokens {
   // --- Sidebar (nav rail da Central de Operações) ---
   /// Largura fixa da sidebar: 200px.
   static const double sidebarWidth = 200.0;
+
   /// Fundo da sidebar: #121212 (mesma cor do corpo, silêncio radical).
   static const Color sidebarBackground = Color(0xFF121212);
+
   /// Indicador dourado de item ativo: 3px.
   static const double sidebarIndicatorWidth = 3.0;
   static const double sidebarItemHeight = 40.0;
@@ -136,6 +155,7 @@ abstract final class AgendaProTokens {
   // --- Event card anatomy (a–f) ---
   /// LED circular semântico: diâmetro do piloto do card.
   static const double ledCardSize = 8.0;
+
   /// GLOW do LED do card: blur 6px, opacity 0.5 (bloom contido e quieto).
   static List<BoxShadow> ledCardGlow(Color led) {
     return [
@@ -181,8 +201,10 @@ abstract final class AgendaProTokens {
   // -------------------------------------------------------------------------
   /// Verde oficial do estado Confirmado (#34C759).
   static const Color statusCardConfirmed = Color(0xFF34C759);
+
   /// Âmbar oficial do estado Proposta / conflito (#D4AF37).
   static const Color statusCardProposal = Color(0xFFD4AF37);
+
   /// Cinza oficial do estado Bloqueio (#8E8E8E).
   static const Color statusCardBlock = Color(0xFF8E8E8E);
 
@@ -203,12 +225,14 @@ abstract final class AgendaProTokens {
   /// módulos. Todos os módulos da marca usam o MESMO raio 12px (PLAY 023 —
   /// Camada 1: mesma empresa, mesma borda, mesma sombra, mesma linguagem).
   static const double radiusChassis = 12.0;
+
   /// Filete fino para células de console / teclas (ângulo menor).
   static const double radiusMachine = 4.0;
 
   /// Hairline de topo (reflexo de chassi) — linha clara simula o bisel
   /// superior iluminado de um painel de hardware sob luz ambiente.
   static const Color chassisTopEdge = Color(0xFF3A3A3A);
+
   /// Recesso de chassi (linha inferior mais escura que aprofunda o painel).
   static const Color chassisBottomEdge = Color(0xFF171717);
 
@@ -375,11 +399,7 @@ abstract final class AgendaProTokens {
   static const LinearGradient brushedMetalSheen = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [
-      Color(0xFF202020),
-      Color(0xFF1E1E1E),
-      Color(0xFF1C1C1C),
-    ],
+    colors: [Color(0xFF202020), Color(0xFF1E1E1E), Color(0xFF1C1C1C)],
     stops: [0.0, 0.5, 1.0],
   );
 
@@ -388,10 +408,7 @@ abstract final class AgendaProTokens {
     return LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
-      colors: [
-        const Color(0xFF262626),
-        over,
-      ],
+      colors: [const Color(0xFF262626), over],
       stops: const [0.0, 0.55],
     );
   }
@@ -483,14 +500,33 @@ abstract final class AgendaProTokens {
     ];
   }
 
+  /// SELO DE PAINEL (MASTER REFERENCE): na referência CADA painel da composição
+  /// abre com um pequeno selo dourado de 27×27 — moldura de filete dourado com
+  /// o glifo do painel — imediatamente ANTES do título. É decoração de chassi
+  /// (não é um controle): nenhum toque é capturado.
+  static Widget panelGlyph(IconData icon) {
+    return IgnorePointer(
+      child: Container(
+        width: 27,
+        height: 27,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: primaryAction.withValues(alpha: 0.72),
+            width: 1.4,
+          ),
+        ),
+        child: Icon(icon, size: 13, color: primaryAction),
+      ),
+    );
+  }
+
   /// Parafuso de fixação machinado (PLAY 029): cabeça de fixador discreta
   /// com fenda Phillips, transmitindo que o módulo está INSTALADO/aparafusado
   /// no chassi. [size] é a cabeça (px); [active] acende o emissor só onde for
   /// sinal de estado — parafuso em si é sempre neutro.
-  static Widget machinedScrew({
-    double size = 7,
-    bool decorative = true,
-  }) {
+  static Widget machinedScrew({double size = 7, bool decorative = true}) {
     const slot = Color(0xFF0A0A0C);
     return IgnorePointer(
       child: SizedBox(
@@ -537,8 +573,7 @@ abstract final class AgendaProTokens {
   // -------------------------------------------------------------------------
   // Motion — restrained (no exaggerated effects)
   // -------------------------------------------------------------------------
-  static const Duration microInteractionDuration =
-      Duration(milliseconds: 180);
+  static const Duration microInteractionDuration = Duration(milliseconds: 180);
   static const Curve microInteractionCurve = Curves.easeOutCubic;
 
   // -------------------------------------------------------------------------
@@ -547,8 +582,8 @@ abstract final class AgendaProTokens {
   static const double displayDateSize = 64.0;
   static const double wordmarkSize = 11.0;
   static const double hourTabularSize = 14.0;
-  static const double cardTitleSize = 16.0;
-  static const double cardLocaleSize = 13.0;
+  static const double cardTitleSize = 26.0;
+  static const double cardLocaleSize = 19.0;
   // PLAY AJUSTE FINAL §3 — anotação complementar do card: menor que o local,
   // cinza (textMuted), não compete com o título. Fonte discreta.
   static const double cardNoteSize = 12.0;
@@ -581,6 +616,65 @@ abstract final class AgendaProTokens {
     color: textSecondary,
     letterSpacing: 3.2,
   );
+
+  // ---------------------------------------------------------------------------
+  // MASTER REFERENCE — TIPOGRAFIA MEDIDA (agenda opperai.png, 1586×992)
+  //
+  // As tintas medidas na referência definem a ESCALA da composição. Sem elas a
+  // tela fica com corpo de 11-14px em tudo e perde a sensação premium: é a
+  // diferença entre três widgets empilhados e a tela da MASTER.
+  // ---------------------------------------------------------------------------
+
+  /// Contagem de compromissos do dia, ACIMA do painel do dia (MASTER: tinta de
+  /// y158 a y179 — corpo de ~20px, tinta branca).
+  static const TextStyle typoDayCount = TextStyle(
+    fontSize: 20,
+    height: 1.2,
+    fontWeight: FontWeight.w400,
+    color: textPrimary,
+  );
+
+  /// Título do painel do dia (MASTER: "AGENDA DO DIA" mede 12px de altura de
+  /// caixa em x121→x268 — corpo de ~16px, dourado, tracking aberto).
+  static const TextStyle typoPanelTitle = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    color: primaryAction,
+    letterSpacing: 2.4,
+  );
+
+  /// Contagem DENTRO do painel, na MESMA linha do título (MASTER: "2 eventos"
+  /// em x878, alinhado à direita, y241 — a mesma linha de "AGENDA DO DIA").
+  static const TextStyle typoPanelCounter = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w500,
+    color: textPrimary,
+    letterSpacing: 0.3,
+  );
+
+  /// TIMBRE DA FOLHA DO DIA — a data do dia aberto ("26 SET 2026") no cabeçalho
+  /// do painel AGENDA DO DIA. Overline discreta: dá leitura imediata de QUAL
+  /// dia está na folha sem competir com o título dourado nem com a contagem.
+  static const TextStyle typoSheetDate = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+    color: textMuted,
+    letterSpacing: 1.8,
+  );
+
+  /// Corpo do horário no card do dia (MASTER: "18:00" com tinta de y498 a
+  /// y520 — os algarismos medem 23px de altura, o que corresponde a um corpo
+  /// de ~32px, o segundo maior da tela atrás apenas da data do cabeçalho).
+  static const double cardTimeSize = 32.0;
+
+  /// Largura do medidor de horário do card do dia, para o corpo da MASTER
+  /// ("09:00" ocupa 77px de tinta em x141→x217; a coluna precisa de folga para
+  /// o "às HH:MM" logo abaixo).
+  static const double cardTimeWidth = 100.0;
+
+  /// Corpo da linha "às HH:MM" (fim do compromisso) sob o horário de início —
+  /// MASTER: tinta de 15px em y373 ("às 12:00").
+  static const double cardTimeNoteSize = 19.0;
 
   static const TextStyle typoWordmark = TextStyle(
     fontSize: wordmarkSize,

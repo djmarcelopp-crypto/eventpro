@@ -4,13 +4,40 @@ Registro da task ativa. Tasks concluídas permanecem documentadas em `docs/tasks
 
 ---
 
-## D1 — WhatsApp Bridge (relé Cloud API ↔ EventPRO)
+## AJUSTE FINAL DA AGENDA — pesquisa rápida no lugar do card do DJ PRO AI
+
+**Branch:** `recovery/eventpro-congelado-aprovado`
+
+**Status:** **IMPLEMENTADO e VALIDADO ✅** — 27/09/2026 (checkpoint pendente de commit).
+
+**Objetivo:** manter a Agenda visualmente idêntica e reduzir o card grande "DJ PRO AI" do rodapé da coluna direita a uma **faixa compacta de pesquisa rápida** ("Pergunte sobre sua agenda..."), sem criar segunda IA nem segundo pipeline: a consulta reutiliza a trilha de leitura do DJ PRO AI.
+
+**Decisões do PO:** motor = reuso do DJ PRO AI (`djpro`); sem avatar 3D/voz/notas na Agenda (`sominimo`); calendário absorve a sobra vertical (`calendario`); card antigo removido (`remover`); visual aprovado (`aprovado`); testes migrados + golden re-baselinado (`tudo`); stack legado `agenda_availability_*` removido; documentação atualizada.
+
+**Entregue:**
+
+- `AgendaQuickAskBar` (56px) no lugar de `AgendaAvailabilityQueryCard` (arquivo removido, 1480 linhas) — marca discreta do DJ, campo, envio, resposta em até 3 linhas dispensável, guarda de duplo disparo, resposta limpa ao alterar a pergunta.
+- `LocalPlayQuickAskService` + `PlayQuickAskOutcome`: decide entre responder inline e encaminhar para `/assistant` (dentro da Agenda, leitura de um dia; fora dela — outro módulo, escrita, datas conflitantes, período multi-dia, plano não executável, leitura falha — o turno vai para a tela completa).
+- Calendário absorve a sobra vertical da coluna; nenhum vazio no rodapé; colunas na mesma linha de base.
+- Remoção do stack legado sem uso (`agenda_availability_request_parser`, `_assistant_service`, `_response_formatter`, `_query_service`, `agenda_query_result` + models e 5 arquivos de teste). Backup em `.backups_eventpro/agenda_availability_stack_20260927-204728/`. **Mantidos** `agenda_availability_analyzer.dart` e `agenda_availability_result.dart` (usados por `LocalAgendaTools`).
+- Removido também `lib/features/agenda/models/agenda_query.dart` (`AgendaQuery`/`AgendaQueryKind`), que ficou **sem nenhum importador** após a saída do stack legado — remoção autorizada pelo PO, backup em `.backups_eventpro/agenda_query_orphan_20260927-1718/`.
+- Banco/schema e ferramentas de criação de eventos **intocados**.
+
+**Verificação:** `flutter analyze` sem issues nos arquivos tocados; **265 testes** em `test/features/agenda/` passando (revalidado após a remoção do órfão); golden da Agenda re-baselinado (backup do anterior em `.backups_eventpro/`).
+
+**Pendência registrada (task separada, com plano e aprovação antes):** `LocalAgendaTools._analyze` consulta a Agenda **apenas no primeiro dia civil** de um intervalo — uma pergunta de semana/mês devolve status baseado só no dia inicial. A faixa contorna encaminhando períodos multi-dia, mas o caminho do DJ PRO AI continua incorreto e precisa de correção própria.
+
+**Docs atualizados:** `docs/business-rules/agenda-inteligente.md` (reescrito para o novo ponto de entrada), `ARCHITECTURE.md` (seção da pesquisa rápida + tabela de módulos), `TASKS.md` (esta seção). `docs/tasks/TASK-026.md` permanece como registro histórico do que foi entregue na época.
+
+---
+
+## D1 — WhatsApp Bridge (relé Cloud API ↔ OPPERAI)
 
 **Branch:** `recovery/eventpro-congelado-aprovado`
 
 **Status:** **IMPLEMENTADO, DEPLOYADO e HOMOLOGADO em runtime ✅ — BLOQUEADO NA META ⏳** — 10/09/2026 (commit `dea88cf`).
 
-**Objetivo:** canal WhatsApp oficial (Meta Cloud API) mantendo o EventPRO **local-first** — o Supabase guarda apenas a caixa de entrada do relé; nenhum dado de ERP é migrado.
+**Objetivo:** canal WhatsApp oficial (Meta Cloud API) mantendo o OPPERAI **local-first** — o Supabase guarda apenas a caixa de entrada do relé; nenhum dado de ERP é migrado.
 
 **Arquitetura:** Edge Function `whatsapp-bridge` (Deno) recebe o webhook assinado da Meta, persiste o inbox no Supabase e encaminha respostas à Graph API. O app consome `/inbox`, `/reply` e `/processed` via `Bearer BRIDGE_API_KEY`.
 
@@ -65,7 +92,7 @@ Registro da task ativa. Tasks concluídas permanecem documentadas em `docs/tasks
 
 ---
 
-## CORREÇÃO CRÍTICA — PDFs EventPRO sem marca "RASCUNHO"
+## CORREÇÃO CRÍTICA — PDFs OPPERAI sem marca "RASCUNHO"
 
 **Branch:** `recovery/eventpro-congelado-aprovado`
 
@@ -120,6 +147,85 @@ Registro da task ativa. Tasks concluídas permanecem documentadas em `docs/tasks
 **Histórico completo:** `docs/tasks/TASK-031-MASTER.md`. Regras: `docs/business-rules/contracts.md`.
 
 **Verificação final:** `flutter analyze` (0 erros; warnings/infos pré-existentes), `flutter test` (**4010** testes passando), `flutter build macos --release` ✅.
+
+---
+
+## TASK-033 — Dados do Evento: `honoreeName` no orçamento e snapshot congelado no contrato
+
+**Branch:** `recovery/eventpro-congelado-aprovado`
+
+**Objetivo:** persistir o **nome do homenageado** (`honoreeName`) no orçamento e **congelá-lo no contrato** via `ContractEventSnapshot`, de modo que o PDF de um contrato já criado **nunca** mude por causa de uma correção posterior no orçamento — e permitir que orçamentos **aprovados** corrijam dados cadastrais do evento sem perder a aprovação comercial.
+
+**Regras:** `docs/business-rules/quotes.md` (Revisão de dados do evento) · `docs/business-rules/contracts.md` (snapshot congelado).
+
+### Checkpoints
+
+| CP | Descrição | Commit | Status |
+|----|-----------|--------|--------|
+| A | Schema: `honoreeName` em `QuoteEventSnapshots` + tabela `ContractEventSnapshots` + migração v32→v33 com backfill | *(pendente)* | ✅ Concluído |
+| B | Camada Dart do snapshot: modelo, mapper, DAO/repositório, providers, hidratação no formulário | *(pendente)* | ✅ Concluído |
+| C | Congelamento: `ContractEventSnapshot` criado atomicamente com o contrato | *(pendente)* | ✅ Concluído |
+| D1 | Domínio da revisão pós-aprovação: `eventDataChanged`, allowlist, before/after | *(pendente)* | ✅ Concluído |
+| D2 | UI do modo revisão em `/quotes/:id/edit` | *(pendente)* | ✅ Concluído |
+| E | PDF do contrato lendo o `ContractEventSnapshot` + `ANIVERSARIANTE` + `{{aniversariante}}` | *(pendente)* | ✅ Concluído |
+| F | Testes completos e homologação (este registro) | *(pendente)* | ✅ Concluído |
+| G | Validação final e Review Pack | *(pendente)* | ⏳ Pendente |
+
+**TASK-033 implementada até CP-F.** Commits aguardam aprovação do PO/CTO.
+
+**Estado do banco real (Beta) — verificado em 23/09/2026:** migração **v32→v33 já aplicada**, precedida do backup `eventpro_beta_v32_pre_v33_event_snapshot_20260923_085421.sqlite`. Backfill confirmado nos 3 contratos existentes (`CTR-2026-0001/0002/0003`): `contract_event_snapshots` criado com `frozen_at` = `generated_at`, e `honoree_name` `NULL` (esperado — os orçamentos de origem nunca tiveram o campo).
+
+### Decisões arquiteturais
+
+- **Escopo do snapshot:** apenas **dados do evento** (nome, tipo, data, horários, local, endereço, convidados, `honoreeName`). Itens, valores e demais dados comerciais permanecem fora — não houve `ContractSnapshot` integral.
+- **Cardinalidade:** `ContractEventSnapshot` é **1:1** com o contrato.
+- **Momento do congelamento:** na **criação do contrato** — não na geração do PDF nem no envio. A criação é **atômica**: falha ao gravar o snapshot não deixa contrato parcialmente criado.
+- **Consequência intencional:** correção posterior de dados do evento no orçamento **não** acompanha o contrato. Nenhum mecanismo de sincronização foi implementado.
+- **`frozenAt`:** `contracts.generatedAt`, com fallback para `createdAt`.
+- **`honoreeName` é genérico:** a seção continua sendo "Dados do Evento" para acomodar debutante, formando, noivos, empresa, turma etc. sem remodelagem. Nenhum campo específico adicional foi criado.
+- **Data e horário permanecem bloqueados** na revisão: são dados temporais (agenda, disponibilidade, lotes), não cadastrais.
+- **`revision` não incrementa** na correção cadastral — não é nova versão comercial.
+- **Placeholder `{{aniversariante}}` é aditivo:** resolve apenas quando a cláusula o utiliza explicitamente; nenhuma cláusula existente foi alterada.
+
+### CP-F — concluído (testes completos)
+
+**Escopo entregue:** auditoria dos 12 casos obrigatórios do plano, fechamento das lacunas de cobertura e homologação da suíte.
+
+| Caso do plano | Situação |
+|---|---|
+| 1. `honoreeName` em orçamento **RASCUNHO** | **Adicionado** — `quote_event_revision_mode_test.dart` (grupo "rascunho — edição normal do homenageado") |
+| 2. Persistência e hidratação do campo | Coberto |
+| 3. Edição de `honoreeName` em orçamento **APROVADO** | Coberto |
+| 4. Registro de `eventDataChanged` | Coberto |
+| 5. `revision` **NÃO** incrementa | Coberto |
+| 6. `approved` permanece aprovado | Coberto |
+| 7. Campos comerciais continuam bloqueados | Coberto — `quotes_notifier_test.dart` (não alterado de propósito) |
+| 8. Criação de `ContractEventSnapshot` | Coberto |
+| 9. Backfill dos contratos existentes | Coberto |
+| 10. PDF lê o snapshot, não o orçamento vivo | Coberto |
+| 11. Placeholder `{{aniversariante}}` | **Adicionado** — `contract_pdf_placeholder_resolver_test.dart` |
+| 12. Contrato existente continua gerando PDF | Coberto |
+
+**Nota sobre o caso 1:** o caso de rascunho foi adicionado em `quote_event_revision_mode_test.dart` — o mesmo harness que já sobe a rota e prova o gate do modo revisão — em vez de criar um `new_quote_screen_test.dart`. Reaproveitar o harness mantém os dois modos de edição medidos contra a mesma massa de teste, o que é justamente o que valida o gate.
+
+**Nota sobre o caso 11:** os testes foram adicionados em `contract_pdf_placeholder_resolver_test.dart` (arquivo previsto no plano); a cobertura de integração snapshot→PDF em `contract_pdf_event_snapshot_test.dart` foi mantida.
+
+**Nota sobre o caso 7:** `quotes_notifier_test.dart` **não** foi alterado. O teste existente já prova o bloqueio comercial no domínio, e a cobertura de UI (`blocos comerciais não são renderizados como campos`) já vive em `quote_event_revision_mode_test.dart`.
+
+**Doc atualizada:** `docs/business-rules/quotes.md` — seção *Revisão de dados do evento (TASK-033)*, allowlist, bloqueios, imutabilidade comercial e o isolamento do contrato.
+
+### CP-G — pendente
+
+Validação final e Review Pack da task.
+
+**Estado do banco real já observado (23/09/2026):** migração v33 e backfill dos 3 contratos existentes **aplicados** (backup prévio registrado). O que resta para o CP-G é a validação formal e a decisão de `db push` / Review Pack — **requer aprovação explícita do PO/CTO**.
+
+### Não implementado (fora de escopo)
+
+- Sincronização de contrato existente após revisão do orçamento.
+- Revisão de data/horário do evento.
+- `ContractSnapshot` integral (dados comerciais congelados).
+- Renomeação de campos específicos por tipo de evento.
 
 ---
 

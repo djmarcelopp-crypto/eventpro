@@ -33,7 +33,10 @@ void main() {
       expect(find.text('Montagem de palco'), findsOneWidget);
       expect(find.text('Levar cabos extras'), findsOneWidget);
       expect(find.byKey(const Key('agenda_block_edit_button')), findsOneWidget);
-      expect(find.byKey(const Key('agenda_block_delete_button')), findsOneWidget);
+      expect(
+        find.byKey(const Key('agenda_block_delete_button')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('exibe mensagem quando o bloqueio não existe', (tester) async {
@@ -81,46 +84,39 @@ void main() {
       await tester.pump();
 
       expect(find.text('Bloqueio excluído com sucesso'), findsOneWidget);
-      expect(
-        find.text('Nenhum evento ou bloqueio na agenda'),
-        findsOneWidget,
-      );
+      expect(find.text('Nenhum evento ou bloqueio na agenda'), findsOneWidget);
       expect(container.read(agendaBlocksProvider).value, isEmpty);
     });
 
-    testWidgets(
-      'falha ao excluir mantém o bloqueio e exibe mensagem de erro',
-      (tester) async {
-        final repository = FakeAgendaBlockRepository(
-          initialBlocks: [_sampleBlock()],
-        )..shouldFailOnNextOperation = true;
+    testWidgets('falha ao excluir mantém o bloqueio e exibe mensagem de erro', (
+      tester,
+    ) async {
+      final repository = FakeAgendaBlockRepository(
+        initialBlocks: [_sampleBlock()],
+      )..shouldFailOnNextOperation = true;
 
-        await pumpAgendaApp(
-          tester,
-          blocks: [_sampleBlock()],
-          initialLocation: '/agenda/block-1',
-          repository: repository,
-        );
+      await pumpAgendaApp(
+        tester,
+        blocks: [_sampleBlock()],
+        initialLocation: '/agenda/block-1',
+        repository: repository,
+      );
 
-        await tester.tap(find.byKey(const Key('agenda_block_delete_button')));
-        await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('agenda_block_delete_button')));
+      await tester.pumpAndSettle();
 
-        await tester.tap(
-          find.byKey(const Key('agenda_block_delete_confirm_button')),
-        );
-        await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('agenda_block_delete_confirm_button')),
+      );
+      await tester.pumpAndSettle();
 
-        expect(
-          find.text('Não foi possível excluir o bloqueio. Tente novamente.'),
-          findsOneWidget,
-        );
-        expect(find.text('Montagem de palco'), findsOneWidget);
-        expect(
-          find.byKey(const Key('agenda_block_edit_button')),
-          findsOneWidget,
-        );
-      },
-    );
+      expect(
+        find.text('Não foi possível excluir o bloqueio. Tente novamente.'),
+        findsOneWidget,
+      );
+      expect(find.text('Montagem de palco'), findsOneWidget);
+      expect(find.byKey(const Key('agenda_block_edit_button')), findsOneWidget);
+    });
 
     testWidgets('editar navega para o formulário preenchido', (tester) async {
       await pumpAgendaApp(

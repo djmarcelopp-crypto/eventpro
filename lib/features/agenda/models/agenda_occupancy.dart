@@ -102,6 +102,8 @@ class AgendaOccupancy {
       // PLAY AJUSTE FINAL — a anotação (Observações do bloqueio) viaja com a
       // ocupação para ser exibida no card como linha secundária discreta.
       notes: block.notes?.trim(),
+      // Escopo definido na criação (OPERAÇÃO x LIFE); default commercial.
+      scope: block.scope,
     );
   }
 

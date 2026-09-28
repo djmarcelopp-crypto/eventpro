@@ -22,6 +22,7 @@ class AgendaOccupancyDetailSheet extends ConsumerStatefulWidget {
     this.onEdit,
     this.onDuplicate,
     this.onDelete,
+    this.onOpenQuote,
     this.onAddToMyAgenda,
     this.onViewConflict,
   });
@@ -44,8 +45,12 @@ class AgendaOccupancyDetailSheet extends ConsumerStatefulWidget {
   final VoidCallback? onDuplicate;
   final VoidCallback? onDelete;
 
+  /// Evento real vindo de ORÇAMENTO (origem oficial persistida): somente
+  /// leitura, mas abre a tela do orçamento vinculado. NUNCA é demonstração.
+  final VoidCallback? onOpenQuote;
+
   /// PLAY 024 v1.1 §3 (PO) — quando o compromisso é demonstrativo (parte da
-  /// MASTER), exibe "Este compromisso faz parte da demonstração do EventPRO."
+  /// MASTER), exibe "Este compromisso faz parte da demonstração do OPPERAI."
   /// com o botão "[Duplicar para minha agenda]" — copia o exemplo como um BLOCO
   /// real persistido, sem alterar a MASTER.
   final VoidCallback? onAddToMyAgenda;
@@ -76,11 +81,7 @@ class _AgendaOccupancyDetailSheetState
     }
     final saved = await ref
         .read(agendaQuickNotesProvider.notifier)
-        .add(
-          widget.dayKey,
-          text: text,
-          occupancyId: _anchorOccupancyId(),
-        );
+        .add(widget.dayKey, text: text, occupancyId: _anchorOccupancyId());
     if (!mounted) {
       return;
     }
@@ -272,90 +273,111 @@ class _AgendaOccupancyDetailSheetState
     );
   }
 
-  /// PLAY 024 v1.1 §3 — cabeçalho de ações do modal. Para BLOCOS persistidos:
-  /// ✏️ Editar, 📋 Duplicar, 🗑 Excluir. Para cards DEMONSTRATIVOS (parte da
-  /// MASTER): mensagem fixa do PO + botão "[Duplicar para minha agenda]", que
-  /// copia o exemplo como bloco real sem alterar a MASTER.
+  /// PLAY 024 v1.1 §3 — cabeçalho de ações do modal. A ação depende da ORIGEM:
+  ///   • BLOCO persistido → ✏️ Editar, 📋 Duplicar, 🗑 Excluir;
+  ///   • ORÇAMENTO REAL → 🔗 "Abrir orçamento" (somente leitura, sem aviso de
+  ///     demonstração — o evento é oficial e tem origem persistida);
+  ///   • MASTER/DEMO → mensagem fixa do PO + "Duplicar para minha agenda".
   Widget _buildHeaderActions() {
     final canMutate =
         widget.onEdit != null &&
         widget.onDuplicate != null &&
         widget.onDelete != null;
-    if (!canMutate) {
-      final onAdd = widget.onAddToMyAgenda;
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: AgendaProTokens.primaryAction.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(AgendaProTokens.radiusMachine),
-          border: Border.all(
-            color: AgendaProTokens.primaryAction.withValues(alpha: 0.25),
+    if (canMutate) {
+      return Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        children: [
+          _actionChip(
+            key: const Key('agenda_modal_edit'),
+            icon: Icons.edit_outlined,
+            label: 'Editar',
+            onTap: widget.onEdit!,
           ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.info_outline,
-                  size: 15,
-                  color: AgendaProTokens.primaryAction,
-                ),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Este compromisso faz parte da demonstração do EventPRO.',
-                    key: Key('agenda_demo_readonly_message'),
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      height: 1.4,
-                      color: AgendaProTokens.textPrimary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (onAdd != null) ...[
-              const SizedBox(height: 12),
-              _actionChip(
-                key: const Key('agenda_demo_copy_to_agenda'),
-                icon: Icons.playlist_add,
-                label: 'Duplicar para minha agenda',
-                onTap: onAdd,
-                filled: true,
-              ),
-            ],
-          ],
-        ),
+          _actionChip(
+            key: const Key('agenda_modal_duplicate'),
+            icon: Icons.copy_outlined,
+            label: 'Duplicar',
+            onTap: widget.onDuplicate!,
+          ),
+          _actionChip(
+            key: const Key('agenda_modal_delete'),
+            icon: Icons.delete_outline,
+            label: 'Excluir',
+            destructive: true,
+            onTap: widget.onDelete!,
+          ),
+        ],
       );
     }
-    return Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      children: [
-        _actionChip(
-          key: const Key('agenda_modal_edit'),
-          icon: Icons.edit_outlined,
-          label: 'Editar',
-          onTap: widget.onEdit!,
+
+    // Evento real vindo de ORÇAMENTO: origem oficial persistida. Não é
+    // demonstração e não é editável pela Agenda — oferece "Abrir orçamento".
+    final onOpenQuote = widget.onOpenQuote;
+    if (onOpenQuote != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _actionChip(
+            key: const Key('agenda_modal_open_quote'),
+            icon: Icons.receipt_long_outlined,
+            label: 'Abrir orçamento',
+            onTap: onOpenQuote,
+            filled: true,
+            stretch: true,
+          ),
+        ],
+      );
+    }
+
+    final onAdd = widget.onAddToMyAgenda;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AgendaProTokens.primaryAction.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(AgendaProTokens.radiusMachine),
+        border: Border.all(
+          color: AgendaProTokens.primaryAction.withValues(alpha: 0.25),
         ),
-        _actionChip(
-          key: const Key('agenda_modal_duplicate'),
-          icon: Icons.copy_outlined,
-          label: 'Duplicar',
-          onTap: widget.onDuplicate!,
-        ),
-        _actionChip(
-          key: const Key('agenda_modal_delete'),
-          icon: Icons.delete_outline,
-          label: 'Excluir',
-          destructive: true,
-          onTap: widget.onDelete!,
-        ),
-      ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.info_outline,
+                size: 15,
+                color: AgendaProTokens.primaryAction,
+              ),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Este compromisso faz parte da demonstração do OPPERAI.',
+                  key: Key('agenda_demo_readonly_message'),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.4,
+                    color: AgendaProTokens.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (onAdd != null) ...[
+            const SizedBox(height: 12),
+            _actionChip(
+              key: const Key('agenda_demo_copy_to_agenda'),
+              icon: Icons.playlist_add,
+              label: 'Duplicar para minha agenda',
+              onTap: onAdd,
+              filled: true,
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -366,6 +388,7 @@ class _AgendaOccupancyDetailSheetState
     required VoidCallback onTap,
     bool destructive = false,
     bool filled = false,
+    bool stretch = false,
   }) {
     final Color color;
     if (destructive) {
@@ -381,6 +404,7 @@ class _AgendaOccupancyDetailSheetState
       borderRadius: BorderRadius.circular(AgendaProTokens.radiusChassis),
       hoverColor: AgendaProTokens.primaryAction.withValues(alpha: 0.10),
       child: Container(
+        width: stretch ? double.infinity : null,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           border: Border.all(
@@ -388,9 +412,7 @@ class _AgendaOccupancyDetailSheetState
                 ? AgendaProTokens.primaryAction.withValues(alpha: 0.6)
                 : AgendaProTokens.border,
           ),
-          borderRadius: BorderRadius.circular(
-            AgendaProTokens.radiusChassis,
-          ),
+          borderRadius: BorderRadius.circular(AgendaProTokens.radiusChassis),
           color: filled
               ? AgendaProTokens.primaryAction.withValues(alpha: 0.14)
               : const Color(0xFF1C1C1C),
@@ -453,9 +475,7 @@ class _AgendaOccupancyDetailSheetState
                     borderRadius: BorderRadius.circular(
                       AgendaProTokens.radiusMachine,
                     ),
-                    borderSide: const BorderSide(
-                      color: Color(0xFF2A2A2A),
-                    ),
+                    borderSide: const BorderSide(color: Color(0xFF2A2A2A)),
                   ),
                 ),
               ),
@@ -464,10 +484,7 @@ class _AgendaOccupancyDetailSheetState
             IconButton(
               key: const Key('agenda_quick_note_add_button'),
               onPressed: _addNote,
-              icon: const Icon(
-                Icons.add,
-                color: AgendaProTokens.primaryAction,
-              ),
+              icon: const Icon(Icons.add, color: AgendaProTokens.primaryAction),
             ),
           ],
         ),
@@ -499,9 +516,7 @@ class _AgendaOccupancyDetailSheetState
                   .setDone(note.id, !note.done);
             },
             child: Icon(
-              note.done
-                  ? Icons.check_circle
-                  : Icons.radio_button_unchecked,
+              note.done ? Icons.check_circle : Icons.radio_button_unchecked,
               size: 18,
               color: note.done
                   ? AgendaProTokens.primaryAction

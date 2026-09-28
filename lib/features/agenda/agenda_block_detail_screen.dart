@@ -66,9 +66,7 @@ class AgendaBlockDetailScreen extends ConsumerWidget {
     context.go(AppRoutes.agenda);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        AgendaBlockFeedbackPresenter.showSnackBar(
-          AgendaBlockFeedback.deleted,
-        );
+        AgendaBlockFeedbackPresenter.showSnackBar(AgendaBlockFeedback.deleted);
       });
     });
   }

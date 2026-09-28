@@ -65,9 +65,7 @@ void main() {
     test('uma única ocupação cobrindo o dia inteiro retorna busy', () {
       final result = AgendaAvailabilityAnalyzer.analyze(
         date: saturday,
-        occupancies: [
-          _occupancy(id: 'full-day', start: dayStart, end: dayEnd),
-        ],
+        occupancies: [_occupancy(id: 'full-day', start: dayStart, end: dayEnd)],
       );
 
       expect(result.status, AgendaAvailabilityStatus.busy);
@@ -75,30 +73,27 @@ void main() {
       expect(result.occupancies, hasLength(1));
     });
 
-    test(
-      'múltiplas ocupações adjacentes cobrindo o dia inteiro retornam busy '
-      'sem intervalo livre artificial na borda',
-      () {
-        final result = AgendaAvailabilityAnalyzer.analyze(
-          date: saturday,
-          occupancies: [
-            _occupancy(
-              id: 'morning',
-              start: dayStart,
-              end: DateTime(2026, 8, 15, 12, 0),
-            ),
-            _occupancy(
-              id: 'afternoon',
-              start: DateTime(2026, 8, 15, 12, 0),
-              end: dayEnd,
-            ),
-          ],
-        );
+    test('múltiplas ocupações adjacentes cobrindo o dia inteiro retornam busy '
+        'sem intervalo livre artificial na borda', () {
+      final result = AgendaAvailabilityAnalyzer.analyze(
+        date: saturday,
+        occupancies: [
+          _occupancy(
+            id: 'morning',
+            start: dayStart,
+            end: DateTime(2026, 8, 15, 12, 0),
+          ),
+          _occupancy(
+            id: 'afternoon',
+            start: DateTime(2026, 8, 15, 12, 0),
+            end: dayEnd,
+          ),
+        ],
+      );
 
-        expect(result.status, AgendaAvailabilityStatus.busy);
-        expect(result.freeIntervals, isEmpty);
-      },
-    );
+      expect(result.status, AgendaAvailabilityStatus.busy);
+      expect(result.freeIntervals, isEmpty);
+    });
   });
 
   group('AgendaAvailabilityAnalyzer — agenda parcialmente ocupada', () {
@@ -125,35 +120,38 @@ void main() {
       ]);
     });
 
-    test('múltiplas ocupações espalhadas geram múltiplos intervalos livres', () {
-      final result = AgendaAvailabilityAnalyzer.analyze(
-        date: saturday,
-        occupancies: [
-          _occupancy(
-            id: 'morning',
-            start: DateTime(2026, 8, 15, 8, 0),
-            end: DateTime(2026, 8, 15, 10, 0),
-          ),
-          _occupancy(
-            id: 'afternoon',
-            start: DateTime(2026, 8, 15, 14, 0),
-            end: DateTime(2026, 8, 15, 16, 0),
-          ),
-          _occupancy(
-            id: 'evening',
-            start: DateTime(2026, 8, 15, 20, 0),
-            end: DateTime(2026, 8, 15, 22, 0),
-          ),
-        ],
-      );
+    test(
+      'múltiplas ocupações espalhadas geram múltiplos intervalos livres',
+      () {
+        final result = AgendaAvailabilityAnalyzer.analyze(
+          date: saturday,
+          occupancies: [
+            _occupancy(
+              id: 'morning',
+              start: DateTime(2026, 8, 15, 8, 0),
+              end: DateTime(2026, 8, 15, 10, 0),
+            ),
+            _occupancy(
+              id: 'afternoon',
+              start: DateTime(2026, 8, 15, 14, 0),
+              end: DateTime(2026, 8, 15, 16, 0),
+            ),
+            _occupancy(
+              id: 'evening',
+              start: DateTime(2026, 8, 15, 20, 0),
+              end: DateTime(2026, 8, 15, 22, 0),
+            ),
+          ],
+        );
 
-      expect(result.status, AgendaAvailabilityStatus.partial);
-      expect(result.occupancies, hasLength(3));
-      expect(result.freeIntervals, hasLength(4));
-      expect(result.freeIntervals[0].start, dayStart);
-      expect(result.freeIntervals[0].end, DateTime(2026, 8, 15, 8, 0));
-      expect(result.freeIntervals.last.end, dayEnd);
-    });
+        expect(result.status, AgendaAvailabilityStatus.partial);
+        expect(result.occupancies, hasLength(3));
+        expect(result.freeIntervals, hasLength(4));
+        expect(result.freeIntervals[0].start, dayStart);
+        expect(result.freeIntervals[0].end, DateTime(2026, 8, 15, 8, 0));
+        expect(result.freeIntervals.last.end, dayEnd);
+      },
+    );
   });
 
   group('AgendaAvailabilityAnalyzer — ordenação', () {
@@ -180,10 +178,11 @@ void main() {
         occupancies: [late, middle, early],
       );
 
-      expect(
-        result.occupancies.map((o) => o.id).toList(),
-        ['early', 'middle', 'late'],
-      );
+      expect(result.occupancies.map((o) => o.id).toList(), [
+        'early',
+        'middle',
+        'late',
+      ]);
     });
   });
 
@@ -230,30 +229,33 @@ void main() {
       expect(result.conflicts, isEmpty);
     });
 
-    test('três ocupações sobrepostas entre si geram três pares de conflito', () {
-      final a = _occupancy(
-        id: 'a',
-        start: DateTime(2026, 8, 15, 8, 0),
-        end: DateTime(2026, 8, 15, 12, 0),
-      );
-      final b = _occupancy(
-        id: 'b',
-        start: DateTime(2026, 8, 15, 9, 0),
-        end: DateTime(2026, 8, 15, 13, 0),
-      );
-      final c = _occupancy(
-        id: 'c',
-        start: DateTime(2026, 8, 15, 10, 0),
-        end: DateTime(2026, 8, 15, 14, 0),
-      );
+    test(
+      'três ocupações sobrepostas entre si geram três pares de conflito',
+      () {
+        final a = _occupancy(
+          id: 'a',
+          start: DateTime(2026, 8, 15, 8, 0),
+          end: DateTime(2026, 8, 15, 12, 0),
+        );
+        final b = _occupancy(
+          id: 'b',
+          start: DateTime(2026, 8, 15, 9, 0),
+          end: DateTime(2026, 8, 15, 13, 0),
+        );
+        final c = _occupancy(
+          id: 'c',
+          start: DateTime(2026, 8, 15, 10, 0),
+          end: DateTime(2026, 8, 15, 14, 0),
+        );
 
-      final result = AgendaAvailabilityAnalyzer.analyze(
-        date: saturday,
-        occupancies: [a, b, c],
-      );
+        final result = AgendaAvailabilityAnalyzer.analyze(
+          date: saturday,
+          occupancies: [a, b, c],
+        );
 
-      expect(result.conflicts, hasLength(3));
-    });
+        expect(result.conflicts, hasLength(3));
+      },
+    );
 
     test('sem sobreposição entre ocupações não há conflito', () {
       final morning = _occupancy(
@@ -315,33 +317,30 @@ void main() {
       },
     );
 
-    test(
-      'ocupação parcialmente dentro do intervalo é recortada nos intervalos '
-      'livres, mas mantém start/end originais em occupancies',
-      () {
-        final occupancy = _occupancy(
-          id: 'overlap-start',
-          start: DateTime(2026, 8, 15, 16, 0),
-          end: DateTime(2026, 8, 15, 19, 0),
-        );
+    test('ocupação parcialmente dentro do intervalo é recortada nos intervalos '
+        'livres, mas mantém start/end originais em occupancies', () {
+      final occupancy = _occupancy(
+        id: 'overlap-start',
+        start: DateTime(2026, 8, 15, 16, 0),
+        end: DateTime(2026, 8, 15, 19, 0),
+      );
 
-        final result = AgendaAvailabilityAnalyzer.analyze(
-          date: saturday,
-          periodStart: DateTime(2026, 8, 15, 18, 0),
-          periodEnd: DateTime(2026, 8, 15, 22, 0),
-          occupancies: [occupancy],
-        );
+      final result = AgendaAvailabilityAnalyzer.analyze(
+        date: saturday,
+        periodStart: DateTime(2026, 8, 15, 18, 0),
+        periodEnd: DateTime(2026, 8, 15, 22, 0),
+        occupancies: [occupancy],
+      );
 
-        expect(result.status, AgendaAvailabilityStatus.partial);
-        expect(result.occupancies.single.start, DateTime(2026, 8, 15, 16, 0));
-        expect(result.occupancies.single.end, DateTime(2026, 8, 15, 19, 0));
-        expect(result.freeIntervals, [
-          isA<AgendaFreeInterval>()
-              .having((i) => i.start, 'start', DateTime(2026, 8, 15, 19, 0))
-              .having((i) => i.end, 'end', DateTime(2026, 8, 15, 22, 0)),
-        ]);
-      },
-    );
+      expect(result.status, AgendaAvailabilityStatus.partial);
+      expect(result.occupancies.single.start, DateTime(2026, 8, 15, 16, 0));
+      expect(result.occupancies.single.end, DateTime(2026, 8, 15, 19, 0));
+      expect(result.freeIntervals, [
+        isA<AgendaFreeInterval>()
+            .having((i) => i.start, 'start', DateTime(2026, 8, 15, 19, 0))
+            .having((i) => i.end, 'end', DateTime(2026, 8, 15, 22, 0)),
+      ]);
+    });
 
     test('exige periodStart e periodEnd juntos ou nenhum dos dois', () {
       expect(
@@ -428,47 +427,41 @@ void main() {
   });
 
   group('AgendaAvailabilityAnalyzer — evento atravessando a meia-noite', () {
-    test(
-      'ocupação iniciada no dia anterior e terminando dentro da data '
-      'consultada é recortada a partir do início do dia',
-      () {
-        final result = AgendaAvailabilityAnalyzer.analyze(
-          date: sunday,
-          occupancies: [
-            _occupancy(
-              id: 'crosses-into-sunday',
-              start: DateTime(2026, 8, 15, 22, 0),
-              end: DateTime(2026, 8, 16, 2, 0),
-            ),
-          ],
-        );
+    test('ocupação iniciada no dia anterior e terminando dentro da data '
+        'consultada é recortada a partir do início do dia', () {
+      final result = AgendaAvailabilityAnalyzer.analyze(
+        date: sunday,
+        occupancies: [
+          _occupancy(
+            id: 'crosses-into-sunday',
+            start: DateTime(2026, 8, 15, 22, 0),
+            end: DateTime(2026, 8, 16, 2, 0),
+          ),
+        ],
+      );
 
-        expect(result.status, AgendaAvailabilityStatus.partial);
-        expect(result.occupancies, hasLength(1));
-        expect(result.freeIntervals.single.start, DateTime(2026, 8, 16, 2, 0));
-        expect(result.freeIntervals.single.end, DateTime(2026, 8, 17));
-      },
-    );
+      expect(result.status, AgendaAvailabilityStatus.partial);
+      expect(result.occupancies, hasLength(1));
+      expect(result.freeIntervals.single.start, DateTime(2026, 8, 16, 2, 0));
+      expect(result.freeIntervals.single.end, DateTime(2026, 8, 17));
+    });
 
-    test(
-      'ocupação iniciada na data consultada e terminando no dia seguinte é '
-      'recortada até o fim do dia',
-      () {
-        final result = AgendaAvailabilityAnalyzer.analyze(
-          date: saturday,
-          occupancies: [
-            _occupancy(
-              id: 'crosses-into-sunday',
-              start: DateTime(2026, 8, 15, 22, 0),
-              end: DateTime(2026, 8, 16, 2, 0),
-            ),
-          ],
-        );
+    test('ocupação iniciada na data consultada e terminando no dia seguinte é '
+        'recortada até o fim do dia', () {
+      final result = AgendaAvailabilityAnalyzer.analyze(
+        date: saturday,
+        occupancies: [
+          _occupancy(
+            id: 'crosses-into-sunday',
+            start: DateTime(2026, 8, 15, 22, 0),
+            end: DateTime(2026, 8, 16, 2, 0),
+          ),
+        ],
+      );
 
-        expect(result.status, AgendaAvailabilityStatus.partial);
-        expect(result.freeIntervals.first.end, DateTime(2026, 8, 15, 22, 0));
-      },
-    );
+      expect(result.status, AgendaAvailabilityStatus.partial);
+      expect(result.freeIntervals.first.end, DateTime(2026, 8, 15, 22, 0));
+    });
 
     test('consulta por intervalo que atravessa a meia-noite funciona '
         'corretamente', () {
@@ -490,15 +483,18 @@ void main() {
   });
 
   group('AgendaAvailabilityAnalyzer — consulta por dia inteiro', () {
-    test('sem periodStart/periodEnd, o período é a data consultada completa', () {
-      final result = AgendaAvailabilityAnalyzer.analyze(
-        date: saturday,
-        occupancies: const [],
-      );
+    test(
+      'sem periodStart/periodEnd, o período é a data consultada completa',
+      () {
+        final result = AgendaAvailabilityAnalyzer.analyze(
+          date: saturday,
+          occupancies: const [],
+        );
 
-      expect(result.freeIntervals.single.start, dayStart);
-      expect(result.freeIntervals.single.end, dayEnd);
-    });
+        expect(result.freeIntervals.single.start, dayStart);
+        expect(result.freeIntervals.single.end, dayEnd);
+      },
+    );
 
     test('ignora o horário informado em date, considerando somente a data '
         'civil', () {

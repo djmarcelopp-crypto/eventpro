@@ -57,32 +57,35 @@ void main() {
         final container = _createContainer();
         await container.read(agendaBlocksProvider.future);
 
-        final approvedQuote = sampleQuoteDraft(
-          id: 'quote-approved',
-          status: QuoteStatus.approved,
-        ).copyWith(
-          eventSnapshot: QuoteEventSnapshot(
-            name: 'Casamento Ana',
-            date: DateTime(2026, 8, 20),
-            startTime: '18:00',
-            endTime: '23:00',
-          ),
-        );
-        final draftQuote = sampleQuoteDraft(
-          id: 'quote-draft',
-          status: QuoteStatus.draft,
-        ).copyWith(
-          eventSnapshot: QuoteEventSnapshot(
-            name: 'Aniversário Bia',
-            date: DateTime(2026, 8, 10),
-            startTime: '14:00',
-            endTime: '18:00',
-          ),
-        );
+        final approvedQuote =
+            sampleQuoteDraft(
+              id: 'quote-approved',
+              status: QuoteStatus.approved,
+            ).copyWith(
+              eventSnapshot: QuoteEventSnapshot(
+                name: 'Casamento Ana',
+                date: DateTime(2026, 8, 20),
+                startTime: '18:00',
+                endTime: '23:00',
+              ),
+            );
+        final draftQuote =
+            sampleQuoteDraft(
+              id: 'quote-draft',
+              status: QuoteStatus.draft,
+            ).copyWith(
+              eventSnapshot: QuoteEventSnapshot(
+                name: 'Aniversário Bia',
+                date: DateTime(2026, 8, 10),
+                startTime: '14:00',
+                endTime: '18:00',
+              ),
+            );
 
-        container
-            .read(quotesProvider.notifier)
-            .hydrate([approvedQuote, draftQuote]);
+        container.read(quotesProvider.notifier).hydrate([
+          approvedQuote,
+          draftQuote,
+        ]);
         container.read(agendaBlocksProvider.notifier).hydrate([
           _sampleBlock(
             id: 'block-1',
@@ -95,10 +98,11 @@ void main() {
         final occupancy = container.read(agendaOccupancyProvider).value!;
 
         expect(occupancy, hasLength(3));
-        expect(
-          occupancy.map((item) => item.title).toList(),
-          ['Aniversário Bia', 'Manutenção do galpão', 'Casamento Ana'],
-        );
+        expect(occupancy.map((item) => item.title).toList(), [
+          'Aniversário Bia',
+          'Manutenção do galpão',
+          'Casamento Ana',
+        ]);
         expect(occupancy[0].kind, AgendaOccupancyKind.proposal);
         expect(occupancy[1].kind, AgendaOccupancyKind.block);
         expect(occupancy[2].kind, AgendaOccupancyKind.confirmed);
@@ -109,22 +113,25 @@ void main() {
       final container = _createContainer();
       await container.read(agendaBlocksProvider.future);
 
-      final rejectedQuote = sampleQuoteDraft(
-        id: 'quote-rejected',
-        status: QuoteStatus.rejected,
-      ).copyWith(
-        eventSnapshot: QuoteEventSnapshot(date: DateTime(2026, 8, 20)),
-      );
-      final cancelledQuote = sampleQuoteDraft(
-        id: 'quote-cancelled',
-        status: QuoteStatus.cancelled,
-      ).copyWith(
-        eventSnapshot: QuoteEventSnapshot(date: DateTime(2026, 8, 21)),
-      );
+      final rejectedQuote =
+          sampleQuoteDraft(
+            id: 'quote-rejected',
+            status: QuoteStatus.rejected,
+          ).copyWith(
+            eventSnapshot: QuoteEventSnapshot(date: DateTime(2026, 8, 20)),
+          );
+      final cancelledQuote =
+          sampleQuoteDraft(
+            id: 'quote-cancelled',
+            status: QuoteStatus.cancelled,
+          ).copyWith(
+            eventSnapshot: QuoteEventSnapshot(date: DateTime(2026, 8, 21)),
+          );
 
-      container
-          .read(quotesProvider.notifier)
-          .hydrate([rejectedQuote, cancelledQuote]);
+      container.read(quotesProvider.notifier).hydrate([
+        rejectedQuote,
+        cancelledQuote,
+      ]);
 
       final occupancy = container.read(agendaOccupancyProvider).value!;
 

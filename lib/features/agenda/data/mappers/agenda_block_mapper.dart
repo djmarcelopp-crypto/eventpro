@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:eventpro/core/database/app_database.dart';
 import 'package:eventpro/core/database/converters/timestamp_converter.dart';
 import 'package:eventpro/features/agenda/models/agenda_block.dart';
+import 'package:eventpro/features/agenda/models/agenda_occupancy.dart';
 
 abstract class AgendaBlockMapper {
   static AgendaBlock toDomain(AgendaBlockRow row) {
@@ -13,6 +14,7 @@ abstract class AgendaBlockMapper {
       end: TimestampConverter.fromUtcMillis(row.end),
       createdAt: TimestampConverter.fromUtcMillis(row.createdAt),
       updatedAt: TimestampConverter.fromUtcMillis(row.updatedAt),
+      scope: _scopeFromName(row.scope),
     );
   }
 
@@ -24,6 +26,17 @@ abstract class AgendaBlockMapper {
     return _toCompanion(block);
   }
 
+  /// `null` (coluna ausente em registros legados) é tratado como [commercial].
+  static AgendaOccupancyScope _scopeFromName(String? name) {
+    if (name == null || name.isEmpty) {
+      return AgendaOccupancyScope.commercial;
+    }
+    return AgendaOccupancyScope.values.firstWhere(
+      (value) => value.name == name,
+      orElse: () => AgendaOccupancyScope.commercial,
+    );
+  }
+
   static AgendaBlocksCompanion _toCompanion(AgendaBlock block) {
     return AgendaBlocksCompanion.insert(
       id: block.id,
@@ -33,6 +46,7 @@ abstract class AgendaBlockMapper {
       end: TimestampConverter.toUtcMillis(block.end),
       createdAt: TimestampConverter.toUtcMillis(block.createdAt),
       updatedAt: TimestampConverter.toUtcMillis(block.updatedAt),
+      scope: Value(block.scope.name),
     );
   }
 }

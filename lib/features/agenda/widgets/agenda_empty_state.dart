@@ -3,10 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/widgets/feedback/app_empty_state.dart';
 
 class AgendaEmptyState extends StatelessWidget {
-  const AgendaEmptyState({
-    super.key,
-    required this.onNewBlock,
-  });
+  const AgendaEmptyState({super.key, required this.onNewBlock});
 
   final VoidCallback onNewBlock;
 

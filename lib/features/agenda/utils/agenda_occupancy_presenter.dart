@@ -34,7 +34,8 @@ abstract class AgendaDateFormatter {
   }
 
   static String formatRange(DateTime start, DateTime end) {
-    final sameDay = start.year == end.year &&
+    final sameDay =
+        start.year == end.year &&
         start.month == end.month &&
         start.day == end.day;
 

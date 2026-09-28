@@ -9,9 +9,18 @@ import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/primary_button.dart';
 import 'agenda_block_feedback.dart';
 import 'models/agenda_block.dart';
+import 'models/agenda_occupancy.dart';
 import 'providers/agenda_blocks_provider.dart';
 import 'utils/agenda_block_validator.dart';
 import 'utils/agenda_occupancy_presenter.dart';
+
+/// Resultado da CRIAÇÃO devolvido à Agenda pelo formulário.
+///
+///   • [start]  → data do compromisso criado (a Agenda foca esse dia);
+///   • [scope]  → escopo salvo (a Agenda garante que ele esteja VISÍVEL: com a
+///                tela em OPERAÇÃO um compromisso LIFE ficaria oculto, e o
+///                usuário veria a criação "não funcionar").
+typedef AgendaBlockCreationResult = ({DateTime start, AgendaOccupancyScope scope});
 
 class NewAgendaBlockScreen extends ConsumerStatefulWidget {
   const NewAgendaBlockScreen({super.key, this.blockId, this.duplicateSource});
@@ -44,6 +53,9 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
   bool _initializedForEdit = false;
   bool _isSaving = false;
 
+  /// OPERAÇÃO (commercial) x LIFE (personal) — definido na criação/edição.
+  AgendaOccupancyScope _scope = AgendaOccupancyScope.commercial;
+
   bool get _isEditing => widget.blockId != null;
 
   @override
@@ -73,6 +85,7 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
       _notesController.text = src.notes ?? '';
       _start = src.start;
       _end = src.end;
+      _scope = src.scope;
       _startController.text = AgendaDateFormatter.formatDateTime(src.start);
       _endController.text = AgendaDateFormatter.formatDateTime(src.end);
       _duplicateInitialized = true;
@@ -102,6 +115,7 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
       _notesController.text = block.notes ?? '';
       _start = block.start;
       _end = block.end;
+      _scope = block.scope;
       _startController.text = AgendaDateFormatter.formatDateTime(block.start);
       _endController.text = AgendaDateFormatter.formatDateTime(block.end);
       _initializedForEdit = true;
@@ -208,6 +222,7 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
             start: _start,
             end: _end,
             notes: notes.isEmpty ? null : notes,
+            scope: _scope,
             clearNotes: notes.isEmpty,
           );
           saved = await ref
@@ -224,6 +239,7 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
           end: _end!,
           createdAt: now,
           updatedAt: now,
+          scope: _scope,
         );
         saved = await ref.read(agendaBlocksProvider.notifier).addBlock(draft);
       }
@@ -251,15 +267,52 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
         return;
       }
 
-      // PLAY CORREÇÃO §3 — retorna a DATA do novo compromisso para que a
-      // Agenda foque imediatamente o dia correto (aparece "na data correta"
-      // sem exigir navegação manual). Criação é sempre um NOVO registro.
-      context.pop(_start);
+      // PLAY CORREÇÃO §3 — retorna a DATA do novo compromisso (para a Agenda
+      // focar imediatamente o dia correto) e o ESCOPO salvo (para a Agenda
+      // garantir que o recém-criado esteja VISÍVEL: um compromisso LIFE fica
+      // oculto enquanto a tela está em OPERAÇÃO — era esse o caso em que o
+      // compromisso era gravado e o usuário não o via). Criação é sempre um
+      // NOVO registro.
+      context.pop((
+        start: _start!,
+        scope: _scope,
+      ));
     } finally {
       if (mounted) {
         setState(() => _isSaving = false);
       }
     }
+  }
+
+  Widget _buildScopeSelector(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Escopo', style: AppTextStyles.bodyMedium),
+        const SizedBox(height: 8),
+        SegmentedButton<AgendaOccupancyScope>(
+          key: const Key('agenda_block_scope_selector'),
+          segments: const [
+            ButtonSegment(
+              value: AgendaOccupancyScope.commercial,
+              label: Text('OPERAÇÃO'),
+              icon: Icon(Icons.business_center_outlined),
+            ),
+            ButtonSegment(
+              value: AgendaOccupancyScope.personal,
+              label: Text('LIFE'),
+              icon: Icon(Icons.person_outline),
+            ),
+          ],
+          selected: {_scope},
+          onSelectionChanged: (selection) {
+            setState(() => _scope = selection.first);
+          },
+          showSelectedIcon: false,
+          style: const ButtonStyle(),
+        ),
+      ],
+    );
   }
 
   @override
@@ -311,8 +364,7 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
                         controller: _startController,
                         readOnly: true,
                         onTap: _pickStart,
-                        validator: (value) =>
-                            (value == null || value.isEmpty)
+                        validator: (value) => (value == null || value.isEmpty)
                             ? AgendaBlockValidator.startRequiredError
                             : null,
                       ),
@@ -324,8 +376,7 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
                         controller: _endController,
                         readOnly: true,
                         onTap: _pickEnd,
-                        validator: (value) =>
-                            (value == null || value.isEmpty)
+                        validator: (value) => (value == null || value.isEmpty)
                             ? AgendaBlockValidator.endRequiredError
                             : null,
                       ),
@@ -347,6 +398,8 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
                         maxLines: 4,
                         textInputAction: TextInputAction.newline,
                       ),
+                      const SizedBox(height: 20),
+                      _buildScopeSelector(context),
                       const SizedBox(height: 32),
                       PrimaryButton(
                         key: const Key('agenda_block_save_button'),

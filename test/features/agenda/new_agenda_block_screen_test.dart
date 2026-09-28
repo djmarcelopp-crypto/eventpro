@@ -103,6 +103,7 @@ void main() {
       await pumpAgendaApp(
         tester,
         blocks: [_sampleBlock()],
+        today: DateTime(2026, 8, 20, 8),
         initialLocation: '/agenda/block-1/edit',
       );
 
@@ -122,6 +123,7 @@ void main() {
       await pumpAgendaApp(
         tester,
         blocks: [_sampleBlock()],
+        today: DateTime(2026, 8, 20, 8),
         initialLocation: '/agenda/block-1/edit',
       );
 
@@ -135,7 +137,10 @@ void main() {
       await tester.pump();
 
       expect(find.text('Bloqueio atualizado com sucesso'), findsOneWidget);
-      expect(find.text('Bloqueio atualizado'), findsOneWidget);
+      expect(
+        inAgendaDayPanel(find.text('Bloqueio atualizado')),
+        findsOneWidget,
+      );
     });
   });
 }

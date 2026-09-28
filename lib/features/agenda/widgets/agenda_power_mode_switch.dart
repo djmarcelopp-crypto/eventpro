@@ -149,8 +149,8 @@ class _AgendaPowerModeSwitchState extends State<AgendaPowerModeSwitch> {
                 color: disabled
                     ? AgendaProTokens.textMuted
                     : lit
-                        ? AgendaProTokens.textSecondary
-                        : AgendaProTokens.textMuted,
+                    ? AgendaProTokens.textSecondary
+                    : AgendaProTokens.textMuted,
                 fontSize: 10,
                 letterSpacing: 0.6,
               ),
@@ -183,11 +183,7 @@ class _AgendaPowerModeSwitchState extends State<AgendaPowerModeSwitch> {
                 text: 'OPERAÇÃO',
                 count: widget.commercialCount,
               ),
-              Container(
-                width: 1,
-                height: 16,
-                color: AgendaProTokens.border,
-              ),
+              Container(width: 1, height: 16, color: AgendaProTokens.border),
               _channel(
                 lit: false,
                 disabled: true,
@@ -211,42 +207,36 @@ class _AgendaPowerModeSwitchState extends State<AgendaPowerModeSwitch> {
       child: FocusableActionDetector(
         onFocusChange: (focused) => setState(() => _focused = focused),
         actions: {
-          ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
-            _handleTap();
-            return null;
-          }),
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              _handleTap();
+              return null;
+            },
+          ),
         },
         child: InkWell(
           key: const Key('agenda_power_mode_switch'),
           onTap: _handleTap,
           borderRadius: BorderRadius.circular(AgendaProTokens.radiusMachine),
           splashFactory: InkRipple.splashFactory,
-        child: _moduleShell(
-          focused: _focused,
-          children: [
-            // PLAY CORREÇÃO §2 — os LEDs refletiam o estado INVERTIDO:
-            // `active` significa LIFE, mas acendia o canal OPERAÇÃO. A origem
-            // era a vinculação do LED ao `active`, não um mapeamento de dados
-            // (o filtro/counters/cor já derivavam da coleção correta). Agora
-            // a luz acende o canal semanticamente correto: OPERAÇÃO quando
-            // NÃO active; LIFE quando active.
-            _channel(
-              lit: !active,
-              text: 'OPERAÇÃO',
-              count: widget.commercialCount,
-            ),
-            Container(
-              width: 1,
-              height: 16,
-              color: AgendaProTokens.border,
-            ),
-            _channel(
-              lit: active,
-              text: 'LIFE',
-              count: widget.lifeCount,
-            ),
-          ],
-        ),
+          child: _moduleShell(
+            focused: _focused,
+            children: [
+              // PLAY CORREÇÃO §2 — os LEDs refletiam o estado INVERTIDO:
+              // `active` significa LIFE, mas acendia o canal OPERAÇÃO. A origem
+              // era a vinculação do LED ao `active`, não um mapeamento de dados
+              // (o filtro/counters/cor já derivavam da coleção correta). Agora
+              // a luz acende o canal semanticamente correto: OPERAÇÃO quando
+              // NÃO active; LIFE quando active.
+              _channel(
+                lit: !active,
+                text: 'OPERAÇÃO',
+                count: widget.commercialCount,
+              ),
+              Container(width: 1, height: 16, color: AgendaProTokens.border),
+              _channel(lit: active, text: 'LIFE', count: widget.lifeCount),
+            ],
+          ),
         ),
       ),
     );
@@ -254,10 +244,7 @@ class _AgendaPowerModeSwitchState extends State<AgendaPowerModeSwitch> {
 
   /// Casca usinada do channel strip (OPERAÇÃO | LIFE) — compartilhada entre o
   /// display readOnly e o modo interativo, preservando layout e identidade.
-  Widget _moduleShell({
-    required bool focused,
-    required List<Widget> children,
-  }) {
+  Widget _moduleShell({required bool focused, required List<Widget> children}) {
     return AnimatedContainer(
       duration: AgendaProTokens.microInteractionDuration,
       curve: AgendaProTokens.microInteractionCurve,
@@ -300,41 +287,42 @@ class _AgendaPowerModeSwitchState extends State<AgendaPowerModeSwitch> {
           border: Border.all(color: const Color(0xFF262628)),
         ),
         child: Stack(
+          // O módulo precisa ter LARGURA INTRÍNSECA (é um console, não uma
+          // barra): o filho central dimensiona o Stack e os parafusos ficam
+          // posicionados nos cantos. Antes, `Center` e os `Align` sem fator
+          // expandiam para a largura toda e o switch esticava pela linha do
+          // cabeçalho, forçando a quebra do cluster em várias linhas.
+          alignment: Alignment.center,
           children: [
-            Center(
+            Align(
+              alignment: Alignment.center,
+              widthFactor: 1,
+              heightFactor: 1,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: children,
               ),
             ),
-            Align(
-              alignment: Alignment.topLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 1, top: 0),
-                child: AgendaProTokens.machinedScrew(size: 5.5),
-              ),
+            Positioned(
+              top: 0,
+              left: 1,
+              child: AgendaProTokens.machinedScrew(size: 5.5),
             ),
-            Align(
-              alignment: Alignment.topRight,
-              child: Padding(
-                padding: const EdgeInsets.only(right: 1, top: 0),
-                child: AgendaProTokens.machinedScrew(size: 5.5),
-              ),
+            Positioned(
+              top: 0,
+              right: 1,
+              child: AgendaProTokens.machinedScrew(size: 5.5),
             ),
-            Align(
-              alignment: Alignment.bottomLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 1, bottom: 0),
-                child: AgendaProTokens.machinedScrew(size: 5.5),
-              ),
+            Positioned(
+              bottom: 0,
+              left: 1,
+              child: AgendaProTokens.machinedScrew(size: 5.5),
             ),
-            Align(
-              alignment: Alignment.bottomRight,
-              child: Padding(
-                padding: const EdgeInsets.only(right: 1, bottom: 0),
-                child: AgendaProTokens.machinedScrew(size: 5.5),
-              ),
+            Positioned(
+              bottom: 0,
+              right: 1,
+              child: AgendaProTokens.machinedScrew(size: 5.5),
             ),
           ],
         ),

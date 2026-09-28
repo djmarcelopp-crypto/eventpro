@@ -5,10 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('AgendaEventIntervalResolver', () {
     test('returns null when the snapshot has no date', () {
-      const snapshot = QuoteEventSnapshot(
-        startTime: '18:00',
-        endTime: '23:00',
-      );
+      const snapshot = QuoteEventSnapshot(startTime: '18:00', endTime: '23:00');
 
       expect(AgendaEventIntervalResolver.resolve(snapshot), isNull);
     });
@@ -50,14 +47,17 @@ void main() {
       expect(interval.end, DateTime(2026, 8, 15, 23, 59));
     });
 
-    test('defaults to the full day (00:00 - 23:59) when both times are missing', () {
-      final snapshot = QuoteEventSnapshot(date: DateTime(2026, 8, 15));
+    test(
+      'defaults to the full day (00:00 - 23:59) when both times are missing',
+      () {
+        final snapshot = QuoteEventSnapshot(date: DateTime(2026, 8, 15));
 
-      final interval = AgendaEventIntervalResolver.resolve(snapshot)!;
+        final interval = AgendaEventIntervalResolver.resolve(snapshot)!;
 
-      expect(interval.start, DateTime(2026, 8, 15, 0, 0));
-      expect(interval.end, DateTime(2026, 8, 15, 23, 59));
-    });
+        expect(interval.start, DateTime(2026, 8, 15, 0, 0));
+        expect(interval.end, DateTime(2026, 8, 15, 23, 59));
+      },
+    );
 
     test('rolls end over to the next day when end is before start', () {
       final snapshot = QuoteEventSnapshot(
@@ -85,21 +85,24 @@ void main() {
       expect(interval.end, DateTime(2026, 8, 16, 20, 0));
     });
 
-    test('preserves the civil date and local wall-clock time without timezone conversion', () {
-      final snapshot = QuoteEventSnapshot(
-        date: DateTime.utc(2026, 8, 15),
-        startTime: '09:00',
-        endTime: '11:00',
-      );
+    test(
+      'preserves the civil date and local wall-clock time without timezone conversion',
+      () {
+        final snapshot = QuoteEventSnapshot(
+          date: DateTime.utc(2026, 8, 15),
+          startTime: '09:00',
+          endTime: '11:00',
+        );
 
-      final interval = AgendaEventIntervalResolver.resolve(snapshot)!;
+        final interval = AgendaEventIntervalResolver.resolve(snapshot)!;
 
-      expect(interval.start.isUtc, isFalse);
-      expect(interval.start.year, 2026);
-      expect(interval.start.month, 8);
-      expect(interval.start.day, 15);
-      expect(interval.start.hour, 9);
-    });
+        expect(interval.start.isUtc, isFalse);
+        expect(interval.start.year, 2026);
+        expect(interval.start.month, 8);
+        expect(interval.start.day, 15);
+        expect(interval.start.hour, 9);
+      },
+    );
 
     test('treats malformed time strings as missing (uses fallback)', () {
       final snapshot = QuoteEventSnapshot(

@@ -24,17 +24,18 @@ abstract class AgendaAvailabilityAnalyzer {
   }) {
     final period = _resolvePeriod(date, periodStart, periodEnd);
 
-    final relevant = occupancies
-        .where(
-          (occupancy) => AgendaOverlapChecker.overlaps(
-            firstStart: occupancy.start,
-            firstEnd: occupancy.end,
-            secondStart: period.start,
-            secondEnd: period.end,
-          ),
-        )
-        .toList()
-      ..sort((a, b) => a.start.compareTo(b.start));
+    final relevant =
+        occupancies
+            .where(
+              (occupancy) => AgendaOverlapChecker.overlaps(
+                firstStart: occupancy.start,
+                firstEnd: occupancy.end,
+                secondStart: period.start,
+                secondEnd: period.end,
+              ),
+            )
+            .toList()
+          ..sort((a, b) => a.start.compareTo(b.start));
 
     final busyIntervals = _mergeBusyIntervals(relevant, period);
     final freeIntervals = _computeFreeIntervals(busyIntervals, period);

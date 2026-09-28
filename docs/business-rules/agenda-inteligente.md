@@ -1,54 +1,64 @@
-# Regras de negócio — Agenda Inteligente
+# Regras de negócio — Agenda Inteligente (pesquisa rápida da Agenda)
 
 ## Visão geral
 
-A Agenda Inteligente permite consultar a disponibilidade da Agenda em português simples ("Tenho agenda livre hoje?", "Como está a próxima semana?") e receber uma resposta textual clara, **sem IA/LLM**. Toda a interpretação e análise seguem regras deterministas em Dart puro — a mesma pergunta, com os mesmos dados, sempre produz exatamente a mesma resposta.
+A Agenda oferece uma **pesquisa rápida** em português na faixa compacta do rodapé da coluna direita da `AgendaScreen` ("Pergunte sobre sua agenda..."). É a mesma pergunta de disponibilidade de sempre ("Estou livre sábado?", "O que tenho amanhã?"), agora como **ponto de entrada curto** dentro da própria Agenda.
 
-A Agenda Inteligente **não duplica nem persiste nenhum dado**. Ela consome, em memória, a lista de `AgendaOccupancy` já computada por `agendaOccupancyProvider` (TASK-025 CP-C) — a mesma lista que alimenta a listagem visual da `AgendaScreen`. Nenhuma tabela, DAO, repository ou provider de persistência foi criado nesta task.
+A pesquisa é **determinística** — Dart puro, sem IA/LLM e sem rede: a mesma frase, com os mesmos dados, produz exatamente a mesma resposta.
 
-## Fluxo determinístico
+Ela **não duplica, não cria e não persiste nada**:
+
+- não altera banco nem schema;
+- não cria nem edita eventos, bloqueios ou notas;
+- não tem motor próprio — reutiliza a **mesma trilha de leitura do DJ PRO AI** (planejador determinístico sobre o port de consulta modular da Agenda).
+
+O DJ PRO AI completo (avatar, voz, conversa longa, escrita) vive na **tela própria** do assistente (`/assistant`), para onde a pesquisa encaminha sempre que a pergunta ultrapassa uma consulta rápida.
+
+## Fluxo
 
 ```text
-Frase em português
+"Pergunte sobre sua agenda..."
       │
       ▼
-AgendaAvailabilityRequestParser.parse(phrase)
+LocalPlayQuickAskService                          (decide: responde ou encaminha)
       │
-      ├─ sucesso → AgendaAvailabilityRequest (intent + AgendaQuery + período opcional)
-      │        │
-      │        ├─ intent de 1 dia/horário → AgendaAvailabilityAnalyzer.analyze(...)
-      │        └─ intent de semana/mês/intervalo → AgendaAvailabilityQueryService.run(...)
-      │                 │
-      │                 ▼
-      │        AgendaAvailabilityResponseFormatter.formatDay/formatPeriod(...)
+      ├─ LocalPlayDateResolver                    (camada de datas COMPARTILHADA com o DJ PRO AI)
+      │        └─ sem data na frase → DIA EM FOCO da Agenda
       │
-      └─ falha → AgendaAvailabilityParseError (ambiguous | unsupported)
-               │
-               ▼
-      AgendaAvailabilityResponseFormatter.formatError(...)
-               │
-               ▼
-      AgendaAvailabilityResponse (texto PT-BR + kind: success | ambiguous | unsupported)
+      ▼
+PlayQueryPlanner (C3) → LocalPlayQueryPlannerExecutor → PlayModuleQueryPort (C2)
+      │
+      ▼
+AgendaToolsQueryPort → LocalAgendaTools → AgendaQueryService
+      │                                        └─ AgendaAvailabilityAnalyzer (free/partial/busy)
+      ▼
+resposta PT-BR compacta (até 3 linhas)
+      │
+      └─ fora do escopo ──► /assistant (tela completa do DJ PRO AI)
 ```
 
-`AgendaAvailabilityAssistantService.ask({phrase, occupancies})` é o único ponto de entrada que orquestra todo o fluxo acima — nenhuma outra classe reimplementa essa orquestração.
+O relógio é **injetável** e vem do `agendaBlockClockProvider` já existente na Agenda (criado na TASK-025) — nenhum provider de relógio novo.
 
-## Componentes e responsabilidades
+## O que a pesquisa responde e o que ela encaminha
 
-| Componente | Camada | Responsabilidade | Conhece |
-|---|---|---|---|
-| `AgendaAvailabilityAnalyzer` | Motor | Analisa `List<AgendaOccupancy>` contra um dia/intervalo e classifica `free`/`partial`/`busy` | Apenas `AgendaOccupancy` |
-| `AgendaAvailabilityQueryService` | Orquestração multi-dia | Chama o Analyzer para cada dia civil de uma `AgendaQuery` e agrega o resultado | `AgendaAvailabilityAnalyzer` |
-| `AgendaAvailabilityRequestParser` | Interpretação | Converte frase em português em `AgendaAvailabilityRequest` ou erro estruturado | Nada das camadas acima — apenas produz uma `AgendaQuery` |
-| `AgendaAvailabilityResponseFormatter` | Apresentação | Converte resultados já computados em texto PT-BR determinístico | `AgendaAvailabilityResult`/`AgendaQueryResult`, nunca recalcula disponibilidade |
-| `AgendaAvailabilityAssistantService` | Orquestração geral | Liga parser → analyzer/query service → formatter | Todas as camadas acima |
-| `AgendaAvailabilityQueryCard` | UI | Campo, botão e exibição da resposta na `AgendaScreen` | Apenas o `AssistantService` — nenhuma regra própria |
+| Situação | Comportamento |
+|---|---|
+| Pergunta de leitura da Agenda sobre **um dia** ("O que tenho amanhã?", "O que tenho dia 10?", "Como está minha agenda no dia 20/08?") | Responde com os dados reais do dia |
+| Disponibilidade de um dia ("Estou livre sábado?", "Estou livre hoje?") | Responde com o status `free`/`partial`/`busy` do dia |
+| Janela de horário dentro do dia ("Tenho evento depois das 20h?") | Responde sobre a janela, ancorada no dia resolvido (ou no dia em foco) |
+| Próximo evento ("Qual meu próximo evento?") | Responde com o próximo evento **a partir de agora** |
+| Conflitos ("Tenho conflito no sábado?") | Responde com os pares conflitantes do período |
+| Frase **sem data** (nenhuma data citada) | Responde sobre o **dia em foco** na Agenda — o dia que está na tela |
+| Frase **sem data** e sem dia em foco | Encaminha para a tela do DJ PRO AI |
+| Datas **conflitantes** na frase (a camada de datas encontrou duas datas diferentes) | Encaminha — escolher uma seria inventar |
+| Período com **mais de um dia** (semana, mês, intervalo) | Encaminha — o resumo multi-dia é da tela completa |
+| Pergunta de **outro módulo** (orçamentos, clientes, estoque, financeiro…) | Encaminha |
+| **Ação de escrita** (criar/editar/nota rápida, "me lembra de…") | Encaminha — a pesquisa nunca escreve |
+| Plano não executável pela caixa ou **leitura que falhou** | Encaminha — uma falha nunca vira "nada na agenda" |
 
-Nenhum componente acima conhece `Quote`, `AgendaBlock`, SQLite, DAO ou Repository — apenas `AgendaOccupancy`, já unificado pela TASK-025.
+## Status de disponibilidade (`free` / `partial` / `busy`)
 
-## Regras de disponibilidade (`free` / `partial` / `busy`)
-
-Aplicadas por `AgendaAvailabilityAnalyzer.analyze` a um único período (dia civil inteiro ou intervalo de horário explícito):
+Aplicados por `AgendaAvailabilityAnalyzer.analyze` a um único período (dia civil inteiro ou intervalo de horário explícito):
 
 | Status | Condição |
 |---|---|
@@ -57,82 +67,42 @@ Aplicadas por `AgendaAvailabilityAnalyzer.analyze` a um único período (dia civ
 | `busy` | As ocupações cobrem integralmente o período consultado, sem nenhum intervalo livre |
 
 - **Período padrão:** quando nenhum horário é especificado na frase, o período é o dia civil inteiro (`00:00` até `00:00` do dia seguinte, horário local, sem conversão de fuso).
-- **Período com horário explícito:** frases como "entre 14h e 18h" restringem o período a esse intervalo dentro do dia consultado.
-- **Ocupações fora do período:** são ignoradas — não entram na lista de `occupancies` do resultado, não afetam o status.
-- **Bordas de horário:** dois intervalos que apenas se tocam (um termina exatamente quando o outro começa) são tratados como contíguos, nunca como conflito ou gap — evita falso `partial` por causa de um "buraco" de zero segundos.
-- **Eventos atravessando a meia-noite:** uma ocupação com `start`/`end` cruzando `00:00` é recortada corretamente ao período consultado; pode aparecer como `partial` em dois dias civis consecutivos (o dia em que começa e o dia em que termina).
-- **Consultas de múltiplos dias (semana/mês/intervalo):** `AgendaAvailabilityQueryService` aplica a regra acima **dia a dia** e agrega o resultado em um resumo (`AgendaAvailabilitySummary`: contagem de dias livres/parciais/ocupados). O status agregado do período é `free` quando todos os dias são livres, `busy` quando todos são ocupados, e `partial` em qualquer outro caso.
+- **Período com horário explícito:** frases como "depois das 20h" ou "das 20h às 23h" restringem o período a esse intervalo **dentro do dia já resolvido** — a janela só é composta quando a resolução aponta para um único dia; em períodos multi-dia a janela seria ambígua e a pergunta é encaminhada.
+- **Ocupações fora do período:** são ignoradas — não entram na contagem, não afetam o status.
+- **Bordas de horário:** dois intervalos que apenas se tocam (um termina exatamente quando o outro começa) são tratados como contíguos, nunca como conflito ou lacuna — evita falso `partial` por um "buraco" de zero segundos.
+- **Eventos atravessando a meia-noite:** uma ocupação com `start`/`end` cruzando `00:00` é recortada ao período consultado; pode aparecer como `partial` em dois dias civis consecutivos (o dia em que começa e o dia em que termina).
+
+### Limite conhecido: período com mais de um dia
+
+A análise por ferramenta (`LocalAgendaTools`) monta o intervalo pedido, mas consulta a Agenda **apenas no primeiro dia civil do intervalo** — em uma pergunta como "Quais dias desta semana estão livres?", o status devolvido reflete só o dia inicial, ainda que o rótulo cubra a semana.
+
+Por isso a pesquisa rápida **encaminha** qualquer período com mais de um dia para a tela do DJ PRO AI, em vez de responder com um resumo que não leu. A correção do caminho multi-dia está registrada como task pendente (ver `TASKS.md` / `docs/tasks/`), com plano e aprovação próprios.
 
 ## Conflitos
 
-Um conflito é um par de `AgendaOccupancy` cujos intervalos se sobrepõem entre si (`AgendaOverlapChecker`, já existente desde a TASK-025 — regra "half-open": `firstStart < secondEnd && secondStart < firstEnd`). A Agenda Inteligente não recalcula essa regra — apenas reporta os pares encontrados dentro do período consultado.
+Um conflito é um par de `AgendaOccupancy` cujos intervalos se sobrepõem (`AgendaOverlapChecker`, já existente desde a TASK-025 — regra "half-open": `firstStart < secondEnd && secondStart < firstEnd`). A pesquisa **não recalcula** essa regra: apenas reporta os pares encontrados dentro do período consultado — a regra vive no Analyzer, compartilhado com o DJ PRO AI.
 
-- Em consultas de um único dia: todos os pares conflitantes entre as ocupações relevantes daquele dia.
-- Em consultas de múltiplos dias: os conflitos de todos os dias são agregados e **deduplicados por par** — o mesmo par de ocupações que se sobrepõe em vários dias consecutivos é reportado uma única vez.
+## Somente leitura
 
-## Interpretação de frases em português (`AgendaAvailabilityRequestParser`)
+- A consulta lê pelo `AgendaQueryService` — a **mesma leitura da Agenda** (bloqueios manuais do repositório + ocupações computadas dos orçamentos) — e pelo mesmo port de consulta modular usado pelo DJ PRO AI.
+- **Nunca escreve:** nenhuma consulta cria, altera ou remove `AgendaBlock`, orçamento, nota ou lançamento. Há teste dedicado provando zero escritas no repositório.
+- **Cada pergunta é uma leitura nova:** ao contrário do card antigo, que respondia sobre a lista já hidratada na tela, a faixa consulta a fonte a cada envio. O que permanece garantido por teste é que a consulta **não altera o estado hidratado** da Agenda nem dispara escrita.
+- **Sem histórico:** cada envio é independente; a caixa não guarda conversa. Memória de contexto é atributo da tela completa do DJ PRO AI.
 
-Interpretador baseado em regras (palavras-chave e expressões regulares) — **sem IA/LLM, sem rede**. Reconhece exclusivamente os padrões abaixo; qualquer frase fora desse conjunto retorna erro `unsupported`.
+## Como uma ação é apresentada na Agenda
 
-| Padrão de frase | Intent resolvido |
-|---|---|
-| "hoje" | `today` |
-| "amanhã" | `tomorrow` |
-| Dia da semana (ex.: "sábado"), sem "próxim(o/a)" | `specificDay` (dentro da semana atual) |
-| Dia da semana com "próxim(o/a)" | `specificDay` (semana seguinte) |
-| Data explícita `dd/MM/yyyy` (uma ocorrência) | `specificDay` |
-| Duas datas explícitas `dd/MM/yyyy` na mesma frase | `dateRange` |
-| "semana que vem" / "próxima semana" / "semana seguinte" | `nextWeek` |
-| "semana" (sem os termos acima) | `currentWeek` |
-| "mês atual" / "este mês" | `currentMonth` |
-| Nome de mês (ex.: "agosto") | `namedMonth` |
-| "entre HHh e HHh" / "das HHh às HHh" associado a um dia já resolvido | `timeRange` |
+- Faixa compacta de **56px** no rodapé da coluna direita (`AgendaQuickAskBar`), encostada na mesma linha de base da coluna esquerda — sem deixar vazio.
+- Marca discreta do DJ (tocar nela foca o campo), campo de texto, botão de envio (habilitado só quando há texto) e `ENTER` que também dispara a consulta.
+- A resposta entra em **até três linhas**, com o mesmo tom curto e direto da faixa, e pode ser dispensada. Ao reescrever a pergunta, a resposta anterior sai de cena.
+- Proteção contra duplo disparo: uma segunda submissão antes de a primeira concluir é ignorada.
+- A Agenda continua protagonista: calendário, Agenda do Dia, Próximos Eventos e timeline não se movem quando a resposta aparece — só a coluna direita reage.
+- Sem avatar 3D, sem microfone, sem saudação e sem conversa longa: esses recursos vivem na tela própria do DJ PRO AI.
 
-### Regras de ambiguidade e erro
+## Fora de escopo / limites conhecidos
 
-- **Ambígua:** a frase contém mais de um sinal de dia conflitante (ex.: "hoje" e "amanhã" na mesma pergunta), ou um intervalo de horário com o fim antes ou igual ao início.
-- **Não suportada:** a frase não contém nenhum dos padrões reconhecidos, ou contém um intervalo de horário sem nenhum dia associado.
-- Em ambos os casos, o retorno é um resultado estruturado (`AgendaAvailabilityParseResult.failure`) — **nunca uma exceção** — e a resposta final ao usuário nunca expõe nenhum dado real de disponibilidade, apenas um pedido de reformulação.
-
-### Relógio injetável
-
-Toda frase relativa ("hoje", "amanhã", "esta semana", dia da semana sem data explícita) depende de "agora". O parser recebe um `clock: DateTime Function()` (padrão `DateTime.now`), e a integração com a UI (CP-E) reaproveita o `agendaBlockClockProvider` já existente na Agenda (criado na TASK-025 para timestamps de `AgendaBlock`) — nenhum provider de relógio novo foi criado.
-
-### Decisão de design aprovada: mês nomeado sem ano
-
-Quando a frase menciona um mês sem ano explícito (ex.: "como está o mês de agosto?"), o mês resolvido é sempre o do **ano do relógio injetado** (isto é, o ano atual, salvo override em teste) — decisão explicitamente aprovada pelo PO/CTO no CP-C.
-
-## Respostas textuais (`AgendaAvailabilityResponseFormatter`)
-
-- Determinísticas: a mesma entrada estruturada sempre produz exatamente o mesmo texto.
-- Em português do Brasil, com singular/plural corretos para dias, ocupações e conflitos (ex.: "Existe 1 ocupação." vs. "Existem 2 ocupações e 1 conflito.").
-- Datas no formato `dd/MM/yyyy`, horários no formato `HH:mm`, ambos com zero à esquerda.
-- Rótulos de período contextuais: "Nesta semana", "Na próxima semana", "Neste mês", "Em agosto", "No período de dd/MM/yyyy a dd/MM/yyyy".
-- Mensagens de erro (ambígua/não suportada) são fixas e nunca incluem data, hora ou contagem de ocupações reais — apenas um pedido de reformulação.
-- Nenhuma regra de disponibilidade é recalculada no formatter — ele só compõe texto sobre um `AgendaAvailabilityResult`/`AgendaQueryResult` já pronto.
-
-## Integração com `AgendaOccupancy`
-
-- A Agenda Inteligente **não lê `Quote` ou `AgendaBlock` diretamente** — opera exclusivamente sobre a lista de `AgendaOccupancy` já computada por `agendaOccupancyProvider`.
-- Não há nenhuma leitura ou escrita adicional no banco: consultar a agenda não aciona `AgendaBlockRepository` além do que já era acionado pela hidratação normal da tela.
-- Qualquer mudança em um orçamento ou bloqueio (via seus respectivos módulos) reflete automaticamente nas próximas consultas — não há cópia para sincronizar, pois nada é persistido.
-
-## Interface de consulta (`AgendaAvailabilityQueryCard`)
-
-- Card exibido no topo do corpo da `AgendaScreen`, acima da lista/estado vazio existente — visível sempre que há dados de ocupação carregados (estados de carregamento/erro da tela permanecem inalterados).
-- Campo de texto para a pergunta em português, botão "Consultar", texto de resposta exibido abaixo.
-- Proteção contra duplo clique: uma segunda tentativa de consulta antes da primeira concluir é ignorada.
-- A resposta é limpa automaticamente sempre que o texto da pergunta é alterado.
-- A lista de ocupações e os fluxos de criação/edição/exclusão de bloqueios manuais da Agenda permanecem inalterados e funcionam normalmente junto com a área de consulta.
-
-## Fora de escopo desta fase
-
-Registrado como evolução futura, sem implementação, arquitetura definida ou task associada nesta fase:
-
-- **IA/LLM generativa** — toda a interpretação e resposta desta fase são deterministas, baseadas em regras; nenhuma chamada a modelo de linguagem foi feita ou está prevista.
-- **Interface de voz** — entrada e saída são exclusivamente textuais.
-- **Recursos de equipe e equipamentos** — a análise não considera disponibilidade de equipe/equipamentos (`AgendaResourceReservations`, fora de escopo desde a TASK-025).
-- **Montagem e desmontagem** — sem granularidade adicional de setup/desmontagem por evento (`AgendaEventSchedules`, fora de escopo desde a TASK-025); a análise opera sobre o intervalo único de cada `AgendaOccupancy`.
-- **Consultas mais livres e complexas** — o parser reconhece um conjunto fixo de padrões; perguntas fora desse conjunto (ex.: "consigo atender dois eventos no mesmo dia?", comparações, negociação de horário) retornam erro "não suportada", sem tentativa de inferência.
-- **Chat/histórico de conversa** — cada chamada a `ask(...)` é independente; não há memória de perguntas anteriores.
-- **Bloqueio automático de conflitos** — a Agenda Inteligente apenas relata conflitos existentes; não impede a criação de orçamentos ou bloqueios conflitantes (decisão final permanece com o usuário, consistente com `docs/business-rules/agenda.md`).
+- **Resumo de vários dias** (semana, mês, intervalo) na faixa — encaminhado para a tela completa (limite acima).
+- **Modo COMMERCIAL (demonstração):** os cards da MASTER vêm do cenário demonstrativo da tela, não do repositório; a pesquisa (como a trilha de leitura do DJ PRO AI) lê o repositório e responde "Nada na agenda" nessas datas. Comportamento herdado do pipeline existente.
+- **IA/LLM, voz e conversa** — a faixa é determinística e textual; qualquer conversa mais longa acontece na tela do DJ PRO AI.
+- **Recursos de equipe e equipamentos** — a análise não considera disponibilidade de equipe/equipamentos.
+- **Montagem/desmontagem** — a análise opera sobre o intervalo único de cada `AgendaOccupancy`.
+- **Bloqueio automático de conflitos** — a pesquisa apenas relata conflitos existentes; a decisão final permanece com o usuário (consistente com `docs/business-rules/agenda.md`).

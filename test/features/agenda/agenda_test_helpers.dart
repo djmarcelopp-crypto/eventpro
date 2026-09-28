@@ -4,21 +4,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:eventpro/app/providers/play_module_query_provider.dart';
 import 'package:eventpro/features/agenda/agenda_block_detail_screen.dart';
 import 'package:eventpro/features/agenda/agenda_screen.dart';
+import 'package:eventpro/features/agenda/assistant/local_agenda_tools.dart';
 import 'package:eventpro/features/agenda/data/repositories/agenda_block_repository.dart';
+import 'package:eventpro/features/agenda/utils/agenda_query_service.dart';
 import 'package:eventpro/features/agenda/models/agenda_block.dart';
 import 'package:eventpro/features/agenda/new_agenda_block_screen.dart';
+import 'package:eventpro/features/agenda/providers/agenda_block_repository_provider.dart';
 import 'package:eventpro/features/agenda/providers/agenda_blocks_provider.dart';
 import 'package:eventpro/features/agenda/providers/agenda_block_clock_provider.dart';
 import 'package:eventpro/features/agenda/providers/agendapro_demo_provider.dart';
 import 'package:eventpro/features/quotes/models/quote.dart';
+import 'package:eventpro/features/quotes/providers/quote_repository_provider.dart';
 import 'package:eventpro/features/quotes/providers/quotes_provider.dart';
+import 'package:eventpro/features/assistant/domain/play_module_query/play_module_query.dart';
+import 'package:eventpro/features/assistant/services/agenda_tools_query_port.dart';
+import 'package:eventpro/features/assistant/services/assistant_capabilities.dart';
 import 'package:eventpro/core/theme/app_theme.dart';
 import 'package:eventpro/main.dart';
 
 import 'fakes/agenda_block_repository_test_overrides.dart';
 import 'fakes/fake_agenda_block_repository.dart';
+import '../quotes/fakes/fake_quote_repository.dart';
 
 const _locale = Locale('pt', 'BR');
 
@@ -37,29 +46,75 @@ Future<ProviderContainer> pumpAgendaApp(
   bool settleAfterPump = true,
   ThemeData? theme,
   // Defaults to false so existing functional tests exercise real data. The
-  // runtime default of the AgendaPRO is COMMERCIAL (MASTER); tests that need
-  // the locked 08/08 scenario pass [commercialMode: true].
+  // runtime default of the AgendaPRO is REAL (persisted data); tests that need
+  // the locked 08/08 MASTER scenario pass [commercialMode: true].
   bool commercialMode = false,
+  /// Data "de hoje" fixada nos testes de fonte REAL. A Agenda abre SEMPRE na
+  /// data atual do sistema; para os testes que semeiam dados em datas fixas
+  /// serem determinísticos (independentes do dia em que a suíte roda), passe
+  /// aqui o dia que deve valer como "hoje".
+  DateTime? today,
 }) async {
   final container = ProviderContainer(
     overrides: [
-      agendaCommercialModeProvider.overrideWith((ref) => commercialMode),
+      agendaCommercialModeProvider.overrideWith(
+        AgendaCommercialModeNotifier.new,
+      ),
       // Cenário MASTER congelado: o relógio é fixado em 08/08/2026 para os
-      // testes do modo COMMERCIAL permanecerem determinísticos (a âncora da
-      // Agenda usa a data atual do sistema em produção).
-      if (commercialMode)
+      // testes do modo COMMERCIAL permanecerem determinísticos (em produção a
+      // Agenda abre na data atual do sistema).
+      if (commercialMode) ...{
         agendaBlockClockProvider.overrideWithValue(
           () => commercialReferenceDate,
         ),
+      },
+      // Fonte REAL: fixa o "hoje" quando o teste pede uma data determinística.
+      if (!commercialMode && today != null) ...{
+        agendaBlockClockProvider.overrideWithValue(() => today),
+      },
       ...agendaBlockRepositoryOverrides(
-        repository: repository ?? FakeAgendaBlockRepository(
-          initialBlocks: blocks,
+        repository:
+            repository ?? FakeAgendaBlockRepository(initialBlocks: blocks),
+      ),
+      // A pesquisa rápida da Agenda (e as ferramentas de leitura do DJ PRO AI)
+      // consultam o MESMO `AgendaQueryService`, que lê blocos E orçamentos.
+      // Sem este override o repositório Drift real seria construído no teste e
+      // a consulta nunca completaria.
+      quoteRepositoryProvider.overrideWithValue(
+        FakeQuoteRepository(initialQuotes: quotes),
+      ),
+      // A pesquisa rápida ancora no DIA EM FOCO da Agenda. As ferramentas de
+      // leitura do DJ PRO AI filtram "já passou" pelo relógio delas — aqui ele
+      // recebe o MESMO dia fixado do teste, para o resultado ser determinístico.
+      playAgendaToolsProvider.overrideWith(
+        (ref) => LocalAgendaTools(
+          AgendaQueryService(
+            ref.watch(agendaBlockRepositoryProvider),
+            ref.watch(quoteRepositoryProvider),
+          ),
+          clock: () => today ?? DateTime.now(),
+        ),
+      ),
+      // A pesquisa rápida lê pelo MESMO port de consulta modular do DJ PRO AI.
+      // Ele compõe adaptadores de TODOS os módulos (clientes/estoque/orçamentos)
+      // e, no teste, construir esses repositórios toca o Drift real. Aqui o port
+      // é recomposto SOBRE a MESMA classe de produção (`AgendaToolsQueryPort`),
+      // servindo só a Agenda — que é tudo o que a caixa consulta. Nenhum
+      // resultado é inventado: o delegado apenas declara os outros módulos
+      // indisponíveis, e a caixa nunca os alcança (encaminha antes).
+      playModuleQueryPortProvider.overrideWith(
+        (ref) => AgendaToolsQueryPort(
+          _AgendaOnlyDelegate(),
+          agendaTools: ref.watch(playAgendaToolsProvider),
         ),
       ),
       ...extraOverrides,
     ],
   );
   addTearDown(container.dispose);
+  if (commercialMode) {
+    container.read(agendaCommercialModeProvider.notifier).setCommercial(true);
+  }
 
   container.read(quotesProvider.notifier).hydrate(quotes);
   if (hydrateBlocks) {
@@ -67,14 +122,13 @@ Future<ProviderContainer> pumpAgendaApp(
     container.read(agendaBlocksProvider.notifier).hydrate(blocks);
   }
 
-    final router = GoRouter(
+  final router = GoRouter(
     initialLocation: initialLocation,
     routes: [
       GoRoute(
         path: '/dashboard',
-        builder: (context, state) => const Scaffold(
-          body: Center(child: Text('dashboard-placeholder')),
-        ),
+        builder: (context, state) =>
+            const Scaffold(body: Center(child: Text('dashboard-placeholder'))),
       ),
       GoRoute(
         path: '/agenda',
@@ -90,25 +144,28 @@ Future<ProviderContainer> pumpAgendaApp(
           ),
           GoRoute(
             path: ':id',
-            builder: (context, state) => AgendaBlockDetailScreen(
-              blockId: state.pathParameters['id']!,
-            ),
+            builder: (context, state) =>
+                AgendaBlockDetailScreen(blockId: state.pathParameters['id']!),
             routes: [
               GoRoute(
                 path: 'edit',
-                builder: (context, state) => NewAgendaBlockScreen(
-                  blockId: state.pathParameters['id'],
-                ),
+                builder: (context, state) =>
+                    NewAgendaBlockScreen(blockId: state.pathParameters['id']),
               ),
             ],
           ),
         ],
       ),
       GoRoute(
-        path: '/quotes/:id',
-        builder: (context, state) => Scaffold(
-          body: Text('quote-detail-${state.pathParameters['id']}'),
+        path: '/assistant',
+        builder: (context, state) => const Scaffold(
+          body: Center(child: Text('assistant-placeholder')),
         ),
+      ),
+      GoRoute(
+        path: '/quotes/:id',
+        builder: (context, state) =>
+            Scaffold(body: Text('quote-detail-${state.pathParameters['id']}')),
       ),
     ],
   );
@@ -139,14 +196,31 @@ Future<ProviderContainer> pumpAgendaApp(
   return container;
 }
 
+/// Restringe um finder ao painel AGENDA DO DIA.
+///
+/// Com a composição MASTER (Agenda do Dia + CALENDÁRIO + PRÓXIMOS EVENTOS +
+/// DJ PRO AI), o MESMO compromisso pode aparecer em DOIS lugares: na Agenda do
+/// Dia e no bloco PRÓXIMOS EVENTOS. Testes que falam da Agenda do Dia devem
+/// dizer isso explicitamente.
+Finder inAgendaDayPanel(Finder matching) => find.descendant(
+  of: find.byKey(const Key('agenda_day_details')),
+  matching: matching,
+);
+
 /// Fills the title (and optional notes) fields, then drives the start/end
 /// date and time pickers by accepting their pre-selected defaults (tapping
 /// "OK" twice per field), mirroring the pattern already used for the
 /// client's birthday picker.
+///
+/// [startDay]/[endDay] permitem escolher um DIA específico no calendário do
+/// picker (ex.: HOJE e AMANHÃ); quando omitidos, o teste aceita o dia
+/// pré-selecionado — o comportamento anterior dos testes permanece igual.
 Future<void> fillAgendaBlockForm(
   WidgetTester tester, {
   required String title,
   String? notes,
+  DateTime? startDay,
+  DateTime? endDay,
 }) async {
   await tester.enterText(
     find.byKey(const Key('agenda_block_title_field')),
@@ -160,18 +234,43 @@ Future<void> fillAgendaBlockForm(
   }
   await tester.pumpAndSettle();
 
-  await _pickDefault(tester, const Key('agenda_block_start_field'));
-  await _pickDefault(tester, const Key('agenda_block_end_field'));
+  await _pickDateTime(tester, const Key('agenda_block_start_field'), startDay);
+  await _pickDateTime(tester, const Key('agenda_block_end_field'), endDay);
 }
 
-Future<void> _pickDefault(WidgetTester tester, Key fieldKey) async {
+Future<void> _pickDateTime(
+  WidgetTester tester,
+  Key fieldKey,
+  DateTime? day,
+) async {
   await tester.tap(find.byKey(fieldKey));
   await tester.pumpAndSettle();
   expect(find.byType(DatePickerDialog), findsOneWidget);
+  if (day != null) {
+    await _selectDayInPicker(tester, day);
+  }
   await tester.tap(find.text('OK'));
   await tester.pumpAndSettle();
   expect(find.byType(TimePickerDialog), findsOneWidget);
   await tester.tap(find.text('OK'));
+  await tester.pumpAndSettle();
+}
+
+/// Clica no dia [day] dentro do calendário do picker. O calendário abre no mês
+/// de referência do formulário; se o alvo estiver no mês seguinte (ex.: "hoje"
+/// é o último dia do mês e o alvo é "amanhã"), avança uma página.
+Future<void> _selectDayInPicker(WidgetTester tester, DateTime day) async {
+  final dialog = find.byType(DatePickerDialog);
+  var cell = find.descendant(of: dialog, matching: find.text('${day.day}'));
+  if (cell.evaluate().isEmpty) {
+    await tester.tap(
+      find.descendant(of: dialog, matching: find.byIcon(Icons.chevron_right)),
+    );
+    await tester.pumpAndSettle();
+    cell = find.descendant(of: dialog, matching: find.text('${day.day}'));
+  }
+  expect(cell, findsWidgets, reason: 'o dia ${day.day} existe no picker');
+  await tester.tap(cell.first);
   await tester.pumpAndSettle();
 }
 
@@ -181,4 +280,22 @@ Future<void> tapAgendaSaveButton(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(saveButton);
   await tester.pumpAndSettle();
+}
+
+/// Delegado do [AgendaToolsQueryPort] usado SÓ nos testes da Agenda: declara os
+/// outros módulos indisponíveis em vez de construir os adaptadores reais (que
+/// tocam o Drift/`path_provider` no ambiente de teste). A pesquisa rápida da
+/// Agenda nunca alcança este delegado — ela encaminha para a tela do DJ PRO AI
+/// antes de consultar qualquer coisa que não seja Agenda.
+class _AgendaOnlyDelegate implements PlayModuleQueryPort {
+  @override
+  Future<PlayModuleQueryResult> query({
+    required PlayModuleQueryRequest request,
+    required AssistantCapabilities capabilities,
+  }) async {
+    return PlayModuleQueryResult(
+      module: request.module,
+      kind: PlayModuleQueryResultKind.capabilityDisabled,
+    );
+  }
 }

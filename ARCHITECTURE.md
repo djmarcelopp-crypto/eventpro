@@ -1,6 +1,6 @@
 # Arquitetura — EventPro ERP
 
-Documentação oficial da arquitetura do EventPro ERP. Descreve a estrutura atual do projeto, incluindo a camada de persistência local com Drift/SQLite (TASK-024), o módulo de Agenda com ocupação computada (TASK-025), a Agenda Inteligente — consultas de disponibilidade em português, deterministas e sem persistência (TASK-026) —, o módulo Financeiro com categorias, lançamentos, resumos e relatórios por período (TASK-027), o módulo Estoque & Equipamentos com inventário, vínculo a orçamentos e disponibilidade dinâmica (TASK-028), o módulo Equipe & Escalas com roster, vínculo a orçamentos e disponibilidade dinâmica (TASK-029), o módulo Logística & Transporte com frota, vínculo a orçamentos e disponibilidade logística dinâmica (TASK-030), o módulo Contratos & Assinaturas com modelos, biblioteca de cláusulas, contratos vinculados a orçamentos, cópia automática de cláusulas, editor, pré-visualização e **geração de PDF Premium de 4 páginas** (TASK-031 + fase MASTER) e o módulo Faturamento & Documentos Fiscais com faturas/itens, totais no serviço e fluxo interno de status (TASK-032).
+Documentação oficial da arquitetura do EventPro ERP. Descreve a estrutura atual do projeto, incluindo a camada de persistência local com Drift/SQLite (TASK-024), o módulo de Agenda com ocupação computada (TASK-025) e sua pesquisa rápida em português — que reutiliza o pipeline do DJ PRO AI (AJUSTE FINAL DA AGENDA) —, o módulo Financeiro com categorias, lançamentos, resumos e relatórios por período (TASK-027), o módulo Estoque & Equipamentos com inventário, vínculo a orçamentos e disponibilidade dinâmica (TASK-028), o módulo Equipe & Escalas com roster, vínculo a orçamentos e disponibilidade dinâmica (TASK-029), o módulo Logística & Transporte com frota, vínculo a orçamentos e disponibilidade logística dinâmica (TASK-030), o módulo Contratos & Assinaturas com modelos, biblioteca de cláusulas, contratos vinculados a orçamentos, cópia automática de cláusulas, editor, pré-visualização e **geração de PDF Premium de 4 páginas** (TASK-031 + fase MASTER) e o módulo Faturamento & Documentos Fiscais com faturas/itens, totais no serviço e fluxo interno de status (TASK-032).
 
 ---
 
@@ -51,7 +51,7 @@ Organização **feature-first**: cada módulo do MVP vive em `lib/features/`.
 | Catálogo | `catalog/` | ✅ Drift (TASK-024 CP-D) |
 | Orçamentos | `quotes/` | ✅ Drift (TASK-024 CP-E) |
 | Configurações | `settings/` | ✅ Drift (TASK-024 CP-C) |
-| Agenda | `agenda/` | ✅ Drift para bloqueios manuais (TASK-025 CP-A/B); ocupação de orçamentos é **computada**, nunca persistida (CP-C); Agenda Inteligente (TASK-026) é um pipeline Dart puro sem persistência própria, consumindo a ocupação já computada |
+| Agenda | `agenda/` | ✅ Drift para bloqueios manuais (TASK-025 CP-A/B); ocupação de orçamentos é **computada**, nunca persistida (CP-C); a pesquisa rápida da Agenda (AJUSTE FINAL) é uma faixa compacta que reutiliza o pipeline do DJ PRO AI — sem persistência própria |
 | Financeiro | `financial/` | ✅ Drift — `financial_categories` + `financial_entries` (TASK-027 CP-B); `quoteId` opcional desde schema v4 (CP-D); carregamento sob demanda (não hidratado no bootstrap) |
 | Estoque & Equipamentos | `equipment/` | ✅ Drift — `equipment_categories` + `equipment` (TASK-028 CP-B, schema v5); `quote_equipment` (CP-D, schema v6); disponibilidade **computada** (CP-F), nunca persistida; carregamento sob demanda |
 | Equipe & Escalas | `team/` | ✅ Drift — `team_roles` + `team_members` (TASK-029 CP-B, schema v7); `quote_team_members` (CP-D, schema v8); disponibilidade **computada** (CP-F), nunca persistida; carregamento sob demanda |
@@ -396,32 +396,36 @@ agendaOccupancyProvider (Provider, sem estado próprio)
 - Qualquer mudança em um orçamento (status, evento) reflete na Agenda na próxima leitura do provider, sem sincronização manual.
 - Somente `AgendaBlock` (bloqueio manual) segue o fluxo de escrita padrão (Notifier → Repository → DAO → SQLite).
 
-### Agenda Inteligente — pipeline determinístico de disponibilidade (TASK-026)
+### Pesquisa rápida da Agenda — reuso do pipeline do DJ PRO AI (AJUSTE FINAL)
 
-Consultas de disponibilidade em português ("Tenho agenda livre hoje?") são resolvidas por uma cadeia de camadas **Dart puras** (sem Flutter, Riverpod, SQLite ou I/O), consumindo apenas a lista de `AgendaOccupancy` já computada pelo `agendaOccupancyProvider` — nenhum dado novo é lido, escrito ou persistido:
+O rodapé da coluna direita da `AgendaScreen` **não tem motor próprio**. Ele é uma faixa compacta (`AgendaQuickAskBar`, 56px) que reutiliza a MESMA trilha de leitura do DJ PRO AI — o planejador determinístico (C3) sobre o port de consulta modular (C2), que serve a Agenda pelas ferramentas do DJ:
 
 ```text
-Frase em português
+"Pergunte sobre sua agenda..."
       │
       ▼
-AgendaAvailabilityRequestParser        (interpretação por regex/palavras-chave)
+LocalPlayQuickAskService                     (decide: responde ou encaminha)
       │
-      ├─ 1 dia/horário  → AgendaAvailabilityAnalyzer       (motor puro: free/partial/busy)
-      └─ semana/mês/… → AgendaAvailabilityQueryService   (agrega o Analyzer dia a dia)
-                              │
-                              ▼
-                  AgendaAvailabilityResponseFormatter      (texto PT-BR determinístico)
-                              │
-                              ▼
-                  AgendaAvailabilityAssistantService       (orquestra as camadas acima)
-                              │
-                              ▼
-                  AgendaAvailabilityQueryCard (widget na AgendaScreen)
+      ├─ LocalPlayDateResolver               (camada de datas COMPARTILHADA com o DJ PRO AI)
+      ├─ PlayQueryPlanner            (C3)    (planejador determinístico)
+      │
+      ▼
+LocalPlayQueryPlannerExecutor → PlayModuleQueryPort (C2)
+      │
+      ▼
+AgendaToolsQueryPort → LocalAgendaTools → AgendaQueryService
+      │                                        │
+      │                                        └─ AgendaAvailabilityAnalyzer (free/partial/busy)
+      ▼
+resposta PT-BR compacta (até 3 linhas)  ── ou ──►  /assistant (tela completa do DJ PRO AI)
 ```
 
-- **Sem IA/LLM, sem rede, sem persistência nova** — todo o pipeline é determinístico: a mesma frase, com os mesmos dados, sempre produz a mesma resposta.
-- **Sem provider novo:** a integração com a UI (`AgendaAvailabilityQueryCard`, um `ConsumerStatefulWidget`) reaproveita o `agendaBlockClockProvider` já existente (criado na TASK-025 para timestamps de `AgendaBlock`) para injetar o relógio no parser, em vez de criar um provider de relógio dedicado.
-- Detalhes de regras (status `free`/`partial`/`busy`, conflitos, interpretação de frases, erros estruturados) em `docs/business-rules/agenda-inteligente.md`.
+- **Nenhuma segunda IA e nenhum segundo pipeline:** a caixa só decide entre responder inline e entregar o turno à tela do DJ PRO AI (`PlayQuickAskOutcome.forwardsToAssistant` → `AppRoutes.assistant`).
+- **Estritamente somente leitura:** a consulta lê pelo `AgendaQueryService` (a mesma leitura da Agenda) e nunca escreve. Ao contrário do card antigo — que respondia sobre uma lista já hidratada, sem tocar o repositório —, cada consulta aqui **faz** a leitura; o que continua garantido por teste é a ausência de escrita e a não alteração do estado hidratado.
+- **Escopo deliberadamente estreito (um dia):** encaminha para a tela completa quando a frase não é leitura de Agenda (orçamentos, clientes, estoque, escrita), quando a camada de datas compartilhada encontra datas **conflitantes**, quando o período tem **mais de um dia** (semana/mês/intervalo) ou quando o plano não é executável/ a leitura falha. Frase sem data é respondida sobre o **dia em foco** na tela.
+- **Sem IA/LLM, sem rede, sem persistência nova** — determinístico: a mesma frase, com os mesmos dados, produz a mesma resposta.
+- **Sem provider novo:** a caixa reaproveita o `agendaBlockClockProvider` já existente (TASK-025) para injetar o relógio, em vez de criar um provider de relógio dedicado.
+- Detalhes de regras (status `free`/`partial`/`busy`, conflitos, encaminhamento) em `docs/business-rules/agenda-inteligente.md`; o desenho completo do DJ PRO AI, em `docs/assistant/`.
 
 ### Financeiro — domínio, serviços e relatórios (TASK-027)
 

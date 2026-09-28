@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../agendapro_tokens.dart';
 import '../models/agenda_occupancy.dart';
+import '../utils/agenda_calendar_builder.dart';
 import '../utils/agenda_occupancy_presenter.dart';
 
 /// PLAY 025 — VISTA MENSAL (modo "Mês" do Dia | Mês | Lista).
@@ -28,7 +29,8 @@ class AgendaMonthView extends StatelessWidget {
   final DateTime selectedDay;
   final ValueChanged<DateTime> onSelectDay;
 
-  static const _weekDays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+  /// §1 — ordem OFICIAL Dom→Sáb, da fonte única da feature.
+  static const _weekDays = AgendaCalendarBuilder.weekDayLabels;
 
   @override
   Widget build(BuildContext context) {
@@ -88,21 +90,26 @@ class AgendaMonthView extends StatelessWidget {
           const SizedBox(height: 8),
           LayoutBuilder(
             builder: (context, constraints) {
-              final first = DateTime(month.year, month.month);
-              final gridStart = first.subtract(Duration(days: first.weekday - 1));
+              final gridStart = AgendaCalendarBuilder.gridStartFor(month);
               final cell = _buildMonthCells(gridStart);
               return GridView.builder(
                 key: const Key('agenda_month_grid'),
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: cell.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 7,
                   // PLAY 024 §8 — mais respiro entre células para leitura em
                   // notebook.
                   crossAxisSpacing: 8,
                   mainAxisSpacing: 10,
-                  childAspectRatio: 1.0,
+                  // §4/§6 — altura confortável COM TETO ampliado (MASTER
+                  // REFERENCE): o Calendário em modo Mês também é maior e
+                  // legível, sem virar gigante em telas largas.
+                  mainAxisExtent: ((constraints.maxWidth - 48) / 7).clamp(
+                    44.0,
+                    68.0,
+                  ),
                 ),
                 itemBuilder: (context, index) => cell[index],
               );
@@ -114,15 +121,8 @@ class AgendaMonthView extends StatelessWidget {
   }
 
   List<Widget> _buildMonthCells(DateTime gridStart) {
-    final first = DateTime(month.year, month.month);
-    final last = DateTime(month.year, month.month + 1).subtract(
-      const Duration(days: 1),
-    );
-    final total =
-        first.subtract(Duration(days: first.weekday - 1)).weekday -
-        1 +
-        last.day +
-        (7 - last.weekday);
+    // §1 — grade DOMINGO-first, com o mesmo número de células da grade oficial.
+    final total = AgendaCalendarBuilder.gridLengthFor(month);
     final cells = <Widget>[];
     for (var i = 0; i < total; i++) {
       final day = gridStart.add(Duration(days: i));
@@ -134,14 +134,13 @@ class AgendaMonthView extends StatelessWidget {
   Widget _buildDayCell(DateTime day) {
     final inMonth = day.month == month.month && day.year == month.year;
     final selected = _sameDay(day, selectedDay);
-    final items =
-        occupancies
-            .where(
-              (o) =>
-                  o.start.isBefore(day.add(const Duration(days: 1))) &&
-                  o.end.isAfter(day),
-            )
-            .toList(growable: false);
+    final items = occupancies
+        .where(
+          (o) =>
+              o.start.isBefore(day.add(const Duration(days: 1))) &&
+              o.end.isAfter(day),
+        )
+        .toList(growable: false);
     final hasConflict = _hasConflict(items);
 
     return Material(
@@ -150,8 +149,8 @@ class AgendaMonthView extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AgendaProTokens.radiusMachine),
         side: selected
-            ? BorderSide(
-                color: AgendaProTokens.interaction,
+            ? const BorderSide(
+                color: AgendaProTokens.primaryAction,
                 width: AgendaProTokens.borderFocus,
               )
             : BorderSide.none,
@@ -159,15 +158,13 @@ class AgendaMonthView extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: Key('agenda_month_day_${_dateKey(day)}'),
-        onTap: inMonth ? () => onSelectDay(day) : null,
+        // §9 — dias de meses vizinhos também navegam: selecionam a data e o
+        // calendário passa para o mês daquele dia.
+        onTap: () => onSelectDay(day),
         // PLAY 024 §9 — hover com glow suave (interação, nunca contínuo).
-        hoverColor: inMonth
-            ? AgendaProTokens.interaction.withValues(alpha: 0.08)
-            : null,
+        hoverColor: AgendaProTokens.interaction.withValues(alpha: 0.08),
         highlightColor: Colors.transparent,
-        splashColor: inMonth
-            ? AgendaProTokens.interaction.withValues(alpha: 0.04)
-            : Colors.transparent,
+        splashColor: AgendaProTokens.interaction.withValues(alpha: 0.04),
         child: Stack(
           children: [
             Padding(
@@ -184,8 +181,8 @@ class AgendaMonthView extends StatelessWidget {
                       color: !inMonth
                           ? AgendaProTokens.textMuted.withValues(alpha: 0.35)
                           : selected
-                              ? AgendaProTokens.textPrimary
-                              : AgendaProTokens.textSecondary,
+                          ? AgendaProTokens.textPrimary
+                          : AgendaProTokens.textSecondary,
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                       height: 1,
@@ -199,11 +196,7 @@ class AgendaMonthView extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          for (
-                            var i = 0;
-                            i < items.length && i < 3;
-                            i++
-                          ) ...[
+                          for (var i = 0; i < items.length && i < 3; i++) ...[
                             Container(
                               width: 5,
                               height: 5,

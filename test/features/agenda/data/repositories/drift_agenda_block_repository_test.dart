@@ -33,7 +33,9 @@ void main() {
     }
 
     setUp(() async {
-      tempDir = await Directory.systemTemp.createTemp('agenda_block_repo_test_');
+      tempDir = await Directory.systemTemp.createTemp(
+        'agenda_block_repo_test_',
+      );
       dbFile = File('${tempDir.path}/eventpro.sqlite');
       database = AppDatabase.forTesting(dbFile);
       repository = DriftAgendaBlockRepository(database);
@@ -46,48 +48,45 @@ void main() {
       }
     });
 
-    test(
-      'CRUD persists all fields and preserves ordering by start',
-      () async {
-        final later = buildBlock(
-          id: 'block-later',
-          title: 'Bloqueio tarde',
-          start: DateTime(2026, 8, 16, 8, 0),
-          end: DateTime(2026, 8, 16, 12, 0),
-        );
-        final earlier = buildBlock(
-          id: 'block-earlier',
-          title: 'Bloqueio manhã',
-          start: DateTime(2026, 8, 15, 8, 0),
-          end: DateTime(2026, 8, 15, 12, 0),
-          notes: 'Fechado para reforma',
-        );
+    test('CRUD persists all fields and preserves ordering by start', () async {
+      final later = buildBlock(
+        id: 'block-later',
+        title: 'Bloqueio tarde',
+        start: DateTime(2026, 8, 16, 8, 0),
+        end: DateTime(2026, 8, 16, 12, 0),
+      );
+      final earlier = buildBlock(
+        id: 'block-earlier',
+        title: 'Bloqueio manhã',
+        start: DateTime(2026, 8, 15, 8, 0),
+        end: DateTime(2026, 8, 15, 12, 0),
+        notes: 'Fechado para reforma',
+      );
 
-        await repository.insert(later);
-        await repository.insert(earlier);
+      await repository.insert(later);
+      await repository.insert(earlier);
 
-        final listed = await repository.listAll();
-        expect(
-          listed.map((block) => block.title).toList(),
-          ['Bloqueio manhã', 'Bloqueio tarde'],
-        );
-        expect(listed.first.notes, 'Fechado para reforma');
+      final listed = await repository.listAll();
+      expect(listed.map((block) => block.title).toList(), [
+        'Bloqueio manhã',
+        'Bloqueio tarde',
+      ]);
+      expect(listed.first.notes, 'Fechado para reforma');
 
-        final loaded = await repository.findById('block-earlier');
-        expect(loaded?.title, 'Bloqueio manhã');
+      final loaded = await repository.findById('block-earlier');
+      expect(loaded?.title, 'Bloqueio manhã');
 
-        final updated = earlier.copyWith(title: 'Bloqueio manhã atualizado');
-        await repository.update(updated);
-        expect(
-          (await repository.findById('block-earlier'))?.title,
-          'Bloqueio manhã atualizado',
-        );
+      final updated = earlier.copyWith(title: 'Bloqueio manhã atualizado');
+      await repository.update(updated);
+      expect(
+        (await repository.findById('block-earlier'))?.title,
+        'Bloqueio manhã atualizado',
+      );
 
-        await repository.delete('block-earlier');
-        expect(await repository.findById('block-earlier'), isNull);
-        expect((await repository.listAll()).single.id, 'block-later');
-      },
-    );
+      await repository.delete('block-earlier');
+      expect(await repository.findById('block-earlier'), isNull);
+      expect((await repository.listAll()).single.id, 'block-later');
+    });
 
     test('update throws when block does not exist', () async {
       final block = buildBlock(id: 'missing', title: 'Bloqueio fantasma');

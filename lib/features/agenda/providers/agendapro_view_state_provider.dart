@@ -74,44 +74,37 @@ final agendaproViewStateProvider =
     );
 
 class AgendaproViewStateNotifier extends Notifier<AgendaProViewState> {
-  bool _anchoredFromData = false;
-
-  /// True quando a data inicial já foi ancorada (data atual no modo MASTER,
-  /// ou do primeiro dado real no ambiente não-comercial).
-  bool get isAnchoredFromData => _anchoredFromData;
-
   @override
   AgendaProViewState build() {
-    final day = _anchorDate();
-    // Em ambiente COMMERCIAL (MASTER), o dia inicial é a DATA ATUAL do
-    // sistema — não precisa ancorar a partir dos dados reais.
-    _anchoredFromData = ref.read(agendaCommercialModeProvider);
+    // A Agenda SEMPRE abre na DATA ATUAL do sistema — nunca no primeiro/último
+    // compromisso, na próxima data com evento, nem na última data visitada.
+    // A seleção só muda por ação EXPLÍCITA do usuário: clique num dia do
+    // calendário ou no botão "Hoje".
+    final day = _today();
     return AgendaProViewState(
       scope: AgendaScope.commercial,
       viewMode: AgendaViewMode.day,
       today: day,
       visibleMonth: DateTime(day.year, day.month),
-      selectedDay: day,
+      // Data civil canônica (sem hora), igual a [selectDay]/[selectToday].
+      selectedDay: DateTime(day.year, day.month, day.day),
     );
   }
 
-  /// Ancora o dia/mês inicial a partir do PRIMEIRO dado real disponível
-  /// (PLAY 022). Usado em ambiente não-comercial (testes de dados reais),
-  /// onde a Agenda deve abrir no primeiro compromisso. Chamado pela tela a
-  /// cada build; no-op após ancorar.
-  void anchorFromData(List<AgendaOccupancy> data) {
-    if (_anchoredFromData) return;
-    if (data.isEmpty) return;
-    final base = data.first.start;
+  /// Relógio injetável da feature: em produção devolve `DateTime.now()`
+  /// (data atual do sistema), nos testes pode ser fixado para determinismo.
+  DateTime _today() => ref.read(agendaBlockClockProvider)();
+
+  /// DATA ATUAL do sistema (botão "Hoje"). Devolve a seleção ao dia de hoje —
+  /// inclusive depois de o usuário navegar para outro mês/data — e posiciona o
+  /// calendário no mês corrente. Não altera compromissos, banco ou regras: é
+  /// somente navegação de estado.
+  void selectToday() {
+    final day = _today();
     state = state.copyWith(
-      selectedDay: DateTime(base.year, base.month, base.day),
-      visibleMonth: DateTime(base.year, base.month),
+      selectedDay: DateTime(day.year, day.month, day.day),
+      visibleMonth: DateTime(day.year, day.month),
     );
-    _anchoredFromData = true;
-  }
-
-  DateTime _anchorDate() {
-    return ref.read(agendaBlockClockProvider)();
   }
 
   /// Coleção ÚNICA filtrada pelo modo ativo (OPERAÇÃO x LIFE).
@@ -143,9 +136,13 @@ class AgendaproViewStateNotifier extends Notifier<AgendaProViewState> {
     );
   }
 
+  /// Seleção explícita de um dia no calendário. Fixa a data selecionada E
+  /// posiciona o calendário no MÊS daquele dia — clicar num dia de outro mês
+  /// exibido no grid navega junto (§9).
   void selectDay(DateTime day) {
     state = state.copyWith(
       selectedDay: DateTime(day.year, day.month, day.day),
+      visibleMonth: DateTime(day.year, day.month),
     );
   }
 

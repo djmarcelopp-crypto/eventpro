@@ -12,26 +12,36 @@ import 'agenda_test_helpers.dart';
 /// - ícone triangular proprietário (clique foca a caixa de diálogo da IA).
 void main() {
   group('PLAY 025 — Operação / Life (filtro global)', () {
-    testWidgets(
-      'OPERAÇÃO (padrão) exibe apenas os 3 comerciais da MASTER',
-      (tester) async {
-        await pumpAgendaApp(tester, commercialMode: true);
+    testWidgets('OPERAÇÃO (padrão) exibe apenas os 3 comerciais da MASTER', (
+      tester,
+    ) async {
+      await pumpAgendaApp(tester, commercialMode: true);
 
-        // Comerciais da MASTER presentes.
-        expect(find.text('Convenção Anual da Alfa Group'), findsOneWidget);
-        expect(find.text('Lançamento Coleção Inverno 2026'), findsOneWidget);
-        expect(
+      // Comerciais da MASTER presentes.
+      expect(
+        inAgendaDayPanel(find.text('Convenção Anual da Alfa Group')),
+        findsOneWidget,
+      );
+      expect(
+        inAgendaDayPanel(find.text('Lançamento Coleção Inverno 2026')),
+        findsOneWidget,
+      );
+      expect(
+        inAgendaDayPanel(
           find.text('Jantar de Confraternização – Time Comercial'),
-          findsOneWidget,
-        );
-        // Pessoais AUSENTES em OPERAÇÃO.
-        expect(find.text('Buscar Ana na escola'), findsNothing);
-        expect(find.text('Academia'), findsNothing);
-        expect(find.text('Jantar da família'), findsNothing);
-        // Contador reflete a coleção filtrada (3 comerciais).
-        expect(find.text('3 compromisso(s) neste dia'), findsOneWidget);
-      },
-    );
+        ),
+        findsOneWidget,
+      );
+      // Pessoais AUSENTES em OPERAÇÃO.
+      expect(
+        inAgendaDayPanel(find.text('Buscar Ana na escola')),
+        findsNothing,
+      );
+      expect(inAgendaDayPanel(find.text('Academia')), findsNothing);
+      expect(inAgendaDayPanel(find.text('Jantar da família')), findsNothing);
+      // Contador reflete a coleção filtrada (3 comerciais).
+      expect(find.text('3 compromisso(s) neste dia'), findsOneWidget);
+    });
 
     testWidgets('LIFE inclui compromissos pessoais + comerciais', (
       tester,
@@ -43,11 +53,17 @@ void main() {
       await tester.pumpAndSettle();
 
       // Comerciais continuam presentes.
-      expect(find.text('Convenção Anual da Alfa Group'), findsOneWidget);
+      expect(
+        inAgendaDayPanel(find.text('Convenção Anual da Alfa Group')),
+        findsOneWidget,
+      );
       // Pessoais agora aparecem.
-      expect(find.text('Buscar Ana na escola'), findsOneWidget);
-      expect(find.text('Academia'), findsOneWidget);
-      expect(find.text('Jantar da família'), findsOneWidget);
+      expect(
+        inAgendaDayPanel(find.text('Buscar Ana na escola')),
+        findsOneWidget,
+      );
+      expect(inAgendaDayPanel(find.text('Academia')), findsOneWidget);
+      expect(inAgendaDayPanel(find.text('Jantar da família')), findsOneWidget);
     });
   });
 
@@ -106,21 +122,20 @@ void main() {
     });
   });
 
-  group('PLAY 025 — Ícone triangular (foco da caixa de diálogo)', () {
+  group('PLAY 025 — Marca do DJ (foco da caixa de pergunta)', () {
     testWidgets('clicar no símbolo foca o campo de pergunta', (tester) async {
       await pumpAgendaApp(tester, commercialMode: true);
 
       final field = find.byKey(const Key('agenda_query_field'));
       expect(tester.widget<TextField>(field).focusNode?.hasFocus, isNot(true));
 
-      // MASTER FINAL: o símbolo triangular é o alvo de interação da IA.
+      // AJUSTE FINAL: a marca do DJ permanece na faixa compacta e continua
+      // sendo o alvo que entrega o foco à caixa de pesquisa.
       await tester.ensureVisible(
-        find.byKey(const Key('agenda_intelligence_mark')),
+        find.byKey(const Key('agenda_quick_ask_mark')),
       );
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const Key('agenda_intelligence_mark')),
-      );
+      await tester.tap(find.byKey(const Key('agenda_quick_ask_mark')));
       await tester.pumpAndSettle();
 
       final fieldWidget = tester.widget<TextField>(field);

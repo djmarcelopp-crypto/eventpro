@@ -13,6 +13,11 @@ import 'agenda_test_helpers.dart';
 /// Valida que (1) um compromisso criado/salvo entra IMEDIATAMENTE na Agenda
 /// (sem recarregar), (2) o filtro/modo continua respeitado, e (3) a pequena
 /// ANOTAÇÃO complementar aparece no card apenas quando houver informação.
+/// "Hoje" fixado no dia dos dados semeados (20/08/2026): a Agenda abre SEMPRE
+/// na data atual do sistema, então fixar o relógio mantém o cenário
+/// determinístico, sem depender do dia em que a suíte roda.
+final _today = DateTime(2026, 8, 20, 8);
+
 void main() {
   group('PLAY AJUSTE FINAL §3 — anotação complementar no card', () {
     testWidgets('exibe a anotação em fonte menor quando há Observações', (
@@ -28,15 +33,21 @@ void main() {
         updatedAt: DateTime(2026, 8, 1),
       );
 
-      await pumpAgendaApp(tester, blocks: [block]);
+      await pumpAgendaApp(tester, blocks: [block], today: _today);
 
       expect(
         find.byKey(const Key('agenda_occupancy_item_block-block-note')),
         findsOneWidget,
       );
-      expect(find.text('Convenção Anual da Alfa Group'), findsOneWidget);
+      expect(
+        inAgendaDayPanel(find.text('Convenção Anual da Alfa Group')),
+        findsOneWidget,
+      );
       // A anotação discreta aparece abaixo do título.
-      expect(find.text('Montagem 07:00 • Painel P5'), findsOneWidget);
+      expect(
+        inAgendaDayPanel(find.text('Montagem 07:00 • Painel P5')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('não exibe linha de anotação quando não há Observações', (
@@ -51,9 +62,12 @@ void main() {
         updatedAt: DateTime(2026, 8, 1),
       );
 
-      await pumpAgendaApp(tester, blocks: [block]);
+      await pumpAgendaApp(tester, blocks: [block], today: _today);
 
-      expect(find.text('Rodada de alinhamento'), findsOneWidget);
+      expect(
+        inAgendaDayPanel(find.text('Rodada de alinhamento')),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const Key('agenda_occupancy_item_block-block-plain')),
         findsOneWidget,
@@ -75,9 +89,16 @@ void main() {
           createdAt: DateTime(2026, 8, 1),
           updatedAt: DateTime(2026, 8, 1),
         );
-        final container = await pumpAgendaApp(tester, blocks: [seed]);
+        final container = await pumpAgendaApp(
+          tester,
+          blocks: [seed],
+          today: _today,
+        );
 
-        expect(find.text('Reunião de equipe'), findsOneWidget);
+        expect(
+          inAgendaDayPanel(find.text('Reunião de equipe')),
+          findsOneWidget,
+        );
 
         // Cria um NOVO compromisso no MESMO dia via estado central (o mesmo
         // fluxo do formulário ao salvar).
@@ -94,32 +115,57 @@ void main() {
         await tester.pumpAndSettle();
 
         // Aparece imediatamente no dia em foco, sem navegação/recarga.
-        expect(find.text('Recesso operacional'), findsOneWidget);
+        expect(
+          inAgendaDayPanel(find.text('Recesso operacional')),
+          findsOneWidget,
+        );
         // A anotação acompanha o novo compromisso.
-        expect(find.text('Equipe reduzida'), findsOneWidget);
+        expect(
+          inAgendaDayPanel(find.text('Equipe reduzida')),
+          findsOneWidget,
+        );
       },
     );
 
     testWidgets(
       'o indicador permanece à ESQUERDA do horário (anatomia MASTER)',
       (tester) async {
-        await pumpAgendaApp(tester, blocks: [
-          AgendaBlock(
-            id: 'block-led',
-            title: 'Verificação de layout',
-            start: DateTime(2026, 8, 20, 10),
-            end: DateTime(2026, 8, 20, 11),
-            createdAt: DateTime(2026, 8, 1),
-            updatedAt: DateTime(2026, 8, 1),
-          ),
-        ]);
+        await pumpAgendaApp(
+          tester,
+          today: _today,
+          blocks: [
+            AgendaBlock(
+              id: 'block-led',
+              title: 'Verificação de layout',
+              start: DateTime(2026, 8, 20, 10),
+              end: DateTime(2026, 8, 20, 11),
+              createdAt: DateTime(2026, 8, 1),
+              updatedAt: DateTime(2026, 8, 1),
+            ),
+          ],
+        );
 
         final led = find.byKey(const Key('agenda_item_led_block'));
         await tester.ensureVisible(led.first);
         await tester.pumpAndSettle();
 
         final ledX = tester.getTopLeft(led.first).dx;
-        final timeX = tester.getTopLeft(find.text('10:00')).dx;
+        // O horário é medido DENTRO do bloco do compromisso: a folha do dia
+        // tem, por definição, uma régua de horas com o MESMO rótulo ("10:00"),
+        // então o finder é escopado ao card — a asserção (LED antes do horário)
+        // continua a mesma.
+        final timeX = tester
+            .getTopLeft(
+              inAgendaDayPanel(
+                find.descendant(
+                  of: find.byKey(
+                    const Key('agenda_occupancy_item_block-block-led'),
+                  ),
+                  matching: find.text('10:00'),
+                ),
+              ),
+            )
+            .dx;
         expect(ledX, lessThan(timeX), reason: 'o LED vem antes do horário');
       },
     );
@@ -145,15 +191,13 @@ void main() {
 
         final items = tester
             .widgetList<AgendaOccupancyListItem>(
-              find.byType(AgendaOccupancyListItem),
+              inAgendaDayPanel(find.byType(AgendaOccupancyListItem)),
             )
             .toList();
 
         expect(items.length, 6, reason: 'LIFE deve conter todos os 6 do dia');
         final starts = items
-            .map(
-              (w) => w.occupancy.start.hour * 60 + w.occupancy.start.minute,
-            )
+            .map((w) => w.occupancy.start.hour * 60 + w.occupancy.start.minute)
             .toList();
         for (var i = 1; i < starts.length; i++) {
           expect(
@@ -176,24 +220,33 @@ void main() {
       expect(find.text('Buscar Ana na escola'), findsNothing);
       expect(find.text('Academia'), findsNothing);
       expect(find.text('Jantar da família'), findsNothing);
-      expect(find.text('Convenção Anual da Alfa Group'), findsOneWidget);
+      expect(
+        inAgendaDayPanel(find.text('Convenção Anual da Alfa Group')),
+        findsOneWidget,
+      );
 
       final items = tester
           .widgetList<AgendaOccupancyListItem>(
-            find.byType(AgendaOccupancyListItem),
+            inAgendaDayPanel(find.byType(AgendaOccupancyListItem)),
           )
           .toList();
       expect(items.length, lessThan(6));
       for (final w in items) {
-        expect(w.occupancy.scope, AgendaOccupancyScope.commercial,
-            reason: 'OPERAÇÃO nunca inclui compromissos pessoais');
+        expect(
+          w.occupancy.scope,
+          AgendaOccupancyScope.commercial,
+          reason: 'OPERAÇÃO nunca inclui compromissos pessoais',
+        );
       }
       final starts = items
           .map((w) => w.occupancy.start.hour * 60 + w.occupancy.start.minute)
           .toList();
       for (var i = 1; i < starts.length; i++) {
-        expect(starts[i] >= starts[i - 1], isTrue,
-            reason: 'OPERAÇÃO mantém ordem cronológica');
+        expect(
+          starts[i] >= starts[i - 1],
+          isTrue,
+          reason: 'OPERAÇÃO mantém ordem cronológica',
+        );
       }
     });
   });

@@ -24,8 +24,7 @@ class AgendaListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sorted = [...occupancies]
-      ..sort((a, b) => a.start.compareTo(b.start));
+    final sorted = [...occupancies]..sort((a, b) => a.start.compareTo(b.start));
 
     final grouped = <DateTime, List<AgendaOccupancy>>{};
     for (final item in sorted) {
@@ -60,15 +59,15 @@ class AgendaListView extends StatelessWidget {
                   const SizedBox(height: 8),
                   for (var i = 0; i < entry.value.length; i++) ...[
                     AgendaOccupancyListItem(
-                      key: Key(
-                        'agenda_list_item_${entry.value[i].id}',
-                      ),
+                      key: Key('agenda_list_item_${entry.value[i].id}'),
                       occupancy: entry.value[i],
                       onTap: () => onTapOccupancy(entry.value[i]),
-                      highlightConflict: _isConflicting(entry.value[i], entry.value),
+                      highlightConflict: _isConflicting(
+                        entry.value[i],
+                        entry.value,
+                      ),
                     ),
-                    if (i < entry.value.length - 1)
-                      const SizedBox(height: 12),
+                    if (i < entry.value.length - 1) const SizedBox(height: 12),
                   ],
                   const SizedBox(height: 18),
                 ],
@@ -88,8 +87,18 @@ class AgendaListView extends StatelessWidget {
       'Domingo',
     ];
     const months = [
-      'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-      'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+      'Janeiro',
+      'Fevereiro',
+      'Março',
+      'Abril',
+      'Maio',
+      'Junho',
+      'Julho',
+      'Agosto',
+      'Setembro',
+      'Outubro',
+      'Novembro',
+      'Dezembro',
     ];
     final label =
         '${weekDays[day.weekday - 1]}, ${day.day} de ${months[day.month - 1]}';

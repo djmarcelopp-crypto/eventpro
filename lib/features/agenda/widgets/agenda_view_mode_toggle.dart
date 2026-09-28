@@ -88,56 +88,60 @@ class _Segment extends StatelessWidget {
     // habilitada ("Dia") mantém o comportamento normal.
     return AbsorbPointer(
       absorbing: !enabled,
-    child: Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        canRequestFocus: enabled,
-        mouseCursor: enabled
-            ? SystemMouseCursors.click
-            : SystemMouseCursors.basic,
-        splashFactory: enabled ? InkRipple.splashFactory : NoSplash.splashFactory,
-        highlightColor: enabled ? null : Colors.transparent,
-        hoverColor: enabled ? null : Colors.transparent,
-        borderRadius: BorderRadius.circular(AgendaProTokens.radiusMachine - 1),
-        child: AnimatedContainer(
-          duration: AgendaProTokens.microInteractionDuration,
-          curve: AgendaProTokens.microInteractionCurve,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AgendaProTokens.spaceSm + 2,
-            vertical: 4,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          canRequestFocus: enabled,
+          mouseCursor: enabled
+              ? SystemMouseCursors.click
+              : SystemMouseCursors.basic,
+          splashFactory: enabled
+              ? InkRipple.splashFactory
+              : NoSplash.splashFactory,
+          highlightColor: enabled ? null : Colors.transparent,
+          hoverColor: enabled ? null : Colors.transparent,
+          borderRadius: BorderRadius.circular(
+            AgendaProTokens.radiusMachine - 1,
           ),
-          decoration: BoxDecoration(
-            color: selected
-                ? AgendaProTokens.primaryAction
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(
-              AgendaProTokens.radiusMachine - 1,
+          child: AnimatedContainer(
+            duration: AgendaProTokens.microInteractionDuration,
+            curve: AgendaProTokens.microInteractionCurve,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AgendaProTokens.spaceSm + 2,
+              vertical: 4,
             ),
-            border: Border.all(
+            decoration: BoxDecoration(
               color: selected
                   ? AgendaProTokens.primaryAction
-                  : AgendaProTokens.border,
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(
+                AgendaProTokens.radiusMachine - 1,
+              ),
+              border: Border.all(
+                color: selected
+                    ? AgendaProTokens.primaryAction
+                    : AgendaProTokens.border,
+              ),
+              boxShadow: AgendaProTokens.keyPressDepth(pressed: selected),
             ),
-            boxShadow: AgendaProTokens.keyPressDepth(pressed: selected),
-          ),
-          child: Text(
-            label,
-            style: AgendaProTokens.typoBody.copyWith(
-              color: !enabled
-                  ? AgendaProTokens.textMuted
-                  : selected
-                      ? AgendaProTokens.textOnGold
-                      : AgendaProTokens.textSecondary,
-              fontWeight: FontWeight.w600,
-              fontSize: 11.5,
-              height: 1.2,
-              letterSpacing: 0.3,
+            child: Text(
+              label,
+              style: AgendaProTokens.typoBody.copyWith(
+                color: !enabled
+                    ? AgendaProTokens.textMuted
+                    : selected
+                    ? AgendaProTokens.textOnGold
+                    : AgendaProTokens.textSecondary,
+                fontWeight: FontWeight.w600,
+                fontSize: 11.5,
+                height: 1.2,
+                letterSpacing: 0.3,
+              ),
             ),
           ),
         ),
       ),
-    ),
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'agenda_occupancy.dart';
+
 class AgendaBlock {
   const AgendaBlock({
     required this.id,
@@ -7,6 +9,7 @@ class AgendaBlock {
     required this.createdAt,
     required this.updatedAt,
     this.notes,
+    this.scope = AgendaOccupancyScope.commercial,
   });
 
   final String id;
@@ -17,6 +20,10 @@ class AgendaBlock {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Escopo do compromisso (OPERAÇÃO x LIFE). Default [commercial] preserva
+  /// o comportamento legado: registros sem escopo são tratados como comerciais.
+  final AgendaOccupancyScope scope;
+
   AgendaBlock copyWith({
     String? id,
     String? title,
@@ -25,6 +32,7 @@ class AgendaBlock {
     DateTime? createdAt,
     DateTime? updatedAt,
     String? notes,
+    AgendaOccupancyScope? scope,
     bool clearNotes = false,
   }) {
     return AgendaBlock(
@@ -35,6 +43,7 @@ class AgendaBlock {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       notes: clearNotes ? null : (notes ?? this.notes),
+      scope: scope ?? this.scope,
     );
   }
 }

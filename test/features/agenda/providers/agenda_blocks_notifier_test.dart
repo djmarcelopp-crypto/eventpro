@@ -89,17 +89,20 @@ void main() {
       expect(titles, ['Bloqueio 1', 'Bloqueio 2']);
     });
 
-    test('addBlock gera id e timestamps próprios, ignorando o rascunho', () async {
-      final container = _createContainer();
-      await container.read(agendaBlocksProvider.future);
-      final notifier = container.read(agendaBlocksProvider.notifier);
+    test(
+      'addBlock gera id e timestamps próprios, ignorando o rascunho',
+      () async {
+        final container = _createContainer();
+        await container.read(agendaBlocksProvider.future);
+        final notifier = container.read(agendaBlocksProvider.notifier);
 
-      await notifier.addBlock(_sampleBlock(title: 'Bloqueio 1'));
+        await notifier.addBlock(_sampleBlock(title: 'Bloqueio 1'));
 
-      final saved = container.read(agendaBlocksProvider).value!.single;
-      expect(saved.id, isNot('draft-id'));
-      expect(saved.createdAt, saved.updatedAt);
-    });
+        final saved = container.read(agendaBlocksProvider).value!.single;
+        expect(saved.id, isNot('draft-id'));
+        expect(saved.createdAt, saved.updatedAt);
+      },
+    );
 
     test('addBlock rejeita bloco com título vazio e não persiste', () async {
       final repository = FakeAgendaBlockRepository();
@@ -142,27 +145,24 @@ void main() {
       expect(notifier.findById('missing'), isNull);
     });
 
-    test(
-      'updateBlock preserva id, createdAt e atualiza updatedAt',
-      () async {
-        final container = _createContainer();
-        await container.read(agendaBlocksProvider.future);
-        final notifier = container.read(agendaBlocksProvider.notifier);
+    test('updateBlock preserva id, createdAt e atualiza updatedAt', () async {
+      final container = _createContainer();
+      await container.read(agendaBlocksProvider.future);
+      final notifier = container.read(agendaBlocksProvider.notifier);
 
-        await notifier.addBlock(_sampleBlock(title: 'Manutenção do galpão'));
-        final persisted = container.read(agendaBlocksProvider).value!.single;
+      await notifier.addBlock(_sampleBlock(title: 'Manutenção do galpão'));
+      final persisted = container.read(agendaBlocksProvider).value!.single;
 
-        final saved = await notifier.updateBlock(
-          persisted.copyWith(title: 'Manutenção remarcada'),
-        );
+      final saved = await notifier.updateBlock(
+        persisted.copyWith(title: 'Manutenção remarcada'),
+      );
 
-        expect(saved, isTrue);
-        final updated = container.read(agendaBlocksProvider).value!.first;
-        expect(updated.id, persisted.id);
-        expect(updated.createdAt, persisted.createdAt);
-        expect(updated.title, 'Manutenção remarcada');
-      },
-    );
+      expect(saved, isTrue);
+      final updated = container.read(agendaBlocksProvider).value!.first;
+      expect(updated.id, persisted.id);
+      expect(updated.createdAt, persisted.createdAt);
+      expect(updated.title, 'Manutenção remarcada');
+    });
 
     test('updateBlock retorna false quando o bloco não existe', () async {
       final container = _createContainer();
@@ -175,27 +175,22 @@ void main() {
       expect(saved, isFalse);
     });
 
-    test(
-      'updateBlock rejeita dados inválidos e não altera o state',
-      () async {
-        final container = _createContainer();
-        await container.read(agendaBlocksProvider.future);
-        final notifier = container.read(agendaBlocksProvider.notifier);
+    test('updateBlock rejeita dados inválidos e não altera o state', () async {
+      final container = _createContainer();
+      await container.read(agendaBlocksProvider.future);
+      final notifier = container.read(agendaBlocksProvider.notifier);
 
-        await notifier.addBlock(_sampleBlock(title: 'Manutenção do galpão'));
-        final persisted = container.read(agendaBlocksProvider).value!.single;
+      await notifier.addBlock(_sampleBlock(title: 'Manutenção do galpão'));
+      final persisted = container.read(agendaBlocksProvider).value!.single;
 
-        final saved = await notifier.updateBlock(
-          persisted.copyWith(title: ''),
-        );
+      final saved = await notifier.updateBlock(persisted.copyWith(title: ''));
 
-        expect(saved, isFalse);
-        expect(
-          container.read(agendaBlocksProvider).value!.single.title,
-          'Manutenção do galpão',
-        );
-      },
-    );
+      expect(saved, isFalse);
+      expect(
+        container.read(agendaBlocksProvider).value!.single.title,
+        'Manutenção do galpão',
+      );
+    });
 
     test('deleteBlock remove bloco da lista', () async {
       final container = _createContainer();

@@ -5,6 +5,7 @@ import 'package:eventpro/features/agenda/models/agenda_block.dart';
 import 'package:eventpro/features/agenda/providers/agenda_blocks_provider.dart';
 import 'package:eventpro/features/agenda/providers/agenda_quick_note_repository_provider.dart';
 import 'package:eventpro/features/agenda/providers/agenda_quick_notes_provider.dart';
+import 'package:eventpro/features/agenda/widgets/agenda_quick_ask_bar.dart';
 
 import 'agenda_test_helpers.dart';
 import 'fakes/fake_agenda_quick_note_repository.dart';
@@ -32,6 +33,11 @@ AgendaBlock _sampleBlock({
   );
 }
 
+/// "Hoje" fixado no dia dos dados semeados acima (10/08/2026). A Agenda abre
+/// SEMPRE na data atual do sistema; fixar o relógio mantém estes testes
+/// determinísticos, sem depender do dia em que a suíte roda.
+final _today = DateTime(2026, 8, 10, 9);
+
 Future<void> sendQuery(WidgetTester tester, String phrase) async {
   await tester.ensureVisible(find.byKey(const Key('agenda_query_field')));
   await tester.pumpAndSettle();
@@ -42,9 +48,10 @@ Future<void> sendQuery(WidgetTester tester, String phrase) async {
 
 void main() {
   group('PLAY 024 §1 — IA: campo se limpa e retorna ao estado inicial', () {
-    testWidgets('após enviar, o campo limpa e o placeholder reaparece',
-        (tester) async {
-      await pumpAgendaApp(tester);
+    testWidgets('após enviar, o campo limpa e o placeholder reaparece', (
+      tester,
+    ) async {
+      await pumpAgendaApp(tester, today: _today);
       await sendQuery(tester, 'Como está minha agenda no dia 10/08/2026?');
 
       // O campo foi limpo após o envio — não contém mais o texto digitado.
@@ -60,37 +67,40 @@ void main() {
   });
 
   group('PLAY 024 §3 — Painel de detalhes do compromisso', () {
-    testWidgets('exibe horário, local, disponibilidade e seção de notas rápido',
-        (tester) async {
-      await pumpAgendaApp(tester, blocks: [_sampleBlock()]);
+    testWidgets(
+      'exibe horário, local, disponibilidade e seção de notas rápido',
+      (tester) async {
+        await pumpAgendaApp(tester, blocks: [_sampleBlock()], today: _today);
 
-      // Abre via clique no card fechado (não alterada).
-      final title = find.text('Montagem de palco');
-      await tester.ensureVisible(title);
-      await tester.pumpAndSettle();
-      await tester.tap(title);
-      await tester.pumpAndSettle();
+        // Abre via clique no card fechado (não alterada).
+        final title = inAgendaDayPanel(find.text('Montagem de palco'));
+        await tester.ensureVisible(title);
+        await tester.pumpAndSettle();
+        await tester.tap(title);
+        await tester.pumpAndSettle();
 
-      expect(
-        find.byKey(const Key('agenda_quick_note_field')),
-        findsOneWidget,
-      );
-      expect(find.text('Montagem de palco'), findsWidgets);
-      expect(find.text('Disponível neste horário'), findsOneWidget);
-      expect(find.text('NOTAS RÁPIDAS'), findsOneWidget);
-    });
+        expect(
+          find.byKey(const Key('agenda_quick_note_field')),
+          findsOneWidget,
+        );
+        expect(inAgendaDayPanel(find.text('Montagem de palco')), findsWidgets);
+        expect(find.text('Disponível neste horário'), findsOneWidget);
+        expect(find.text('NOTAS RÁPIDAS'), findsOneWidget);
+      },
+    );
 
     testWidgets('cria e marca uma nota rápida como concluída', (tester) async {
       final repo = FakeAgendaQuickNoteRepository();
       final container = await pumpAgendaApp(
         tester,
         blocks: [_sampleBlock()],
+        today: _today,
         extraOverrides: [
           agendaQuickNoteRepositoryProvider.overrideWithValue(repo),
         ],
       );
 
-      final title = find.text('Montagem de palco');
+      final title = inAgendaDayPanel(find.text('Montagem de palco'));
       await tester.ensureVisible(title);
       await tester.pumpAndSettle();
       await tester.tap(title);
@@ -107,29 +117,26 @@ void main() {
       expect(find.text('buscar equipamento'), findsOneWidget);
 
       // Marca como concluída — o status mudou de volta no provider.
-      final note = container
-          .read(agendaQuickNotesProvider)
-          .value!
-          .single;
+      final note = container.read(agendaQuickNotesProvider).value!.single;
       expect(note.noteText, 'buscar equipamento');
       expect(note.done, isFalse);
 
-      await tester.tap(
-        find.byKey(Key('agenda_quick_note_done_${note.id}')),
-      );
+      await tester.tap(find.byKey(Key('agenda_quick_note_done_${note.id}')));
       await tester.pumpAndSettle();
 
-      final updated = container
-          .read(agendaQuickNotesProvider)
-          .value!
-          .single;
+      final updated = container.read(agendaQuickNotesProvider).value!.single;
       expect(updated.done, isTrue);
     });
   });
 
-  group('PLAY 024 §5 — IA cria Nota Rápida em linguagem natural', () {
-    testWidgets('"me lembra de abastecer" cria uma nota e a IA confirma',
-        (tester) async {
+  group('PLAY 024 §5 — intenção fora da Agenda é encaminhada (AJUSTE FINAL)', () {
+    // A caixa da Agenda é PESQUISA RÁPIDA: ela só responde leitura da Agenda.
+    // Uma intenção de escrita (nota rápida) ou de outro módulo não é executada
+    // ali — o turno é entregue à tela completa do DJ PRO AI, que já sabe
+    // conduzir a ação. Nada é gravado pela caixa.
+    testWidgets('"me lembra de abastecer" abre o DJ PRO AI sem gravar nada', (
+      tester,
+    ) async {
       final repo = FakeAgendaQuickNoteRepository();
       await pumpAgendaApp(
         tester,
@@ -140,23 +147,17 @@ void main() {
 
       await sendQuery(tester, 'me lembra de abastecer');
 
-      // IA confirma o lembrete.
-      expect(
-        find.text('Pronto, anotei: "abastecer". Posso adicionar outra nota '
-            'ou ajudar com a agenda?'),
-        findsOneWidget,
-      );
+      // A Agenda não inventa uma resposta de conversa: encaminha.
+      expect(find.byKey(const Key('agenda_query_response')), findsNothing);
+      expect(find.text('assistant-placeholder'), findsOneWidget);
 
-      // A nota foi persistida (não é um evento).
-      expect(repo.listAll(), completes);
-      final all = await repo.listAll();
-      expect(all, hasLength(1));
-      expect(all.single.noteText, 'abastecer');
-      expect(all.single.occupancyId, isNull); // vínculo de dia, não de evento
+      // A caixa é estritamente de leitura — nenhuma nota foi criada por ela.
+      expect(await repo.listAll(), isEmpty);
     });
 
-    testWidgets('"comprar gelo" cria uma nota rápida sem formulário',
-        (tester) async {
+    testWidgets('"comprar gelo" abre o DJ PRO AI sem criar nota no formulário', (
+      tester,
+    ) async {
       final repo = FakeAgendaQuickNoteRepository();
       await pumpAgendaApp(
         tester,
@@ -167,15 +168,15 @@ void main() {
 
       await sendQuery(tester, 'comprar gelo');
 
-      final all = await repo.listAll();
-      expect(all, hasLength(1));
-      expect(all.single.noteText, 'gelo');
+      expect(find.text('assistant-placeholder'), findsOneWidget);
+      expect(await repo.listAll(), isEmpty);
     });
   });
 
   group('PLAY 024 §10 — Contadores discretos OPERAÇÃO/LIFE', () {
-    testWidgets('refletem a quantidade real de compromissos do dia em foco',
-        (tester) async {
+    testWidgets('refletem a quantidade real de compromissos do dia em foco', (
+      tester,
+    ) async {
       // Cenário COMMERCIAL (MASTER, 08/08): 3 eventos comerciais + 3
       // pessoais na coleção completa. OPERAÇÃO filtra para 3 comerciais;
       // LIFE mostra a agenda completa (6). Valores REAIS, nunca hardcoded.
@@ -188,54 +189,67 @@ void main() {
   });
 
   group('PLAY 024 §6 — OPERAÇÃO/LIFE sincronizam contadores', () {
-    testWidgets(
-        'alternar o modo muda a coleção exibida e mantém os widgets '
+    testWidgets('alternar o modo muda a coleção exibida e mantém os widgets '
         'consumindo a mesma fonte', (tester) async {
       // Modo default (comercial) tem 3 compromissos comerciais.
       await pumpAgendaApp(tester, commercialMode: true);
 
       // O seletor é um módulo funcional (não readOnly neste fluxo).
-      final switcher =
-          find.byKey(const Key('agenda_power_mode_switch'));
+      final switcher = find.byKey(const Key('agenda_power_mode_switch'));
       expect(switcher, findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('PLAY CORREÇÃO §2 — LED acende o canal semanticamente correto',
-        (tester) async {
-      // Modo default = OPERAÇÃO (3 comerciais). O canal OPERAÇÃO deve estar
-      // LIGADO (selected) e LIFE DESLIGADO. Antes da correção, os LEDs
-      // estavam INVERTIDOS (LIFE aceso em OPERAÇÃO e vice-versa).
-      await pumpAgendaApp(tester, commercialMode: true);
+    testWidgets(
+      'PLAY CORREÇÃO §2 — LED acende o canal semanticamente correto',
+      (tester) async {
+        // Modo default = OPERAÇÃO (3 comerciais). O canal OPERAÇÃO deve estar
+        // LIGADO (selected) e LIFE DESLIGADO. Antes da correção, os LEDs
+        // estavam INVERTIDOS (LIFE aceso em OPERAÇÃO e vice-versa).
+        await pumpAgendaApp(tester, commercialMode: true);
 
-      bool channelSelected(String labelPart) {
-        final node = find.byWidgetPredicate(
-          (w) =>
-              w is Semantics &&
-              (w.properties.label ?? '').startsWith(labelPart),
-        );
+        bool channelSelected(String labelPart) {
+          final node = find.byWidgetPredicate(
+            (w) =>
+                w is Semantics &&
+                (w.properties.label ?? '').startsWith(labelPart),
+          );
           return tester.widget<Semantics>(node).properties.selected ?? false;
-      }
+        }
 
-      expect(channelSelected('OPERAÇÃO'), isTrue,
-          reason: 'em OPERAÇÃO, o canal OPERAÇÃO deve estar LIGADO');
-      expect(channelSelected('LIFE'), isFalse,
-          reason: 'em OPERAÇÃO, o canal LIFE deve estar APAGADO');
+        expect(
+          channelSelected('OPERAÇÃO'),
+          isTrue,
+          reason: 'em OPERAÇÃO, o canal OPERAÇÃO deve estar LIGADO',
+        );
+        expect(
+          channelSelected('LIFE'),
+          isFalse,
+          reason: 'em OPERAÇÃO, o canal LIFE deve estar APAGADO',
+        );
 
-      // Alterna para LIFE: o canal LIFE passa a ser o LIGADO.
-      await tester.tap(find.byKey(const Key('agenda_power_mode_switch')));
-      await tester.pumpAndSettle();
+        // Alterna para LIFE: o canal LIFE passa a ser o LIGADO.
+        await tester.tap(find.byKey(const Key('agenda_power_mode_switch')));
+        await tester.pumpAndSettle();
 
-      expect(channelSelected('OPERAÇÃO'), isFalse,
-          reason: 'em LIFE, o canal OPERAÇÃO deve estar APAGADO');
-      expect(channelSelected('LIFE'), isTrue,
-          reason: 'em LIFE, o canal LIFE deve estar LIGADO');
-    });
+        expect(
+          channelSelected('OPERAÇÃO'),
+          isFalse,
+          reason: 'em LIFE, o canal OPERAÇÃO deve estar APAGADO',
+        );
+        expect(
+          channelSelected('LIFE'),
+          isTrue,
+          reason: 'em LIFE, o canal LIFE deve estar LIGADO',
+        );
+      },
+    );
   });
 
   group('PLAY 024 §1 — Navegação oficial (chevron ←) → Operações', () {
-    testWidgets('exibe o chevron de retorno na Agenda sem texto "Voltar"',
-        (tester) async {
+    testWidgets('exibe o chevron de retorno na Agenda sem texto "Voltar"', (
+      tester,
+    ) async {
       await pumpAgendaApp(tester, commercialMode: true);
 
       // Chevron discreto (padrão oficial EventProBackButton) presente.
@@ -253,8 +267,9 @@ void main() {
       expect(find.text('Voltar'), findsNothing);
     });
 
-    testWidgets('clicar no chevron retorna às Operações (Dashboard)',
-        (tester) async {
+    testWidgets('clicar no chevron retorna às Operações (Dashboard)', (
+      tester,
+    ) async {
       await pumpAgendaApp(tester, commercialMode: true);
 
       await tester.tap(find.byType(EventProBackButton));
@@ -265,56 +280,51 @@ void main() {
     });
   });
 
-  group('PLAY 024 v1.1 §2 — IA conversacional (voz + saudação)', () {
-    testWidgets('o campo carrega o placeholder e o botão de microfone', (
+  group('AJUSTE FINAL §2 — a caixa da Agenda é só pesquisa rápida', () {
+    testWidgets('carrega o placeholder da pesquisa e a marca do DJ', (
       tester,
     ) async {
       await pumpAgendaApp(tester, commercialMode: true);
 
-      // PLAY 024 v1.1 §2 — placeholder conversacional.
-      expect(
-        find.text('Pergunte sobre sua agenda...'),
-        findsOneWidget,
-      );
-      // Microfone presente dentro da caixa de comando.
-      expect(find.byKey(const Key('agenda_mic_button')), findsOneWidget);
+      // AJUSTE FINAL DA AGENDA — placeholder curto e objetivo.
+      expect(find.text('Pergunte sobre sua agenda...'), findsOneWidget);
+      // A identidade do DJ permanece como marca discreta na faixa.
+      expect(find.byKey(const Key('agenda_quick_ask_mark')), findsOneWidget);
     });
 
-    testWidgets('ao focar o campo, a saudação desaparece (como ChatGPT)', (
+    testWidgets('não tem microfone nem avatar: voz e conversa ficam na tela '
+        'do DJ PRO AI', (tester) async {
+      await pumpAgendaApp(tester, commercialMode: true);
+
+      // O que saiu da Agenda quando o card virou faixa compacta: microfone,
+      // avatar 3D e saudação conversacional. Tudo isso vive em `/assistant`.
+      expect(find.byKey(const Key('agenda_mic_button')), findsNothing);
+      expect(find.byKey(const Key('agenda_intelligence_greeting')), findsNothing);
+      expect(find.text('Bom dia, Marcelo.'), findsNothing);
+      expect(find.text('Sua agenda está pronta.'), findsNothing);
+    });
+
+    testWidgets('focar o campo não abre conversa: a faixa segue de uma linha', (
       tester,
     ) async {
       await pumpAgendaApp(tester, commercialMode: true);
 
-      // Saudação v1.1 enxuta — presente no repouso.
-      expect(find.text('Bom dia, Marcelo.'), findsOneWidget);
-      expect(find.text('Sua agenda está pronta.'), findsOneWidget);
+      final before = tester.getRect(find.byType(AgendaQuickAskBar));
 
       await tester.ensureVisible(find.byKey(const Key('agenda_query_field')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('agenda_query_field')));
       await tester.pumpAndSettle();
 
-      // Ao focar, a saudação some e o cursor fica pronto.
-      expect(find.text('Bom dia, Marcelo.'), findsNothing);
-      expect(find.text('Sua agenda está pronta.'), findsNothing);
       final field = tester.widget<TextField>(
         find.byKey(const Key('agenda_query_field')),
       );
       expect(field.focusNode!.hasFocus, isTrue);
-    });
-
-    testWidgets('tocar o microfone degrada com segurança (sem exceção)', (
-      tester,
-    ) async {
-      await pumpAgendaApp(tester, commercialMode: true);
-
-      // Em ambiente de teste (VM) não há reconhecedor nativo; o toque deve
-      // degradar graciosamente, sem lançar exceção nem travar.
-      await tester.ensureVisible(find.byKey(const Key('agenda_mic_button')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('agenda_mic_button')));
-      await tester.pumpAndSettle();
-
+      // Sem saudação, sem avatar, sem expansão: continua uma faixa compacta.
+      expect(
+        tester.getRect(find.byType(AgendaQuickAskBar)).height,
+        before.height,
+      );
       expect(tester.takeException(), isNull);
     });
   });
@@ -323,26 +333,27 @@ void main() {
     testWidgets('bloco persistido expõe Editar/Duplicar/Excluir no modal', (
       tester,
     ) async {
-      await pumpAgendaApp(tester, blocks: [_sampleBlock()]);
+      await pumpAgendaApp(tester, blocks: [_sampleBlock()], today: _today);
 
-      final title = find.text('Montagem de palco');
+      final title = inAgendaDayPanel(find.text('Montagem de palco'));
       await tester.ensureVisible(title);
       await tester.pumpAndSettle();
       await tester.tap(title);
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('agenda_modal_edit')), findsOneWidget);
-      expect(
-        find.byKey(const Key('agenda_modal_duplicate')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('agenda_modal_duplicate')), findsOneWidget);
       expect(find.byKey(const Key('agenda_modal_delete')), findsOneWidget);
     });
 
     testWidgets('Editar abre a tela de criação (reutilizada)', (tester) async {
-      await pumpAgendaApp(tester, blocks: [_sampleBlock(id: 'block-1')]);
+      await pumpAgendaApp(
+        tester,
+        blocks: [_sampleBlock(id: 'block-1')],
+        today: _today,
+      );
 
-      final title = find.text('Montagem de palco');
+      final title = inAgendaDayPanel(find.text('Montagem de palco'));
       await tester.ensureVisible(title);
       await tester.pumpAndSettle();
       await tester.tap(title);
@@ -362,9 +373,10 @@ void main() {
       final container = await pumpAgendaApp(
         tester,
         blocks: [_sampleBlock(id: 'block-X')],
+        today: _today,
       );
 
-      final title = find.text('Montagem de palco');
+      final title = inAgendaDayPanel(find.text('Montagem de palco'));
       await tester.ensureVisible(title);
       await tester.pumpAndSettle();
       await tester.tap(title);
@@ -393,44 +405,49 @@ void main() {
       expect(find.byKey(const Key('agenda_modal_delete')), findsNothing);
     });
 
-    testWidgets('Duplicar abre a tela de criação pré-preenchida para salvar novo', (
-      tester,
-    ) async {
-      final container = await pumpAgendaApp(
-        tester,
-        blocks: [_sampleBlock(id: 'block-1')],
-      );
+    testWidgets(
+      'Duplicar abre a tela de criação pré-preenchida para salvar novo',
+      (tester) async {
+        final container = await pumpAgendaApp(
+          tester,
+          blocks: [_sampleBlock(id: 'block-1')],
+          today: _today,
+        );
 
-      final title = find.text('Montagem de palco');
-      await tester.ensureVisible(title);
-      await tester.pumpAndSettle();
-      await tester.tap(title);
-      await tester.pumpAndSettle();
+        final title = inAgendaDayPanel(find.text('Montagem de palco'));
+        await tester.ensureVisible(title);
+        await tester.pumpAndSettle();
+        await tester.tap(title);
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('agenda_modal_duplicate')));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('agenda_modal_duplicate')));
+        await tester.pumpAndSettle();
 
-      // PLAY FINAL §2 — DUPLICAR abre a MESMA tela de criação (novo registro)
-      // com os dados de origem carregados; ainda NÃO cria cópia ao duplicar.
-      expect(find.text('Novo bloqueio'), findsOneWidget);
-      // O campo de título está pré-preenchido com o texto de origem.
-      final titleField = find.descendant(
-        of: find.byKey(const Key('agenda_block_title_field')),
-        matching: find.byType(TextField),
-      );
-      expect(titleField, findsOneWidget);
-      expect(tester.widget<TextField>(titleField).controller!.text, 'Montagem de palco');
+        // PLAY FINAL §2 — DUPLICAR abre a MESMA tela de criação (novo registro)
+        // com os dados de origem carregados; ainda NÃO cria cópia ao duplicar.
+        expect(find.text('Novo bloqueio'), findsOneWidget);
+        // O campo de título está pré-preenchido com o texto de origem.
+        final titleField = find.descendant(
+          of: find.byKey(const Key('agenda_block_title_field')),
+          matching: find.byType(TextField),
+        );
+        expect(titleField, findsOneWidget);
+        expect(
+          tester.widget<TextField>(titleField).controller!.text,
+          'Montagem de palco',
+        );
 
-      // Ainda não há uma cópia persistida até salvar.
-      expect(container.read(agendaBlocksProvider).value!.length, 1);
-    });
+        // Ainda não há uma cópia persistida até salvar.
+        expect(container.read(agendaBlocksProvider).value!.length, 1);
+      },
+    );
 
     testWidgets('fechar o modal tocando a barreira permite reabrir (toggle)', (
       tester,
     ) async {
-      await pumpAgendaApp(tester, blocks: [_sampleBlock()]);
+      await pumpAgendaApp(tester, blocks: [_sampleBlock()], today: _today);
 
-      final title = find.text('Montagem de palco');
+      final title = inAgendaDayPanel(find.text('Montagem de palco'));
       await tester.ensureVisible(title);
       await tester.pumpAndSettle();
       await tester.tap(title);
@@ -457,7 +474,9 @@ void main() {
         // sem origem persistida — não podem ser editados.
         final container = await pumpAgendaApp(tester, commercialMode: true);
 
-        final demoTitle = find.text('Convenção Anual da Alfa Group');
+        final demoTitle = inAgendaDayPanel(
+          find.text('Convenção Anual da Alfa Group'),
+        );
         await tester.ensureVisible(demoTitle);
         await tester.pumpAndSettle();
         await tester.tap(demoTitle);
@@ -469,7 +488,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.text('Este compromisso faz parte da demonstração do EventPRO.'),
+          find.text('Este compromisso faz parte da demonstração do OPPERAI.'),
           findsOneWidget,
         );
         // Não há Editar/Excluir (a MASTER não é modificável).

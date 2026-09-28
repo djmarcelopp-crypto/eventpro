@@ -60,7 +60,7 @@ class AgendaproDemoScenario {
   }
 
   /// Conjunto PERSONAL (vida pessoal) — apenas no modo LIFE. Complementa a
-  /// agenda completa "Empresa + Vida Pessoal" do EventPRO (PLAY 025).
+  /// agenda completa "Empresa + Vida Pessoal" do OPPERAI (PLAY 025).
   static List<AgendaOccupancy> buildPersonal(DateTime today) {
     final day = DateTime(today.year, today.month, today.day);
 

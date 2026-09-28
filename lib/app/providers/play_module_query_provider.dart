@@ -1,0 +1,77 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:eventpro/features/agenda/assistant/agenda_assistant_read_adapter.dart';
+import 'package:eventpro/features/agenda/assistant/local_agenda_tools.dart';
+import 'package:eventpro/features/agenda/providers/agenda_block_repository_provider.dart';
+import 'package:eventpro/features/agenda/utils/agenda_query_service.dart';
+import 'package:eventpro/features/assistant/domain/play_agenda_tools/play_agenda_tools.dart';
+import 'package:eventpro/features/assistant/domain/play_module_query/play_module_query.dart';
+import 'package:eventpro/features/assistant/models/assistant_read_query.dart';
+import 'package:eventpro/features/assistant/services/agenda_tools_query_port.dart';
+import 'package:eventpro/features/assistant/services/local_play_module_query_service.dart';
+import 'package:eventpro/features/assistant/services/local_assistant_read_gateway.dart';
+import 'package:eventpro/features/clients/assistant/client_assistant_read_adapter.dart';
+import 'package:eventpro/features/clients/providers/client_repository_provider.dart';
+import 'package:eventpro/features/clients/utils/client_query_service.dart';
+import 'package:eventpro/features/equipment/assistant/equipment_assistant_read_adapter.dart';
+import 'package:eventpro/features/equipment/providers/equipment_availability_service_provider.dart';
+import 'package:eventpro/features/equipment/providers/equipment_category_repository_provider.dart';
+import 'package:eventpro/features/equipment/providers/equipment_repository_provider.dart';
+import 'package:eventpro/features/equipment/utils/equipment_query_service.dart';
+import 'package:eventpro/features/quotes/assistant/quote_assistant_read_adapter.dart';
+import 'package:eventpro/features/quotes/providers/quote_repository_provider.dart';
+import 'package:eventpro/features/quotes/utils/quote_query_service.dart';
+
+/// App composition root for PLAY multi-module structured reads.
+///
+/// Knows assistant contracts, per-module adapters and Drift repositories.
+/// PLAY widgets receive only [PlayModuleQueryPort] via constructor injection.
+final playModuleQueryPortProvider = Provider<PlayModuleQueryPort>((ref) {
+  final agendaQueryService = AgendaQueryService(
+    ref.watch(agendaBlockRepositoryProvider),
+    ref.watch(quoteRepositoryProvider),
+  );
+  final gateway = LocalAssistantReadGateway(
+    quoteAdapter: QuoteAssistantReadAdapter(
+      QuoteQueryService(ref.watch(quoteRepositoryProvider)),
+    ),
+    additionalAdapters: {
+      AssistantReadModules.client: ClientAssistantReadAdapter(
+        ClientQueryService(ref.watch(clientRepositoryProvider)),
+      ),
+      AssistantReadModules.agenda: AgendaAssistantReadAdapter(
+        agendaQueryService,
+      ),
+      // C5.11 — read-only Estoque/Equipamentos structured reads. Only
+      // allowlisted attributes reach the assistant stack; availability is the
+      // dynamic snapshot (peak quote demand vs stock), never persisted.
+      AssistantReadModules.equipment: EquipmentAssistantReadAdapter(
+        EquipmentQueryService(
+          equipmentRepository: ref.watch(equipmentRepositoryProvider),
+          categoryRepository: ref.watch(equipmentCategoryRepositoryProvider),
+          availabilityService: ref.watch(equipmentAvailabilityServiceProvider),
+        ),
+      ),
+    },
+  );
+  // FEATURE-025 — agenda reads are served by the DJ PRO AI tools, which read
+  // the same real services. Every other module keeps its adapter path.
+  return AgendaToolsQueryPort(
+    LocalPlayModuleQueryService(gateway: gateway),
+    agendaTools: ref.watch(playAgendaToolsProvider),
+  );
+});
+
+/// FEATURE-025 — the DJ PRO AI agenda tool surface (read-only).
+///
+/// Exposed separately from the module query port so the PLAY pipeline can ask
+/// the agenda something the current result page cannot answer (e.g. "o que vem
+/// depois desse evento?").
+final playAgendaToolsProvider = Provider<PlayAgendaToolPort>((ref) {
+  return LocalAgendaTools(
+    AgendaQueryService(
+      ref.watch(agendaBlockRepositoryProvider),
+      ref.watch(quoteRepositoryProvider),
+    ),
+  );
+});

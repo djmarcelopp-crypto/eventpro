@@ -9,6 +9,74 @@ abstract class AgendaCalendarBuilder {
   /// is stable across months.
   static const int gridSize = 42;
 
+  /// Ordem OFICIAL da semana no OPPERAI (padrão pt-BR, igual ao celular):
+  /// DOMINGO → SEGUNDA → TERÇA → QUARTA → QUINTA → SEXTA → SÁBADO.
+  static const List<String> weekDayLabels = [
+    'Dom',
+    'Seg',
+    'Ter',
+    'Qua',
+    'Qui',
+    'Sex',
+    'Sáb',
+  ];
+
+  /// Rótulos longos na MESMA ordem (índice 0 = Domingo).
+  static const List<String> weekDayLongLabels = [
+    'Domingo',
+    'Segunda-feira',
+    'Terça-feira',
+    'Quarta-feira',
+    'Quinta-feira',
+    'Sexta-feira',
+    'Sábado',
+  ];
+
+  /// Primeiro dia da semana oficial do OPPERAI. Fonte ÚNICA: os widgets da
+  /// Agenda consomem esta constante em vez de duplicarem a matemática.
+  static const int weekStartDay = DateTime.sunday;
+
+  /// Meses abreviados (pt-BR) para rótulos COMPACTOS de dia, na mesma fonte
+  /// única — usados pelo bloco PRÓXIMOS EVENTOS, que lista vários dias.
+  static const List<String> monthShortLabels = [
+    'jan',
+    'fev',
+    'mar',
+    'abr',
+    'mai',
+    'jun',
+    'jul',
+    'ago',
+    'set',
+    'out',
+    'nov',
+    'dez',
+  ];
+
+  /// Rótulo curto e legível de um dia (ex.: `Seg, 28 de set`), na ordem
+  /// oficial Dom→Sáb e na fonte única dos rótulos.
+  static String shortDateLabel(DateTime date) {
+    final weekDay = weekDayLabels[date.weekday % 7];
+    final month = monthShortLabels[date.month - 1];
+    return '$weekDay, ${date.day} de $month';
+  }
+
+  /// Coluna (0..6) de [date] na grade DOMINGO-first.
+  static int weekColumnOf(DateTime date) => date.weekday % 7;
+
+  /// Primeira célula da grade do mês de [month] (DOMINGO-first).
+  static DateTime gridStartFor(DateTime month) {
+    final first = DateTime(month.year, month.month);
+    return first.subtract(Duration(days: weekColumnOf(first)));
+  }
+
+  /// Total de células (múltiplo de 7) do mês de [month], DOMINGO-first.
+  static int gridLengthFor(DateTime month) {
+    final first = DateTime(month.year, month.month);
+    final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
+    return ((weekColumnOf(first) + daysInMonth + 6) ~/ 7) * 7;
+  }
+
   /// Builds all [gridSize] cells for the month that contains [reference].
   ///
   /// [firstDayOfWeek] uses `DateTime.weekday` numbering (1 = Monday, ...
@@ -17,20 +85,25 @@ abstract class AgendaCalendarBuilder {
   static List<AgendaMonthDay> buildForMonth({
     required DateTime reference,
     required List<AgendaOccupancy> occupancies,
-    int firstDayOfWeek = DateTime.sunday,
+    int firstDayOfWeek = weekStartDay,
   }) {
     final month = DateTime(reference.year, reference.month);
 
     final byCivilDate = _indexOccupanciesByCivilDate(occupancies);
 
     final leadingOffset = _leadingOffset(month.weekday, firstDayOfWeek);
-    final firstCell = DateTime(month.year, month.month, 1).subtract(
-      Duration(days: leadingOffset),
-    );
+    final firstCell = DateTime(
+      month.year,
+      month.month,
+      1,
+    ).subtract(Duration(days: leadingOffset));
 
     return List.generate(gridSize, (index) {
-      final date = DateTime(firstCell.year, firstCell.month, firstCell.day)
-          .add(Duration(days: index));
+      final date = DateTime(
+        firstCell.year,
+        firstCell.month,
+        firstCell.day,
+      ).add(Duration(days: index));
       final isInMonth = date.month == month.month;
       final key = _civilDateKeyOf(date);
       final dayOccurrences = byCivilDate[key] ?? const [];

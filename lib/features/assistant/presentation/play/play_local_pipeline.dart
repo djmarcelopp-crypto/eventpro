@@ -44,6 +44,7 @@ import '../../services/play_synthesis_orchestrator.dart';
 import '../../../../core/formatting/brazilian_date_format.dart';
 import 'play_agenda_action_handler.dart';
 import 'play_field_extractor.dart';
+import 'play_pipeline_result_assembler.dart';
 import 'play_natural_reply_composer.dart';
 import 'play_read_bundle.dart';
 import 'play_reply_selector.dart';
@@ -53,99 +54,11 @@ import 'play_turn_post_processor.dart';
 import 'play_turn_state.dart';
 import 'play_view_models.dart';
 
-/// Result of one PLAY local turn.
-///
-/// Read turns never mutate the ERP. CAMADA 2 adds the Agenda mutation turns:
-/// those set [altersErp] / [executes] **only** after the write port really
-/// confirmed the record, and answer from the local pipeline without any model.
-class PlayPipelineResult {
-  const PlayPipelineResult({
-    required this.replyText,
-    required this.intentType,
-    required this.toolId,
-    required this.correlationId,
-    this.confidenceLabel,
-    this.limitation,
-    this.operational,
-    this.commercial,
-    this.multimodal,
-    this.proposal,
-    this.lifecycle,
-    this.daily,
-    this.preparation,
-    this.brain,
-    this.orchestrator,
-    this.contextMemory,
-    this.operationalMemory,
-    this.dateResolution,
-    this.queryPlanner,
-    this.queryPlannerExecution,
-    this.synthesis,
-    this.executiveTimeline,
-    this.crossModuleInsights,
-    this.playResponseBuilder,
-    this.playResponseBuilderMetrics,
-    this.evidenceExplorer,
-    this.evidenceLinkCoverage,
-    this.decisionBrief,
-    this.guidedFollowUps,
-    this.followUpContinuation,
-    this.turnIntegrity,
-    this.groundedContextPack,
-    this.aiConsent,
-    this.modelSelection,
-    this.modelReplyUsed = false,
-    this.recommendations = const [],
-    this.insights = const [],
-    this.altersErp = false,
-    this.executes = false,
-  });
-
-  final String replyText;
-  final AssistantIntentType intentType;
-  final String toolId;
-  final String correlationId;
-  final String? confidenceLabel;
-  final String? limitation;
-  final PlayOperationalStateViewModel? operational;
-  final PlayCommercialSummaryViewModel? commercial;
-  final PlayMultimodalSummaryViewModel? multimodal;
-  final PlayProposalSummaryViewModel? proposal;
-  final PlayLifecycleSummaryViewModel? lifecycle;
-  final PlayDailyOperationsViewModel? daily;
-  final PlayPreparationViewModel? preparation;
-  final PlayEventBrainViewModel? brain;
-  final PlayOrchestratorDebugViewModel? orchestrator;
-  final PlayContextMemoryDebugViewModel? contextMemory;
-  final PlayOperationalMemoryDebugViewModel? operationalMemory;
-  final PlayDateResolutionDebugViewModel? dateResolution;
-  final PlayQueryPlannerDebugViewModel? queryPlanner;
-  final PlayQueryPlannerExecutionResult? queryPlannerExecution;
-  final PlaySynthesisDebugViewModel? synthesis;
-  final PlayExecutiveTimelineDebugViewModel? executiveTimeline;
-  final PlayCrossModuleInsightsDebugViewModel? crossModuleInsights;
-  final PlayResponseBuilderDebugViewModel? playResponseBuilder;
-  final PlayResponseBuilderTurnMetrics? playResponseBuilderMetrics;
-  final PlayEvidenceExplorerResult? evidenceExplorer;
-  final PlayEvidenceLinkCoverageResult? evidenceLinkCoverage;
-  final PlayDecisionBriefResult? decisionBrief;
-  final PlayGuidedFollowUpsResult? guidedFollowUps;
-  final PlayFollowUpContinuationResult? followUpContinuation;
-  final PlayTurnIntegrityResult? turnIntegrity;
-  final PlayGroundedContextPackResult? groundedContextPack;
-  final PlayAiConsentResult? aiConsent;
-
-  /// C5.4 — allowlisted context selection that fed the real LLM turn.
-  final PlayModelContextSelection? modelSelection;
-
-  /// C5.4 — the real LLM reply took over this turn (DeepSeek via secure
-  /// backend). When false, C4 local synthesis or the legacy composer replied.
-  final bool modelReplyUsed;
-  final List<PlayRecommendationViewModel> recommendations;
-  final List<PlayInsightViewModel> insights;
-  final bool altersErp;
-  final bool executes;
-}
+// CP-P8 — PlayPipelineResult mudou para arquivo proprio para que o
+// PlayPipelineResultAssembler pudesse monta-lo sem dependencia circular.
+// Re-exportado aqui para preservar quem importava o tipo por este arquivo.
+import 'play_pipeline_result.dart';
+export 'play_pipeline_result.dart';
 
 /// FEATURE-003 — local conversation pipeline:
 /// Classifier → Tool mock → Engine/Facade → Response text.
@@ -401,6 +314,10 @@ class PlayLocalPipeline {
   /// code that used to live inline in this class now lives in these two.
   static const PlayToolSelector _toolSelector = PlayToolSelector();
   static const PlayFieldExtractor _fieldExtractor = PlayFieldExtractor();
+
+  /// CP-P8 — the only place a PlayPipelineResult is shaped.
+  static const PlayPipelineResultAssembler _resultAssembler =
+      PlayPipelineResultAssembler();
 
   /// CP-P6 — the ordered FEATURE-015..022 chain of this turn.
   late final PlayTurnPostProcessor _postProcessor = PlayTurnPostProcessor(
@@ -1509,12 +1426,12 @@ class PlayLocalPipeline {
       _state.lastWindowClear = _executionIsClear(queryPlannerExecution);
     }
 
-    return PlayPipelineResult(
+    return _resultAssembler.forTurn(
       replyText: reply,
       intentType: primary.type,
       toolId: toolId,
       correlationId: correlationId,
-      confidenceLabel: translateConfidence(primary.confidence.score),
+      confidenceScore: primary.confidence.score,
       limitation: limitation,
       operational: operational,
       commercial: commercial,
@@ -1535,20 +1452,11 @@ class PlayLocalPipeline {
       crossModuleInsights: crossModuleInsightsVm,
       playResponseBuilder: playResponseBuilderVm,
       playResponseBuilderMetrics: playResponseBuilderMetrics,
-      evidenceExplorer: postProcessing.evidenceExplorer,
-      evidenceLinkCoverage: postProcessing.evidenceLinkCoverage,
-      decisionBrief: postProcessing.decisionBrief,
-      guidedFollowUps: postProcessing.guidedFollowUps,
-      followUpContinuation: postProcessing.followUpContinuation,
-      turnIntegrity: postProcessing.turnIntegrity,
-      groundedContextPack: postProcessing.groundedContextPack,
-      aiConsent: postProcessing.aiConsent,
+      postProcessing: postProcessing,
       modelSelection: modelSelection,
       modelReplyUsed: modelReplyText != null,
       recommendations: recommendations,
       insights: insights,
-      altersErp: false,
-      executes: false,
     );
   }
 
@@ -1578,12 +1486,9 @@ class PlayLocalPipeline {
             enabled: true,
           )
         : null;
-    return PlayPipelineResult(
+    return _resultAssembler.forAgendaAction(
       replyText: replyText,
-      intentType: AssistantIntentType.createEvent,
-      toolId: PlayAgendaActionId.createEvent.wireName,
       correlationId: correlationId,
-      confidenceLabel: translateConfidence(0.9),
       operationalMemory: operationalMemoryVm,
       altersErp: altersErp,
       executes: executes,
@@ -1613,15 +1518,12 @@ class PlayLocalPipeline {
             enabled: true,
           )
         : null;
-    return PlayPipelineResult(
+    return _resultAssembler.forEarlyReply(
       replyText: replyText,
       intentType: intentType,
       toolId: toolId,
       correlationId: correlationId,
-      confidenceLabel: translateConfidence(0.0),
       operationalMemory: operationalMemoryVm,
-      altersErp: false,
-      executes: false,
     );
   }
 

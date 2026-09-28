@@ -41,8 +41,8 @@ import '../../services/local_play_query_planner_executor.dart';
 import '../../services/local_play_synthesis_orchestrator.dart';
 import '../../services/play_model_orchestrator.dart';
 import '../../services/play_synthesis_orchestrator.dart';
-import '../../utils/assistant_text_normalizer.dart';
 import '../../../../core/formatting/brazilian_date_format.dart';
+import 'play_agenda_action_handler.dart';
 import 'play_field_extractor.dart';
 import 'play_natural_reply_composer.dart';
 import 'play_read_bundle.dart';
@@ -420,12 +420,10 @@ class PlayLocalPipeline {
     clock: _clock,
   );
 
-  /// CAMADA 2 — deterministic Agenda mutation grammar. Pure and injectable;
-  /// never uses the model to decide that something must be written.
-  static const PlayAgendaActionIntentResolver _agendaActionIntent =
-      PlayAgendaActionIntentResolver();
-  late final PlayAgendaActionFieldExtractor _agendaActionFields =
-      PlayAgendaActionFieldExtractor(clock: _clock);
+  /// CP-P7 — the CAMADA 2 Agenda mutation flow (the grammar fields it used to
+  /// own moved with it into [PlayAgendaActionHandler]).
+  late final PlayAgendaActionHandler _agendaActionHandler =
+      PlayAgendaActionHandler(clock: _clock);
 
   LocalContextMemoryFacade get contextMemory => _contextMemory;
   LocalExecutiveTimelineFacade get executiveTimeline => _executiveTimeline;
@@ -472,11 +470,26 @@ class PlayLocalPipeline {
     // CAMADA 2 — DJ PRO AI AÇÃO. An explicit Agenda mutation is resolved here,
     // before any read/casual routing: it must never be answered by the
     // conversational fallback ("Quer que eu consulte algo no OPPERAI?").
-    final agendaActionTurn = await _handleAgendaActionTurn(
-      rawText: rawText,
-      correlationId: correlationId,
+    final agendaActionTurn = await _agendaActionHandler.handleTurn(
+      PlayAgendaActionTurnInput(
+        rawText: rawText,
+        correlationId: correlationId,
+        port: _agendaActions,
+        enabled: _capabilities.canExecuteCreateEvent,
+        state: _state,
+      ),
     );
-    if (agendaActionTurn != null) return agendaActionTurn;
+    if (agendaActionTurn != null) {
+      // CP-P7 — the handler decides the answer; shaping it into the result
+      // stays here, next to PlayPipelineResult.
+      return _agendaActionResult(
+        replyText: agendaActionTurn.replyText,
+        correlationId: correlationId,
+        userText: rawText,
+        altersErp: agendaActionTurn.altersErp,
+        executes: agendaActionTurn.executes,
+      );
+    }
 
     // CP-P2 — normalization, classification and the security gates live in
     // [PlayTurnGateway]. It runs after the Agenda action gate above and before
@@ -1536,233 +1549,6 @@ class PlayLocalPipeline {
       insights: insights,
       altersErp: false,
       executes: false,
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // CAMADA 2 — AGENDA ACTION FLOW
-  // INTENT → VALIDATION → CONFLICT → CONFIRMATION → EXECUTE → VERIFY.
-  // Returns null when the turn is not an Agenda mutation, so the read pipeline
-  // and the conversational path keep their exact previous behavior.
-  // ---------------------------------------------------------------------------
-
-  Future<PlayPipelineResult?> _handleAgendaActionTurn({
-    required String rawText,
-    required String correlationId,
-  }) async {
-    final port = _agendaActions;
-    if (port == null || !_capabilities.canExecuteCreateEvent) return null;
-
-    final folded = AssistantTextNormalizer.fold(rawText).trim();
-    if (folded.isEmpty) return null;
-
-    final pending = _state.pendingAgendaAction;
-    if (pending != null) {
-      if (PlayAgendaActionSession.isDenial(folded)) {
-        _state.pendingAgendaAction = null;
-        return _agendaActionResult(
-          replyText: 'Entendido. Não vou criar esse evento na agenda.',
-          correlationId: correlationId,
-          userText: rawText,
-        );
-      }
-      if (PlayAgendaActionSession.isAffirmation(folded) &&
-          pending.awaitingConfirmation) {
-        return _executeAgendaAction(
-          pending: pending,
-          port: port,
-          correlationId: correlationId,
-          userText: rawText,
-        );
-      }
-    }
-
-    final intent = _agendaActionIntent.resolve(rawText);
-    if (pending == null && !intent.isMutation) return null;
-
-    if (pending == null && intent.kind != PlayAgendaActionKind.createEvent) {
-      // EDIT/CANCEL are the next checkpoint. Nothing is written and the DJ says
-      // so instead of pretending (or falling back to a generic questionnaire).
-      return _agendaActionResult(
-        replyText: intent.kind == PlayAgendaActionKind.cancelEvent
-            ? 'Ainda não consigo cancelar eventos pela agenda nesta versão. '
-                  'Nada foi alterado.'
-            : 'Ainda não consigo alterar eventos pela agenda nesta versão. '
-                  'Nada foi alterado.',
-        correlationId: correlationId,
-        userText: rawText,
-      );
-    }
-
-    // The slot the DJ has just asked for decides how a bare value in this turn
-    // is read: an answer to "E o horário de término?" is the end, and can never
-    // overwrite the start the user already informed.
-    final fields = _agendaActionFields.extract(
-      rawText,
-      answering: pending?.pendingSlot,
-    );
-
-    if (pending != null && !intent.isMutation) {
-      // A new consultation ("como está minha agenda?", "e a equipe?") ends the
-      // draft: the partial event is dropped so the DJ answers what was asked.
-      if (_agendaActionIntent.looksLikeConsultation(rawText)) {
-        _state.pendingAgendaAction = null;
-        return null;
-      }
-      if (fields.isEmpty) {
-        // The user did try to answer, but with something the extractor cannot
-        // read ("duas horas depois"). Nothing is guessed and the partial event
-        // is kept — the DJ asks again instead of restarting the conversation.
-        _state.pendingAgendaAction = pending.withAwaitingConfirmation(false);
-        return _agendaActionResult(
-          replyText:
-              'Desculpe, não consegui entender. '
-              '${pending.nextQuestion ?? 'Pode repetir essa informação?'}',
-          correlationId: correlationId,
-          userText: rawText,
-        );
-      }
-    }
-
-    final session = (pending ?? const PlayAgendaActionSession()).merge(fields);
-    return _advanceAgendaAction(
-      session: session,
-      port: port,
-      correlationId: correlationId,
-      userText: rawText,
-    );
-  }
-
-  /// Asks exactly what is missing, reports a real conflict, or presents what
-  /// would be created and waits for confirmation. Never writes.
-  Future<PlayPipelineResult> _advanceAgendaAction({
-    required PlayAgendaActionSession session,
-    required PlayAgendaActionPort port,
-    required String correlationId,
-    required String userText,
-  }) async {
-    final question = session.nextQuestion;
-    if (question != null) {
-      _state.pendingAgendaAction = session.withAwaitingConfirmation(false);
-      return _agendaActionResult(
-        replyText: question,
-        correlationId: correlationId,
-        userText: userText,
-      );
-    }
-
-    final plan = await port.prepare(
-      request: session.toRequest(),
-      enabled: true,
-    );
-
-    switch (plan.state) {
-      case PlayAgendaActionState.invalid:
-        // An inverted window is asked again instead of being written.
-        final cleaned = plan.missingFields.contains('end')
-            ? session.withoutEnd()
-            : session;
-        _state.pendingAgendaAction = cleaned.withAwaitingConfirmation(false);
-        return _agendaActionResult(
-          replyText:
-              cleaned.nextQuestion ??
-              'Preciso de mais uma informação para seguir.',
-          correlationId: correlationId,
-          userText: userText,
-        );
-      case PlayAgendaActionState.conflict:
-        _state.pendingAgendaAction = session.withAwaitingConfirmation(false);
-        return _agendaActionResult(
-          replyText:
-              'Esse horário colide com ${plan.conflictTitles.join(', ')}. '
-              'Quer que eu ajuste o horário antes de criar?',
-          correlationId: correlationId,
-          userText: userText,
-        );
-      case PlayAgendaActionState.awaitingConfirmation:
-        _state.pendingAgendaAction = session.withAwaitingConfirmation(true);
-        // The preview is the payload itself: the same renderer and the same
-        // request that would be executed.
-        return _agendaActionResult(
-          replyText: plan.summary,
-          correlationId: correlationId,
-          userText: userText,
-        );
-      case PlayAgendaActionState.executing:
-      case PlayAgendaActionState.executed:
-      case PlayAgendaActionState.failed:
-        _state.pendingAgendaAction = null;
-        return _agendaActionResult(
-          replyText:
-              'Não consegui preparar essa criação na agenda. Nada foi alterado.',
-          correlationId: correlationId,
-          userText: userText,
-        );
-    }
-  }
-
-  /// Executes a confirmed creation. Re-checks conflicts first (the agenda may
-  /// have changed since the preview) and only reports success when the write
-  /// port really confirmed the record.
-  Future<PlayPipelineResult> _executeAgendaAction({
-    required PlayAgendaActionSession pending,
-    required PlayAgendaActionPort port,
-    required String correlationId,
-    required String userText,
-  }) async {
-    final plan = await port.prepare(
-      request: pending.toRequest(),
-      enabled: true,
-    );
-
-    if (plan.isBlocked) {
-      final cleared = plan.state == PlayAgendaActionState.invalid
-          ? pending.withoutEnd()
-          : pending;
-      final waiting = cleared.withAwaitingConfirmation(false);
-      _state.pendingAgendaAction = waiting;
-      return _agendaActionResult(
-        replyText: plan.state == PlayAgendaActionState.conflict
-            ? 'Antes de criar, esse horário passou a colidir com '
-                  '${plan.conflictTitles.join(', ')}. Quer ajustar o horário?'
-            : (waiting.nextQuestion ??
-                  'Preciso de mais uma informação para seguir.'),
-        correlationId: correlationId,
-        userText: userText,
-      );
-    }
-
-    final result = await port.execute(plan: plan, userConfirmed: true);
-    _state.pendingAgendaAction = null;
-
-    if (result.succeeded) {
-      // Success is reported from the record the write port read back from the
-      // Agenda — never from the intent that was prepared.
-      final verified = result.verified;
-      final summary = verified == null
-          ? pending.describe()
-          : PlayAgendaEventSummary.description(
-              title: verified.title,
-              start: verified.start,
-              end: verified.end,
-              venue: pending.venue,
-            );
-      return _agendaActionResult(
-        replyText: 'Evento criado com sucesso: $summary.',
-        correlationId: correlationId,
-        userText: userText,
-        altersErp: true,
-        executes: true,
-      );
-    }
-
-    return _agendaActionResult(
-      replyText:
-          'Não consegui criar o evento porque '
-          '${result.failureReason ?? 'a agenda não confirmou a gravação'}. '
-          'Nada foi alterado.',
-      correlationId: correlationId,
-      userText: userText,
     );
   }
 

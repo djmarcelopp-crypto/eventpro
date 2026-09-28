@@ -946,11 +946,21 @@ void main() {
       expect(src.contains('consentGeneration'), isFalse);
     });
     test('52 pipeline prepareDisclosure exactly once', () {
-      final src = File(
+      // CP-P6 — a cadeia FEATURE-015..022 (e portanto prepareDisclosure) foi
+      // movida do pipeline para PlayTurnPostProcessor, preservando uma única
+      // chamada por turno. A guarda acompanha o novo local e continua exigindo
+      // que a chamada não se duplique nem reapareça no pipeline.
+      final pipeline = File(
         'lib/features/assistant/presentation/play/play_local_pipeline.dart',
       ).readAsStringSync();
-      expect('prepareDisclosure('.allMatches(src).length, 1);
-      expect(src.contains('consentGeneration: 0'), isFalse);
+      final postProcessor = File(
+        'lib/features/assistant/presentation/play/'
+        'play_turn_post_processor.dart',
+      ).readAsStringSync();
+      expect('prepareDisclosure('.allMatches(pipeline).length, 0);
+      expect('prepareDisclosure('.allMatches(postProcessor).length, 1);
+      expect(pipeline.contains('consentGeneration: 0'), isFalse);
+      expect(postProcessor.contains('consentGeneration: 0'), isFalse);
     });
     test('53 controller does not call prepareDisclosure', () {
       final src = File(

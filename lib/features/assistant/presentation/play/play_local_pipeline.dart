@@ -49,6 +49,7 @@ import 'play_read_bundle.dart';
 import 'play_reply_selector.dart';
 import 'play_tool_selector.dart';
 import 'play_turn_gateway.dart';
+import 'play_turn_post_processor.dart';
 import 'play_turn_state.dart';
 import 'play_view_models.dart';
 
@@ -400,6 +401,18 @@ class PlayLocalPipeline {
   /// code that used to live inline in this class now lives in these two.
   static const PlayToolSelector _toolSelector = PlayToolSelector();
   static const PlayFieldExtractor _fieldExtractor = PlayFieldExtractor();
+
+  /// CP-P6 — the ordered FEATURE-015..022 chain of this turn.
+  late final PlayTurnPostProcessor _postProcessor = PlayTurnPostProcessor(
+    evidenceExplorerFacade: _playEvidenceExplorer,
+    evidenceLinkCoverageFacade: _playEvidenceLinkCoverage,
+    decisionBriefFacade: _playDecisionBrief,
+    guidedFollowUpsFacade: _playGuidedFollowUps,
+    followUpContinuityFacade: _playFollowUpContinuity,
+    turnIntegrityFacade: _playTurnIntegrity,
+    groundedContextPackFacade: _playGroundedContextPack,
+    aiConsentFacade: _playAiConsent,
+  );
 
   /// CP-P4 — the CP-2 speech precedence and the conversational helpers it uses.
   late final PlayReplySelector _replySelector = PlayReplySelector(
@@ -1417,100 +1430,20 @@ class PlayLocalPipeline {
       ),
     );
 
-    // FEATURE-015 — always exactly once per turn (facade decides engine).
-    final evidenceExplorer = _playEvidenceExplorer.explore(
-      PlayEvidenceExplorerInput(
-        messageId: evidenceMessageId,
+    // FEATURE-015..022 — the ordered post-processing chain lives in
+    // [PlayTurnPostProcessor]; it runs here, in the exact position and order
+    // the inline chain used to occupy.
+    final postProcessing = _postProcessor.process(
+      PlayTurnPostProcessingInput(
+        evidenceMessageId: evidenceMessageId,
         blueprint: responseBlueprint,
         correlationId: correlationId,
-      ),
-    );
-
-    // FEATURE-019 — always exactly once after 015 and before 016.
-    // readQuote: empty references (public ORC number is never a navigable entityId).
-    final evidenceLinkCoverage = _playEvidenceLinkCoverage.compose(
-      PlayEvidenceLinkCoverageInput(
-        messageId: evidenceMessageId,
-        correlationId: correlationId,
-        references: isReadQuote ? const [] : toolReferences,
-        evidenceResult: evidenceExplorer,
-      ),
-    );
-
-    // FEATURE-016 — always exactly once per turn (facade decides engine).
-    // Input remains evidenceExplorer only — never receives FEATURE-019 coverage.
-    final decisionBrief = _playDecisionBrief.compose(
-      PlayDecisionBriefInput(
-        messageId: evidenceMessageId,
-        blueprint: responseBlueprint,
-        evidenceResult: evidenceExplorer,
-        correlationId: correlationId,
-      ),
-    );
-
-    // FEATURE-017 — always exactly once per turn (facade decides engine).
-    final guidedFollowUps = _playGuidedFollowUps.compose(
-      PlayGuidedFollowUpsInput(
-        messageId: evidenceMessageId,
-        blueprint: responseBlueprint,
-        evidenceResult: evidenceExplorer,
-        decisionBriefResult: decisionBrief,
-        correlationId: correlationId,
-      ),
-    );
-
-    // FEATURE-018 — always exactly once per normal turn that reaches this stage.
-    final followUpContinuation = _playFollowUpContinuity.compose(
-      PlayFollowUpContinuationInput(
+        isReadQuote: isReadQuote,
+        toolReferences: toolReferences,
         followUpAnchor: followUpAnchor,
         originState: originState,
         userMessageId: userMessageId,
-        playMessageId: evidenceMessageId,
-        correlationId: correlationId,
-      ),
-    );
-
-    // FEATURE-020 — always exactly once after 018 (structural integrity only).
-    final turnIntegrity = _playTurnIntegrity.compose(
-      PlayTurnIntegrityInput(
-        playMessageId: evidenceMessageId,
-        userMessageId: userMessageId,
-        correlationId: correlationId,
-        evidenceResult: evidenceExplorer,
-        linkCoverageResult: evidenceLinkCoverage,
-        decisionBriefResult: decisionBrief,
-        guidedFollowUpsResult: guidedFollowUps,
-        continuationResult: followUpContinuation,
-      ),
-    );
-
-    // FEATURE-021 — always exactly once after 020 (grounded pack; no transmission).
-    final groundedContextPack = _playGroundedContextPack.compose(
-      PlayGroundedContextPackInput(
-        playMessageId: evidenceMessageId,
-        userMessageId: userMessageId,
-        correlationId: correlationId,
         compositionResult: responseHandoff.result,
-        evidenceResult: evidenceExplorer,
-        linkCoverageResult: evidenceLinkCoverage,
-        decisionBriefResult: decisionBrief,
-        continuationResult: followUpContinuation,
-        turnIntegrityResult: turnIntegrity,
-      ),
-    );
-
-    // FEATURE-022 — prepareDisclosure exactly once after 021 (no transmission).
-    final projection = const PlayAiConsentPackProjectionAdapter().project(
-      groundedContextPack,
-      playMessageId: evidenceMessageId,
-      correlationId: correlationId,
-    );
-    // Disclosure does not authorize; generation stays on controller decisions.
-    final aiConsent = _playAiConsent.prepareDisclosure(
-      PlayAiConsentPrepareInput(
-        playMessageId: evidenceMessageId,
-        correlationId: correlationId,
-        projection: projection,
         destination: _aiConsentDestination,
       ),
     );
@@ -1589,14 +1522,14 @@ class PlayLocalPipeline {
       crossModuleInsights: crossModuleInsightsVm,
       playResponseBuilder: playResponseBuilderVm,
       playResponseBuilderMetrics: playResponseBuilderMetrics,
-      evidenceExplorer: evidenceExplorer,
-      evidenceLinkCoverage: evidenceLinkCoverage,
-      decisionBrief: decisionBrief,
-      guidedFollowUps: guidedFollowUps,
-      followUpContinuation: followUpContinuation,
-      turnIntegrity: turnIntegrity,
-      groundedContextPack: groundedContextPack,
-      aiConsent: aiConsent,
+      evidenceExplorer: postProcessing.evidenceExplorer,
+      evidenceLinkCoverage: postProcessing.evidenceLinkCoverage,
+      decisionBrief: postProcessing.decisionBrief,
+      guidedFollowUps: postProcessing.guidedFollowUps,
+      followUpContinuation: postProcessing.followUpContinuation,
+      turnIntegrity: postProcessing.turnIntegrity,
+      groundedContextPack: postProcessing.groundedContextPack,
+      aiConsent: postProcessing.aiConsent,
       modelSelection: modelSelection,
       modelReplyUsed: modelReplyText != null,
       recommendations: recommendations,

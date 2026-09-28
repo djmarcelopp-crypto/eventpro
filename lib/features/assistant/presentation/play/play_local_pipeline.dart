@@ -41,11 +41,11 @@ import '../../services/local_play_query_planner_executor.dart';
 import '../../services/local_play_synthesis_orchestrator.dart';
 import '../../services/play_model_orchestrator.dart';
 import '../../services/play_synthesis_orchestrator.dart';
-import '../../domain/tool_registry/tool_registry.dart';
 import '../../utils/assistant_text_normalizer.dart';
 import '../../../../core/formatting/brazilian_date_format.dart';
 import 'play_field_extractor.dart';
 import 'play_natural_reply_composer.dart';
+import 'play_reply_selector.dart';
 import 'play_tool_selector.dart';
 import 'play_turn_gateway.dart';
 import 'play_turn_state.dart';
@@ -399,6 +399,12 @@ class PlayLocalPipeline {
   /// code that used to live inline in this class now lives in these two.
   static const PlayToolSelector _toolSelector = PlayToolSelector();
   static const PlayFieldExtractor _fieldExtractor = PlayFieldExtractor();
+
+  /// CP-P4 — the CP-2 speech precedence and the conversational helpers it uses.
+  late final PlayReplySelector _replySelector = PlayReplySelector(
+    capabilities: _capabilities,
+    clock: _clock,
+  );
 
   /// CAMADA 2 — deterministic Agenda mutation grammar. Pure and injectable;
   /// never uses the model to decide that something must be written.
@@ -1425,45 +1431,35 @@ class PlayLocalPipeline {
     final intentLabel = LocalAssistantResponseBuilder.labelForIntent(
       primary.type,
     );
-    // CP-2 — a turn the social vocabulary FULLY explains ("kkkk", "show",
-    // "que legal") is conversation first: the register wins over a coincidental
-    // operational keyword match. A bare "show" is an acknowledgement, while
-    // "show do Rancho amanhã" keeps leftover tokens and stays operational, so
-    // the guard is what makes this safe.
-    final socialReply = socialIntent != null && socialIntent.isSocial
-        ? const PlaySocialReplyComposer().compose(
-            kind: socialIntent.kind,
-            now: _clock(),
-            introduced: _state.assistantTurns > 0,
-            assistantTurns: _state.assistantTurns,
-            capabilities: _capabilities,
-            positioning: _positioningContext(),
-          )
-        : null;
-    final reply =
-        modelReplyText ??
-        socialReply ??
-        (synthesisHandoff != null
-            ? synthesisHandoff.replyText
-            : isCasualTurn
-            ? _composeCasualReply(folded)
-            : _composeReply(
-                intentLabel: intentLabel,
-                quoteSummaryBody: quoteSummaryBody,
-                commercial: commercial,
-                operational: operational,
-                multimodal: multimodal,
-                proposal: proposal,
-                lifecycle: lifecycle,
-                daily: daily,
-                preparation: preparation,
-                brain: brain,
-                orchestrator: orchestrator,
-                limitation: limitation,
-                capabilities: _capabilities,
-                blueprint: responseBlueprint,
-                sourceText: effectiveText,
-              ));
+    // CP-P4 — the CP-2 speech precedence (model → social → synthesis → casual →
+    // structured) lives in [PlayReplySelector]; it runs here, in the exact
+    // position the inline chain used to occupy. The structured composer stays
+    // in this class and is reached lazily through the callback.
+    final reply = _replySelector.select(
+      modelReplyText: modelReplyText,
+      socialIntent: socialIntent,
+      synthesisHandoff: synthesisHandoff,
+      isCasualTurn: isCasualTurn,
+      folded: folded,
+      state: _state,
+      composeStructured: () => _composeReply(
+        intentLabel: intentLabel,
+        quoteSummaryBody: quoteSummaryBody,
+        commercial: commercial,
+        operational: operational,
+        multimodal: multimodal,
+        proposal: proposal,
+        lifecycle: lifecycle,
+        daily: daily,
+        preparation: preparation,
+        brain: brain,
+        orchestrator: orchestrator,
+        limitation: limitation,
+        capabilities: _capabilities,
+        blueprint: responseBlueprint,
+        sourceText: effectiveText,
+      ),
+    );
 
     // FEATURE-015 — always exactly once per turn (facade decides engine).
     final evidenceExplorer = _playEvidenceExplorer.explore(
@@ -2008,90 +2004,6 @@ class PlayLocalPipeline {
     return PlayContext(summaries: List.unmodifiable(summaries));
   }
 
-  /// C5.5 / FEATURE-023 — conversational fallback for casual turns when the real
-  /// model is unavailable. Never exposes intent classification, limitations,
-  /// sources or the "no automatic action" report — those belong to the
-  /// operational path.
-  ///
-  /// Introduces the assistant only on the first reply of a conversation. After
-  /// that, a courteous acknowledgement gets a short natural answer instead of a
-  /// fresh self-introduction.
-  String _composeCasualReply(String folded) {
-    if (!_capabilities.canPlayConversationalBase) {
-      if (_state.assistantTurns == 0) {
-        return '${_greetingFor(_clock())} Sou o DJ PRO AI, '
-            'o assistente do OPPERAI. '
-            'Posso consultar agenda, orçamentos, clientes, estoque e contratos. '
-            'Como posso ajudar?';
-      }
-      if (_isCourtesyReply(folded)) {
-        return 'Por nada! 👍 Se precisar de mais alguma coisa, estou por aqui.';
-      }
-      return 'Certo. Quer que eu consulte algo no OPPERAI?';
-    }
-
-    // FASE CONVERSACIONAL — a casual turn talks; it never reports on itself.
-    // The assistant presents itself once per conversation and then answers like
-    // a colleague, rotating the wording so a repeated "valeu" never reads like
-    // a looping bot.
-    const social = PlaySocialReplyComposer();
-    final introduced = _state.assistantTurns > 0;
-    if (_isCourtesyReply(folded)) {
-      return social.compose(
-        kind: PlayConversationalIntentKind.thanks,
-        now: _clock(),
-        introduced: introduced,
-        assistantTurns: _state.assistantTurns,
-        capabilities: _capabilities,
-      );
-    }
-    if (!introduced) {
-      // CP-1 — the opening promise comes from the registry too: no module is
-      // offered before it is actually connected.
-      final offer = const PlayToolRegistry().offerSentence(_capabilities);
-      return '${_greetingFor(_clock())} 👋 '
-          '${PlaySocialReplyComposer.selfIntroduction}. '
-          '${offer.isEmpty ? 'Como posso ajudar?' : '$offer Como posso ajudar?'}';
-    }
-    // CP-1 — a casual turn with no content is answered from the real capability
-    // catalogue: the DJ says what it can do about it instead of denying the
-    // information exists.
-    return const PlayConversationalFallback().compose(
-      capabilities: _capabilities,
-      sourceText: folded,
-    );
-  }
-
-  /// CP-2 — the context a positioning reply may cite, or null.
-  ///
-  /// Only built when the previous turn really queried the Agenda and the window
-  /// came back empty, so "amanhã está tranquilo" is never said about a day the
-  /// DJ never looked at.
-  PlayPositioningContext? _positioningContext() {
-    if (!_state.lastWindowClear) return null;
-    final label = _relativeWindowLabel() ?? _state.lastWindowLabel?.trim();
-    if (label == null || label.isEmpty) return null;
-    return PlayPositioningContext(windowLabel: label);
-  }
-
-  /// The user's own relative term when the window is today/tomorrow/yesterday,
-  /// so the reply keeps the word the day was asked with ("e amanhã?" → "amanhã")
-  /// instead of repeating the concrete date. Null for anything else, which
-  /// falls back to the label the planner produced.
-  String? _relativeWindowLabel() {
-    final from = _state.lastWindowFrom;
-    if (from == null) return null;
-    final now = _clock();
-    final today = DateTime(now.year, now.month, now.day);
-    final target = DateTime(from.year, from.month, from.day);
-    return switch (target.difference(today).inDays) {
-      0 => 'hoje',
-      1 => 'amanhã',
-      -1 => 'ontem',
-      _ => null,
-    };
-  }
-
   /// CP-2 — whether an executed query presented nothing at all for the Agenda.
   static bool _executionIsClear(PlayQueryPlannerExecutionResult execution) {
     if (!execution.executed) return false;
@@ -2254,21 +2166,6 @@ class PlayLocalPipeline {
     }
 
     return out;
-  }
-
-  /// FEATURE-023 — greeting follows the local clock.
-  ///
-  /// Delegates the window to the conversational layer so the pipeline and the
-  /// chat screen can never disagree about when "Bom dia" becomes "Boa tarde".
-  static String _greetingFor(DateTime now) =>
-      '${PlaySocialReplyComposer.greetingFor(now)}!';
-
-  static bool _isCourtesyReply(String folded) {
-    return RegExp(
-      r'^(ok|okay|beleza|blz|valeu|obrigado|obrigada|muito obrigado|muito obrigada|'
-      r'entendi|certo|ta bom|tá bom|ta certo|perfeito|show|legal|isso|isso mesmo|'
-      r'combinado|de nada|por nada)\b',
-    ).hasMatch(folded);
   }
 
   /// C5.5 — text-level operational context detector. A turn only counts as

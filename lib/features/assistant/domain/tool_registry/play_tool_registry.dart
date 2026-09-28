@@ -1,0 +1,488 @@
+import '../../services/assistant_capabilities.dart';
+import '../play_module_query/play_module.dart';
+import 'play_tool_definition.dart';
+
+/// The DJ PRO AI's real capability catalogue.
+///
+/// CP-1 — this is the source of truth for *what the assistant can do right
+/// now*. It is deliberately separate from the AI-028 mock registry
+/// (`LocalAssistantToolRegistry`), which exists for the tool-framework
+/// contracts only and has no ERP effect.
+///
+/// Two rules keep it honest:
+///
+/// 1. A tool is listed here only when a real path behind it exists today. A
+///    module that is not wired yet is described in [pendingTopics], which is
+///    used for phrasing only and never for execution.
+/// 2. Everything is data. The catalogue cannot query, cannot write and cannot
+///    invent a result — it only tells the conversation and the (future)
+///    tool-calling loop what is available.
+class PlayToolRegistry {
+  const PlayToolRegistry();
+
+  /// Tools with a real implementation behind them today.
+  static const List<PlayToolDefinition> tools = [
+    PlayToolDefinition(
+      id: 'agenda.queryAgenda',
+      wireName: 'query_agenda',
+      module: PlayModule.agenda,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredAgendaRead,
+      abilityPhrase: 'consultar sua agenda',
+      keywords: [
+        'agenda',
+        'compromisso',
+        'compromissos',
+        'evento de hoje',
+        'eventos',
+        'meu dia',
+        'o que tenho',
+        'tenho hoje',
+        'tenho amanha',
+        'tenho amanhã',
+        'livre',
+        'ocupado',
+        'agendado',
+      ],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'dateFrom': {'type': 'string', 'format': 'date'},
+          'dateTo': {'type': 'string', 'format': 'date'},
+          'titleContains': {'type': 'string'},
+        },
+      },
+      description: 'Eventos da agenda por dia, período ou título.',
+    ),
+    PlayToolDefinition(
+      id: 'agenda.checkAvailability',
+      wireName: 'check_availability',
+      module: PlayModule.agenda,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredAgendaRead,
+      abilityPhrase: 'verificar se um horário está livre',
+      keywords: [
+        'esta livre',
+        'está livre',
+        'ta livre',
+        'tá livre',
+        'disponivel na agenda',
+        'disponível na agenda',
+        'posso marcar',
+        'tenho horario',
+        'tenho horário',
+        'conflito',
+        'choque de horario',
+        'choque de horário',
+      ],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'date': {'type': 'string', 'format': 'date'},
+          'periodStart': {'type': 'string', 'format': 'date-time'},
+          'periodEnd': {'type': 'string', 'format': 'date-time'},
+        },
+        'required': ['date'],
+      },
+      description: 'Livre/ocupado para um dia ou uma janela explícita.',
+    ),
+    PlayToolDefinition(
+      id: 'agenda.createEvent',
+      wireName: 'create_event',
+      module: PlayModule.agenda,
+      kind: PlayToolKind.write,
+      capability: PlayToolCapability.createEvent,
+      abilityPhrase: 'criar um compromisso na agenda',
+      keywords: [
+        'marcar',
+        'marca',
+        'agendar',
+        'agenda um',
+        'agenda uma',
+        'criar evento',
+        'cria um evento',
+        'criar compromisso',
+        'novo evento',
+      ],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'title': {'type': 'string'},
+          'start': {'type': 'string', 'format': 'date-time'},
+          'end': {'type': 'string', 'format': 'date-time'},
+          'notes': {'type': 'string'},
+        },
+        'required': ['title', 'start', 'end'],
+      },
+      description: 'Cria um compromisso após confirmação explícita.',
+    ),
+    PlayToolDefinition(
+      id: 'quote.searchQuotes',
+      wireName: 'search_quotes',
+      module: PlayModule.quote,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredQuoteRead,
+      abilityPhrase: 'consultar seus orçamentos',
+      keywords: [
+        'orcamento',
+        'orçamento',
+        'orcamentos',
+        'orçamentos',
+        'proposta',
+        'propostas',
+        'cotacao',
+        'cotação',
+        'aberto',
+        'abertos',
+      ],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'status': {'type': 'string'},
+          'clientNameContains': {'type': 'string'},
+          'dateFrom': {'type': 'string', 'format': 'date'},
+          'dateTo': {'type': 'string', 'format': 'date'},
+        },
+      },
+      description: 'Orçamentos por status, cliente ou período.',
+    ),
+    PlayToolDefinition(
+      id: 'quote.getQuote',
+      wireName: 'get_quote',
+      module: PlayModule.quote,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredQuoteRead,
+      abilityPhrase: 'abrir um orçamento pelo número',
+      keywords: ['orc-', 'orcamento numero', 'orçamento número'],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'publicNumber': {'type': 'string', 'pattern': 'ORC-[0-9-]+'},
+        },
+        'required': ['publicNumber'],
+      },
+      description: 'Resumo estruturado de um orçamento pelo número público.',
+    ),
+    PlayToolDefinition(
+      id: 'client.searchClient',
+      wireName: 'search_client',
+      module: PlayModule.client,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredClientRead,
+      abilityPhrase: 'consultar seus clientes',
+      keywords: [
+        'cliente',
+        'clientes',
+        'telefone do cliente',
+        'contato do cliente',
+        'quem e o cliente',
+        'quem é o cliente',
+      ],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'nameContains': {'type': 'string'},
+          'id': {'type': 'string'},
+        },
+      },
+      description: 'Clientes por nome ou identificador allowlistado.',
+    ),
+    PlayToolDefinition(
+      id: 'equipment.queryInventory',
+      wireName: 'query_inventory',
+      module: PlayModule.equipment,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredEquipmentRead,
+      abilityPhrase: 'consultar seu estoque',
+      keywords: [
+        'estoque',
+        'equipamento',
+        'equipamentos',
+        'inventario',
+        'inventário',
+        'manutencao',
+        'manutenção',
+        'indisponivel',
+        'indisponível',
+        'alugado',
+        'reservado',
+        'quantos',
+      ],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'status': {'type': 'string'},
+          'nameContains': {'type': 'string'},
+        },
+      },
+      description: 'Equipamentos por status, manutenção ou nome.',
+    ),
+  ];
+
+  /// Modules the product will cover but that are **not** connected yet.
+  ///
+  /// Used for one purpose only: when a user asks about one of these, the
+  /// conversation can say that this part is not connected instead of implying
+  /// the data does not exist. Never used for execution, never for planning.
+  /// Entries leave this list as CP-3/CP-4/CP-5 wire each module.
+  static const Map<PlayModule, List<String>> pendingTopics = {
+    PlayModule.financialEntry: [
+      'financeiro',
+      'financas',
+      'finanças',
+      'caixa',
+      'a receber',
+      'receber',
+      'recebiveis',
+      'recebíveis',
+      'recebimento',
+      'a pagar',
+      'pagar',
+      'pagamento',
+      'pagamentos',
+      'despesa',
+      'despesas',
+      'fluxo de caixa',
+      'faturamento do mes',
+      'balanco',
+      'balanço',
+      'quanto entrou',
+      'quanto saiu',
+    ],
+    PlayModule.contract: [
+      'contrato',
+      'contratos',
+      'vigencia',
+      'vigência',
+      'assinado',
+      'assinatura do contrato',
+    ],
+    PlayModule.invoice: [
+      'nota fiscal',
+      'fatura',
+      'faturas',
+      'faturamento',
+      'nf',
+      'nfse',
+      'nfs-e',
+      'cobranca',
+      'cobrança',
+    ],
+    PlayModule.operationalLot: [
+      'lote',
+      'lotes',
+      'operacao',
+      'operação',
+      'operacoes',
+      'operações',
+      'checkpoint',
+      'montagem do lote',
+      'status do lote',
+    ],
+    PlayModule.vehicle: [
+      'veiculo',
+      'veículo',
+      'veiculos',
+      'veículos',
+      'transporte',
+      'logistica',
+      'logística',
+      'frete',
+      'caminhao',
+      'caminhão',
+    ],
+    PlayModule.team: ['equipe', 'time', 'equipes', 'quem vai trabalhar'],
+    PlayModule.catalog: ['catalogo', 'catálogo', 'item de catalogo'],
+  };
+
+  /// Tools currently enabled by [capabilities].
+  List<PlayToolDefinition> enabledFor(AssistantCapabilities capabilities) =>
+      tools
+          .where((tool) => tool.capability.isEnabled(capabilities))
+          .toList(growable: false);
+
+  /// Deterministic match between a user turn and a catalogue tool.
+  ///
+  /// Chooses the tool with the most keyword hits; ties break by catalogue
+  /// order, so the result never depends on map iteration. When two tools of the
+  /// same module match (agenda query vs availability) the more specific keyword
+  /// wins by count, which is what a person means.
+  PlayToolMatch? match(String text, {AssistantCapabilities? capabilities}) {
+    final folded = _fold(text);
+    if (folded.trim().isEmpty) return null;
+
+    PlayToolMatch? best;
+    for (final tool in tools) {
+      final hits = <String>[
+        for (final keyword in tool.keywords)
+          if (_matches(folded, keyword)) keyword,
+      ];
+      if (hits.isEmpty) continue;
+      if (best == null || hits.length > best.matchedKeywords.length) {
+        best = PlayToolMatch(tool: tool, matchedKeywords: hits);
+      }
+    }
+    return best;
+  }
+
+  /// Topic match against modules that are not connected yet.
+  PlayModule? matchPendingTopic(String text) {
+    final folded = _fold(text);
+    if (folded.trim().isEmpty) return null;
+    for (final entry in pendingTopics.entries) {
+      for (final keyword in entry.value) {
+        if (_matches(folded, keyword)) return entry.key;
+      }
+    }
+    return null;
+  }
+
+  /// Short noun phrase for each module, so several reads collapse into one
+  /// readable sentence instead of a list of near-identical verbs.
+  static String moduleObjectPhrase(PlayModule module) => switch (module) {
+    PlayModule.agenda => 'sua agenda',
+    PlayModule.quote => 'seus orçamentos',
+    PlayModule.client => 'seus clientes',
+    PlayModule.contract => 'seus contratos',
+    PlayModule.catalog => 'seu catálogo',
+    PlayModule.equipment => 'seu estoque',
+    PlayModule.team => 'sua equipe',
+    PlayModule.operationalLot => 'suas operações',
+    PlayModule.vehicle => 'sua logística',
+    PlayModule.financialEntry => 'seu financeiro',
+    PlayModule.invoice => 'seu faturamento',
+  };
+
+  /// Natural list of the reads the DJ can do right now, as the continuation of
+  /// "Posso …": `consultar sua agenda, seus orçamentos e seu estoque`.
+  ///
+  /// Derived from the enabled tools, so turning a capability off removes the
+  /// promise from the sentence instead of leaving a lie behind.
+  String readAbilitiesSentence(AssistantCapabilities capabilities) {
+    final modules = <PlayModule>[];
+    for (final tool in enabledFor(capabilities)) {
+      if (tool.kind.isWrite) continue;
+      if (modules.contains(tool.module)) continue;
+      modules.add(tool.module);
+    }
+    if (modules.isEmpty) return '';
+    final objects = _joinPhrases([
+      for (final module in modules) moduleObjectPhrase(module),
+    ]);
+    return 'consultar $objects';
+  }
+
+  /// Things the DJ can change, always after explicit confirmation.
+  List<String> writeAbilities(AssistantCapabilities capabilities) => [
+    for (final tool in enabledFor(capabilities))
+      if (tool.kind.isWrite) tool.abilityPhrase,
+  ];
+
+  /// The colon-list clause: `consultar sua agenda, seus orçamentos e criar um
+  /// compromisso na agenda, com sua confirmação`.
+  ///
+  /// Reads and writes in one clause, for the surfaces that enumerate abilities
+  /// after a colon instead of in full sentences.
+  String abilitiesClause(AssistantCapabilities capabilities) {
+    final parts = <String>[];
+    final reads = readAbilitiesSentence(capabilities);
+    if (reads.isNotEmpty) parts.add(reads);
+    for (final write in writeAbilities(capabilities)) {
+      parts.add('$write, com sua confirmação');
+    }
+    return _joinPhrases(parts);
+  }
+
+  /// The full offer sentence: `Posso consultar sua agenda e seus clientes. E,
+  /// com sua confirmação, posso criar um compromisso na agenda.`
+  ///
+  /// Single source for every surface that tells the user what the DJ can do —
+  /// the fallback, the introduction and the capability answer — so a capability
+  /// turned off disappears from all of them at once.
+  String offerSentence(AssistantCapabilities capabilities) {
+    final reads = readAbilitiesSentence(capabilities);
+    final writes = writeAbilities(capabilities);
+    final parts = <String>[];
+    if (reads.isNotEmpty) parts.add('Posso $reads.');
+    if (writes.isNotEmpty) {
+      parts.add('E, com sua confirmação, posso ${_joinPhrases(writes)}.');
+    }
+    return parts.join(' ');
+  }
+
+  /// PT-BR phrase placing a module in a sentence: `na sua agenda`,
+  /// `nos seus orçamentos`, `nas suas operações`.
+  static String moduleInPhrase(PlayModule module) {
+    final object = moduleObjectPhrase(module);
+    final preposition = switch (object.split(' ').first) {
+      'suas' => 'nas ',
+      'sua' => 'na ',
+      'seus' => 'nos ',
+      'seu' => 'no ',
+      _ => 'em ',
+    };
+    return '$preposition$object';
+  }
+
+  /// Says a module is not wired yet, with correct gender and number:
+  /// "O Financeiro ainda não está conectado ao DJ",
+  /// "As Operações ainda não estão conectadas ao DJ".
+  ///
+  /// Phrasing only — used so the conversation never implies the data is absent
+  /// from the company when the module simply is not connected.
+  static String disconnectedSentence(PlayModule module) {
+    final (subject, verb) = switch (module) {
+      PlayModule.operationalLot => ('As Operações', 'estão conectadas'),
+      PlayModule.vehicle => ('A Logística', 'está conectada'),
+      PlayModule.team => ('A Equipe', 'está conectada'),
+      PlayModule.financialEntry => ('O Financeiro', 'está conectado'),
+      PlayModule.contract => ('Os Contratos', 'estão conectados'),
+      PlayModule.invoice => ('O Faturamento', 'está conectado'),
+      PlayModule.catalog => ('O Catálogo', 'está conectado'),
+      _ => ('Esse assunto', 'está conectado'),
+    };
+    return '$subject ainda não $verb ao DJ';
+  }
+
+  /// Serializable catalogue snapshot — the shape a tool-calling phase would
+  /// hand to a model. Deterministic key order.
+  Map<String, Object?> toDeterministicMap() => {
+    'tools': [for (final tool in tools) tool.toDeterministicMap()],
+    'pendingModules': [for (final module in pendingTopics.keys) module.name],
+  };
+
+  /// Folded keywords of [module]'s pending topics — for tests and debug.
+  static List<String> pendingKeywordsFor(PlayModule module) =>
+      pendingTopics[module] ?? const [];
+
+  static String _joinPhrases(List<String> phrases) {
+    if (phrases.isEmpty) return '';
+    if (phrases.length == 1) return phrases.first;
+    return '${phrases.sublist(0, phrases.length - 1).join(', ')} e '
+        '${phrases.last}';
+  }
+
+  static bool _matches(String folded, String keyword) {
+    final needle = _fold(keyword);
+    if (needle.isEmpty) return false;
+    if (needle.contains(' ')) return folded.contains(needle);
+    return RegExp(
+      '(^|[^a-z0-9])${RegExp.escape(needle)}([^a-z0-9]|\$)',
+    ).hasMatch(folded);
+  }
+
+  /// Accent- and case-insensitive fold. Kept local (and tiny) so the domain
+  /// catalogue does not depend on the services layer.
+  static String _fold(String text) {
+    final lower = text.toLowerCase();
+    const from = 'áàâãäéèêëíìîïóòôõöúùûüçñ';
+    const to = 'aaaaaeeeeiiiiooooouuuucn';
+    final buffer = StringBuffer();
+    for (final rune in lower.runes) {
+      final char = String.fromCharCode(rune);
+      final index = from.indexOf(char);
+      buffer.write(index >= 0 ? to[index] : char);
+    }
+    return buffer.toString();
+  }
+}

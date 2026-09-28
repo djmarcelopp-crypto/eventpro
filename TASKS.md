@@ -8,7 +8,7 @@ Registro da task ativa. Tasks concluídas permanecem documentadas em `docs/tasks
 
 **Branch:** `recovery/eventpro-congelado-aprovado`
 
-**Status:** **IMPLEMENTADO e VALIDADO ✅** — 27/09/2026 (checkpoint pendente de commit).
+**Status:** **IMPLEMENTADO, VALIDADO e COMMITADO ✅** — 27/09/2026 (commit `5a1e996`).
 
 **Objetivo:** manter a Agenda visualmente idêntica e reduzir o card grande "DJ PRO AI" do rodapé da coluna direita a uma **faixa compacta de pesquisa rápida** ("Pergunte sobre sua agenda..."), sem criar segunda IA nem segundo pipeline: a consulta reutiliza a trilha de leitura do DJ PRO AI.
 

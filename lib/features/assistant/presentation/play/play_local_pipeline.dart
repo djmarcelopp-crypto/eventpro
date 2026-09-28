@@ -32,12 +32,7 @@ import '../../domain/play_synthesis/play_synthesis.dart';
 import '../../domain/proposal/proposal.dart';
 import '../../domain/tools/assistant_tool.dart';
 import '../../domain/tools/assistant_tool_request.dart';
-import '../../models/assistant_confidence.dart';
-import '../../models/assistant_input_origin.dart';
-import '../../models/assistant_intent.dart';
 import '../../models/assistant_intent_type.dart';
-import '../../models/assistant_parse_result.dart';
-import '../../models/assistant_request.dart';
 import '../../services/assistant_capabilities.dart';
 import '../../services/local_assistant_intent_classifier.dart';
 import '../../services/local_assistant_response_builder.dart';
@@ -50,6 +45,7 @@ import '../../domain/tool_registry/tool_registry.dart';
 import '../../utils/assistant_text_normalizer.dart';
 import '../../../../core/formatting/brazilian_date_format.dart';
 import 'play_natural_reply_composer.dart';
+import 'play_turn_gateway.dart';
 import 'play_turn_state.dart';
 import 'play_view_models.dart';
 
@@ -383,6 +379,17 @@ class PlayLocalPipeline {
   /// per-field documentation and the `FEATURE-*`/`CP-*` traces.
   final PlayTurnState _state = PlayTurnState();
 
+  /// CP-P2 — normalization, classification and security gates of a turn.
+  ///
+  /// Extracted verbatim from [process]; see [PlayTurnGateway] for what it owns
+  /// and, just as important, what it deliberately does not.
+  late final PlayTurnGateway _gateway = PlayTurnGateway(
+    capabilities: _capabilities,
+    operationalMemory: _operationalMemory,
+    contextMemory: _contextMemory,
+    classifier: _classifier,
+  );
+
   static const int _maxConversationTurns = 8;
 
   /// CAMADA 2 — deterministic Agenda mutation grammar. Pure and injectable;
@@ -443,88 +450,27 @@ class PlayLocalPipeline {
     );
     if (agendaActionTurn != null) return agendaActionTurn;
 
-    // C5.10 — deterministic operational continuation resolution. Short user
-    // turns ("autorizado", "sim", "não", "e amanhã?", "qual o status dele?")
-    // are resolved against the previous turn state. When a continuation
-    // rewrites the text, the pipeline processes the rewritten turn instead of
-    // the raw one. Never uses the LLM to decide this.
-    var turnText = rawText;
-    String? deniedReply;
-    var resetOperationalMemory = false;
-    if (_capabilities.canPlayOperationalConversationMemory) {
-      final continuation = _operationalMemory.detectContinuation(rawText);
-      switch (continuation.kind) {
-        case OperationalContinuationKind.authorizationGranted:
-          turnText = continuation.rewrittenText ?? rawText;
-          _operationalMemory.clearPending();
-        case OperationalContinuationKind.authorizationDenied:
-        case OperationalContinuationKind.confirmationDenied:
-          _operationalMemory.clearPending();
-          deniedReply = 'Entendido. Não vou executar essa consulta.';
-        case OperationalContinuationKind.temporalShift:
-        case OperationalContinuationKind.entityContinuation:
-          turnText = continuation.rewrittenText ?? rawText;
-        case OperationalContinuationKind.explicitCorrection:
-          resetOperationalMemory = true;
-          _contextMemory.clearSession(tool: 'play.correction');
-          _operationalMemory.clear();
-        case OperationalContinuationKind.confirmationAffirmed:
-        case OperationalContinuationKind.ambiguousReference:
-        case OperationalContinuationKind.none:
-          break;
-      }
-    }
-
-    final request = AssistantRequest(
-      id: correlationId,
-      rawText: turnText,
-      locale: 'pt_BR',
-      timezone: 'America/Campo_Grande',
-      timestamp: now,
-      origin: AssistantInputOrigin.typedText,
+    // CP-P2 — normalization, classification and the security gates live in
+    // [PlayTurnGateway]. It runs after the Agenda action gate above and before
+    // any read/casual routing, exactly in the position the extracted code used
+    // to occupy.
+    final gatewayDecision = _gateway.resolve(
+      rawText: rawText,
+      correlationId: correlationId,
+      now: now,
     );
-    final parse = AssistantParseResult(
-      entities: const [],
-      normalizedText: turnText,
-    );
-    final intents = _classifier.classify(request: request, parseResult: parse);
-    final primary = intents.isNotEmpty
-        ? intents.first
-        : const AssistantIntent(
-            type: AssistantIntentType.unknown,
-            confidence: AssistantConfidence.none,
-          );
-
-    if (deniedReply != null) {
+    if (gatewayDecision.isBlocked) {
       return _earlyReply(
-        replyText: deniedReply,
-        intentType: primary.type,
+        replyText: gatewayDecision.blockedReplyText!,
+        intentType: gatewayDecision.primary.type,
         toolId: '',
         correlationId: correlationId,
       );
     }
-
-    // C5.11 — equipment/stock WRITE requests never execute and never pretend
-    // to. This checkpoint has only the structured read path: a deterministic
-    // natural reply explains the action is not available. No ERP write, no
-    // authorization pendency, no LLM round-trip (the model could invent an
-    // execution).
-    if (LocalAssistantIntentClassifier.isExplicitEquipmentWrite(
-      AssistantTextNormalizer.fold(turnText),
-    )) {
-      return _earlyReply(
-        replyText:
-            'Ainda não consigo alterar o estoque de equipamentos. '
-            'Posso consultar status, manutenção, disponibilidade e quantidade, '
-            'mas registrar manutenção, dar baixa ou reservar equipamentos ainda '
-            'não está disponível nesta versão.',
-        intentType: primary.type,
-        toolId: '',
-        correlationId: correlationId,
-      );
-    }
-
-    final isReadQuote = primary.type == AssistantIntentType.readQuote;
+    final turnText = gatewayDecision.turnText;
+    final primary = gatewayDecision.primary;
+    final isReadQuote = gatewayDecision.isReadQuote;
+    final resetOperationalMemory = gatewayDecision.resetOperationalMemory;
 
     // FEATURE-024 — an anaphoric follow-up ("qual é o primeiro?", "que horas
     // termina?", "onde é o aniversário?") is answered deterministically from the

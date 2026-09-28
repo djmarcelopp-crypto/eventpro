@@ -50,6 +50,7 @@ import '../../domain/tool_registry/tool_registry.dart';
 import '../../utils/assistant_text_normalizer.dart';
 import '../../../../core/formatting/brazilian_date_format.dart';
 import 'play_natural_reply_composer.dart';
+import 'play_turn_state.dart';
 import 'play_view_models.dart';
 
 /// Result of one PLAY local turn.
@@ -372,33 +373,17 @@ class PlayLocalPipeline {
   final PlayModelOrchestrator? _modelOrchestrator;
   final PlayAiConsentDestination? _aiConsentDestination;
   final DateTime Function() _clock;
-  int _seq = 0;
-  PlaySynthesisResponse? _lastSynthesisResponse;
 
-  /// FEATURE-023 — previous turns of this conversation, sent to the model as
-  /// real chat messages so it never treats a follow-up as a new conversation.
-  final List<PlayModelConversationTurn> _conversationTurns = [];
+  /// CP-P1 — all conversation-scoped mutable state, in one place.
+  ///
+  /// The nine fields that used to live here (sequence counter, previous
+  /// synthesis, transcript, follow-up context, positioning window, pending
+  /// Agenda action, assistant turns) moved into [PlayTurnState] without any
+  /// change of value, reset rule or order of access. See that class for the
+  /// per-field documentation and the `FEATURE-*`/`CP-*` traces.
+  final PlayTurnState _state = PlayTurnState();
+
   static const int _maxConversationTurns = 8;
-
-  /// FEATURE-024 — records the previous turn really presented, used to resolve
-  /// anaphoric follow-ups ("qual é o primeiro?", "onde é o aniversário?").
-  PlayFollowUpContext? _followUpContext;
-
-  /// CP-2 — window the previous turn really presented and whether that read
-  /// came back empty. Lets a positioning turn ("então vou tirar o dia de
-  /// folga") cite the context **without asserting availability that was never
-  /// shown**: [PlayPositioningContext] is only built when the previous turn
-  /// queried the Agenda and found nothing.
-  String? _lastWindowLabel;
-  DateTime? _lastWindowFrom;
-  bool _lastWindowClear = false;
-
-  /// CAMADA 2 — the in-progress Agenda creation of this conversation. Cleared
-  /// when executed, cancelled or when the user changes the subject.
-  PlayAgendaActionSession? _pendingAgendaAction;
-
-  /// How many times the assistant already spoke in this conversation.
-  int _assistantTurns = 0;
 
   /// CAMADA 2 — deterministic Agenda mutation grammar. Pure and injectable;
   /// never uses the model to decide that something must be written.
@@ -414,14 +399,7 @@ class PlayLocalPipeline {
   void clearContextMemory() {
     _contextMemory.clearSession(tool: 'play.clear');
     _operationalMemory.clear();
-    _lastSynthesisResponse = null;
-    _conversationTurns.clear();
-    _followUpContext = null;
-    _lastWindowLabel = null;
-    _lastWindowFrom = null;
-    _lastWindowClear = false;
-    _pendingAgendaAction = null;
-    _assistantTurns = 0;
+    _state.resetConversation();
   }
 
   /// FEATURE-023 — appends one completed turn to the conversation transcript,
@@ -430,16 +408,16 @@ class PlayLocalPipeline {
     required String userBlock,
     required String assistantText,
   }) {
-    _assistantTurns++;
+    _state.assistantTurns++;
     final reply = assistantText.trim();
     if (reply.isEmpty) return;
-    _conversationTurns.add(
+    _state.conversationTurns.add(
       PlayModelConversationTurn(userBlock: userBlock, assistantText: reply),
     );
-    if (_conversationTurns.length > _maxConversationTurns) {
-      _conversationTurns.removeRange(
+    if (_state.conversationTurns.length > _maxConversationTurns) {
+      _state.conversationTurns.removeRange(
         0,
-        _conversationTurns.length - _maxConversationTurns,
+        _state.conversationTurns.length - _maxConversationTurns,
       );
     }
   }
@@ -452,9 +430,9 @@ class PlayLocalPipeline {
     PlayFollowUpOriginState? originState,
   }) async {
     final now = _clock().toUtc();
-    _seq++;
-    final correlationId = 'play-$_seq-${now.millisecondsSinceEpoch}';
-    final evidenceMessageId = playMessageId ?? 'p-auto-$_seq';
+    _state.seq++;
+    final correlationId = 'play-${_state.seq}-${now.millisecondsSinceEpoch}';
+    final evidenceMessageId = playMessageId ?? 'p-auto-${_state.seq}';
 
     // CAMADA 2 — DJ PRO AI AÇÃO. An explicit Agenda mutation is resolved here,
     // before any read/casual routing: it must never be answered by the
@@ -556,11 +534,11 @@ class PlayLocalPipeline {
     // thread. A new question is never intercepted.
     final followUp = const PlayFollowUpResolver().resolve(
       rawText,
-      _followUpContext,
+      _state.followUpContext,
     );
     final followUpReferenced = followUp?.referencedIndex;
-    if (followUpReferenced != null && _followUpContext != null) {
-      _followUpContext = _followUpContext!.withLastReferenced(
+    if (followUpReferenced != null && _state.followUpContext != null) {
+      _state.followUpContext = _state.followUpContext!.withLastReferenced(
         followUpReferenced,
       );
     }
@@ -569,9 +547,11 @@ class PlayLocalPipeline {
     // referenced event; the presented page has no such information.
     if (followUp != null &&
         followUp.kind == PlayFollowUpKind.nextAfter &&
-        _followUpContext != null) {
+        _state.followUpContext != null) {
       final answer = await _nextAfterAnswer(followUp);
-      _followUpContext = _followUpContext!.withResolvedAnswer(answer);
+      _state.followUpContext = _state.followUpContext!.withResolvedAnswer(
+        answer,
+      );
     }
 
     late final String toolId;
@@ -855,7 +835,7 @@ class PlayLocalPipeline {
             queryPlannerExecution ??
             PlayQueryPlannerExecutionResult(
               plan: PlayQueryPlan(
-                id: 'play-casual-$_seq',
+                id: 'play-casual-${_state.seq}',
                 kind: PlayQueryPlannerKind.unsupported,
                 intentTypeName: primary.type.name,
               ),
@@ -868,7 +848,7 @@ class PlayLocalPipeline {
           operationalState: _capabilities.canPlayOperationalConversationMemory
               ? _operationalMemory.state
               : null,
-          history: List.unmodifiable(_conversationTurns),
+          history: List.unmodifiable(_state.conversationTurns),
         );
         modelSelection = turn.selection;
         // FEATURE-023 — the exact grounded block sent this turn becomes the next
@@ -902,12 +882,12 @@ class PlayLocalPipeline {
           dateResolution: dateResolutionObj,
           context: _contextMemory.conversation,
           sourceText: effectiveText,
-          previousResponse: _lastSynthesisResponse,
-          followUpContext: _followUpContext,
+          previousResponse: _state.lastSynthesisResponse,
+          followUpContext: _state.followUpContext,
         );
         if (input.kind != PlaySynthesisKind.unsupported) {
           synthesisHandoff = _playSynthesis.synthesize(input);
-          _lastSynthesisResponse = synthesisHandoff.response;
+          _state.lastSynthesisResponse = synthesisHandoff.response;
         }
       } catch (_) {
         // Safe path — the legacy composer responds.
@@ -1500,8 +1480,8 @@ class PlayLocalPipeline {
         ? const PlaySocialReplyComposer().compose(
             kind: socialIntent.kind,
             now: _clock(),
-            introduced: _assistantTurns > 0,
-            assistantTurns: _assistantTurns,
+            introduced: _state.assistantTurns > 0,
+            assistantTurns: _state.assistantTurns,
             capabilities: _capabilities,
             positioning: _positioningContext(),
           )
@@ -1645,7 +1625,7 @@ class PlayLocalPipeline {
           assistantTurn,
         ),
         queryText: effectiveText,
-        turnSeq: _seq,
+        turnSeq: _state.seq,
         reset: resetOperationalMemory,
         isSocialTurn: socialIntent?.isSocial ?? false,
       );
@@ -1667,14 +1647,14 @@ class PlayLocalPipeline {
     // casual message) keeps the previous context; an executed query that found
     // nothing clears it, so a stale reference is never reused.
     if (queryPlannerExecution != null && queryPlannerExecution.executed) {
-      _followUpContext = PlayFollowUpContext.fromExecution(
+      _state.followUpContext = PlayFollowUpContext.fromExecution(
         queryPlannerExecution,
       );
       // CP-2 — remember the window this turn presented and whether it was
       // empty, so a positioning turn can cite it honestly.
-      _lastWindowLabel = queryPlannerExecution.plan.dateLabel;
-      _lastWindowFrom = queryPlannerExecution.plan.dateFrom;
-      _lastWindowClear = _executionIsClear(queryPlannerExecution);
+      _state.lastWindowLabel = queryPlannerExecution.plan.dateLabel;
+      _state.lastWindowFrom = queryPlannerExecution.plan.dateFrom;
+      _state.lastWindowClear = _executionIsClear(queryPlannerExecution);
     }
 
     return PlayPipelineResult(
@@ -1737,10 +1717,10 @@ class PlayLocalPipeline {
     final folded = AssistantTextNormalizer.fold(rawText).trim();
     if (folded.isEmpty) return null;
 
-    final pending = _pendingAgendaAction;
+    final pending = _state.pendingAgendaAction;
     if (pending != null) {
       if (PlayAgendaActionSession.isDenial(folded)) {
-        _pendingAgendaAction = null;
+        _state.pendingAgendaAction = null;
         return _agendaActionResult(
           replyText: 'Entendido. Não vou criar esse evento na agenda.',
           correlationId: correlationId,
@@ -1787,14 +1767,14 @@ class PlayLocalPipeline {
       // A new consultation ("como está minha agenda?", "e a equipe?") ends the
       // draft: the partial event is dropped so the DJ answers what was asked.
       if (_agendaActionIntent.looksLikeConsultation(rawText)) {
-        _pendingAgendaAction = null;
+        _state.pendingAgendaAction = null;
         return null;
       }
       if (fields.isEmpty) {
         // The user did try to answer, but with something the extractor cannot
         // read ("duas horas depois"). Nothing is guessed and the partial event
         // is kept — the DJ asks again instead of restarting the conversation.
-        _pendingAgendaAction = pending.withAwaitingConfirmation(false);
+        _state.pendingAgendaAction = pending.withAwaitingConfirmation(false);
         return _agendaActionResult(
           replyText:
               'Desculpe, não consegui entender. '
@@ -1824,7 +1804,7 @@ class PlayLocalPipeline {
   }) async {
     final question = session.nextQuestion;
     if (question != null) {
-      _pendingAgendaAction = session.withAwaitingConfirmation(false);
+      _state.pendingAgendaAction = session.withAwaitingConfirmation(false);
       return _agendaActionResult(
         replyText: question,
         correlationId: correlationId,
@@ -1843,7 +1823,7 @@ class PlayLocalPipeline {
         final cleaned = plan.missingFields.contains('end')
             ? session.withoutEnd()
             : session;
-        _pendingAgendaAction = cleaned.withAwaitingConfirmation(false);
+        _state.pendingAgendaAction = cleaned.withAwaitingConfirmation(false);
         return _agendaActionResult(
           replyText:
               cleaned.nextQuestion ??
@@ -1852,7 +1832,7 @@ class PlayLocalPipeline {
           userText: userText,
         );
       case PlayAgendaActionState.conflict:
-        _pendingAgendaAction = session.withAwaitingConfirmation(false);
+        _state.pendingAgendaAction = session.withAwaitingConfirmation(false);
         return _agendaActionResult(
           replyText:
               'Esse horário colide com ${plan.conflictTitles.join(', ')}. '
@@ -1861,7 +1841,7 @@ class PlayLocalPipeline {
           userText: userText,
         );
       case PlayAgendaActionState.awaitingConfirmation:
-        _pendingAgendaAction = session.withAwaitingConfirmation(true);
+        _state.pendingAgendaAction = session.withAwaitingConfirmation(true);
         // The preview is the payload itself: the same renderer and the same
         // request that would be executed.
         return _agendaActionResult(
@@ -1872,7 +1852,7 @@ class PlayLocalPipeline {
       case PlayAgendaActionState.executing:
       case PlayAgendaActionState.executed:
       case PlayAgendaActionState.failed:
-        _pendingAgendaAction = null;
+        _state.pendingAgendaAction = null;
         return _agendaActionResult(
           replyText:
               'Não consegui preparar essa criação na agenda. Nada foi alterado.',
@@ -1901,7 +1881,7 @@ class PlayLocalPipeline {
           ? pending.withoutEnd()
           : pending;
       final waiting = cleared.withAwaitingConfirmation(false);
-      _pendingAgendaAction = waiting;
+      _state.pendingAgendaAction = waiting;
       return _agendaActionResult(
         replyText: plan.state == PlayAgendaActionState.conflict
             ? 'Antes de criar, esse horário passou a colidir com '
@@ -1914,7 +1894,7 @@ class PlayLocalPipeline {
     }
 
     final result = await port.execute(plan: plan, userConfirmed: true);
-    _pendingAgendaAction = null;
+    _state.pendingAgendaAction = null;
 
     if (result.succeeded) {
       // Success is reported from the record the write port read back from the
@@ -2492,7 +2472,7 @@ class PlayLocalPipeline {
   /// fresh self-introduction.
   String _composeCasualReply(String folded) {
     if (!_capabilities.canPlayConversationalBase) {
-      if (_assistantTurns == 0) {
+      if (_state.assistantTurns == 0) {
         return '${_greetingFor(_clock())} Sou o DJ PRO AI, '
             'o assistente do OPPERAI. '
             'Posso consultar agenda, orçamentos, clientes, estoque e contratos. '
@@ -2509,13 +2489,13 @@ class PlayLocalPipeline {
     // a colleague, rotating the wording so a repeated "valeu" never reads like
     // a looping bot.
     const social = PlaySocialReplyComposer();
-    final introduced = _assistantTurns > 0;
+    final introduced = _state.assistantTurns > 0;
     if (_isCourtesyReply(folded)) {
       return social.compose(
         kind: PlayConversationalIntentKind.thanks,
         now: _clock(),
         introduced: introduced,
-        assistantTurns: _assistantTurns,
+        assistantTurns: _state.assistantTurns,
         capabilities: _capabilities,
       );
     }
@@ -2542,8 +2522,8 @@ class PlayLocalPipeline {
   /// came back empty, so "amanhã está tranquilo" is never said about a day the
   /// DJ never looked at.
   PlayPositioningContext? _positioningContext() {
-    if (!_lastWindowClear) return null;
-    final label = _relativeWindowLabel() ?? _lastWindowLabel?.trim();
+    if (!_state.lastWindowClear) return null;
+    final label = _relativeWindowLabel() ?? _state.lastWindowLabel?.trim();
     if (label == null || label.isEmpty) return null;
     return PlayPositioningContext(windowLabel: label);
   }
@@ -2553,7 +2533,7 @@ class PlayLocalPipeline {
   /// instead of repeating the concrete date. Null for anything else, which
   /// falls back to the label the planner produced.
   String? _relativeWindowLabel() {
-    final from = _lastWindowFrom;
+    final from = _state.lastWindowFrom;
     if (from == null) return null;
     final now = _clock();
     final today = DateTime(now.year, now.month, now.day);

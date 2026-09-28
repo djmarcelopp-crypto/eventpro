@@ -45,6 +45,7 @@ import '../../utils/assistant_text_normalizer.dart';
 import '../../../../core/formatting/brazilian_date_format.dart';
 import 'play_field_extractor.dart';
 import 'play_natural_reply_composer.dart';
+import 'play_read_bundle.dart';
 import 'play_reply_selector.dart';
 import 'play_tool_selector.dart';
 import 'play_turn_gateway.dart';
@@ -1024,6 +1025,24 @@ class PlayLocalPipeline {
       }
     }
 
+    /// CP-P5 — module reads of this turn, bound once (see
+    /// [PlayReadBundle]). Timeline/cross-insights read `effectiveText`;
+    /// the individual module blocks read `rawText`.
+    final readBundle = PlayReadBundle(
+      lifecycle: _lifecycle,
+      preparation: _preparation,
+      daily: _daily,
+      brain: _brain,
+      proposal: _proposal,
+      commercial: _commercial,
+      intelligence: _intelligence,
+      executiveTimeline: _executiveTimeline,
+      crossModuleInsights: _crossModuleInsights,
+      proposedFields: fields,
+      sessionId: correlationId,
+      tool: toolId,
+    );
+
     final wantsTimeline =
         folded.contains('linha do tempo') ||
         folded.contains('timeline') ||
@@ -1037,32 +1056,20 @@ class PlayLocalPipeline {
 
     if (!orchestrated && wantsTimeline && _capabilities.canExecutiveTimeline) {
       try {
-        final life = _lifecycle.analyze(
-          sourceText: effectiveText,
-          proposedFields: fields,
-          sessionId: correlationId,
-          tool: toolId,
+        final life = readBundle.analyzeLifecycle(
+          effectiveText,
           enrichFromUpstream: true,
         );
-        final prep = _preparation.analyze(
-          sourceText: effectiveText,
-          proposedFields: fields,
-          sessionId: correlationId,
-          tool: toolId,
+        final prep = readBundle.analyzePreparation(
+          effectiveText,
           enrichFromUpstream: false,
         );
-        final day = _daily.analyze(
-          sourceText: effectiveText,
-          proposedFields: fields,
-          sessionId: correlationId,
-          tool: toolId,
+        final day = readBundle.analyzeDaily(
+          effectiveText,
           enrichFromUpstream: false,
         );
-        final br = _brain.analyze(
-          sourceText: effectiveText,
-          proposedFields: fields,
-          sessionId: correlationId,
-          tool: toolId,
+        final br = readBundle.analyzeBrain(
+          effectiveText,
           enrichFromUpstream: false,
         );
         lifecycle ??= PlayLifecycleSummaryViewModel.fromSnapshot(
@@ -1081,13 +1088,11 @@ class PlayLocalPipeline {
           br.snapshot,
           enabled: _capabilities.canEventBrain,
         );
-        final tl = _executiveTimeline.build(
+        final tl = readBundle.buildTimeline(
           lifecycle: life.snapshot,
           preparation: prep.snapshot,
           daily: day.snapshot,
           brain: br.snapshot,
-          proposedFields: fields,
-          tool: toolId,
         );
         executiveTimelineVm = PlayExecutiveTimelineDebugViewModel.fromHandoff(
           tl,
@@ -1118,56 +1123,34 @@ class PlayLocalPipeline {
         wantsCrossInsights &&
         _capabilities.canCrossModuleInsights) {
       try {
-        final life = _lifecycle.analyze(
-          sourceText: effectiveText,
-          proposedFields: fields,
-          sessionId: correlationId,
-          tool: toolId,
+        final life = readBundle.analyzeLifecycle(
+          effectiveText,
           enrichFromUpstream: true,
         );
-        final prep = _preparation.analyze(
-          sourceText: effectiveText,
-          proposedFields: fields,
-          sessionId: correlationId,
-          tool: toolId,
+        final prep = readBundle.analyzePreparation(
+          effectiveText,
           enrichFromUpstream: false,
         );
-        final day = _daily.analyze(
-          sourceText: effectiveText,
-          proposedFields: fields,
-          sessionId: correlationId,
-          tool: toolId,
+        final day = readBundle.analyzeDaily(
+          effectiveText,
           enrichFromUpstream: false,
         );
-        final br = _brain.analyze(
-          sourceText: effectiveText,
-          proposedFields: fields,
-          sessionId: correlationId,
-          tool: toolId,
+        final br = readBundle.analyzeBrain(
+          effectiveText,
           enrichFromUpstream: false,
         );
-        final prop = _proposal.analyze(
-          sourceText: effectiveText,
-          proposedFields: fields,
-          sessionId: correlationId,
-          tool: toolId,
+        final prop = readBundle.analyzeProposal(
+          effectiveText,
           enrichFromUpstream: false,
         );
-        final com = _commercial.runPipeline(
-          sourceText: _safeSource(rawText),
-          proposedFields: fields,
-          sessionId: correlationId,
-          tool: toolId,
-        );
-        final tl = _executiveTimeline.build(
+        final com = readBundle.runCommercial(rawText);
+        final tl = readBundle.buildTimeline(
           lifecycle: life.snapshot,
           preparation: prep.snapshot,
           daily: day.snapshot,
           brain: br.snapshot,
-          proposedFields: fields,
-          tool: toolId,
         );
-        final cmi = _crossModuleInsights.build(
+        final cmi = readBundle.buildCrossModuleInsights(
           lifecycle: life.snapshot,
           preparation: prep.snapshot,
           daily: day.snapshot,
@@ -1175,8 +1158,6 @@ class PlayLocalPipeline {
           commercial: com.snapshot,
           proposal: prop.snapshot,
           executiveTimeline: tl?.timeline,
-          proposedFields: fields,
-          tool: toolId,
         );
         crossModuleInsightsVm =
             PlayCrossModuleInsightsDebugViewModel.fromHandoff(
@@ -1198,12 +1179,7 @@ class PlayLocalPipeline {
             wantsOperational ||
             primary.type.name.contains('Commercial'))) {
       try {
-        final handoff = _commercial.runPipeline(
-          sourceText: _safeSource(rawText),
-          proposedFields: fields,
-          sessionId: correlationId,
-          tool: toolId,
-        );
+        final handoff = readBundle.runCommercial(rawText);
         commercial = PlayCommercialSummaryViewModel.fromSnapshot(
           handoff.snapshot,
           enabled: _capabilities.canCommercialCopilot,
@@ -1245,12 +1221,7 @@ class PlayLocalPipeline {
             primary.type.name.contains('Operational') ||
             primary.type.name.contains('Intelligence'))) {
       try {
-        final handoff = _intelligence.runPipeline(
-          sourceText: _safeSource(rawText),
-          proposedFields: fields,
-          sessionId: correlationId,
-          tool: toolId,
-        );
+        final handoff = readBundle.runIntelligence(rawText);
         operational = PlayOperationalStateViewModel.fromDomain(
           handoff.intelligence,
           enabled: _capabilities.canOperationalIntelligence,
@@ -1296,11 +1267,8 @@ class PlayLocalPipeline {
 
     if (!orchestrated && wantsProposal) {
       try {
-        final handoff = _proposal.analyze(
-          sourceText: rawText,
-          proposedFields: fields,
-          sessionId: correlationId,
-          tool: toolId,
+        final handoff = readBundle.analyzeProposal(
+          rawText,
           enrichFromUpstream: false,
         );
         proposal = PlayProposalSummaryViewModel.fromSnapshot(
@@ -1317,11 +1285,8 @@ class PlayLocalPipeline {
 
     if (!orchestrated && wantsLifecycle) {
       try {
-        final handoff = _lifecycle.analyze(
-          sourceText: rawText,
-          proposedFields: fields,
-          sessionId: correlationId,
-          tool: toolId,
+        final handoff = readBundle.analyzeLifecycle(
+          rawText,
           enrichFromUpstream: true,
         );
         lifecycle = PlayLifecycleSummaryViewModel.fromSnapshot(
@@ -1338,11 +1303,8 @@ class PlayLocalPipeline {
 
     if (!orchestrated && wantsDaily) {
       try {
-        final handoff = _daily.analyze(
-          sourceText: rawText,
-          proposedFields: fields,
-          sessionId: correlationId,
-          tool: toolId,
+        final handoff = readBundle.analyzeDaily(
+          rawText,
           enrichFromUpstream: true,
         );
         daily = PlayDailyOperationsViewModel.fromSnapshot(
@@ -1359,11 +1321,8 @@ class PlayLocalPipeline {
 
     if (!orchestrated && wantsPreparation) {
       try {
-        final handoff = _preparation.analyze(
-          sourceText: rawText,
-          proposedFields: fields,
-          sessionId: correlationId,
-          tool: toolId,
+        final handoff = readBundle.analyzePreparation(
+          rawText,
           enrichFromUpstream: true,
         );
         preparation = PlayPreparationViewModel.fromSnapshot(
@@ -1380,11 +1339,8 @@ class PlayLocalPipeline {
 
     if (!orchestrated && wantsBrain) {
       try {
-        final handoff = _brain.analyze(
-          sourceText: rawText,
-          proposedFields: fields,
-          sessionId: correlationId,
-          tool: toolId,
+        final handoff = readBundle.analyzeBrain(
+          rawText,
           enrichFromUpstream: true,
         );
         brain = PlayEventBrainViewModel.fromSnapshot(
@@ -1978,20 +1934,6 @@ class PlayLocalPipeline {
     if (folded.contains('palco')) tags.add('palco');
     if (folded.contains('acesso')) tags.add('acesso');
     return tags;
-  }
-
-  /// Prefer phrases the planning pipeline already understands.
-  String _safeSource(String raw) {
-    final lower = raw.toLowerCase();
-    if (lower.contains('criar evento') ||
-        lower.contains('cadastrar cliente') ||
-        lower.contains('criar contrato') ||
-        lower.contains('criar produto')) {
-      return raw;
-    }
-    if (lower.contains('cliente')) return 'Cadastrar cliente Acme';
-    if (lower.contains('contrato')) return 'Criar contrato';
-    return 'Criar evento';
   }
 
   PlayContext _playContextForFoundQuote(PlayQuoteSummaryProjection projection) {

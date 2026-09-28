@@ -79,10 +79,7 @@ void main() {
       final service = buildService();
       await service.recordSeparation(itemId: 'lei-1', quantity: 10);
 
-      final result = await service.recordCheck(
-        itemId: 'lei-1',
-        quantity: 10,
-      );
+      final result = await service.recordCheck(itemId: 'lei-1', quantity: 10);
 
       expect(result.status, LotEquipmentItemOperationStatus.success);
       expect(result.item!.checkedQuantity, 10);
@@ -94,10 +91,7 @@ void main() {
       final service = buildService();
       await service.recordSeparation(itemId: 'lei-1', quantity: 5);
 
-      final result = await service.recordCheck(
-        itemId: 'lei-1',
-        quantity: 6,
-      );
+      final result = await service.recordCheck(itemId: 'lei-1', quantity: 6);
 
       expect(result.status, LotEquipmentItemOperationStatus.validationFailed);
       expect(
@@ -155,10 +149,7 @@ void main() {
       await service.recordCheck(itemId: 'lei-1', quantity: 10);
       await service.recordDeparture(itemId: 'lei-1', quantity: 8);
 
-      final result = await service.recordReturn(
-        itemId: 'lei-1',
-        quantity: 8,
-      );
+      final result = await service.recordReturn(itemId: 'lei-1', quantity: 8);
 
       expect(result.status, LotEquipmentItemOperationStatus.success);
       expect(result.item!.returnQuantity, 8);
@@ -172,10 +163,7 @@ void main() {
       await service.recordCheck(itemId: 'lei-1', quantity: 10);
       await service.recordDeparture(itemId: 'lei-1', quantity: 8);
 
-      final result = await service.recordReturn(
-        itemId: 'lei-1',
-        quantity: 9,
-      );
+      final result = await service.recordReturn(itemId: 'lei-1', quantity: 9);
 
       expect(result.status, LotEquipmentItemOperationStatus.validationFailed);
       expect(
@@ -237,9 +225,7 @@ void main() {
     });
 
     test('returns lotNotFound when the item lot is missing', () async {
-      await itemRepository.insert(
-        buildLotEquipmentItem(lotId: 'missing-lot'),
-      );
+      await itemRepository.insert(buildLotEquipmentItem(lotId: 'missing-lot'));
 
       final result = await buildService().recordSeparation(
         itemId: 'lei-1',

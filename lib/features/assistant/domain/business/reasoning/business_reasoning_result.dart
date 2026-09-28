@@ -26,20 +26,17 @@ class BusinessReasoningResult {
   final List<String> explanations;
   final BusinessReasoningMetadata metadata;
 
-  bool get canProceed =>
-      decision.kind == BusinessReasoningDecisionKind.proceed;
+  bool get canProceed => decision.kind == BusinessReasoningDecisionKind.proceed;
 
-  bool get isBlocked =>
-      decision.kind == BusinessReasoningDecisionKind.block;
+  bool get isBlocked => decision.kind == BusinessReasoningDecisionKind.block;
 
   Map<String, Object?> toDeterministicMap() => {
-        'requestId': requestId,
-        'request': request.toDeterministicMap(),
-        'decision': decision.toDeterministicMap(),
-        'issues': issues.map((i) => i.toDeterministicMap()).toList(),
-        'suggestions':
-            suggestions.map((s) => s.toDeterministicMap()).toList(),
-        'explanations': explanations,
-        'metadata': metadata.toDeterministicMap(),
-      };
+    'requestId': requestId,
+    'request': request.toDeterministicMap(),
+    'decision': decision.toDeterministicMap(),
+    'issues': issues.map((i) => i.toDeterministicMap()).toList(),
+    'suggestions': suggestions.map((s) => s.toDeterministicMap()).toList(),
+    'explanations': explanations,
+    'metadata': metadata.toDeterministicMap(),
+  };
 }

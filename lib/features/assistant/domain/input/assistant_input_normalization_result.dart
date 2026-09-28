@@ -4,10 +4,7 @@ import 'assistant_input_normalization_status.dart';
 
 /// Soft issue / message from normalization (never an ERP error).
 class AssistantInputMessage {
-  const AssistantInputMessage({
-    required this.code,
-    required this.message,
-  });
+  const AssistantInputMessage({required this.code, required this.message});
 
   static const missingText = 'missing_text';
   static const missingAttachment = 'missing_attachment';
@@ -23,9 +20,9 @@ class AssistantInputMessage {
   final String message;
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code,
-        'message': message,
-      };
+    'code': code,
+    'message': message,
+  };
 }
 
 /// Result of normalizing an [AssistantInput] — never invents media content.
@@ -52,11 +49,11 @@ class AssistantInputNormalizationResult {
       normalizedContent?.normalizedText ?? normalizedContent?.text;
 
   Map<String, Object?> toDeterministicMap() => {
-        'inputId': inputId,
-        'correlationId': correlationId,
-        'status': status.name,
-        'ready': ready,
-        'normalizedContent': normalizedContent?.toDeterministicMap(),
-        'messages': messages.map((m) => m.toDeterministicMap()).toList(),
-      };
+    'inputId': inputId,
+    'correlationId': correlationId,
+    'status': status.name,
+    'ready': ready,
+    'normalizedContent': normalizedContent?.toDeterministicMap(),
+    'messages': messages.map((m) => m.toDeterministicMap()).toList(),
+  };
 }

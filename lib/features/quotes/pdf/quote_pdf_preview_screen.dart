@@ -168,8 +168,9 @@ class QuotePdfPreviewScreen extends ConsumerWidget {
   }
 
   Widget _buildBackgroundSelector(BuildContext context, WidgetRef ref) {
-    final controller =
-        ref.read(quotePdfPreviewControllerProvider(quoteId).notifier);
+    final controller = ref.read(
+      quotePdfPreviewControllerProvider(quoteId).notifier,
+    );
     final current = controller.backgroundType;
 
     return Container(
@@ -222,8 +223,9 @@ class QuotePdfPreviewScreen extends ConsumerWidget {
   }
 
   Future<void> _handleExport(BuildContext context, WidgetRef ref) async {
-    final controller =
-        ref.read(quotePdfPreviewControllerProvider(quoteId).notifier);
+    final controller = ref.read(
+      quotePdfPreviewControllerProvider(quoteId).notifier,
+    );
 
     // Garante que o PDF esteja gerado e atualizado antes de salvar/exportar.
     await controller.regeneratePdf();

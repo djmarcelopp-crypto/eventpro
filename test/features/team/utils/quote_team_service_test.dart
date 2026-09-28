@@ -31,10 +31,7 @@ void main() {
       );
     }
 
-    TeamRole buildRole({
-      String id = 'role-1',
-      bool active = true,
-    }) {
+    TeamRole buildRole({String id = 'role-1', bool active = true}) {
       return TeamRole(
         id: id,
         name: 'DJ',
@@ -112,8 +109,7 @@ void main() {
       final added = (await buildService().add(
         quoteId: 'quote-1',
         teamMemberId: 'member-1',
-      ))
-          .item!;
+      )).item!;
 
       final result = await buildService().remove(added.id);
 

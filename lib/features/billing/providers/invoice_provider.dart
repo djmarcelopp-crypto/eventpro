@@ -82,6 +82,18 @@ class InvoiceNotifier extends AsyncNotifier<List<Invoice>> {
     return result;
   }
 
+  Future<InvoiceOperationResult> revertPayment(String id) async {
+    final result = await _workflow.revert(id);
+    if (result.isSuccess && result.invoice != null) {
+      await _upsert(result.invoice!);
+      // O InvoiceReversalService postou o lançamento compensatório no
+      // Financeiro na mesma transação — invalida a lista de lançamentos para
+      // que o módulo Financeiro reflita a reversão imediatamente.
+      ref.invalidate(financialEntriesProvider);
+    }
+    return result;
+  }
+
   Future<InvoiceOperationResult> cancelInvoice(String id) async {
     final result = await _workflow.cancel(id);
     if (result.isSuccess && result.invoice != null) {

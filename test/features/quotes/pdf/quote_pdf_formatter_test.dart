@@ -86,7 +86,10 @@ void main() {
         isNull,
       );
       expect(
-        QuotePdfFormatter.buildAdjustProposalWhatsAppLink(null, 'ORC-2026-0007'),
+        QuotePdfFormatter.buildAdjustProposalWhatsAppLink(
+          null,
+          'ORC-2026-0007',
+        ),
         isNull,
       );
     });
@@ -97,11 +100,15 @@ void main() {
         'https://instagram.com/djmarcelopp',
       );
       expect(
-        QuotePdfFormatter.buildInstagramLink('https://instagram.com/djmarcelopp'),
+        QuotePdfFormatter.buildInstagramLink(
+          'https://instagram.com/djmarcelopp',
+        ),
         'https://instagram.com/djmarcelopp',
       );
       expect(
-        QuotePdfFormatter.buildInstagramLink('https://www.instagram.com/user_x/'),
+        QuotePdfFormatter.buildInstagramLink(
+          'https://www.instagram.com/user_x/',
+        ),
         'https://instagram.com/user_x',
       );
       expect(QuotePdfFormatter.buildInstagramLink('   '), isNull);

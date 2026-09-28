@@ -87,7 +87,6 @@ class FinancialCategoriesNotifier
 }
 
 final financialCategoriesProvider =
-    AsyncNotifierProvider<
-      FinancialCategoriesNotifier,
-      List<FinancialCategory>
-    >(FinancialCategoriesNotifier.new);
+    AsyncNotifierProvider<FinancialCategoriesNotifier, List<FinancialCategory>>(
+      FinancialCategoriesNotifier.new,
+    );

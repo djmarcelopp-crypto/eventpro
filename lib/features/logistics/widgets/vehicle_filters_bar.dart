@@ -82,10 +82,7 @@ class _VehicleFiltersBarState extends State<VehicleFiltersBar> {
                     child: Text('Todos'),
                   ),
                   for (final type in widget.types)
-                    DropdownMenuItem(
-                      value: type.id,
-                      child: Text(type.name),
-                    ),
+                    DropdownMenuItem(value: type.id, child: Text(type.name)),
                 ],
                 onChanged: widget.onTypeChanged,
               ),
@@ -105,10 +102,7 @@ class _VehicleFiltersBarState extends State<VehicleFiltersBar> {
                     child: Text('Todos'),
                   ),
                   for (final status in VehicleStatus.values)
-                    DropdownMenuItem(
-                      value: status,
-                      child: Text(status.label),
-                    ),
+                    DropdownMenuItem(value: status, child: Text(status.label)),
                 ],
                 onChanged: widget.onStatusChanged,
               ),
@@ -124,9 +118,7 @@ class _VehicleFiltersBarState extends State<VehicleFiltersBar> {
               onPressed: widget.onClear,
               child: Text(
                 'Limpar filtros',
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.primary,
-                ),
+                style: AppTextStyles.caption.copyWith(color: AppColors.primary),
               ),
             ),
           ),

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:eventpro/features/contracts/models/contract.dart';
 import 'package:eventpro/features/contracts/models/contract_clause.dart';
+import 'package:eventpro/features/contracts/models/contract_event_snapshot.dart';
 import 'package:eventpro/features/contracts/models/contract_status.dart';
 import 'package:eventpro/features/contracts/pdf/services/contract_pdf_generator_service.dart';
 import 'package:eventpro/features/contracts/pdf/theme/contract_pdf_font_loader.dart';
@@ -23,6 +24,7 @@ import '../../quotes/fakes/fake_quote_company_logo_storage_service.dart';
 import '../../quotes/fakes/fake_quote_repository.dart';
 import '../../settings/fakes/fake_company_profile_repository.dart';
 import '../fakes/fake_contract_clause_repository.dart';
+import '../fakes/fake_contract_event_snapshot_repository.dart';
 import 'pdf_text_extractor.dart';
 
 /// Evidência visual (Fase 4): gera o PDF real de CONTRATO e valida que o
@@ -160,6 +162,21 @@ void main() {
     ];
   }
 
+  ContractEventSnapshot buildEventSnapshot() {
+    return ContractEventSnapshot(
+      contractId: 'ctr-1',
+      name: 'Festa Corporativa Anual',
+      type: 'Corporativo',
+      date: DateTime(2026, 9, 20),
+      startTime: '18:00',
+      endTime: '23:00',
+      venueName: 'Espaço Garden',
+      addressSummary: 'Av. Central, 500 • Campo Grande - MS',
+      guestCount: 120,
+      frozenAt: DateTime(2026, 7, 14),
+    );
+  }
+
   test('gera PDF de contrato comercial limpo e valida o texto', () async {
     final generator = ContractPdfGeneratorService(
       quoteRepository: FakeQuoteRepository(initialQuotes: [buildRealQuote()]),
@@ -170,6 +187,9 @@ void main() {
         initialProfile: null,
       ),
       logoStorage: FakeQuoteCompanyLogoStorageService(),
+      eventSnapshotRepository: FakeContractEventSnapshotRepository(
+        initialSnapshots: [buildEventSnapshot()],
+      ),
       fontLoader: loadFonts,
     );
 
@@ -183,8 +203,9 @@ void main() {
     await output.parent.create(recursive: true);
     await output.writeAsBytes(bytes, flush: true);
 
-    final text =
-        extractPdfText(bytes).replaceAll(RegExp(r'\s+'), '').toUpperCase();
+    final text = extractPdfText(
+      bytes,
+    ).replaceAll(RegExp(r'\s+'), '').toUpperCase();
     for (final mark in ['RASCUNHO', 'DRAFT', 'DEMO', 'PREVIEW', 'TESTE']) {
       expect(
         text,

@@ -41,8 +41,7 @@ class AssistantWriteRequest {
   final AssistantWriteIdempotencyKey? idempotencyKey;
   final AssistantWriteEntityState requestedState;
 
-  bool get allConstraintsSatisfied =>
-      constraints.every((c) => c.satisfied);
+  bool get allConstraintsSatisfied => constraints.every((c) => c.satisfied);
 
   bool get isReservedOperation =>
       operation == AssistantWriteOperation.delete ||
@@ -110,18 +109,18 @@ class AssistantWriteRequest {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        requestId,
-        operation,
-        target,
-        capability,
-        Object.hashAll(constraints),
-        authorization,
-        Object.hashAll(attributes.entries),
-        relatedStepId,
-        idempotencyKey,
-        requestedState,
-      );
+    id,
+    requestId,
+    operation,
+    target,
+    capability,
+    Object.hashAll(constraints),
+    authorization,
+    Object.hashAll(attributes.entries),
+    relatedStepId,
+    idempotencyKey,
+    requestedState,
+  );
 
   static bool _listEquals(
     List<AssistantWriteConstraint> a,

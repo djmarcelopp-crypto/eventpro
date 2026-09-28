@@ -42,7 +42,8 @@ void main() {
           id: 'plan-1',
           requestId: 'req-1',
           overallStatus: AssistantExecutionStatus.blocked,
-          steps: steps ??
+          steps:
+              steps ??
               const [
                 AssistantExecutionStep(
                   id: 'step-create-event',
@@ -143,7 +144,10 @@ void main() {
         ),
       );
       expect(report.simulatedSteps, hasLength(1));
-      expect(report.results.single.outcome, AssistantExecutionOutcome.simulated);
+      expect(
+        report.results.single.outcome,
+        AssistantExecutionOutcome.simulated,
+      );
       expect(report.eligibleSteps, hasLength(1));
     });
 
@@ -166,7 +170,10 @@ void main() {
         ),
       );
       expect(report.simulatedSteps, hasLength(1));
-      expect(report.results.single.outcome, AssistantExecutionOutcome.simulated);
+      expect(
+        report.results.single.outcome,
+        AssistantExecutionOutcome.simulated,
+      );
       expect(report.mutatedErp, isFalse);
       expect(
         report.audit.confirmationStatus,

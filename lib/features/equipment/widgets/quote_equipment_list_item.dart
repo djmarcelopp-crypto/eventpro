@@ -36,11 +36,7 @@ class QuoteEquipmentSummaryCards extends StatelessWidget {
 }
 
 class _Card extends StatelessWidget {
-  const _Card({
-    super.key,
-    required this.label,
-    required this.value,
-  });
+  const _Card({super.key, required this.label, required this.value});
 
   final String label;
   final String value;
@@ -59,7 +55,10 @@ class _Card extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text(value, style: AppTextStyles.headlineMedium.copyWith(fontSize: 22)),
+          Text(
+            value,
+            style: AppTextStyles.headlineMedium.copyWith(fontSize: 22),
+          ),
         ],
       ),
     );

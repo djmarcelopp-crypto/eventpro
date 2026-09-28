@@ -20,9 +20,7 @@ class DashboardSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(
-          child: Text(title, style: AppTextStyles.titleMedium),
-        ),
+        Expanded(child: Text(title, style: AppTextStyles.titleMedium)),
         if (actionLabel != null && onAction != null)
           TextButton(
             onPressed: onAction,

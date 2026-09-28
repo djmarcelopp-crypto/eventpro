@@ -583,7 +583,11 @@ void main() {
         capabilities: AssistantCapabilities.localPlayUi(),
         clock: clock,
       ).process('Falta alguma informação para a proposta? cliente: Acme');
-      expect(result.replyText, contains('Proposal Copilot'));
+      // FASE CONVERSACIONAL — the internal module name ("Proposal Copilot") was
+      // replaced by the user-facing wording ("Proposta"); the FEATURE-014
+      // substance is still there.
+      expect(result.replyText, contains('Proposta'));
+      expect(result.replyText, contains('pendências'));
       expect(result.playResponseBuilderMetrics, isNotNull);
     });
 
@@ -648,7 +652,9 @@ void main() {
       expect(on.playResponseBuilder!.enabled, isTrue);
     });
 
-    test('30 no legacy + planned-absent limitations in reply', () async {
+    test('30 turno genérico sem contexto operacional → fallback conversacional '
+        '(nunca limitações estruturais), com métricas do response builder '
+        'preservadas', () async {
       final result = await PlayLocalPipeline(
         capabilities: AssistantCapabilities.localPlayUi().copyWith(
           canPlayOrchestrator: false,
@@ -664,8 +670,14 @@ void main() {
         ),
         clock: clock,
       ).process('consulta genérica sem contexto');
+      // O response builder ainda detecta a ausência de itens selecionáveis.
       expect(result.playResponseBuilderMetrics?.insufficientContext, isTrue);
-      expect(result.replyText, contains('Limitações de contexto'));
+      // Conversa casual: a resposta é o fallback conversacional do DJ PRO e
+      // nunca o relatório estrutural de limitações.
+      expect(result.replyText, contains('DJ PRO AI'));
+      expect(result.replyText, isNot(contains('Limitações de contexto')));
+      expect(result.replyText, isNot(contains('Fontes presentes')));
+      expect(result.replyText, isNot(contains('Nenhuma ação automática')));
     });
 
     test('31 internalFallback on engine failure', () {

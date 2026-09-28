@@ -68,13 +68,13 @@ class QuoteTeamMember {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        quoteId,
-        teamMemberId,
-        roleId,
-        dailyRate,
-        notes,
-        createdAt,
-        updatedAt,
-      );
+    id,
+    quoteId,
+    teamMemberId,
+    roleId,
+    dailyRate,
+    notes,
+    createdAt,
+    updatedAt,
+  );
 }

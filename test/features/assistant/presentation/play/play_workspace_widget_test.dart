@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'play_reply_expectations.dart';
+
 void main() {
   group('FEATURE-003 PLAY widgets', () {
     final now = DateTime.utc(2026, 7, 23, 3);
@@ -20,7 +22,9 @@ void main() {
           home: Scaffold(body: PlayWorkspacePanel(capabilities: caps)),
         ),
       );
-      expect(find.textContaining('eu sou o DJ PRO AI'), findsOneWidget);
+      expect(find.textContaining(
+        'Posso consultar sua agenda, clientes',
+      ), findsOneWidget);
     });
 
     testWidgets('2 message field present', (tester) async {
@@ -97,7 +101,11 @@ void main() {
       );
       await controller.send('Mostre a situação comercial do evento.');
       await tester.pumpAndSettle();
-      expect(find.textContaining('Nenhuma ação automática'), findsWidgets);
+      // FASE CONVERSACIONAL — a resposta continua sendo renderizada, mas sem o
+      // relatório interno: nada de "Interpretei como…", de flags de capability
+      // nem do aviso robótico "Nenhuma ação automática foi executada".
+      expect(controller.messages.last.text.trim(), isNotEmpty);
+      expectConversationalReply(controller.messages.last.text);
       controller.dispose();
     });
 
@@ -305,14 +313,14 @@ void main() {
       );
       await controller.send('Mostre a situação comercial do evento.');
       await tester.pumpAndSettle();
-      expect(
-        controller.messages.last.text,
-        contains('Nenhuma ação automática'),
-      );
+      // FASE CONVERSACIONAL — a conversa continua dizendo, em linguagem humana,
+      // que nada foi alterado: a garantia é verificada pelo conteúdo real da
+      // resposta, não mais pelo aviso robótico fixo.
       expect(
         controller.messages.last.text.toLowerCase(),
         isNot(contains('erp alterado')),
       );
+      expectConversationalReply(controller.messages.last.text);
       controller.dispose();
     });
 
@@ -340,10 +348,10 @@ void main() {
             controller.multimodal != null,
         isTrue,
       );
-      expect(
-        controller.messages.last.text,
-        contains('Nenhuma ação automática'),
-      );
+      // FASE CONVERSACIONAL — a leitura do material chega legível: sem códigos
+      // de status, sem prefixo de módulo e sem o aviso interno de sempre.
+      expectConversationalReply(controller.messages.last.text);
+      expect(controller.messages.last.text, isNot(contains('NEEDS_')));
       controller.dispose();
     });
 
@@ -406,7 +414,7 @@ void main() {
     ) async {
       await tester.pumpWidget(const MaterialApp(home: PlayPage()));
       expect(find.text('DJ PRO AI'), findsWidgets);
-      expect(find.text('Assistente inteligente do EventPRO'), findsOneWidget);
+      expect(find.text('Inteligência integrada à OPPERAI'), findsWidgets);
       expect(find.byType(PlayWorkspacePanel), findsOneWidget);
     });
 
@@ -436,7 +444,9 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: PlayPage()));
       expect(find.byType(PlayWorkspacePanel), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
-      expect(find.textContaining('eu sou o DJ PRO AI'), findsOneWidget);
+      expect(find.textContaining(
+        'Posso consultar sua agenda, clientes',
+      ), findsOneWidget);
     });
 
     testWidgets('PlayPage no overflow desktop width', (tester) async {

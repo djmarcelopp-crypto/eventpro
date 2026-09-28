@@ -33,9 +33,9 @@ class AssistantBusinessCommandVersion {
   String toString() => label;
 
   Map<String, Object?> toDeterministicMap() => {
-        'major': major,
-        'minor': minor,
-        'patch': patch,
-        'label': label,
-      };
+    'major': major,
+    'minor': minor,
+    'patch': patch,
+    'label': label,
+  };
 }

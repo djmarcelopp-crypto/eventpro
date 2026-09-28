@@ -11,8 +11,22 @@ final Uint8List _minimalPng = base64Decode(
 final Uint8List _fakeJpgWithPngBytes = _minimalPng;
 
 final Uint8List _heicHeader = Uint8List.fromList([
-  0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63,
-  0x00, 0x00, 0x00, 0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x18,
+  0x66,
+  0x74,
+  0x79,
+  0x70,
+  0x68,
+  0x65,
+  0x69,
+  0x63,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
 ]);
 
 void main() {
@@ -39,7 +53,10 @@ void main() {
         Uint8List.fromList([1, 2, 3, 4]),
       );
       expect(result.isValid, isFalse);
-      expect(result.errorMessage, CatalogImageValidator.unsupportedFormatMessage);
+      expect(
+        result.errorMessage,
+        CatalogImageValidator.unsupportedFormatMessage,
+      );
     });
 
     test('rejeita HEIC com mensagem específica', () async {

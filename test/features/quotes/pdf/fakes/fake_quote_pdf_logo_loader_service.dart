@@ -3,7 +3,10 @@ import 'dart:typed_data';
 import 'package:eventpro/features/quotes/pdf/services/quote_pdf_logo_loader_service.dart';
 
 class FakeQuotePdfLogoLoaderService implements QuotePdfLogoLoaderService {
-  FakeQuotePdfLogoLoaderService({this.bytesToReturn, this.eventProBytesToReturn});
+  FakeQuotePdfLogoLoaderService({
+    this.bytesToReturn,
+    this.eventProBytesToReturn,
+  });
 
   Uint8List? bytesToReturn;
   Uint8List? eventProBytesToReturn;

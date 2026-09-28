@@ -25,9 +25,9 @@ class LocalAssistantTransactionExecutionGateway
     required AssistantWriteCoordinator writeCoordinator,
     AssistantWriteGateway? writeGateway,
     DateTime Function()? clock,
-  })  : _writeCoordinator = writeCoordinator,
-        _writeGateway = writeGateway,
-        _clock = clock ?? DateTime.now;
+  }) : _writeCoordinator = writeCoordinator,
+       _writeGateway = writeGateway,
+       _clock = clock ?? DateTime.now;
 
   final AssistantWriteCoordinator _writeCoordinator;
   final AssistantWriteGateway? _writeGateway;
@@ -47,7 +47,8 @@ class LocalAssistantTransactionExecutionGateway
         outcome: AssistantTransactionExecutionOutcome.unsupportedOperation,
         valid: false,
         executed: false,
-        summary: 'Operação não suportada nesta sprint (apenas Create Quote Draft).',
+        summary:
+            'Operação não suportada nesta sprint (apenas Create Quote Draft).',
         warnings: const [
           AssistantTransactionExecutionWarning(
             code: AssistantTransactionExecutionWarning.unsupportedOperation,

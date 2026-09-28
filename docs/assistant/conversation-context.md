@@ -1,4 +1,4 @@
-# Assistente EventPRO — Conversation Context Engine (AI-010)
+# Assistente OPPERAI — Conversation Context Engine (AI-010)
 
 Contexto conversacional **determinístico** entre múltiplos turnos de leitura de orçamentos. Sem LLM, embeddings, persistência ou escrita.
 

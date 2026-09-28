@@ -58,10 +58,7 @@ class OperationalLotPaginationBar extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: 6),
               child: Text(
                 '…',
-                style: TextStyle(
-                  color: AppColors.secondaryText,
-                  fontSize: 13,
-                ),
+                style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
               ),
             )
           else
@@ -81,10 +78,7 @@ class OperationalLotPaginationBar extends StatelessWidget {
 
     return Row(
       children: [
-        Text(
-          counter,
-          style: AppTextStyles.bodyMedium.copyWith(fontSize: 13),
-        ),
+        Text(counter, style: AppTextStyles.bodyMedium.copyWith(fontSize: 13)),
         const SizedBox(width: 12),
         const Spacer(),
         Flexible(child: controls),

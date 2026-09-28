@@ -3,9 +3,7 @@ import 'package:eventpro/features/financial/models/financial_category.dart';
 
 class FakeFinancialCategoryRepository implements FinancialCategoryRepository {
   FakeFinancialCategoryRepository({List<FinancialCategory>? initialCategories})
-    : _categories = List<FinancialCategory>.from(
-        initialCategories ?? const [],
-      );
+    : _categories = List<FinancialCategory>.from(initialCategories ?? const []);
 
   final List<FinancialCategory> _categories;
 
@@ -41,7 +39,9 @@ class FakeFinancialCategoryRepository implements FinancialCategoryRepository {
     _failIfRequested();
     final index = _categories.indexWhere((item) => item.id == category.id);
     if (index == -1) {
-      throw StateError('FinancialCategory not found for update: ${category.id}');
+      throw StateError(
+        'FinancialCategory not found for update: ${category.id}',
+      );
     }
     _categories[index] = category;
   }

@@ -1,9 +1,6 @@
 /// Non-fatal insight warning (e.g. scan truncation).
 class AssistantInsightWarning {
-  const AssistantInsightWarning({
-    required this.code,
-    required this.message,
-  });
+  const AssistantInsightWarning({required this.code, required this.message});
 
   final String code;
   final String message;
@@ -11,9 +8,9 @@ class AssistantInsightWarning {
   static const maxScanCode = 'maxScan';
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code,
-        'message': message,
-      };
+    'code': code,
+    'message': message,
+  };
 
   @override
   bool operator ==(Object other) {

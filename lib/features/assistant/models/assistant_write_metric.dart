@@ -31,10 +31,10 @@ class AssistantWriteMetric {
   }
 
   Map<String, Object?> toMap() => {
-        'name': name,
-        'outcome': outcome.name,
-        'durationMs': durationMs < 0 ? 0 : durationMs,
-        'executed': executed,
-        'mutatedErp': mutatedErp,
-      };
+    'name': name,
+    'outcome': outcome.name,
+    'durationMs': durationMs < 0 ? 0 : durationMs,
+    'executed': executed,
+    'mutatedErp': mutatedErp,
+  };
 }

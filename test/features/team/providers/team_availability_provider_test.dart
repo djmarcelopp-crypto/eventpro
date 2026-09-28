@@ -29,8 +29,9 @@ void main() {
       expect(items, hasLength(1));
       expect(items.single.status, TeamAvailabilityStatus.available);
 
-      final summary =
-          await container.read(teamAvailabilitySummaryProvider.future);
+      final summary = await container.read(
+        teamAvailabilitySummaryProvider.future,
+      );
       expect(summary.totalMembers, 1);
       expect(summary.availableCount, 1);
       expect(summary.conflictCount, 0);

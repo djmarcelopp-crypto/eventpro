@@ -3,7 +3,12 @@ import '../play_evidence_explorer/play_evidence_availability.dart';
 import '../play_evidence_explorer/play_evidence_classification.dart';
 
 /// FEATURE-017 — canonical structured trigger (no free text).
-enum PlayGuidedFollowUpTriggerSource { limitation, evidence, coverage, noEvidence }
+enum PlayGuidedFollowUpTriggerSource {
+  limitation,
+  evidence,
+  coverage,
+  noEvidence,
+}
 
 class PlayGuidedFollowUpTrigger {
   const PlayGuidedFollowUpTrigger({

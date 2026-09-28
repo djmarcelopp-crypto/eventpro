@@ -20,9 +20,9 @@ class AgendaQuickNotesDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<List<AgendaQuickNoteRow>> getAll() {
-    return (select(agendaQuickNotes)
-          ..orderBy([(row) => OrderingTerm.asc(row.createdAt)]))
-        .get();
+    return (select(
+      agendaQuickNotes,
+    )..orderBy([(row) => OrderingTerm.asc(row.createdAt)])).get();
   }
 
   Future<void> insertRow(AgendaQuickNotesCompanion row) {

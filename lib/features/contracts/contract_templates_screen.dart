@@ -24,7 +24,11 @@ class ContractTemplatesScreen extends ConsumerWidget {
     context.push(AppRoutes.contractTemplateDetail(templateId));
   }
 
-  Future<void> _duplicate(BuildContext context, WidgetRef ref, String id) async {
+  Future<void> _duplicate(
+    BuildContext context,
+    WidgetRef ref,
+    String id,
+  ) async {
     final result = await ref
         .read(contractTemplateProvider.notifier)
         .duplicateTemplate(id);
@@ -115,10 +119,8 @@ class ContractTemplatesScreen extends ConsumerWidget {
                         for (final template in templates) ...[
                           _TemplateCard(
                             template: template,
-                            onEdit: () => _openDetail(
-                              context,
-                              templateId: template.id,
-                            ),
+                            onEdit: () =>
+                                _openDetail(context, templateId: template.id),
                             onDuplicate: () =>
                                 _duplicate(context, ref, template.id),
                             onToggleActive: () =>
@@ -218,7 +220,8 @@ class _TemplateCard extends StatelessWidget {
                           color: AppColors.primary,
                         ),
                         _TemplateMetaChip(
-                          label: '${template.clauseCount} '
+                          label:
+                              '${template.clauseCount} '
                               '${template.clauseCount == 1 ? 'cláusula' : 'cláusulas'}',
                           icon: const AppIcon(
                             AppIconGlyph.library,
@@ -264,9 +267,7 @@ class _TemplateCard extends StatelessWidget {
                       ? AppColors.success
                       : AppColors.secondaryText,
                 ),
-                tooltip: template.active
-                    ? 'Desativar modelo'
-                    : 'Ativar modelo',
+                tooltip: template.active ? 'Desativar modelo' : 'Ativar modelo',
                 onPressed: onToggleActive,
               ),
             ],

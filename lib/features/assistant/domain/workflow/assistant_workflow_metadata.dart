@@ -17,11 +17,11 @@ class AssistantWorkflowMetadata {
   final bool interrupted;
 
   Map<String, Object?> toDeterministicMap() => {
-        'workflowId': workflowId,
-        'generatedAt': generatedAt.toUtc().toIso8601String(),
-        'recipe': recipe,
-        'stepCount': stepCount,
-        'completedStepCount': completedStepCount,
-        'interrupted': interrupted,
-      };
+    'workflowId': workflowId,
+    'generatedAt': generatedAt.toUtc().toIso8601String(),
+    'recipe': recipe,
+    'stepCount': stepCount,
+    'completedStepCount': completedStepCount,
+    'interrupted': interrupted,
+  };
 }

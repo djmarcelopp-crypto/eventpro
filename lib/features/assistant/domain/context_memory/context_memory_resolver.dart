@@ -14,21 +14,17 @@ class LocalContextMemoryResolver {
     final folded = sourceText.trim().toLowerCase();
     if (folded.isEmpty) return null;
 
-    final teamHints = [
-      'e a equipe',
-      'e a equipe?',
-      'a equipe?',
-      'a equipe',
-      'e o time',
-      'o time?',
-      'qual a equipe',
-      'qual é a equipe',
-      'qual e a equipe',
+    final teamHints = <RegExp>[
+      RegExp(r'\be a equipe\b'),
+      RegExp(r'\ba equipe\s*\??\s*$'),
+      RegExp(r'\be o time\b'),
+      RegExp(r'\bo time\s*\??\s*$'),
+      RegExp(r'\bqual a equipe\b'),
+      RegExp(r'\bqual é a equipe\b'),
+      RegExp(r'\bqual e a equipe\b'),
     ];
     for (final h in teamHints) {
-      if (folded == h ||
-          folded.startsWith('$h ') ||
-          folded == h.replaceAll('?', '')) {
+      if (h.hasMatch(folded)) {
         return ContextReference(
           rawPhrase: sourceText.trim(),
           expectedKind: ContextEntityKind.team,
@@ -36,15 +32,15 @@ class LocalContextMemoryResolver {
       }
     }
 
-    final eventHints = [
-      'e o evento',
-      'o evento?',
-      'esse evento',
-      'este evento',
-      'qual o evento',
+    final eventHints = <RegExp>[
+      RegExp(r'\be o evento\b'),
+      RegExp(r'\bo evento\s*\??\s*$'),
+      RegExp(r'\besse evento\b'),
+      RegExp(r'\beste evento\b'),
+      RegExp(r'\bqual o evento\b'),
     ];
     for (final h in eventHints) {
-      if (folded.contains(h)) {
+      if (h.hasMatch(folded)) {
         return ContextReference(
           rawPhrase: sourceText.trim(),
           expectedKind: ContextEntityKind.event,
@@ -52,14 +48,15 @@ class LocalContextMemoryResolver {
       }
     }
 
-    final clientHints = [
-      'e o cliente',
-      'o cliente?',
-      'esse cliente',
-      'qual o cliente',
+    final clientHints = <RegExp>[
+      RegExp(r'\be o cliente\b'),
+      RegExp(r'\bo cliente\s*\??\s*$'),
+      RegExp(r'\besse cliente\b'),
+      RegExp(r'\beste cliente\b'),
+      RegExp(r'\bqual o cliente\b'),
     ];
     for (final h in clientHints) {
-      if (folded.contains(h)) {
+      if (h.hasMatch(folded)) {
         return ContextReference(
           rawPhrase: sourceText.trim(),
           expectedKind: ContextEntityKind.client,
@@ -67,14 +64,14 @@ class LocalContextMemoryResolver {
       }
     }
 
-    final proposalHints = [
-      'e a proposta',
-      'a proposta?',
-      'essa proposta',
-      'qual a proposta',
+    final proposalHints = <RegExp>[
+      RegExp(r'\be a proposta\b'),
+      RegExp(r'\ba proposta\s*\??\s*$'),
+      RegExp(r'\bessa proposta\b'),
+      RegExp(r'\bqual a proposta\b'),
     ];
     for (final h in proposalHints) {
-      if (folded.contains(h)) {
+      if (h.hasMatch(folded)) {
         return ContextReference(
           rawPhrase: sourceText.trim(),
           expectedKind: ContextEntityKind.proposal,

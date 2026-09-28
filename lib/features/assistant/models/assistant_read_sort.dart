@@ -1,9 +1,6 @@
 /// Generic sort directive for structured reads.
 class AssistantReadSort {
-  const AssistantReadSort({
-    required this.field,
-    this.ascending = true,
-  });
+  const AssistantReadSort({required this.field, this.ascending = true});
 
   final String field;
   final bool ascending;
@@ -11,9 +8,9 @@ class AssistantReadSort {
   bool get isValid => field.trim().isNotEmpty;
 
   Map<String, Object?> toDeterministicMap() => {
-        'field': field.trim(),
-        'ascending': ascending,
-      };
+    'field': field.trim(),
+    'ascending': ascending,
+  };
 
   @override
   bool operator ==(Object other) {

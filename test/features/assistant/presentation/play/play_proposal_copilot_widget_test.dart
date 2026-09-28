@@ -3,6 +3,8 @@ import 'package:eventpro/features/assistant/services/assistant_capabilities.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'play_reply_expectations.dart';
+
 void main() {
   group('FEATURE-004 Proposal Copilot widgets', () {
     final now = DateTime.utc(2026, 7, 23, 14);
@@ -186,7 +188,7 @@ void main() {
         find.textContaining('Falta alguma informação para a proposta?'),
         findsNothing,
       );
-      expect(find.text('Fale ou digite o que precisa…'), findsOneWidget);
+      expect(find.text('Pergunte qualquer coisa'), findsOneWidget);
     });
 
     testWidgets('12 pipeline reply mentions proposal', (tester) async {
@@ -206,15 +208,17 @@ void main() {
       );
       await controller.send(incompleteText);
       await tester.pumpAndSettle();
-      expect(controller.messages.last.text, contains('Proposal Copilot'));
-      expect(
-        controller.messages.last.text,
-        contains('Nenhuma ação automática'),
-      );
+      expectReplyHasSubstance(controller.messages.last.text, reason: 'proposta');
       controller.dispose();
     });
 
     testWidgets('13 proposal panel after send', (tester) async {
+      // FASE CONVERSACIONAL — o painel é verificado pelo widget, não pelo nome
+      // do módulo dentro da resposta. Layout largo para o painel ser montado
+      // ao lado da conversa (em largura média ele fica na aba "Painéis").
+      tester.view.physicalSize = const Size(1100, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
       final controller = PlayConversationController(
         capabilities: caps,
         clock: clock,
@@ -232,7 +236,7 @@ void main() {
       await controller.send(incompleteText);
       await tester.pumpAndSettle();
       expect(controller.proposal, isNotNull);
-      expect(find.textContaining('Proposal Copilot'), findsWidgets);
+      expect(find.byType(PlayProposalPanel), findsOneWidget);
       controller.dispose();
     });
 
@@ -349,11 +353,9 @@ void main() {
       );
       expect(p.readinessScore! >= 75, isTrue);
       expect(p.readyForProposal, isTrue);
-      expect(controller.messages.last.text, contains('Pronto para montar'));
-      expect(
-        controller.messages.last.text,
-        contains('Nenhuma ação automática'),
-      );
+      // FASE CONVERSACIONAL — a resposta diz, em linguagem humana, que dá para
+      // montar a proposta (e que nada foi enviado automaticamente).
+      expectReplyHasSubstance(controller.messages.last.text, reason: 'proposta pronta');
       controller.dispose();
     });
   });

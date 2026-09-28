@@ -15,12 +15,12 @@ class AssistantVoiceCharacteristics {
   final double? speakingRate;
 
   Map<String, Object?> toDeterministicMap() => {
-        'gender': gender,
-        'ageHint': ageHint,
-        'style': style,
-        'pitch': pitch,
-        'speakingRate': speakingRate,
-      };
+    'gender': gender,
+    'ageHint': ageHint,
+    'style': style,
+    'pitch': pitch,
+    'speakingRate': speakingRate,
+  };
 }
 
 class AssistantVoiceProfile {
@@ -37,11 +37,11 @@ class AssistantVoiceProfile {
   final AssistantVoiceCharacteristics characteristics;
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id,
-        'name': name,
-        'locale': locale,
-        'characteristics': characteristics.toDeterministicMap(),
-      };
+    'id': id,
+    'name': name,
+    'locale': locale,
+    'characteristics': characteristics.toDeterministicMap(),
+  };
 }
 
 class AssistantSpeechMetadata {
@@ -58,11 +58,11 @@ class AssistantSpeechMetadata {
   final int? estimatedDurationMs;
 
   Map<String, Object?> toDeterministicMap() => {
-        'correlationId': correlationId,
-        'voiceProfileId': voiceProfileId,
-        'format': format,
-        'estimatedDurationMs': estimatedDurationMs,
-      };
+    'correlationId': correlationId,
+    'voiceProfileId': voiceProfileId,
+    'format': format,
+    'estimatedDurationMs': estimatedDurationMs,
+  };
 }
 
 /// Speech synthesis request — contracts only, no real TTS.
@@ -80,11 +80,11 @@ class AssistantSpeechRequest {
   final String? correlationId;
 
   Map<String, Object?> toDeterministicMap() => {
-        'text': text,
-        'voiceProfileId': voiceProfileId,
-        'locale': locale,
-        'correlationId': correlationId,
-      };
+    'text': text,
+    'voiceProfileId': voiceProfileId,
+    'locale': locale,
+    'correlationId': correlationId,
+  };
 }
 
 /// Speech synthesis result — reference only, never audio bytes.
@@ -102,9 +102,9 @@ class AssistantSpeechResult {
   final bool success;
 
   Map<String, Object?> toDeterministicMap() => {
-        'audioReferenceUri': audioReferenceUri,
-        'voiceProfileId': voiceProfileId,
-        'metadata': metadata.toDeterministicMap(),
-        'success': success,
-      };
+    'audioReferenceUri': audioReferenceUri,
+    'voiceProfileId': voiceProfileId,
+    'metadata': metadata.toDeterministicMap(),
+    'success': success,
+  };
 }

@@ -27,44 +27,46 @@ class _FakeExportServiceSuccess implements ContractPdfExportService {
 void main() {
   final now = DateTime(2026, 8, 1, 12);
 
-  testWidgets('ficha do lote exibe o botão e dispara a exportação com sucesso',
-      (tester) async {
-    final lot = OperationalLot(
-      id: 'lot-1',
-      quoteId: 'quote-1',
-      number: 'LOT-2026-0001',
-      status: OperationalLotStatus.preparing,
-      eventName: 'Festa Corporativa Anual',
-      clientName: 'Marcelo PP Produções',
-      eventDate: DateTime(2026, 9, 20),
-      createdAt: now,
-      updatedAt: now,
-    );
-    final lotRepository = FakeOperationalLotRepository(initialLots: [lot]);
+  testWidgets(
+    'ficha do lote exibe o botão e dispara a exportação com sucesso',
+    (tester) async {
+      final lot = OperationalLot(
+        id: 'lot-1',
+        quoteId: 'quote-1',
+        number: 'LOT-2026-0001',
+        status: OperationalLotStatus.preparing,
+        eventName: 'Festa Corporativa Anual',
+        clientName: 'Marcelo PP Produções',
+        eventDate: DateTime(2026, 9, 20),
+        createdAt: now,
+        updatedAt: now,
+      );
+      final lotRepository = FakeOperationalLotRepository(initialLots: [lot]);
 
-    await pumpOperationsApp(
-      tester,
-      overrides: [
-        ...operationsProviderOverrides(
-          lotRepository: lotRepository,
-          clock: () => now,
-        ),
-        operationalChecklistPdfExportServiceProvider.overrideWithValue(
-          _FakeExportServiceSuccess(),
-        ),
-      ],
-      initialLocation: '/operations/lots/lot-1',
-    );
+      await pumpOperationsApp(
+        tester,
+        overrides: [
+          ...operationsProviderOverrides(
+            lotRepository: lotRepository,
+            clock: () => now,
+          ),
+          operationalChecklistPdfExportServiceProvider.overrideWithValue(
+            _FakeExportServiceSuccess(),
+          ),
+        ],
+        initialLocation: '/operations/lots/lot-1',
+      );
 
-    // O botão está no header da ficha (local natural de ações do lote).
-    expect(
-      find.byKey(const Key('operational_lot_pdf_button')),
-      findsOneWidget,
-    );
+      // O botão está no header da ficha (local natural de ações do lote).
+      expect(
+        find.byKey(const Key('operational_lot_pdf_button')),
+        findsOneWidget,
+      );
 
-    await tester.tap(find.byKey(const Key('operational_lot_pdf_button')));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('operational_lot_pdf_button')));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Checklist PDF salvo com sucesso.'), findsOneWidget);
-  });
+      expect(find.text('Checklist PDF salvo com sucesso.'), findsOneWidget);
+    },
+  );
 }

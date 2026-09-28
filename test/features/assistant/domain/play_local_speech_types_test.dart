@@ -11,10 +11,15 @@ void main() {
       expect(cleaned.text, 'Olá mundo PLAY');
       expect(cleaned.truncated, isFalse);
 
-      final long = List.filled(PlayLocalSpeechLimits.maxFinalScalars + 50, 'á')
-          .join();
+      final long = List.filled(
+        PlayLocalSpeechLimits.maxFinalScalars + 50,
+        'á',
+      ).join();
       final truncated = sanitizeSpeechText(long);
-      expect(truncated.text.runes.length, PlayLocalSpeechLimits.maxFinalScalars);
+      expect(
+        truncated.text.runes.length,
+        PlayLocalSpeechLimits.maxFinalScalars,
+      );
       expect(truncated.truncated, isTrue);
     });
 
@@ -58,23 +63,25 @@ void main() {
       );
     });
 
-    test('resolveSpeechInsertionOffset follows live cursor when text changed',
-        () {
-      final anchor = PlayLocalSpeechComposerAnchor.capture(
-        sessionId: 's1',
-        text: 'old',
-        baseOffset: 1,
-        extentOffset: 1,
-      );
-      expect(
-        resolveSpeechInsertionOffset(
-          anchor: anchor,
-          currentText: 'brand new text',
-          currentCursor: 6,
-        ),
-        6,
-      );
-    });
+    test(
+      'resolveSpeechInsertionOffset follows live cursor when text changed',
+      () {
+        final anchor = PlayLocalSpeechComposerAnchor.capture(
+          sessionId: 's1',
+          text: 'old',
+          baseOffset: 1,
+          extentOffset: 1,
+        );
+        expect(
+          resolveSpeechInsertionOffset(
+            anchor: anchor,
+            currentText: 'brand new text',
+            currentCursor: 6,
+          ),
+          6,
+        );
+      },
+    );
 
     test('expanded selection inserts at extent without replacing', () {
       const text = 'aaaa bbbb';

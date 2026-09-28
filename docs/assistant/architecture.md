@@ -1,4 +1,4 @@
-# Assistente EventPRO — Arquitetura
+# Assistente OPPERAI — Arquitetura
 
 Documentação mínima da fronteira do assistente (EPIC-001…005). Escopo restrito ao feature `lib/features/assistant/**` (adapters hexagonais podem viver no módulo ERP dono do recurso).
 

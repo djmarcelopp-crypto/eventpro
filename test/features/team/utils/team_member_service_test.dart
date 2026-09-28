@@ -24,10 +24,7 @@ void main() {
       );
     }
 
-    TeamRole buildRole({
-      String id = 'role-1',
-      bool active = true,
-    }) {
+    TeamRole buildRole({String id = 'role-1', bool active = true}) {
       return TeamRole(
         id: id,
         name: 'DJ',
@@ -81,10 +78,7 @@ void main() {
         final result = await buildService().create(buildDraft(name: ' '));
 
         expect(result.status, TeamOperationStatus.validationFailed);
-        expect(
-          result.errors,
-          contains(TeamMemberValidator.nameRequiredError),
-        );
+        expect(result.errors, contains(TeamMemberValidator.nameRequiredError));
         expect(await memberRepository.listAll(), isEmpty);
       });
 
@@ -128,10 +122,7 @@ void main() {
         );
 
         expect(fields.isValid, isFalse);
-        expect(
-          fields.errors,
-          contains(TeamMemberValidator.statusInvalidError),
-        );
+        expect(fields.errors, contains(TeamMemberValidator.statusInvalidError));
 
         final result = await buildService().create(
           buildDraft(status: TeamMemberStatus.unavailable),
@@ -143,13 +134,14 @@ void main() {
 
     group('update', () {
       test('preserves createdAt and refreshes updatedAt via clock', () async {
-        final created =
-            (await buildService(now: earlier).create(buildDraft())).member!;
+        final created = (await buildService(
+          now: earlier,
+        ).create(buildDraft())).member!;
         final later = DateTime(2031, 6, 15, 8);
 
-        final result = await buildService(now: later).update(
-          created.copyWith(name: 'Ana Costa', dailyRate: 30_000),
-        );
+        final result = await buildService(
+          now: later,
+        ).update(created.copyWith(name: 'Ana Costa', dailyRate: 30_000));
 
         expect(result.isSuccess, isTrue);
         expect(result.member!.id, created.id);
@@ -168,8 +160,7 @@ void main() {
       });
 
       test('rejects inactive role on update', () async {
-        final created =
-            (await buildService().create(buildDraft())).member!;
+        final created = (await buildService().create(buildDraft())).member!;
         await roleRepository.update(buildRole(active: false));
 
         final result = await buildService().update(
@@ -182,8 +173,7 @@ void main() {
 
     group('delete', () {
       test('deletes an existing member', () async {
-        final created =
-            (await buildService().create(buildDraft())).member!;
+        final created = (await buildService().create(buildDraft())).member!;
 
         final result = await buildService().delete(created.id);
 

@@ -9,21 +9,22 @@ import '../models/assistant_read_result.dart';
 class LocalAssistantReadGateway implements AssistantReadGateway {
   LocalAssistantReadGateway({
     AssistantReadAdapter? quoteAdapter,
+    Map<String, AssistantReadAdapter> additionalAdapters = const {},
     DateTime Function()? clock,
-  })  : _quoteAdapter = quoteAdapter,
-        _clock = clock ?? DateTime.now;
+  }) : _adapters = {
+         AssistantReadModules.quote: ?quoteAdapter,
+         ...additionalAdapters,
+       },
+       _clock = clock ?? DateTime.now;
 
-  final AssistantReadAdapter? _quoteAdapter;
+  final Map<String, AssistantReadAdapter> _adapters;
   final DateTime Function() _clock;
 
   @override
-  bool get isAvailable => _quoteAdapter != null;
+  bool get isAvailable => _adapters.isNotEmpty;
 
   @override
-  AssistantReadAdapter? adapterFor(String module) {
-    if (module == AssistantReadModules.quote) return _quoteAdapter;
-    return null;
-  }
+  AssistantReadAdapter? adapterFor(String module) => _adapters[module];
 
   @override
   Future<AssistantReadResult> execute(AssistantReadQuery query) async {

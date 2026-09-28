@@ -11,7 +11,7 @@ import 'operational_lots_provider.dart';
 /// state.
 final operationalLotSummaryProvider =
     Provider<AsyncValue<OperationalLotSummary>>((ref) {
-      return ref.watch(operationalLotsProvider).whenData(
-            OperationalLotSummary.fromLots,
-          );
+      return ref
+          .watch(operationalLotsProvider)
+          .whenData(OperationalLotSummary.fromLots);
     });

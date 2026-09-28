@@ -16,7 +16,7 @@ enum WhatsAppInteractionStatus {
   failed,
 }
 
-/// D1 — registro local de uma interação WhatsApp no SQLite do EventPRO.
+/// D1 — registro local de uma interação WhatsApp no SQLite do OPPERAI.
 ///
 /// Permite histórico, contexto, auditoria e a evolução posterior para a
 /// memória operacional do DJ PRO AI.

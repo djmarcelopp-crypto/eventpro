@@ -200,19 +200,19 @@ void main() {
   String compact(String value) => value.replaceAll(RegExp(r'\s+'), '');
 
   /// Divide o texto extraído em páginas usando o header repetido em cada
-  /// página ("CHECKLIST OPERACIONAL LOT-... EVENTPRO ...").
+  /// página ("CHECKLIST OPERACIONAL LOT-... OPPERAI ...").
   List<String> pageTexts(Uint8List bytes) {
     final text = compact(extractPdfText(bytes));
     final parts = text.split(
-      RegExp(r'CHECKLISTOPERACIONALLOT-\d{4}-\d{4}EVENTPRO'),
+      RegExp(r'CHECKLISTOPERACIONALLOT-\d{4}-\d{4}PPXONE'),
     );
     return parts.where((part) => part.isNotEmpty).toList();
   }
 
   int pageCount(Uint8List bytes) {
-    final matches = RegExp(r'Página(\d+)de(\d+)').allMatches(
-      compact(extractPdfText(bytes)),
-    );
+    final matches = RegExp(
+      r'Página(\d+)de(\d+)',
+    ).allMatches(compact(extractPdfText(bytes)));
     if (matches.isEmpty) return 1;
     return matches.map((m) => int.parse(m.group(2)!)).first;
   }
@@ -223,9 +223,7 @@ void main() {
         initialLots: [makeLot(responsibleTeamMemberId: 'team-1')],
       );
       final equipmentRepository = FakeLotEquipmentItemRepository(
-        initialItems: [
-          makeEquipment(separated: 2, checked: 1, departed: 1),
-        ],
+        initialItems: [makeEquipment(separated: 2, checked: 1, departed: 1)],
       );
       final checklistRepository = FakeLotChecklistItemRepository(
         initialItems: [
@@ -253,7 +251,10 @@ void main() {
       );
       final movementRepository = FakeLotMovementRepository(
         initialItems: [
-          makeMovement(kind: LotMovementKind.departure, notes: 'Saída completa'),
+          makeMovement(
+            kind: LotMovementKind.departure,
+            notes: 'Saída completa',
+          ),
         ],
       );
 
@@ -339,79 +340,73 @@ void main() {
 
       expect(result.isSuccess, isTrue);
       final text = extractPdfText(result.bytes!);
-      expect(
-        compact(text),
-        contains('Nenhumequipamentoregistradonestelote'),
-      );
+      expect(compact(text), contains('Nenhumequipamentoregistradonestelote'));
       expect(
         compact(text),
         contains('Nenhumitemdechecklistregistradonestelote'),
       );
     });
 
-    test('sem pendências exibe mensagem neutra SEM PENDÊNCIAS REGISTRADAS',
-        () async {
-      final service = buildService(
-        lotRepository: FakeOperationalLotRepository(
-          initialLots: [
-            makeLot(status: OperationalLotStatus.ready),
-          ],
-        ),
-        equipmentRepository: FakeLotEquipmentItemRepository(
-          initialItems: [
-            makeEquipment(separated: 2, checked: 2, departed: 2, returned: 2),
-          ],
-        ),
-        checklistRepository: FakeLotChecklistItemRepository(
-          initialItems: [
-            makeChecklist(isDone: true),
-          ],
-        ),
-        teamRepository: FakeLotTeamMemberRepository(),
-        vehicleRepository: FakeLotVehicleRepository(),
-        movementRepository: FakeLotMovementRepository(),
-      );
+    test(
+      'sem pendências exibe mensagem neutra SEM PENDÊNCIAS REGISTRADAS',
+      () async {
+        final service = buildService(
+          lotRepository: FakeOperationalLotRepository(
+            initialLots: [makeLot(status: OperationalLotStatus.ready)],
+          ),
+          equipmentRepository: FakeLotEquipmentItemRepository(
+            initialItems: [
+              makeEquipment(separated: 2, checked: 2, departed: 2, returned: 2),
+            ],
+          ),
+          checklistRepository: FakeLotChecklistItemRepository(
+            initialItems: [makeChecklist(isDone: true)],
+          ),
+          teamRepository: FakeLotTeamMemberRepository(),
+          vehicleRepository: FakeLotVehicleRepository(),
+          movementRepository: FakeLotMovementRepository(),
+        );
 
-      final result = await service.generate('lot-1');
+        final result = await service.generate('lot-1');
 
-      expect(result.isSuccess, isTrue);
-      final text = extractPdfText(result.bytes!);
-      final c = compact(text);
-      expect(c, contains('1de1itensconcluídos'));
-      expect(c, contains('SEMPENDÊNCIASREGISTRADAS'));
-      // A mensagem é neutra: NÃO afirma que a operação está pronta.
-      expect(c, isNot(contains('OPERAÇÃOPRONTA')));
-    });
+        expect(result.isSuccess, isTrue);
+        final text = extractPdfText(result.bytes!);
+        final c = compact(text);
+        expect(c, contains('1de1itensconcluídos'));
+        expect(c, contains('SEMPENDÊNCIASREGISTRADAS'));
+        // A mensagem é neutra: NÃO afirma que a operação está pronta.
+        expect(c, isNot(contains('OPERAÇÃOPRONTA')));
+      },
+    );
 
-    test('lote planejado sem dados usa mensagem neutra de pendências', () async {
-      final service = buildService(
-        lotRepository: FakeOperationalLotRepository(
-          initialLots: [
-            makeLot(status: OperationalLotStatus.planned),
-          ],
-        ),
-        equipmentRepository: FakeLotEquipmentItemRepository(),
-        checklistRepository: FakeLotChecklistItemRepository(),
-        teamRepository: FakeLotTeamMemberRepository(),
-        vehicleRepository: FakeLotVehicleRepository(),
-        movementRepository: FakeLotMovementRepository(),
-      );
+    test(
+      'lote planejado sem dados usa mensagem neutra de pendências',
+      () async {
+        final service = buildService(
+          lotRepository: FakeOperationalLotRepository(
+            initialLots: [makeLot(status: OperationalLotStatus.planned)],
+          ),
+          equipmentRepository: FakeLotEquipmentItemRepository(),
+          checklistRepository: FakeLotChecklistItemRepository(),
+          teamRepository: FakeLotTeamMemberRepository(),
+          vehicleRepository: FakeLotVehicleRepository(),
+          movementRepository: FakeLotMovementRepository(),
+        );
 
-      final result = await service.generate('lot-1');
+        final result = await service.generate('lot-1');
 
-      expect(result.isSuccess, isTrue);
-      final text = extractPdfText(result.bytes!);
-      final c = compact(text);
-      expect(c, contains('SEMPENDÊNCIASREGISTRADAS'));
-      expect(c, isNot(contains('OPERAÇÃOPRONTA')));
-    });
+        expect(result.isSuccess, isTrue);
+        final text = extractPdfText(result.bytes!);
+        final c = compact(text);
+        expect(c, contains('SEMPENDÊNCIASREGISTRADAS'));
+        expect(c, isNot(contains('OPERAÇÃOPRONTA')));
+      },
+    );
 
     test('veículo sem saída registrada entra nas pendências', () async {
       final service = buildService(
         lotRepository: FakeOperationalLotRepository(
-          initialLots: [
-            makeLot(status: OperationalLotStatus.ready),
-          ],
+          initialLots: [makeLot(status: OperationalLotStatus.ready)],
         ),
         equipmentRepository: FakeLotEquipmentItemRepository(),
         checklistRepository: FakeLotChecklistItemRepository(),
@@ -465,9 +460,7 @@ void main() {
     test('movimentação mostra chegada e retorno com data/hora', () async {
       final service = buildService(
         lotRepository: FakeOperationalLotRepository(
-          initialLots: [
-            makeLot(status: OperationalLotStatus.inOperation),
-          ],
+          initialLots: [makeLot(status: OperationalLotStatus.inOperation)],
         ),
         equipmentRepository: FakeLotEquipmentItemRepository(),
         checklistRepository: FakeLotChecklistItemRepository(),
@@ -568,163 +561,171 @@ void main() {
 
       expect(result.isSuccess, isTrue);
       final text = extractPdfText(result.bytes!);
-      final pageMatches = RegExp(r'Página\d+de\d+').allMatches(
-        compact(text),
-      );
+      final pageMatches = RegExp(r'Página\d+de\d+').allMatches(compact(text));
       // O rodapé aparece em cada página; mais de uma ocorrência ⇒ 2+ páginas.
       expect(pageMatches.length, greaterThan(1));
     });
   });
 
   group('PAGINAÇÃO INTELIGENTE — AJUSTE 1', () {
-    test('lote vazio: ASSINATURAS e OBSERVAÇÕES ficam juntas na última página',
-        () async {
-      final service = buildService(
-        lotRepository: FakeOperationalLotRepository(
-          initialLots: [
-            makeLot(status: OperationalLotStatus.planned),
-          ],
-        ),
-        equipmentRepository: FakeLotEquipmentItemRepository(),
-        checklistRepository: FakeLotChecklistItemRepository(),
-        teamRepository: FakeLotTeamMemberRepository(),
-        vehicleRepository: FakeLotVehicleRepository(),
-        movementRepository: FakeLotMovementRepository(),
-      );
-
-      final result = await service.generate('lot-1');
-      expect(result.isSuccess, isTrue);
-
-      final pages = pageTexts(result.bytes!);
-      expect(pages.length, greaterThanOrEqualTo(1));
-
-      // A última página contém as duas seções — nunca OBSERVAÇÕES órfãs.
-      expect(pages.last, contains('ASSINATURAS'));
-      expect(pages.last, contains('OBSERVAÇÕESOPERACIONAIS'));
-      // A página anterior (se existir) não inicia OBSERVAÇÕES sozinha.
-      if (pages.length > 1) {
-        expect(pages[pages.length - 2], isNot(contains('OBSERVAÇÕESOPERACIONAIS')));
-      }
-      // Mensagem neutra (AJUSTE 2) está presente.
-      expect(pages.first, contains('SEMPENDÊNCIASREGISTRADAS'));
-    });
-
-    test('lote completo: bloco final junto e todas as seções preservadas',
-        () async {
-      final service = buildService(
-        lotRepository: FakeOperationalLotRepository(
-          initialLots: [makeLot(responsibleTeamMemberId: 'team-1')],
-        ),
-        equipmentRepository: FakeLotEquipmentItemRepository(
-          initialItems: [
-            makeEquipment(separated: 2, checked: 1, departed: 1),
-          ],
-        ),
-        checklistRepository: FakeLotChecklistItemRepository(
-          initialItems: [
-            makeChecklist(isDone: true),
-            makeChecklist(
-              id: 'cl-2',
-              title: 'Testar microfones sem fio',
-              category: LotChecklistCategory.equipment,
-              sortOrder: 2,
-              isDone: false,
-            ),
-          ],
-        ),
-        teamRepository: FakeLotTeamMemberRepository(
-          initialItems: [makeMember()],
-        ),
-        vehicleRepository: FakeLotVehicleRepository(
-          initialItems: [makeVehicle()],
-        ),
-        movementRepository: FakeLotMovementRepository(
-          initialItems: [
-            makeMovement(kind: LotMovementKind.departure, notes: 'Saída completa'),
-          ],
-        ),
-      );
-
-      final result = await service.generate('lot-1');
-      expect(result.isSuccess, isTrue);
-
-      final pages = pageTexts(result.bytes!);
-      expect(pages.last, contains('ASSINATURAS'));
-      expect(pages.last, contains('OBSERVAÇÕESOPERACIONAIS'));
-      if (pages.length > 1) {
-        expect(
-          pages[pages.length - 2],
-          isNot(contains('OBSERVAÇÕESOPERACIONAIS')),
+    test(
+      'lote vazio: ASSINATURAS e OBSERVAÇÕES ficam juntas na última página',
+      () async {
+        final service = buildService(
+          lotRepository: FakeOperationalLotRepository(
+            initialLots: [makeLot(status: OperationalLotStatus.planned)],
+          ),
+          equipmentRepository: FakeLotEquipmentItemRepository(),
+          checklistRepository: FakeLotChecklistItemRepository(),
+          teamRepository: FakeLotTeamMemberRepository(),
+          vehicleRepository: FakeLotVehicleRepository(),
+          movementRepository: FakeLotMovementRepository(),
         );
-      }
 
-      final c = compact(extractPdfText(result.bytes!));
-      for (final section in [
-        'CHECKLISTOPERACIONAL',
-        'IDENTIFICAÇÃODOLOTE',
-        'RESUMOOPERACIONAL',
-        'EQUIPAMENTOSPARASEPARAÇÃO',
-        'PENDÊNCIASOPERACIONAIS',
-        'MOVIMENTAÇÃOOPERACIONAL',
-      ]) {
-        expect(c, contains(section));
-      }
-    });
+        final result = await service.generate('lot-1');
+        expect(result.isSuccess, isTrue);
 
-    test('lote grande: quebra corretamente e numera todas as páginas',
-        () async {
-      final equipment = <LotEquipmentItem>[
-        for (var i = 0; i < 120; i++)
-          makeEquipment(
-            id: 'eq-$i',
-            name: 'Equipamento de palco número $i',
-            planned: 1,
-            separated: 1,
+        final pages = pageTexts(result.bytes!);
+        expect(pages.length, greaterThanOrEqualTo(1));
+
+        // A última página contém as duas seções — nunca OBSERVAÇÕES órfãs.
+        expect(pages.last, contains('ASSINATURAS'));
+        expect(pages.last, contains('OBSERVAÇÕESOPERACIONAIS'));
+        // A página anterior (se existir) não inicia OBSERVAÇÕES sozinha.
+        if (pages.length > 1) {
+          expect(
+            pages[pages.length - 2],
+            isNot(contains('OBSERVAÇÕESOPERACIONAIS')),
+          );
+        }
+        // Mensagem neutra (AJUSTE 2) está presente.
+        expect(pages.first, contains('SEMPENDÊNCIASREGISTRADAS'));
+      },
+    );
+
+    test(
+      'lote completo: bloco final junto e todas as seções preservadas',
+      () async {
+        final service = buildService(
+          lotRepository: FakeOperationalLotRepository(
+            initialLots: [makeLot(responsibleTeamMemberId: 'team-1')],
           ),
-      ];
-      final checklist = <LotChecklistItem>[
-        for (var i = 0; i < 60; i++)
-          makeChecklist(
-            id: 'cl-$i',
-            title: 'Item de conferência $i do evento',
-            category: LotChecklistCategory.equipment,
-            sortOrder: i,
-            isDone: i.isEven,
+          equipmentRepository: FakeLotEquipmentItemRepository(
+            initialItems: [
+              makeEquipment(separated: 2, checked: 1, departed: 1),
+            ],
           ),
-      ];
+          checklistRepository: FakeLotChecklistItemRepository(
+            initialItems: [
+              makeChecklist(isDone: true),
+              makeChecklist(
+                id: 'cl-2',
+                title: 'Testar microfones sem fio',
+                category: LotChecklistCategory.equipment,
+                sortOrder: 2,
+                isDone: false,
+              ),
+            ],
+          ),
+          teamRepository: FakeLotTeamMemberRepository(
+            initialItems: [makeMember()],
+          ),
+          vehicleRepository: FakeLotVehicleRepository(
+            initialItems: [makeVehicle()],
+          ),
+          movementRepository: FakeLotMovementRepository(
+            initialItems: [
+              makeMovement(
+                kind: LotMovementKind.departure,
+                notes: 'Saída completa',
+              ),
+            ],
+          ),
+        );
 
-      final service = buildService(
-        lotRepository: FakeOperationalLotRepository(initialLots: [makeLot()]),
-        equipmentRepository: FakeLotEquipmentItemRepository(
-          initialItems: equipment,
-        ),
-        checklistRepository: FakeLotChecklistItemRepository(
-          initialItems: checklist,
-        ),
-        teamRepository: FakeLotTeamMemberRepository(),
-        vehicleRepository: FakeLotVehicleRepository(),
-        movementRepository: FakeLotMovementRepository(),
-      );
+        final result = await service.generate('lot-1');
+        expect(result.isSuccess, isTrue);
 
-      final result = await service.generate('lot-1');
-      expect(result.isSuccess, isTrue);
+        final pages = pageTexts(result.bytes!);
+        expect(pages.last, contains('ASSINATURAS'));
+        expect(pages.last, contains('OBSERVAÇÕESOPERACIONAIS'));
+        if (pages.length > 1) {
+          expect(
+            pages[pages.length - 2],
+            isNot(contains('OBSERVAÇÕESOPERACIONAIS')),
+          );
+        }
 
-      final text = compact(extractPdfText(result.bytes!));
-      final total = pageCount(result.bytes!);
-      expect(total, greaterThan(1));
+        final c = compact(extractPdfText(result.bytes!));
+        for (final section in [
+          'CHECKLISTOPERACIONAL',
+          'IDENTIFICAÇÃODOLOTE',
+          'RESUMOOPERACIONAL',
+          'EQUIPAMENTOSPARASEPARAÇÃO',
+          'PENDÊNCIASOPERACIONAIS',
+          'MOVIMENTAÇÃOOPERACIONAL',
+        ]) {
+          expect(c, contains(section));
+        }
+      },
+    );
 
-      // Uma ocorrência de rodapé por página, numerada de 1 até o total.
-      final footers = RegExp(r'Página(\d+)de(\d+)').allMatches(text).toList();
-      expect(footers, hasLength(total));
-      expect(footers.first.group(1), '1');
-      expect(footers.last.group(1), '$total');
-      expect(footers.every((m) => m.group(2) == '$total'), isTrue);
+    test(
+      'lote grande: quebra corretamente e numera todas as páginas',
+      () async {
+        final equipment = <LotEquipmentItem>[
+          for (var i = 0; i < 120; i++)
+            makeEquipment(
+              id: 'eq-$i',
+              name: 'Equipamento de palco número $i',
+              planned: 1,
+              separated: 1,
+            ),
+        ];
+        final checklist = <LotChecklistItem>[
+          for (var i = 0; i < 60; i++)
+            makeChecklist(
+              id: 'cl-$i',
+              title: 'Item de conferência $i do evento',
+              category: LotChecklistCategory.equipment,
+              sortOrder: i,
+              isDone: i.isEven,
+            ),
+        ];
 
-      // Bloco final íntegro na última página.
-      final pages = pageTexts(result.bytes!);
-      expect(pages.last, contains('ASSINATURAS'));
-      expect(pages.last, contains('OBSERVAÇÕESOPERACIONAIS'));
-    });
+        final service = buildService(
+          lotRepository: FakeOperationalLotRepository(initialLots: [makeLot()]),
+          equipmentRepository: FakeLotEquipmentItemRepository(
+            initialItems: equipment,
+          ),
+          checklistRepository: FakeLotChecklistItemRepository(
+            initialItems: checklist,
+          ),
+          teamRepository: FakeLotTeamMemberRepository(),
+          vehicleRepository: FakeLotVehicleRepository(),
+          movementRepository: FakeLotMovementRepository(),
+        );
+
+        final result = await service.generate('lot-1');
+        expect(result.isSuccess, isTrue);
+
+        final text = compact(extractPdfText(result.bytes!));
+        final total = pageCount(result.bytes!);
+        expect(total, greaterThan(1));
+
+        // Uma ocorrência de rodapé por página, numerada de 1 até o total.
+        final footers = RegExp(r'Página(\d+)de(\d+)').allMatches(text).toList();
+        expect(footers, hasLength(total));
+        expect(footers.first.group(1), '1');
+        expect(footers.last.group(1), '$total');
+        expect(footers.every((m) => m.group(2) == '$total'), isTrue);
+
+        // Bloco final íntegro na última página.
+        final pages = pageTexts(result.bytes!);
+        expect(pages.last, contains('ASSINATURAS'));
+        expect(pages.last, contains('OBSERVAÇÕESOPERACIONAIS'));
+      },
+    );
   });
 
   group('OperationalChecklistPdfFilenameBuilder — nome do arquivo', () {

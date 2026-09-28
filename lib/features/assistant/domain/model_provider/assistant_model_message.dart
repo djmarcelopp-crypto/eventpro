@@ -15,11 +15,11 @@ class AssistantModelMessage {
   final String? toolCallId;
 
   Map<String, Object?> toDeterministicMap() => {
-        'role': role.name,
-        'content': content,
-        'name': name,
-        'toolCallId': toolCallId,
-      };
+    'role': role.name,
+    'content': content,
+    'name': name,
+    'toolCallId': toolCallId,
+  };
 }
 
 /// Token / cost usage snapshot (contracts only).
@@ -39,18 +39,16 @@ class AssistantModelUsage {
   static const zero = AssistantModelUsage();
 
   Map<String, Object?> toDeterministicMap() => {
-        'promptTokens': promptTokens,
-        'completionTokens': completionTokens,
-        'totalTokens': totalTokens,
-        'estimatedCostUsd': estimatedCostUsd,
-      };
+    'promptTokens': promptTokens,
+    'completionTokens': completionTokens,
+    'totalTokens': totalTokens,
+    'estimatedCostUsd': estimatedCostUsd,
+  };
 }
 
 /// Capability set declared by a model or provider.
 class AssistantModelCapabilities {
-  const AssistantModelCapabilities({
-    this.capabilities = const {},
-  });
+  const AssistantModelCapabilities({this.capabilities = const {}});
 
   final Set<AssistantModelCapability> capabilities;
 
@@ -73,9 +71,8 @@ class AssistantModelCapabilities {
       required.every(supports);
 
   Map<String, Object?> toDeterministicMap() => {
-        'capabilities':
-            capabilities.map((c) => c.name).toList()..sort(),
-      };
+    'capabilities': capabilities.map((c) => c.name).toList()..sort(),
+  };
 }
 
 /// Free-form metadata for models / providers / requests.
@@ -97,11 +94,11 @@ class AssistantModelMetadata {
   final Map<String, String> extra;
 
   Map<String, Object?> toDeterministicMap() => {
-        'origin': origin,
-        'correlationId': correlationId,
-        'sessionId': sessionId,
-        'tags': tags,
-        'notes': notes,
-        'extra': extra,
-      };
+    'origin': origin,
+    'correlationId': correlationId,
+    'sessionId': sessionId,
+    'tags': tags,
+    'notes': notes,
+    'extra': extra,
+  };
 }

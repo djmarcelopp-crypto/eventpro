@@ -7,12 +7,13 @@ class LocalAssistantWorkflowFormatter implements AssistantWorkflowFormatter {
 
   @override
   AssistantWorkflowPresentation format(AssistantWorkflowResult result) {
-    final nl = result.summary ??
+    final nl =
+        result.summary ??
         (result.completed
             ? 'Workflow concluído.'
             : result.interrupted
-                ? 'Workflow interrompido.'
-                : 'Workflow processado.');
+            ? 'Workflow interrompido.'
+            : 'Workflow processado.');
     return AssistantWorkflowPresentation.fromResult(
       result,
       naturalLanguage: nl,

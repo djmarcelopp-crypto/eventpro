@@ -51,9 +51,7 @@ class VehicleAvailabilityService {
     return VehicleAvailabilityCalculator.calculateForVehicle(
       vehicle: vehicle,
       quoteVehicles: quoteVehicles,
-      quotesById: <String, Quote>{
-        for (final quote in quotes) quote.id: quote,
-      },
+      quotesById: <String, Quote>{for (final quote in quotes) quote.id: quote},
       queryPeriod: queryPeriod,
     );
   }

@@ -119,7 +119,9 @@ void main() {
       expect(limited.returnedCount, AssistantAuditQuery.defaultLimit);
       expect(limited.totalMatched, 55);
       expect(
-        limited.warnings.any((w) => w.code == AssistantAuditWarning.limitApplied),
+        limited.warnings.any(
+          (w) => w.code == AssistantAuditWarning.limitApplied,
+        ),
         isTrue,
       );
 
@@ -155,7 +157,10 @@ void main() {
         event.metadata.tokenFingerprint!.startsWith('hmac-sha256-'),
         isTrue,
       );
-      expect(event.toDeterministicMap().toString(), isNot(contains('tok-plain')));
+      expect(
+        event.toDeterministicMap().toString(),
+        isNot(contains('tok-plain')),
+      );
     });
 
     test('HMAC-SHA-256 fingerprinter: determinismo, distinção e chave', () {
@@ -211,152 +216,158 @@ void main() {
       expect(corr1, corr2);
     });
 
-    test('orchestrator: ciclo confirmação + execução + consulta + AI-014 compat',
-        () async {
-      final quotes = FakeQuoteRepository();
-      final service = QuoteDraftCreationService(quotes, clock: clock);
-      final writeGateway = LocalAssistantWriteGateway(
-        quoteDraftAdapter: QuoteAssistantWriteAdapter(service),
-      );
-      final writeCoordinator = LocalAssistantWriteCoordinator(
-        idempotencyService: LocalAssistantIdempotencyService(
-          completedLookup:
-              quoteIdempotencyCompletedLookup(quotes, clock: clock),
+    test(
+      'orchestrator: ciclo confirmação + execução + consulta + AI-014 compat',
+      () async {
+        final quotes = FakeQuoteRepository();
+        final service = QuoteDraftCreationService(quotes, clock: clock);
+        final writeGateway = LocalAssistantWriteGateway(
+          quoteDraftAdapter: QuoteAssistantWriteAdapter(service),
+        );
+        final writeCoordinator = LocalAssistantWriteCoordinator(
+          idempotencyService: LocalAssistantIdempotencyService(
+            completedLookup: quoteIdempotencyCompletedLookup(
+              quotes,
+              clock: clock,
+            ),
+            clock: clock,
+          ),
           clock: clock,
-        ),
-        clock: clock,
-      );
-      final confirmationSessions =
-          AssistantConfirmationSessionRegistry(clock: clock);
-      final auditRepo = InMemoryAssistantAuditRepository();
-      final auditGateway = LocalAssistantAuditGateway(repository: auditRepo);
+        );
+        final confirmationSessions = AssistantConfirmationSessionRegistry(
+          clock: clock,
+        );
+        final auditRepo = InMemoryAssistantAuditRepository();
+        final auditGateway = LocalAssistantAuditGateway(repository: auditRepo);
 
-      final orch = LocalAssistantOrchestrator(
-        clock: clock,
-        executionMode: AssistantExecutionMode.production,
-        writeGateway: writeGateway,
-        writeCoordinator: writeCoordinator,
-        confirmationSessions: confirmationSessions,
-        auditGateway: auditGateway,
-        capabilities: AssistantCapabilities.localAuditTrail(),
-        confirmedStepIds: const {'step-create-quote'},
-      );
+        final orch = LocalAssistantOrchestrator(
+          clock: clock,
+          executionMode: AssistantExecutionMode.production,
+          writeGateway: writeGateway,
+          writeCoordinator: writeCoordinator,
+          confirmationSessions: confirmationSessions,
+          auditGateway: auditGateway,
+          capabilities: AssistantCapabilities.localAuditTrail(),
+          confirmedStepIds: const {'step-create-quote'},
+        );
 
-      AssistantRequest req(String text, {required String id}) =>
-          AssistantRequest(
-            id: id,
-            rawText: text,
-            locale: 'pt_BR',
-            timezone: 'America/Sao_Paulo',
-            timestamp: now,
-            origin: AssistantInputOrigin.typedText,
-            context: const AssistantContext(sessionId: 's-audit'),
-          );
+        AssistantRequest req(String text, {required String id}) =>
+            AssistantRequest(
+              id: id,
+              rawText: text,
+              locale: 'pt_BR',
+              timezone: 'America/Sao_Paulo',
+              timestamp: now,
+              origin: AssistantInputOrigin.typedText,
+              context: const AssistantContext(sessionId: 's-audit'),
+            );
 
-      final created = await orch.handle(
-        req('Solicitar confirmação para criar orçamento', id: 'a1'),
-      );
-      expect(
-        created.confirmationResult?.outcome,
-        AssistantConfirmationOutcome.previewCreated,
-      );
-      expect(
-        auditRepo.countByType(AssistantAuditEventType.confirmationCreated),
-        1,
-      );
+        final created = await orch.handle(
+          req('Solicitar confirmação para criar orçamento', id: 'a1'),
+        );
+        expect(
+          created.confirmationResult?.outcome,
+          AssistantConfirmationOutcome.previewCreated,
+        );
+        expect(
+          auditRepo.countByType(AssistantAuditEventType.confirmationCreated),
+          1,
+        );
 
-      final cancelledSetup = await orch.handle(
-        req('Cancelar confirmação', id: 'a1b'),
-      );
-      expect(
-        cancelledSetup.confirmationResult?.outcome,
-        AssistantConfirmationOutcome.cancelled,
-      );
-      expect(
-        auditRepo.countByType(AssistantAuditEventType.confirmationCancelled),
-        1,
-      );
+        final cancelledSetup = await orch.handle(
+          req('Cancelar confirmação', id: 'a1b'),
+        );
+        expect(
+          cancelledSetup.confirmationResult?.outcome,
+          AssistantConfirmationOutcome.cancelled,
+        );
+        expect(
+          auditRepo.countByType(AssistantAuditEventType.confirmationCancelled),
+          1,
+        );
 
-      await orch.handle(
-        req('Solicitar confirmação para criar orçamento', id: 'a2'),
-      );
-      now = now.add(const Duration(minutes: 6));
-      final expired = await orch.handle(req('Confirmar', id: 'a3'));
-      expect(
-        expired.confirmationResult?.outcome,
-        AssistantConfirmationOutcome.expired,
-      );
-      expect(
-        auditRepo.countByType(AssistantAuditEventType.confirmationExpired),
-        greaterThanOrEqualTo(1),
-      );
-      now = DateTime.utc(2026, 7, 20, 12);
+        await orch.handle(
+          req('Solicitar confirmação para criar orçamento', id: 'a2'),
+        );
+        now = now.add(const Duration(minutes: 6));
+        final expired = await orch.handle(req('Confirmar', id: 'a3'));
+        expect(
+          expired.confirmationResult?.outcome,
+          AssistantConfirmationOutcome.expired,
+        );
+        expect(
+          auditRepo.countByType(AssistantAuditEventType.confirmationExpired),
+          greaterThanOrEqualTo(1),
+        );
+        now = DateTime.utc(2026, 7, 20, 12);
 
-      await orch.handle(
-        req('Solicitar confirmação para criar orçamento', id: 'a4'),
-      );
-      final confirmed = await orch.handle(req('Confirmar', id: 'a5'));
-      expect(
-        confirmed.confirmationResult?.outcome,
-        AssistantConfirmationOutcome.confirmed,
-      );
-      expect(await quotes.listAll(), isEmpty);
+        await orch.handle(
+          req('Solicitar confirmação para criar orçamento', id: 'a4'),
+        );
+        final confirmed = await orch.handle(req('Confirmar', id: 'a5'));
+        expect(
+          confirmed.confirmationResult?.outcome,
+          AssistantConfirmationOutcome.confirmed,
+        );
+        expect(await quotes.listAll(), isEmpty);
 
-      final executed = await orch.handle(
-        req('Executar operação confirmada', id: 'a6'),
-      );
-      expect(
-        executed.transactionExecutionResult?.outcome,
-        AssistantTransactionExecutionOutcome.completed,
-      );
-      expect(
-        auditRepo.countByType(AssistantAuditEventType.executionRequested),
-        greaterThanOrEqualTo(1),
-      );
-      expect(
-        auditRepo.countByType(AssistantAuditEventType.executionCompleted),
-        1,
-      );
-      expect(await quotes.listAll(), isNotEmpty);
+        final executed = await orch.handle(
+          req('Executar operação confirmada', id: 'a6'),
+        );
+        expect(
+          executed.transactionExecutionResult?.outcome,
+          AssistantTransactionExecutionOutcome.completed,
+        );
+        expect(
+          auditRepo.countByType(AssistantAuditEventType.executionRequested),
+          greaterThanOrEqualTo(1),
+        );
+        expect(
+          auditRepo.countByType(AssistantAuditEventType.executionCompleted),
+          1,
+        );
+        expect(await quotes.listAll(), isNotEmpty);
 
-      // Rejected path
-      final rejected = await orch.handle(req('Executar', id: 'a7'));
-      expect(
-        rejected.transactionExecutionResult?.outcome,
-        AssistantTransactionExecutionOutcome.confirmationConsumed,
-      );
-      expect(
-        auditRepo.countByType(AssistantAuditEventType.executionRejected),
-        greaterThanOrEqualTo(1),
-      );
+        // Rejected path
+        final rejected = await orch.handle(req('Executar', id: 'a7'));
+        expect(
+          rejected.transactionExecutionResult?.outcome,
+          AssistantTransactionExecutionOutcome.confirmationConsumed,
+        );
+        expect(
+          auditRepo.countByType(AssistantAuditEventType.executionRejected),
+          greaterThanOrEqualTo(1),
+        );
 
-      final audit = await orch.handle(
-        req('Histórico de auditoria', id: 'a8'),
-      );
-      expect(audit.auditPresentation, isNotNull);
-      expect(audit.auditResult!.returnedCount, greaterThan(0));
-      expect(
-        audit.auditResult!.events
-            .every((e) => e.metadata.tokenFingerprint != 'tok-ai014'),
-        isTrue,
-      );
-      final serialized = audit.auditPresentation!.structured.toString();
-      expect(serialized.contains('tok-'), isFalse);
+        final audit = await orch.handle(
+          req('Histórico de auditoria', id: 'a8'),
+        );
+        expect(audit.auditPresentation, isNotNull);
+        expect(audit.auditResult!.returnedCount, greaterThan(0));
+        expect(
+          audit.auditResult!.events.every(
+            (e) => e.metadata.tokenFingerprint != 'tok-ai014',
+          ),
+          isTrue,
+        );
+        final serialized = audit.auditPresentation!.structured.toString();
+        expect(serialized.contains('tok-'), isFalse);
 
-      // Same correlation across cycle
-      final corr = auditRepo.allEvents
-          .where((e) => e.sessionId == 's-audit')
-          .map((e) => e.correlationId)
-          .where((c) => c.contains('hmac-sha256-'))
-          .toSet();
-      expect(corr.length, greaterThanOrEqualTo(1));
+        // Same correlation across cycle
+        final corr = auditRepo.allEvents
+            .where((e) => e.sessionId == 's-audit')
+            .map((e) => e.correlationId)
+            .where((c) => c.contains('hmac-sha256-'))
+            .toSet();
+        expect(corr.length, greaterThanOrEqualTo(1));
 
-      // AI-014 attrs unused here but fingerprint path intact
-      expect(
-        AssistantTransactionPlanFingerprint.defaultQuoteDraftAttributes,
-        isNotEmpty,
-      );
-    });
+        // AI-014 attrs unused here but fingerprint path intact
+        expect(
+          AssistantTransactionPlanFingerprint.defaultQuoteDraftAttributes,
+          isNotEmpty,
+        );
+      },
+    );
 
     test('falha de auditoria antes da execução bloqueia escrita', () async {
       final quotes = FakeQuoteRepository();
@@ -366,14 +377,17 @@ void main() {
       );
       final writeCoordinator = LocalAssistantWriteCoordinator(
         idempotencyService: LocalAssistantIdempotencyService(
-          completedLookup:
-              quoteIdempotencyCompletedLookup(quotes, clock: clock),
+          completedLookup: quoteIdempotencyCompletedLookup(
+            quotes,
+            clock: clock,
+          ),
           clock: clock,
         ),
         clock: clock,
       );
-      final confirmationSessions =
-          AssistantConfirmationSessionRegistry(clock: clock);
+      final confirmationSessions = AssistantConfirmationSessionRegistry(
+        clock: clock,
+      );
       final auditRepo = InMemoryAssistantAuditRepository();
       final auditGateway = LocalAssistantAuditGateway(repository: auditRepo);
       auditGateway.failAppendIf = (e) =>
@@ -409,10 +423,7 @@ void main() {
         req('Executar operação confirmada', id: 'b3'),
       );
       expect(blocked.transactionExecutionResult?.executed, isFalse);
-      expect(
-        blocked.friendlyMessage,
-        contains('auditoria'),
-      );
+      expect(blocked.friendlyMessage, contains('auditoria'));
       expect(await quotes.listAll(), isEmpty);
       expect(
         confirmationSessions.getOrCreate('s-block').pending?.consumed,
@@ -428,14 +439,17 @@ void main() {
       );
       final writeCoordinator = LocalAssistantWriteCoordinator(
         idempotencyService: LocalAssistantIdempotencyService(
-          completedLookup:
-              quoteIdempotencyCompletedLookup(quotes, clock: clock),
+          completedLookup: quoteIdempotencyCompletedLookup(
+            quotes,
+            clock: clock,
+          ),
           clock: clock,
         ),
         clock: clock,
       );
-      final confirmationSessions =
-          AssistantConfirmationSessionRegistry(clock: clock);
+      final confirmationSessions = AssistantConfirmationSessionRegistry(
+        clock: clock,
+      );
       final auditRepo = InMemoryAssistantAuditRepository();
       final auditGateway = LocalAssistantAuditGateway(repository: auditRepo);
       auditGateway.failAppendIf = (e) =>
@@ -476,10 +490,7 @@ void main() {
       );
       expect(done.writeResult?.mutatedErp, isTrue);
       expect(await quotes.listAll(), isNotEmpty);
-      expect(
-        done.friendlyMessage,
-        contains('auditoria falhou'),
-      );
+      expect(done.friendlyMessage, contains('auditoria falhou'));
     });
     test('emite executionWriteFailed quando write falha após consumo', () {
       final event = factory.build(

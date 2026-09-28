@@ -69,8 +69,7 @@ void main() {
     });
 
     test('filtro por tipo Pessoa Física', () {
-      final state =
-          const ClientListUiState(typeFilter: ClientType.individual);
+      final state = const ClientListUiState(typeFilter: ClientType.individual);
       final result = filterClientsByState(clients, state);
       expect(result.map((c) => c.id), ['1', '3']);
     });
@@ -201,18 +200,21 @@ void main() {
       expect(result.map((c) => c.id), ['ana']);
     });
 
-    test('15/08/2000 é aniversariante em 20/08/2026 (dia diferente, mês igual)', () {
-      final clients = [
-        _client(
-          id: 'ana',
-          name: 'Ana Souza',
-          type: ClientType.individual,
-          birthday: DateTime(2000, 8, 15),
-        ),
-      ];
-      final result = birthdayClientsOf(clients, DateTime(2026, 8, 20));
-      expect(result.map((c) => c.id), ['ana']);
-    });
+    test(
+      '15/08/2000 é aniversariante em 20/08/2026 (dia diferente, mês igual)',
+      () {
+        final clients = [
+          _client(
+            id: 'ana',
+            name: 'Ana Souza',
+            type: ClientType.individual,
+            birthday: DateTime(2000, 8, 15),
+          ),
+        ];
+        final result = birthdayClientsOf(clients, DateTime(2026, 8, 20));
+        expect(result.map((c) => c.id), ['ana']);
+      },
+    );
 
     test('15/08/2000 NÃO é aniversariante em 15/09/2026', () {
       final clients = [
@@ -239,10 +241,16 @@ void main() {
       ];
       final result = birthdayClientsOf(clients, DateTime(2026, 8, 15));
       expect(result.length, 8);
-      expect(
-        result.map((c) => c.id),
-        ['y1950', 'y1960', 'y1970', 'y1980', 'y1990', 'y2000', 'y2010', 'y2020'],
-      );
+      expect(result.map((c) => c.id), [
+        'y1950',
+        'y1960',
+        'y1970',
+        'y1980',
+        'y1990',
+        'y2000',
+        'y2010',
+        'y2020',
+      ]);
     });
   });
 

@@ -1,4 +1,1 @@
-enum FormFillMode {
-  fillEmptyOnly,
-  replaceAll,
-}
+enum FormFillMode { fillEmptyOnly, replaceAll }

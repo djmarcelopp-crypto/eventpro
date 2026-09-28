@@ -15,7 +15,9 @@ void main() {
     final stamp = DateTime(2026, 7, 1, 9);
 
     Future<void> seedParents() async {
-      await database.into(database.quotes).insert(
+      await database
+          .into(database.quotes)
+          .insert(
             QuotesCompanion.insert(
               id: 'quote-1',
               number: 'ORC-2026-0001',
@@ -28,7 +30,9 @@ void main() {
               updatedAt: 1_700_000_000_000,
             ),
           );
-      await database.into(database.quotes).insert(
+      await database
+          .into(database.quotes)
+          .insert(
             QuotesCompanion.insert(
               id: 'quote-2',
               number: 'ORC-2026-0002',
@@ -41,7 +45,9 @@ void main() {
               updatedAt: 1_700_000_000_000,
             ),
           );
-      await database.into(database.equipmentCategories).insert(
+      await database
+          .into(database.equipmentCategories)
+          .insert(
             EquipmentCategoriesCompanion.insert(
               id: 'cat-1',
               name: 'Som',
@@ -50,7 +56,9 @@ void main() {
               updatedAt: 1_700_000_000_000,
             ),
           );
-      await database.into(database.equipments).insert(
+      await database
+          .into(database.equipments)
+          .insert(
             EquipmentsCompanion.insert(
               id: 'eq-1',
               name: 'Caixa',
@@ -125,9 +133,9 @@ void main() {
         ),
       );
 
-      await (database.delete(database.quotes)
-            ..where((row) => row.id.equals('quote-1')))
-          .go();
+      await (database.delete(
+        database.quotes,
+      )..where((row) => row.id.equals('quote-1'))).go();
 
       expect(await repository.listByQuoteId('quote-1'), isEmpty);
     });
@@ -145,9 +153,9 @@ void main() {
       );
 
       await expectLater(
-        (database.delete(database.equipments)
-              ..where((row) => row.id.equals('eq-1')))
-            .go(),
+        (database.delete(
+          database.equipments,
+        )..where((row) => row.id.equals('eq-1'))).go(),
         throwsA(anything),
       );
     });

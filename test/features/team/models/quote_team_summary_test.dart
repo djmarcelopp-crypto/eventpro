@@ -6,10 +6,7 @@ void main() {
   group('QuoteTeamSummary', () {
     final now = DateTime(2026, 7, 1);
 
-    QuoteTeamMember buildLine({
-      required String id,
-      required int dailyRate,
-    }) {
+    QuoteTeamMember buildLine({required String id, required int dailyRate}) {
       return QuoteTeamMember(
         id: id,
         quoteId: 'quote-1',

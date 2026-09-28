@@ -10,11 +10,7 @@ import '../utils/catalog_price_formatter.dart';
 import 'catalog_item_image_view.dart';
 
 class CatalogListItem extends StatelessWidget {
-  const CatalogListItem({
-    super.key,
-    required this.item,
-    required this.onTap,
-  });
+  const CatalogListItem({super.key, required this.item, required this.onTap});
 
   final CatalogItem item;
   final VoidCallback onTap;
@@ -138,9 +134,7 @@ class _InactiveBadge extends StatelessWidget {
       ),
       child: Text(
         'Inativo',
-        style: AppTextStyles.caption.copyWith(
-          color: AppColors.warning,
-        ),
+        style: AppTextStyles.caption.copyWith(color: AppColors.warning),
       ),
     );
   }

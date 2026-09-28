@@ -11,8 +11,8 @@ class AssistantBusinessCapabilityInput {
   final String? description;
 
   Map<String, Object?> toDeterministicMap() => {
-        'key': key,
-        'required': required,
-        'description': description,
-      };
+    'key': key,
+    'required': required,
+    'description': description,
+  };
 }

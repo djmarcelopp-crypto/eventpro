@@ -18,10 +18,7 @@ import 'assistant_capabilities.dart';
 ///
 /// Never mutates drafts, capabilities, or write-step readiness.
 class AssistantModuleConsultant {
-  const AssistantModuleConsultant({
-    required this.capabilities,
-    this.gateway,
-  });
+  const AssistantModuleConsultant({required this.capabilities, this.gateway});
 
   final AssistantCapabilities capabilities;
   final AssistantGateway? gateway;
@@ -122,7 +119,8 @@ class AssistantModuleConsultant {
       final moduleResponse = _invoke(request);
       results.add(moduleResponse);
       if (moduleResponse.isSuccess ||
-          moduleResponse.availability == AssistantModuleAvailability.available) {
+          moduleResponse.availability ==
+              AssistantModuleAvailability.available) {
         consulted.add(capability);
       }
 
@@ -132,7 +130,8 @@ class AssistantModuleConsultant {
           AssistantIntegrationWarning(
             id: 'integ-error-${step.id}',
             module: capability.name,
-            message: moduleResponse.error?.message ??
+            message:
+                moduleResponse.error?.message ??
                 'Falha encapsulada na consulta ao módulo',
           ),
         );
@@ -192,14 +191,15 @@ class AssistantModuleConsultant {
       }
 
       return switch (request.capability) {
-        AssistantModuleCapability.searchClient =>
-          g.clients!.searchClient(request),
-        AssistantModuleCapability.checkSchedule =>
-          g.agenda!.checkSchedule(request),
+        AssistantModuleCapability.searchClient => g.clients!.searchClient(
+          request,
+        ),
+        AssistantModuleCapability.checkSchedule => g.agenda!.checkSchedule(
+          request,
+        ),
         AssistantModuleCapability.checkAvailability =>
           g.agenda!.checkAvailability(request),
-        AssistantModuleCapability.lookupQuote =>
-          g.quotes!.lookupQuote(request),
+        AssistantModuleCapability.lookupQuote => g.quotes!.lookupQuote(request),
         AssistantModuleCapability.searchInventory =>
           g.inventory!.searchInventory(request),
         AssistantModuleCapability.searchTeam => g.team!.searchTeam(request),
@@ -219,7 +219,9 @@ class AssistantModuleConsultant {
     }
   }
 
-  static AssistantModuleError? _validateRequest(AssistantModuleRequest request) {
+  static AssistantModuleError? _validateRequest(
+    AssistantModuleRequest request,
+  ) {
     switch (request.capability) {
       case AssistantModuleCapability.searchClient:
         if ((request.query ?? '').trim().isEmpty) {
@@ -289,8 +291,7 @@ class AssistantModuleConsultant {
         capabilities.canExecuteLookupQuote,
       AssistantModuleCapability.searchInventory =>
         capabilities.canExecuteSearchInventory,
-      AssistantModuleCapability.searchTeam =>
-        capabilities.canExecuteSearchTeam,
+      AssistantModuleCapability.searchTeam => capabilities.canExecuteSearchTeam,
     };
   }
 

@@ -15,9 +15,7 @@ class LocalAssistantInputProcessorRegistry
 
   factory LocalAssistantInputProcessorRegistry.defaults() {
     const text = LocalAssistantTextInputProcessor();
-    return LocalAssistantInputProcessorRegistry({
-      text.id.value: text,
-    });
+    return LocalAssistantInputProcessorRegistry({text.id.value: text});
   }
 
   /// Empty registry — no processors (safe absence).

@@ -55,9 +55,9 @@ class OperationalLotsDao extends DatabaseAccessor<AppDatabase>
   /// invoice numbering pattern).
   Future<String> _nextLotNumber(int year) async {
     final prefix = 'LOT-$year-';
-    final rows = await (select(operationalLots)
-          ..where((row) => row.number.like('$prefix%')))
-        .get();
+    final rows = await (select(
+      operationalLots,
+    )..where((row) => row.number.like('$prefix%'))).get();
     var maxSequence = 0;
     for (final row in rows) {
       final suffix = row.number.substring(prefix.length);
@@ -71,17 +71,14 @@ class OperationalLotsDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<List<OperationalLotRow>> getAllOrdered() {
-    return (select(operationalLots)
-          ..orderBy([(row) => OrderingTerm.asc(row.createdAt)]))
-        .get();
+    return (select(
+      operationalLots,
+    )..orderBy([(row) => OrderingTerm.asc(row.createdAt)])).get();
   }
 
   /// Paginated list of lots, newest first. `limit`/`offset` are optional for
   /// callers that do not need paging yet.
-  Future<List<OperationalLotRow>> getPage({
-    int? limit,
-    int? offset,
-  }) {
+  Future<List<OperationalLotRow>> getPage({int? limit, int? offset}) {
     final query = select(operationalLots)
       ..orderBy([
         (row) => OrderingTerm.desc(row.createdAt),
@@ -98,7 +95,9 @@ class OperationalLotsDao extends DatabaseAccessor<AppDatabase>
   Future<int> countAll() {
     final query = selectOnly(operationalLots)
       ..addColumns([operationalLots.id.count()]);
-    return query.map((row) => row.read(operationalLots.id.count())!).getSingle();
+    return query
+        .map((row) => row.read(operationalLots.id.count())!)
+        .getSingle();
   }
 
   Future<OperationalLotRow?> getById(String id) {
@@ -150,7 +149,9 @@ class OperationalLotsDao extends DatabaseAccessor<AppDatabase>
     final query = selectOnly(operationalLots)
       ..where(operationalLots.status.equals(status))
       ..addColumns([operationalLots.id.count()]);
-    return query.map((row) => row.read(operationalLots.id.count())!).getSingle();
+    return query
+        .map((row) => row.read(operationalLots.id.count())!)
+        .getSingle();
   }
 
   Future<void> insertRow(OperationalLotsCompanion row) {

@@ -80,24 +80,24 @@ void main() {
       expect((await repository.listAll()).single.id, 'item-2');
     });
 
-    test('update preserva createdAt quando notifier já resolveu isso', () async {
-      final item = buildEquipment(id: 'item-3', name: 'Mesa de som');
-      await repository.insert(item);
+    test(
+      'update preserva createdAt quando notifier já resolveu isso',
+      () async {
+        final item = buildEquipment(id: 'item-3', name: 'Mesa de som');
+        await repository.insert(item);
 
-      final updated = item.copyWith(name: 'Mesa Nova');
-      await repository.update(updated);
+        final updated = item.copyWith(name: 'Mesa Nova');
+        await repository.update(updated);
 
-      final restored = await repository.findById('item-3');
-      expect(restored?.createdAt, item.createdAt);
-      expect(restored?.name, 'Mesa Nova');
-    });
+        final restored = await repository.findById('item-3');
+        expect(restored?.createdAt, item.createdAt);
+        expect(restored?.name, 'Mesa Nova');
+      },
+    );
 
     test('update de item inexistente lança StateError', () async {
       final ghost = buildEquipment(id: 'missing', name: 'Fantasma');
-      await expectLater(
-        repository.update(ghost),
-        throwsA(isA<StateError>()),
-      );
+      await expectLater(repository.update(ghost), throwsA(isA<StateError>()));
     });
 
     test('delete de item inexistente lança StateError', () async {
@@ -107,37 +107,42 @@ void main() {
       );
     });
 
-    test('insert e leitura de pacote persiste componentes atomicamente', () async {
-      final component = buildEquipment(id: 'component-1', name: 'Caixa');
-      await repository.insert(component);
+    test(
+      'insert e leitura de pacote persiste componentes atomicamente',
+      () async {
+        final component = buildEquipment(id: 'component-1', name: 'Caixa');
+        await repository.insert(component);
 
-      final package = CatalogItem.fromForm(
-        type: CatalogItemType.package,
-        name: 'Pacote Festa',
-        category: CatalogCategory.dj,
-        unit: CatalogPackageConstants.unit,
-        price: 900,
-        id: 'package-1',
-        components: [
-          CatalogPackageComponent.fromCatalogItem(
-            item: component,
-            quantityPerPackage: 2,
-          ),
-        ],
-      );
+        final package = CatalogItem.fromForm(
+          type: CatalogItemType.package,
+          name: 'Pacote Festa',
+          category: CatalogCategory.dj,
+          unit: CatalogPackageConstants.unit,
+          price: 900,
+          id: 'package-1',
+          components: [
+            CatalogPackageComponent.fromCatalogItem(
+              item: component,
+              quantityPerPackage: 2,
+            ),
+          ],
+        );
 
-      await repository.insert(package);
+        await repository.insert(package);
 
-      final loaded = await repository.findById('package-1');
-      expect(loaded?.isPackage, isTrue);
-      expect(loaded?.components, hasLength(1));
-      expect(loaded?.components.single.catalogItemId, 'component-1');
-      expect(loaded?.components.single.quantityPerPackage, 2);
+        final loaded = await repository.findById('package-1');
+        expect(loaded?.isPackage, isTrue);
+        expect(loaded?.components, hasLength(1));
+        expect(loaded?.components.single.catalogItemId, 'component-1');
+        expect(loaded?.components.single.quantityPerPackage, 2);
 
-      final listed = await repository.listAll();
-      final listedPackage = listed.firstWhere((item) => item.id == 'package-1');
-      expect(listedPackage.components, hasLength(1));
-    });
+        final listed = await repository.listAll();
+        final listedPackage = listed.firstWhere(
+          (item) => item.id == 'package-1',
+        );
+        expect(listedPackage.components, hasLength(1));
+      },
+    );
 
     test('update de pacote substitui componentes por completo', () async {
       final componentA = buildEquipment(id: 'component-a', name: 'Caixa A');
@@ -199,10 +204,7 @@ void main() {
         );
         await repository.insert(package);
 
-        await expectLater(
-          repository.delete('component-c'),
-          throwsA(anything),
-        );
+        await expectLater(repository.delete('component-c'), throwsA(anything));
 
         expect(await repository.findById('component-c'), isNotNull);
       },

@@ -1,4 +1,4 @@
-# Assistente EventPRO — Business Reasoning Engine (AI-023)
+# Assistente OPPERAI — Business Reasoning Engine (AI-023)
 
 Mecanismo de **raciocínio de negócio** determinístico.
 

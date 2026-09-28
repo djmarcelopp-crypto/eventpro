@@ -67,8 +67,9 @@ void main() {
       expect(ClientDetailPresenter.address(sparseClient), isEmpty);
       expect(ClientDetailPresenter.internalNotes(sparseClient), isNull);
       expect(
-        ClientDetailPresenter.identification(sparseClient)
-            .any((item) => item.label == 'Nome fantasia'),
+        ClientDetailPresenter.identification(
+          sparseClient,
+        ).any((item) => item.label == 'Nome fantasia'),
         isFalse,
       );
     });

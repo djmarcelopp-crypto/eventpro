@@ -13,9 +13,9 @@ class AssistantProviderRegistration {
   final AssistantModelProviderPort port;
 
   Map<String, Object?> toDeterministicMap() => {
-        'provider': provider.toDeterministicMap(),
-        'portType': port.runtimeType.toString(),
-      };
+    'provider': provider.toDeterministicMap(),
+    'portType': port.runtimeType.toString(),
+  };
 }
 
 /// Registry for model providers (AI-025 CP-3).
@@ -56,12 +56,12 @@ class AssistantProviderSelectionCriteria {
   final bool allowFallback;
 
   Map<String, Object?> toDeterministicMap() => {
-        'name': name,
-        'providerId': providerId,
-        'requiredCapabilities':
-            requiredCapabilities.map((c) => c.name).toList()..sort(),
-        'allowFallback': allowFallback,
-      };
+    'name': name,
+    'providerId': providerId,
+    'requiredCapabilities': requiredCapabilities.map((c) => c.name).toList()
+      ..sort(),
+    'allowFallback': allowFallback,
+  };
 }
 
 /// Result of a selection attempt.
@@ -80,10 +80,10 @@ class AssistantProviderSelection {
   AssistantModelProviderPort get port => registration.port;
 
   Map<String, Object?> toDeterministicMap() => {
-        'providerId': provider.id,
-        'reason': reason,
-        'fallbackUsed': fallbackUsed,
-      };
+    'providerId': provider.id,
+    'reason': reason,
+    'fallbackUsed': fallbackUsed,
+  };
 }
 
 /// Selects a provider by id / name / capability / priority / fallback.

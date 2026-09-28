@@ -4,6 +4,60 @@ Registro da task ativa. Tasks concluídas permanecem documentadas em `docs/tasks
 
 ---
 
+## CP-2 — DJ PRO AI: conversa social e turnos casuais ("fim do beco sem saída")
+
+**Branch:** `recovery/eventpro-congelado-aprovado`
+
+**Status:** **IMPLEMENTADO e VALIDADO ✅ — aguardando aprovação de commit** — 28/09/2026.
+
+**Objetivo:** um turno casual pós-apresentação **sempre** responde como conversa — nunca com o chavão — e `que legal` deixa de ser tratado como `wellbeing`.
+
+**Diagnóstico (evidência no código):** `kkk`/`rs`/`rsrs`/`show`/`entendi`/`combinado` viviam **apenas** em `_filler`; `kkkk`/`haha`/`top` não existiam na lista. Nos dois casos o resolver devolvia `none`, o turno caía em `_composeCasualReply` e, após a introdução, terminava no `PlayConversationalFallback` — o chavão. `legal` estava em `_families` como `wellbeing`.
+
+**Entregue:**
+
+- `PlayConversationalIntentKind` ganhou **`casual`** (risada/reconhecimento) e **`positioning`** (decisão sobre o que foi mostrado); `legal` saiu de `wellbeing` para `casual`; `kkk`/`rs`/`rsrs`/`show`/`entendi`/`combinado` saíram de `_filler` para `casual`.
+- `_kindFor` corrige dois casos: decisão (`então vou tirar o dia de folga`, `então tá tranquilo`) vira **positioning**; `bom`/`boa` isolados (ou `que bom`) viram **casual** — só `bom dia`/`boa noite` seguem greeting.
+- `PlaySocialReplyComposer` responde `casual` e `positioning` com redação que **alterna** por número de turnos (dois `kkkk` seguidos não repetem a frase).
+- Novo `PlayPositioningContext`: o posicionamento cita a janela **somente** quando o turno anterior consultou a Agenda e ela veio vazia; sem contexto confirmado, reconhece sem afirmar disponibilidade. A pipeline guarda a janela e o estado, e prefere o termo relativo (`hoje`/`amanhã`) ao rótulo com data.
+- **Precedência:** um turno que o vocabulário social explica **por inteiro** agora vence a síntese determinística (necessário para `show`, que também é palavra-chave operacional de evento). Modelo real continua na frente.
+
+**Guardas (testadas):** `bom dia, como está minha agenda hoje?` segue no pipeline; `show do Rancho amanhã`, `tem show amanhã?` e `kkkk, o que tenho hoje?` continuam operacionais — a sobra de tokens é o que torna a prioridade segura.
+
+**Verificação:** `flutter analyze` sem issues nos arquivos tocados; suíte do assistente **2500 testes passando**; `play_conversational_behavior_test.dart` com o grupo CP-2 (7 cenários) verde.
+
+**Docs:** `docs/assistant/play_conversational_layer.md` (camada, regras 6 e 7, testes).
+
+**Escopo excluído:** tool calling real no planner, Financeiro (CP-3), Contratos/Faturamento (CP-4), Operações/Logística (CP-5), multi-módulo (CP-6), proativas (CP-7), escrita/edição (CP-8), homologação (CP-9). Nenhuma alteração de schema, catálogo de tools, `schemaVersion`, DAOs, providers ou segundo pipeline. Confirmação e gravação intocadas.
+
+---
+
+## FASE CONVERSACIONAL — DJ PRO AI ("Uma IA. Um cérebro. A empresa inteira.")
+
+**Branch:** `recovery/eventpro-congelado-aprovado`
+
+**Status:** **IMPLEMENTADO e VALIDADO ✅ — aguardando aprovação de commit** — 28/09/2026.
+
+**Objetivo:** tirar o vocabulário interno do caminho do usuário. O DJ PRO AI conversa em PT-BR — cumprimenta, continua o assunto, responde follow-ups curtos (`onde?`, `que horas?`, `e amanhã?`) e responde "sua agenda está livre" em vez de "não encontrei resultados" — sem perder determinismo, confirmação obrigatória e verificação de gravação.
+
+**Checkpoints:**
+
+- **CP-A — núcleo conversacional:** `PlayConversationalIntentResolver` (turnos sociais, nunca sobre dado de ERP), `PlaySocialReplyComposer` (saudação canônica por hora, identidade única, respostas de identidade/capacidade) e abertura com tom de conversa.
+- **CP-B — resposta natural:** `PlayTechnicalCopyPhraser` traduz códigos do motor/prefixos de módulo/atribuições; `PlayLimitationPhraser` silencia limitações internas; `PlayNaturalReplyComposer` passa toda seção por esse fraseado e deduplica.
+- **CP-C — fio da conversa:** `PlayFollowUpResolver` ganhou `que horas?` (além de `onde?`, `que horas termina?`, ordinal, próximo); consulta sem resultado virou resposta natural (`Sua agenda está livre para o dia…` / `… amanhã (24/07/2026)`), preservando o termo relativo que o usuário usou.
+- **CP-D — suíte de comportamento:** `play_conversational_behavior_test.dart` com os 20 cenários (conversa social, memória, follow-ups, consulta com/sem resultado, troca de assunto, apresentação única, ausência de jargão, `CREATE_EVENT` com confirmação/recusa/falha de gravação, dia preservado) + `play_reply_expectations.dart` com asserções compartilhadas.
+- **CP-E — verificação:** `flutter analyze` sem erros e suíte completa verde (as 20 falhas restantes são de `test/.tmp_ref/`, scratch gitignored que depende de banco/dados reais e datas fixas).
+
+**Correção de regressão encontrada na verificação:** a abertura ("Posso consultar sua agenda, orçamentos, clientes, estoque e contratos") era lida como pedido de autorização e definia `currentModule = equipment` para o turno social; no turno seguinte, `E a equipe?` era reescrito como pergunta de estoque e a Context Memory (FEATURE-011) deixava de resolver a equipe. Correções: `detectAuthorizationRequest` ignora abertura/apresentação (`Sou o DJ PRO AI`), `recordTurn` recebe `isSocialTurn` e um turno social não define módulo/tópico nem cria pendência — resolve os testes 11 e 12 de `play_context_memory_widget_test.dart`.
+
+**Verificação:** `flutter analyze` sem erros (apenas info/warnings pré-existentes fora do escopo); `flutter test` com 5419 testes passando; `play_conversational_behavior_test.dart` 22/22; nenhuma alteração de schema, tools, DAOs ou providers.
+
+**Docs:** `docs/assistant/play_conversational_layer.md` (novo) + registro em `docs/assistant/assistant.md`; esta seção.
+
+**Escopo excluído:** nada de voz/avatar novo, nenhum provider/SDK/HTTP, nenhum segundo pipeline, nenhuma migration.
+
+---
+
 ## AJUSTE FINAL DA AGENDA — pesquisa rápida no lugar do card do DJ PRO AI
 
 **Branch:** `recovery/eventpro-congelado-aprovado`

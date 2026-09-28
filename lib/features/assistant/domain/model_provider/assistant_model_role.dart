@@ -1,10 +1,5 @@
 /// Role of a message in a model conversation (AI-025).
-enum AssistantModelRole {
-  system,
-  user,
-  assistant,
-  tool,
-}
+enum AssistantModelRole { system, user, assistant, tool }
 
 extension AssistantModelRoleX on AssistantModelRole {
   Map<String, Object?> toDeterministicMap() => {'role': name};

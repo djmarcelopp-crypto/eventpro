@@ -5,7 +5,5 @@ import '../services/cnpj_lookup_service.dart';
 import 'http_client_provider.dart';
 
 final cnpjLookupServiceProvider = Provider<CnpjLookupService>((ref) {
-  return BrasilApiCnpjLookupService(
-    client: ref.watch(httpClientProvider),
-  );
+  return BrasilApiCnpjLookupService(client: ref.watch(httpClientProvider));
 });

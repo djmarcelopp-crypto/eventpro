@@ -59,16 +59,18 @@ void main() {
       await typeRepository.insert(buildType());
     });
 
-    test('create persists with normalized plate and clock timestamps',
-        () async {
-      final result = await buildService().create(buildDraft());
+    test(
+      'create persists with normalized plate and clock timestamps',
+      () async {
+        final result = await buildService().create(buildDraft());
 
-      expect(result.isSuccess, isTrue);
-      expect(result.vehicle!.plate, 'ABC1D23');
-      expect(result.vehicle!.createdAt, fixedNow);
-      expect(result.vehicle!.updatedAt, fixedNow);
-      expect(result.vehicle!.id, isNotEmpty);
-    });
+        expect(result.isSuccess, isTrue);
+        expect(result.vehicle!.plate, 'ABC1D23');
+        expect(result.vehicle!.createdAt, fixedNow);
+        expect(result.vehicle!.updatedAt, fixedNow);
+        expect(result.vehicle!.id, isNotEmpty);
+      },
+    );
 
     test('rejects blank plate', () async {
       final result = await buildService().create(buildDraft(plate: ' '));
@@ -83,8 +85,9 @@ void main() {
     });
 
     test('rejects missing type', () async {
-      final result =
-          await buildService().create(buildDraft(vehicleTypeId: 'missing'));
+      final result = await buildService().create(
+        buildDraft(vehicleTypeId: 'missing'),
+      );
       expect(result.status, VehicleOperationStatus.typeNotFound);
     });
 
@@ -102,8 +105,9 @@ void main() {
     });
 
     test('update preserves createdAt and updates updatedAt', () async {
-      final created = (await buildService(now: earlier).create(buildDraft()))
-          .vehicle!;
+      final created = (await buildService(
+        now: earlier,
+      ).create(buildDraft())).vehicle!;
       final result = await buildService().update(
         created.copyWith(description: 'Atualizada'),
       );
@@ -115,8 +119,7 @@ void main() {
     });
 
     test('delete removes existing vehicle', () async {
-      final created =
-          (await buildService().create(buildDraft())).vehicle!;
+      final created = (await buildService().create(buildDraft())).vehicle!;
       final result = await buildService().delete(created.id);
       expect(result.isDeleted, isTrue);
       expect(await vehicleRepository.findById(created.id), isNull);

@@ -15,9 +15,9 @@ class LocalAssistantWorkflowIntentResolver {
       return null;
     }
 
-    final folded = AssistantReadStatusLexicon.fold(request.rawText)
-        .replaceAll(RegExp(r'[?!.]+$'), '')
-        .trim();
+    final folded = AssistantReadStatusLexicon.fold(
+      request.rawText,
+    ).replaceAll(RegExp(r'[?!.]+$'), '').trim();
 
     if (_isConfirmationStatusThenAudit(folded)) {
       return const RunWorkflowIntent(
@@ -86,8 +86,7 @@ class LocalAssistantWorkflowIntentResolver {
       folded.contains('encontrar evento e abrir');
 
   static bool _isFindQuoteThenFindContract(String folded) =>
-      (folded.contains('buscar orcamento') &&
-          folded.contains('contrato')) ||
+      (folded.contains('buscar orcamento') && folded.contains('contrato')) ||
       folded.contains('localizar orcamento e contrato') ||
       folded.contains('encontrar orcamento e contrato');
 }

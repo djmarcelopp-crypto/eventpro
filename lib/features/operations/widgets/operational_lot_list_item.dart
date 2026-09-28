@@ -101,9 +101,7 @@ class OperationalLotListItem extends ConsumerWidget {
                   OperationalLotStatusChip(status: lot.status, compact: true),
                   const SizedBox(height: 4),
                   Text(
-                    responsible == null
-                        ? ''
-                        : 'Resp. ${responsible.name}',
+                    responsible == null ? '' : 'Resp. ${responsible.name}',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.secondaryText,
                       fontSize: 10,

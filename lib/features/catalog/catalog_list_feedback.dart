@@ -28,10 +28,7 @@ abstract class CatalogListFeedbackPresenter {
     };
   }
 
-  static void showSnackBar(
-    CatalogListFeedback feedback, {
-    int retryCount = 0,
-  }) {
+  static void showSnackBar(CatalogListFeedback feedback, {int retryCount = 0}) {
     final messenger = EventProApp.scaffoldMessengerKey.currentState;
     if (messenger == null) {
       if (retryCount >= 5) {

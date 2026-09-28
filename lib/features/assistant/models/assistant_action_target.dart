@@ -17,13 +17,13 @@ class AssistantActionTarget {
   final String? label;
 
   Map<String, Object?> toDeterministicMap() => {
-        'module': module,
-        'routePath': routePath,
-        'screenId': screenId,
-        'entityType': entityType,
-        'entityId': entityId,
-        'label': label,
-      };
+    'module': module,
+    'routePath': routePath,
+    'screenId': screenId,
+    'entityType': entityType,
+    'entityId': entityId,
+    'label': label,
+  };
 
   @override
   bool operator ==(Object other) {
@@ -38,14 +38,8 @@ class AssistantActionTarget {
   }
 
   @override
-  int get hashCode => Object.hash(
-        module,
-        routePath,
-        screenId,
-        entityType,
-        entityId,
-        label,
-      );
+  int get hashCode =>
+      Object.hash(module, routePath, screenId, entityType, entityId, label);
 }
 
 /// Well-known module identifiers for smart actions.

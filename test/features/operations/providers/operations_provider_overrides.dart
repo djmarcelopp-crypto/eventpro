@@ -3,8 +3,10 @@ import 'package:eventpro/features/equipment/providers/quote_equipment_repository
 import 'package:eventpro/features/logistics/providers/quote_vehicle_repository_provider.dart';
 import 'package:eventpro/features/logistics/providers/vehicle_repository_provider.dart';
 import 'package:eventpro/features/operations/providers/lot_checklist_item_repository_provider.dart';
+import 'package:eventpro/features/operations/providers/lot_checkpoint_repository_provider.dart';
 import 'package:eventpro/features/operations/providers/lot_equipment_item_repository_provider.dart';
 import 'package:eventpro/features/operations/providers/lot_movement_repository_provider.dart';
+import 'package:eventpro/features/operations/providers/lot_status_history_repository_provider.dart';
 import 'package:eventpro/features/operations/providers/lot_team_member_repository_provider.dart';
 import 'package:eventpro/features/operations/providers/lot_vehicle_repository_provider.dart';
 import 'package:eventpro/features/operations/providers/operational_lot_repository_provider.dart';
@@ -24,8 +26,10 @@ import '../../team/fakes/fake_quote_team_repository.dart';
 import '../../team/fakes/fake_team_member_repository.dart';
 import '../../team/fakes/fake_team_role_repository.dart';
 import '../fakes/fake_lot_checklist_item_repository.dart';
+import '../fakes/fake_lot_checkpoint_repository.dart';
 import '../fakes/fake_lot_equipment_item_repository.dart';
 import '../fakes/fake_lot_movement_repository.dart';
+import '../fakes/fake_lot_status_history_repository.dart';
 import '../fakes/fake_lot_team_member_repository.dart';
 import '../fakes/fake_lot_vehicle_repository.dart';
 import '../fakes/fake_operational_lot_repository.dart';
@@ -40,6 +44,8 @@ List<Override> operationsProviderOverrides({
   FakeLotTeamMemberRepository? teamMemberRepository,
   FakeLotVehicleRepository? lotVehicleRepository,
   FakeLotChecklistItemRepository? checklistItemRepository,
+  FakeLotCheckpointRepository? checkpointRepository,
+  FakeLotStatusHistoryRepository? statusHistoryRepository,
   FakeQuoteRepository? quoteRepository,
   FakeQuoteEquipmentRepository? quoteEquipmentRepository,
   FakeEquipmentRepository? equipmentRepository,
@@ -68,6 +74,12 @@ List<Override> operationsProviderOverrides({
     ),
     lotChecklistItemRepositoryProvider.overrideWithValue(
       checklistItemRepository ?? FakeLotChecklistItemRepository(),
+    ),
+    lotCheckpointRepositoryProvider.overrideWithValue(
+      checkpointRepository ?? FakeLotCheckpointRepository(),
+    ),
+    lotStatusHistoryRepositoryProvider.overrideWithValue(
+      statusHistoryRepository ?? FakeLotStatusHistoryRepository(),
     ),
     quoteRepositoryProvider.overrideWithValue(
       quoteRepository ?? FakeQuoteRepository(),

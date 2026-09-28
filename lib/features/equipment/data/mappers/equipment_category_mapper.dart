@@ -27,9 +27,7 @@ abstract class EquipmentCategoryMapper {
     return _toCompanion(category);
   }
 
-  static EquipmentCategoriesCompanion _toCompanion(
-    EquipmentCategory category,
-  ) {
+  static EquipmentCategoriesCompanion _toCompanion(EquipmentCategory category) {
     return EquipmentCategoriesCompanion.insert(
       id: category.id,
       name: category.name,

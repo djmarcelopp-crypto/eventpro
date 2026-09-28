@@ -1,4 +1,4 @@
-# Assistente EventPRO — Smart Action Engine (AI-012)
+# Assistente OPPERAI — Smart Action Engine (AI-012)
 
 Pipeline determinístico de ações de navegação. Sem escrita, sem mutação de dados ERP, sem LLM.
 

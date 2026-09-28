@@ -10,7 +10,7 @@ import 'providers/whatsapp_inbox_provider.dart';
 import 'services/whatsapp_auto_sync.dart';
 
 /// D1 — tela WhatsApp: sincronização manual do inbox do relé e histórico local
-/// das interações processadas pelo EventPRO.
+/// das interações processadas pelo OPPERAI.
 class WhatsAppScreen extends ConsumerWidget {
   const WhatsAppScreen({super.key});
 

@@ -2,11 +2,7 @@ import '../models/vehicle_status.dart';
 
 /// Presentation filters for the vehicles list (UI only).
 class VehicleFilters {
-  const VehicleFilters({
-    this.vehicleTypeId,
-    this.status,
-    this.plateQuery = '',
-  });
+  const VehicleFilters({this.vehicleTypeId, this.status, this.plateQuery = ''});
 
   static const empty = VehicleFilters();
 
@@ -15,9 +11,7 @@ class VehicleFilters {
   final String plateQuery;
 
   bool get hasActiveFilters =>
-      vehicleTypeId != null ||
-      status != null ||
-      plateQuery.trim().isNotEmpty;
+      vehicleTypeId != null || status != null || plateQuery.trim().isNotEmpty;
 
   VehicleFilters copyWith({
     String? vehicleTypeId,
@@ -27,8 +21,9 @@ class VehicleFilters {
     bool clearStatus = false,
   }) {
     return VehicleFilters(
-      vehicleTypeId:
-          clearVehicleTypeId ? null : (vehicleTypeId ?? this.vehicleTypeId),
+      vehicleTypeId: clearVehicleTypeId
+          ? null
+          : (vehicleTypeId ?? this.vehicleTypeId),
       status: clearStatus ? null : (status ?? this.status),
       plateQuery: plateQuery ?? this.plateQuery,
     );

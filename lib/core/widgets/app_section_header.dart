@@ -7,11 +7,7 @@ import '../theme/app_text_styles.dart';
 /// reference: a gold accent bar followed by an uppercase, letterspaced title,
 /// with an optional trailing widget (e.g. a result counter).
 class AppSectionHeader extends StatelessWidget {
-  const AppSectionHeader({
-    super.key,
-    required this.title,
-    this.trailing,
-  });
+  const AppSectionHeader({super.key, required this.title, this.trailing});
 
   final String title;
   final Widget? trailing;

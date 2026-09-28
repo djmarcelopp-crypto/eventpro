@@ -87,10 +87,7 @@ void main() {
         final result = await service.create(buildDraft(name: '  '));
 
         expect(result.status, EquipmentWriteStatus.validationFailed);
-        expect(
-          result.errors,
-          contains(EquipmentValidator.nameRequiredError),
-        );
+        expect(result.errors, contains(EquipmentValidator.nameRequiredError));
         expect(await equipmentRepository.listAll(), isEmpty);
       });
 
@@ -171,8 +168,7 @@ void main() {
       });
 
       test('rejects inactive category on update', () async {
-        final created =
-            (await buildService().create(buildDraft())).equipment!;
+        final created = (await buildService().create(buildDraft())).equipment!;
         await categoryRepository.update(
           buildCategory().copyWith(active: false),
         );
@@ -187,8 +183,7 @@ void main() {
 
     group('delete', () {
       test('deletes an existing equipment', () async {
-        final created =
-            (await buildService().create(buildDraft())).equipment!;
+        final created = (await buildService().create(buildDraft())).equipment!;
 
         final result = await buildService().delete(created.id);
 

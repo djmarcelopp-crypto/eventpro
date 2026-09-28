@@ -26,13 +26,13 @@ class AssistantConfirmationResult {
   final bool valid;
 
   Map<String, Object?> toDeterministicMap() => {
-        'requestId': requestId,
-        'outcome': outcome.name,
-        'valid': valid,
-        'summary': summary,
-        'preview': preview,
-        'pending': pending?.toDeterministicMap(),
-        'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
-        'metadata': metadata.toDeterministicMap(),
-      };
+    'requestId': requestId,
+    'outcome': outcome.name,
+    'valid': valid,
+    'summary': summary,
+    'preview': preview,
+    'pending': pending?.toDeterministicMap(),
+    'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
+    'metadata': metadata.toDeterministicMap(),
+  };
 }

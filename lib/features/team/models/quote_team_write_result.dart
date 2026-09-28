@@ -73,15 +73,11 @@ class QuoteTeamWriteResult {
   }
 
   factory QuoteTeamWriteResult.notFound() {
-    return const QuoteTeamWriteResult._(
-      status: QuoteTeamWriteStatus.notFound,
-    );
+    return const QuoteTeamWriteResult._(status: QuoteTeamWriteStatus.notFound);
   }
 
   factory QuoteTeamWriteResult.failure() {
-    return const QuoteTeamWriteResult._(
-      status: QuoteTeamWriteStatus.failure,
-    );
+    return const QuoteTeamWriteResult._(status: QuoteTeamWriteStatus.failure);
   }
 
   final QuoteTeamWriteStatus status;

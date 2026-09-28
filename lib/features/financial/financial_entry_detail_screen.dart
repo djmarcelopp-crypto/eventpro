@@ -113,8 +113,7 @@ class FinancialEntryDetailScreen extends ConsumerWidget {
               key: const Key('financial_entry_edit_button'),
               icon: const Icon(Icons.edit_outlined),
               tooltip: 'Editar',
-              onPressed: () =>
-                  context.push(AppRoutes.financialEdit(entryId)),
+              onPressed: () => context.push(AppRoutes.financialEdit(entryId)),
             ),
             IconButton(
               key: const Key('financial_entry_delete_button'),
@@ -142,7 +141,10 @@ class FinancialEntryDetailScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(entry.description, style: AppTextStyles.titleMedium),
+                          Text(
+                            entry.description,
+                            style: AppTextStyles.titleMedium,
+                          ),
                           const SizedBox(height: 12),
                           _DetailRow(
                             label: 'Tipo',
@@ -173,9 +175,7 @@ class FinancialEntryDetailScreen extends ConsumerWidget {
                           ),
                           _DetailRow(
                             label: 'Orçamento',
-                            value: quote == null
-                                ? 'Sem vínculo'
-                                : quote.number,
+                            value: quote == null ? 'Sem vínculo' : quote.number,
                           ),
                           if (entry.notes != null &&
                               entry.notes!.trim().isNotEmpty)
@@ -195,11 +195,7 @@ class FinancialEntryDetailScreen extends ConsumerWidget {
 }
 
 class _DetailRow extends StatelessWidget {
-  const _DetailRow({
-    required this.label,
-    required this.value,
-    this.valueColor,
-  });
+  const _DetailRow({required this.label, required this.value, this.valueColor});
 
   final String label;
   final String value;

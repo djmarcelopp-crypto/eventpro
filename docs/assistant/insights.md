@@ -1,4 +1,4 @@
-# Assistente EventPRO — Quote Insights Engine (AI-011)
+# Assistente OPPERAI — Quote Insights Engine (AI-011)
 
 Pipeline determinístico de insights analíticos sobre orçamentos. Sem LLM, embeddings, persistência, dashboards ou escrita.
 

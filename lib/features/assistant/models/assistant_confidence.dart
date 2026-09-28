@@ -24,8 +24,8 @@ class AssistantConfidence {
     final level = clamped >= 0.75
         ? AssistantConfidenceLevel.high
         : clamped >= 0.45
-            ? AssistantConfidenceLevel.medium
-            : AssistantConfidenceLevel.low;
+        ? AssistantConfidenceLevel.medium
+        : AssistantConfidenceLevel.low;
     return AssistantConfidence(
       score: clamped,
       level: level,
@@ -66,11 +66,11 @@ class AssistantConfidence {
 
   @override
   int get hashCode => Object.hash(
-        score,
-        level,
-        Object.hashAll(reasons),
-        Object.hashAll(evidences),
-      );
+    score,
+    level,
+    Object.hashAll(reasons),
+    Object.hashAll(evidences),
+  );
 }
 
 bool _listEquals<T>(List<T> a, List<T> b) {

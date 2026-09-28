@@ -51,21 +51,24 @@ void main() {
   }
 
   group('QuotePdfFormatter acceptance helpers', () {
-    test('disclaimer usa texto genérico sem aviso específico sobre Aprovado', () {
-      expect(
-        QuotePdfFormatter.acceptanceDisclaimerText,
-        'Os status registrados no EventPro servem apenas ao controle interno '
-        'e não substituem as assinaturas do contratante e da contratada.',
-      );
-      expect(
-        QuotePdfFormatter.acceptanceDisclaimerText,
-        isNot(contains("O status ‘Aprovado’")),
-      );
-      expect(
-        QuotePdfFormatter.acceptanceDisclaimerText,
-        isNot(contains('não substitui a assinatura')),
-      );
-    });
+    test(
+      'disclaimer usa texto genérico sem aviso específico sobre Aprovado',
+      () {
+        expect(
+          QuotePdfFormatter.acceptanceDisclaimerText,
+          'Os status registrados no EventPro servem apenas ao controle interno '
+          'e não substituem as assinaturas do contratante e da contratada.',
+        );
+        expect(
+          QuotePdfFormatter.acceptanceDisclaimerText,
+          isNot(contains("O status ‘Aprovado’")),
+        );
+        expect(
+          QuotePdfFormatter.acceptanceDisclaimerText,
+          isNot(contains('não substitui a assinatura')),
+        );
+      },
+    );
 
     test('textos fixos não contêm assinatura eletrônica ou digital', () {
       const forbiddenTerms = [
@@ -156,9 +159,7 @@ void main() {
 
       test('omite CNPJ quando documento ausente', () {
         final block = QuotePdfFormatter.buildContractorSignatureBlock(
-          companyClient(
-            legalName: 'Festas Premium Eventos LTDA',
-          ),
+          companyClient(legalName: 'Festas Premium Eventos LTDA'),
         );
 
         expect(block.identificationLines, ['Festas Premium Eventos LTDA']);
@@ -218,14 +219,17 @@ void main() {
         ]);
       });
 
-      test('sem representante usa nome fantasia quando razão social ausente', () {
-        final block = QuotePdfFormatter.buildContracteeSignatureBlock(
-          companySnapshot(tradeName: 'DJ Marcelo PP'),
-        );
+      test(
+        'sem representante usa nome fantasia quando razão social ausente',
+        () {
+          final block = QuotePdfFormatter.buildContracteeSignatureBlock(
+            companySnapshot(tradeName: 'DJ Marcelo PP'),
+          );
 
-        expect(block.roleLabel, 'Contratada');
-        expect(block.identificationLines, ['DJ Marcelo PP']);
-      });
+          expect(block.roleLabel, 'Contratada');
+          expect(block.identificationLines, ['DJ Marcelo PP']);
+        },
+      );
 
       test('suporta nomes e razões sociais extensos', () {
         const longLegalName =

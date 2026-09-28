@@ -39,8 +39,10 @@ abstract class ContractClauseLibrarySeed {
       id: 'seed-clause-01',
       position: 1,
       title: 'OBJETO DO CONTRATO',
-      summary: 'Objeto da prestação de serviços e vínculo com o orçamento de origem.',
-      content: 'O presente instrumento tem por objeto a prestação de serviços de '
+      summary:
+          'Objeto da prestação de serviços e vínculo com o orçamento de origem.',
+      content:
+          'O presente instrumento tem por objeto a prestação de serviços de '
           'produção, sonorização, iluminação e operação técnica para o evento '
           '"{{evento}}", a ser realizado em {{data_evento}}, no local '
           '{{local_evento}}, conforme as especificações, quantitativos e valores '
@@ -52,7 +54,8 @@ abstract class ContractClauseLibrarySeed {
       position: 2,
       title: 'SERVIÇOS CONTRATADOS',
       summary: 'Equipamentos, equipe e escopo dos serviços contratados.',
-      content: 'A CONTRATADA prestará os serviços contratados em favor de '
+      content:
+          'A CONTRATADA prestará os serviços contratados em favor de '
           '{{cliente}} de acordo com a proposta comercial apresentada e aprovada, '
           'contemplando a disponibilização de equipamentos, equipe técnica '
           'qualificada e demais itens descritos no orçamento de referência. '
@@ -64,7 +67,8 @@ abstract class ContractClauseLibrarySeed {
       position: 3,
       title: 'VALOR E CONDIÇÕES DE PAGAMENTO',
       summary: 'Valor total e condições de pagamento pactuadas no orçamento.',
-      content: 'Pela prestação dos serviços, o CONTRATANTE pagará à CONTRATADA o '
+      content:
+          'Pela prestação dos serviços, o CONTRATANTE pagará à CONTRATADA o '
           'valor total de {{valor_total}}, nas condições e prazos descritos no '
           'Orçamento {{numero_orcamento}}, especialmente quanto à '
           '{{forma_pagamento}}. O não pagamento nas datas pactuadas sujeita o '
@@ -76,7 +80,8 @@ abstract class ContractClauseLibrarySeed {
       position: 4,
       title: 'PRAZO E VALIDADE',
       summary: 'Vigência do contrato e validade vinculada ao orçamento.',
-      content: 'O presente contrato é celebrado por prazo determinado, '
+      content:
+          'O presente contrato é celebrado por prazo determinado, '
           'iniciando-se na data de sua assinatura e encerrando-se com o '
           'cumprimento integral das obrigações dele decorrentes, incluída a '
           'realização do evento {{evento}} e o recebimento dos valores pactuados. '
@@ -88,7 +93,8 @@ abstract class ContractClauseLibrarySeed {
       position: 5,
       title: 'MONTAGEM, DESMONTAGEM E OPERAÇÃO',
       summary: 'Montagem, operação e desmontagem dos equipamentos.',
-      content: 'A CONTRATADA realizará a montagem, operação e desmontagem dos '
+      content:
+          'A CONTRATADA realizará a montagem, operação e desmontagem dos '
           'equipamentos nos horários previamente acordados com o CONTRATANTE e/ou '
           'o responsável pelo local, observando as normas de segurança aplicáveis. '
           'A desmontagem será realizada ao final do evento ou conforme cronograma '
@@ -100,7 +106,8 @@ abstract class ContractClauseLibrarySeed {
       position: 6,
       title: 'RESPONSABILIDADES DA CONTRATADA',
       summary: 'Garantias e responsabilidades da empresa contratada.',
-      content: 'A CONTRATADA ({{contratada}}) será responsável pela qualidade '
+      content:
+          'A CONTRATADA ({{contratada}}) será responsável pela qualidade '
           'técnica dos serviços, pelo bom funcionamento dos equipamentos durante '
           'o evento e pela conduta profissional de sua equipe. A CONTRATADA '
           'responderá pelos danos comprovadamente causados a terceiros por culpa '
@@ -111,7 +118,8 @@ abstract class ContractClauseLibrarySeed {
       position: 7,
       title: 'RESPONSABILIDADES DO CONTRATANTE',
       summary: 'Obrigações e responsabilidades do contratante.',
-      content: 'O CONTRATANTE será responsável pela obtenção das autorizações, '
+      content:
+          'O CONTRATANTE será responsável pela obtenção das autorizações, '
           'licenças e alvarás necessários à realização do evento, bem como pela '
           'disponibilização do local, infraestrutura, energia elétrica e condições '
           'de acesso no prazo necessário à montagem. Cabe ainda ao CONTRATANTE '
@@ -123,7 +131,8 @@ abstract class ContractClauseLibrarySeed {
       position: 8,
       title: 'ALTERAÇÕES NO EVENTO',
       summary: 'Regras para alteração de data, local ou escopo.',
-      content: 'Qualquer alteração no evento — incluindo data, local, horário ou '
+      content:
+          'Qualquer alteração no evento — incluindo data, local, horário ou '
           'escopo dos serviços — deverá ser comunicada por escrito à CONTRATADA '
           'com antecedência mínima compatível com o replanejamento, podendo '
           'resultar em readequação de valores e prazos, mediante novo orçamento '
@@ -134,7 +143,8 @@ abstract class ContractClauseLibrarySeed {
       position: 9,
       title: 'CANCELAMENTO E RESCISÃO',
       summary: 'Cancelamento e rescisão por qualquer das partes.',
-      content: 'Em caso de cancelamento do evento por qualquer das partes, '
+      content:
+          'Em caso de cancelamento do evento por qualquer das partes, '
           'aplicar-se-ão as condições pactuadas no Orçamento {{numero_orcamento}}. '
           'A parte que der causa à rescisão antecipada responderá pelas perdas e '
           'danos comprovadamente sofridos, observados os valores de sinal e multa '
@@ -145,7 +155,8 @@ abstract class ContractClauseLibrarySeed {
       position: 10,
       title: 'ATRASOS OU INADIMPLÊNCIA',
       summary: 'Multa, juros e consequências do atraso no pagamento.',
-      content: 'O atraso no pagamento de qualquer parcela implicará a incidência '
+      content:
+          'O atraso no pagamento de qualquer parcela implicará a incidência '
           'de multa de 2% (dois por cento) e juros de mora de 1% (um por cento) ao '
           'mês, calculados pro rata die, além de correção monetária. Em caso de '
           'inadimplência superior a 15 (quinze) dias, a CONTRATADA poderá '
@@ -157,7 +168,8 @@ abstract class ContractClauseLibrarySeed {
       position: 11,
       title: 'DANOS A EQUIPAMENTOS',
       summary: 'Responsabilidade por danos aos equipamentos.',
-      content: 'Os equipamentos permanecem sob a responsabilidade da CONTRATADA '
+      content:
+          'Os equipamentos permanecem sob a responsabilidade da CONTRATADA '
           'durante todo o período do evento. O CONTRATANTE será responsável pelos '
           'danos causados aos equipamentos por terceiros, por atos de seus '
           'convidados, por condições inadequadas do local ou por descumprimento '
@@ -168,7 +180,8 @@ abstract class ContractClauseLibrarySeed {
       position: 12,
       title: 'INFRAESTRUTURA E ACESSO AO LOCAL',
       summary: 'Acesso, energia e infraestrutura do local do evento.',
-      content: 'O CONTRATANTE deverá assegurar acesso livre ao local do evento '
+      content:
+          'O CONTRATANTE deverá assegurar acesso livre ao local do evento '
           'para montagem, operação e desmontagem, inclusive para veículos e equipe '
           'da CONTRATADA, disponibilizando pontos de energia elétrica compatíveis '
           'com a carga dos equipamentos, em quantidade e localização previamente '
@@ -179,7 +192,8 @@ abstract class ContractClauseLibrarySeed {
       position: 13,
       title: 'FORÇA MAIOR',
       summary: 'Caso fortuito e força maior.',
-      content: 'Nenhuma das partes será responsabilizada pelo inadimplemento das '
+      content:
+          'Nenhuma das partes será responsabilizada pelo inadimplemento das '
           'obrigações decorrente de caso fortuito ou força maior, assim entendidos '
           'os eventos imprevisíveis e inevitáveis, devendo a parte afetada '
           'comunicar a outra imediatamente e envidar os melhores esforços para '
@@ -190,7 +204,8 @@ abstract class ContractClauseLibrarySeed {
       position: 14,
       title: 'USO DE IMAGEM',
       summary: 'Registro e divulgação de imagens do evento.',
-      content: 'A CONTRATADA poderá registrar imagens do evento para fins de '
+      content:
+          'A CONTRATADA poderá registrar imagens do evento para fins de '
           'portfólio e divulgação em seus canais, salvo manifestação contrária do '
           'CONTRATANTE manifestada por escrito antes da realização do evento. O '
           'uso comercial das imagens por terceiros dependerá de autorização '
@@ -201,7 +216,8 @@ abstract class ContractClauseLibrarySeed {
       position: 15,
       title: 'DISPOSIÇÕES GERAIS',
       summary: 'Aditivos, alterações e validade do instrumento.',
-      content: 'Este contrato somente poderá ser alterado por aditivo escrito e '
+      content:
+          'Este contrato somente poderá ser alterado por aditivo escrito e '
           'assinado por ambas as partes. As partes reconhecem que o Contrato '
           '{{numero_contrato}} e o Orçamento {{numero_orcamento}} contêm todas as '
           'informações necessárias à execução do presente instrumento. O presente '
@@ -212,7 +228,8 @@ abstract class ContractClauseLibrarySeed {
       position: 16,
       title: 'FORO',
       summary: 'Foro competente para dirimir controvérsias.',
-      content: 'Fica eleito o foro da comarca da sede da CONTRATADA para dirimir '
+      content:
+          'Fica eleito o foro da comarca da sede da CONTRATADA para dirimir '
           'as dúvidas ou controvérsias oriundas do presente contrato, com renúncia '
           'expressa a qualquer outro, por mais privilegiado que seja.',
     ),

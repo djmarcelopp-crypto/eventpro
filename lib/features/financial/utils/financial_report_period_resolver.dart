@@ -18,11 +18,7 @@ abstract class FinancialReportPeriodResolver {
       case FinancialReportPeriodKind.currentMonth:
         final start = DateTime(today.year, today.month, 1);
         final end = DateTime(today.year, today.month + 1, 0);
-        return FinancialReportPeriod(
-          kind: kind,
-          start: start,
-          end: end,
-        );
+        return FinancialReportPeriod(kind: kind, start: start, end: end);
       case FinancialReportPeriodKind.currentYear:
         return FinancialReportPeriod(
           kind: kind,
@@ -41,11 +37,7 @@ abstract class FinancialReportPeriodResolver {
           customStart.month,
           customStart.day,
         );
-        final end = DateTime(
-          customEnd.year,
-          customEnd.month,
-          customEnd.day,
-        );
+        final end = DateTime(customEnd.year, customEnd.month, customEnd.day);
         if (end.isBefore(start)) {
           throw ArgumentError('customEnd must be on or after customStart');
         }

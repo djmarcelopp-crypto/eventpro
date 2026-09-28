@@ -12,14 +12,13 @@ class LocalAssistantAuditIntentResolver {
     required AssistantRequest request,
     required AssistantCapabilities capabilities,
   }) {
-    if (!capabilities.canPlanAuditTrail &&
-        !capabilities.canExecuteAuditTrail) {
+    if (!capabilities.canPlanAuditTrail && !capabilities.canExecuteAuditTrail) {
       return null;
     }
 
-    final folded = AssistantReadStatusLexicon.fold(request.rawText)
-        .replaceAll(RegExp(r'[?!.]+$'), '')
-        .trim();
+    final folded = AssistantReadStatusLexicon.fold(
+      request.rawText,
+    ).replaceAll(RegExp(r'[?!.]+$'), '').trim();
 
     if (!_isAudit(folded)) return null;
 

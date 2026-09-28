@@ -17,55 +17,55 @@ class LocalAssistantInsightPlanner implements AssistantInsightPlanner {
     final id = insightId ?? 'insight-$requestId';
     return switch (intent) {
       CountInsightIntent(:final statusToken) => AssistantInsightRequest(
-          id: id,
-          requestId: requestId,
-          module: AssistantInsightModules.quote,
-          kind: AssistantInsightKind.count,
-          statusToken: statusToken,
-          requiredCapabilities: const {
-            AssistantInsightCapabilities.quoteInsights,
-          },
-        ),
+        id: id,
+        requestId: requestId,
+        module: AssistantInsightModules.quote,
+        kind: AssistantInsightKind.count,
+        statusToken: statusToken,
+        requiredCapabilities: const {
+          AssistantInsightCapabilities.quoteInsights,
+        },
+      ),
       DistributionInsightIntent(:final groupBy) => AssistantInsightRequest(
-          id: id,
-          requestId: requestId,
-          module: AssistantInsightModules.quote,
-          kind: AssistantInsightKind.distribution,
-          groupBy: groupBy,
-          requiredCapabilities: const {
-            AssistantInsightCapabilities.quoteInsights,
-          },
-        ),
+        id: id,
+        requestId: requestId,
+        module: AssistantInsightModules.quote,
+        kind: AssistantInsightKind.distribution,
+        groupBy: groupBy,
+        requiredCapabilities: const {
+          AssistantInsightCapabilities.quoteInsights,
+        },
+      ),
       TopEntityInsightIntent(:final entityField) => AssistantInsightRequest(
-          id: id,
-          requestId: requestId,
-          module: AssistantInsightModules.quote,
-          kind: AssistantInsightKind.topEntity,
-          groupBy: 'client',
-          entityField: entityField,
-          requiredCapabilities: const {
-            AssistantInsightCapabilities.quoteInsights,
-          },
-        ),
+        id: id,
+        requestId: requestId,
+        module: AssistantInsightModules.quote,
+        kind: AssistantInsightKind.topEntity,
+        groupBy: 'client',
+        entityField: entityField,
+        requiredCapabilities: const {
+          AssistantInsightCapabilities.quoteInsights,
+        },
+      ),
       LastCreatedInsightIntent() => AssistantInsightRequest(
-          id: id,
-          requestId: requestId,
-          module: AssistantInsightModules.quote,
-          kind: AssistantInsightKind.lastCreated,
-          requiredCapabilities: const {
-            AssistantInsightCapabilities.quoteInsights,
-          },
-        ),
+        id: id,
+        requestId: requestId,
+        module: AssistantInsightModules.quote,
+        kind: AssistantInsightKind.lastCreated,
+        requiredCapabilities: const {
+          AssistantInsightCapabilities.quoteInsights,
+        },
+      ),
       CreatedThisMonthInsightIntent() => AssistantInsightRequest(
-          id: id,
-          requestId: requestId,
-          module: AssistantInsightModules.quote,
-          kind: AssistantInsightKind.createdThisMonth,
-          referenceTimestamp: referenceTimestamp,
-          requiredCapabilities: const {
-            AssistantInsightCapabilities.quoteInsights,
-          },
-        ),
+        id: id,
+        requestId: requestId,
+        module: AssistantInsightModules.quote,
+        kind: AssistantInsightKind.createdThisMonth,
+        referenceTimestamp: referenceTimestamp,
+        requiredCapabilities: const {
+          AssistantInsightCapabilities.quoteInsights,
+        },
+      ),
     };
   }
 }

@@ -13,11 +13,11 @@ class AssistantInsightDimension {
   final int count;
 
   Map<String, Object?> toDeterministicMap() => {
-        'key': key,
-        'value': value,
-        'label': label,
-        'count': count,
-      };
+    'key': key,
+    'value': value,
+    'label': label,
+    'count': count,
+  };
 
   @override
   bool operator ==(Object other) {

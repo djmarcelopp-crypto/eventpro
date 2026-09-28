@@ -57,11 +57,14 @@ class LocalAssistantIntentClassifier implements AssistantIntentClassifier {
           0.95,
           evidences: const ['consulta de orçamento por número público'],
         );
-        intents.sort((a, b) => b.confidence.score.compareTo(a.confidence.score));
+        intents.sort(
+          (a, b) => b.confidence.score.compareTo(a.confidence.score),
+        );
         return List.unmodifiable(intents);
       }
-      final rejectedOrAmbiguous =
-          hasRejectedOrAmbiguousQuotePublicNumber(request.rawText);
+      final rejectedOrAmbiguous = hasRejectedOrAmbiguousQuotePublicNumber(
+        request.rawText,
+      );
       if ((rejectedOrAmbiguous || _hasOrcPrefixToken(request.rawText)) &&
           !_isAggregateQuoteListing(folded) &&
           (_isUnitQuoteReadCue(folded) ||
@@ -70,11 +73,67 @@ class LocalAssistantIntentClassifier implements AssistantIntentClassifier {
         add(
           AssistantIntentType.readQuote,
           0.92,
-          evidences: const ['consulta de orçamento com número inválido/parcial'],
+          evidences: const [
+            'consulta de orçamento com número inválido/parcial',
+          ],
         );
-        intents.sort((a, b) => b.confidence.score.compareTo(a.confidence.score));
+        intents.sort(
+          (a, b) => b.confidence.score.compareTo(a.confidence.score),
+        );
         return List.unmodifiable(intents);
       }
+    }
+
+    // C5.9 — aggregate quote reads (list/status) without a public number go
+    // through the structured read pipeline instead of the create path.
+    final quoteReadCue =
+        _mentionsQuote(folded) &&
+        !explicitQuoteCreate &&
+        _hasAny(folded, const [
+          'pendente',
+          'aguardando',
+          'aprovacao',
+          'aprovado',
+          'aprovados',
+          'enviado',
+          'enviados',
+          'ultimo',
+          'ultimos',
+          'vencido',
+          'vencidos',
+          'status',
+          'quantos',
+          'quantidade',
+          'listar',
+          'liste',
+          'lista',
+          'recentes',
+          'aberto',
+          'abertos',
+          'em andamento',
+        ]);
+    if (quoteReadCue) {
+      add(
+        AssistantIntentType.quoteStatusRead,
+        0.9,
+        evidences: const ['consulta de lista/status de orçamentos'],
+      );
+      intents.sort((a, b) => b.confidence.score.compareTo(a.confidence.score));
+      return List.unmodifiable(intents);
+    }
+
+    // C5.11 — equipment READ vs WRITE. Write requests ("coloca o QSC em
+    // manutenção") and commercial drafting phrases ("festa com equipamentos
+    // de som") must never become reads. Reads are only recognized from
+    // explicit inventory/status cues.
+    if (_isEquipmentRead(folded)) {
+      add(
+        AssistantIntentType.equipmentRead,
+        0.9,
+        evidences: const ['consulta de equipamento/estoque'],
+      );
+      intents.sort((a, b) => b.confidence.score.compareTo(a.confidence.score));
+      return List.unmodifiable(intents);
     }
 
     if (_hasAny(folded, const [
@@ -120,13 +179,13 @@ class LocalAssistantIntentClassifier implements AssistantIntentClassifier {
     }
 
     if (_hasAny(folded, const [
-      'altere',
-      'alterar',
-      'mude',
-      'mudar',
-      'atualize',
-      'atualizar',
-    ]) &&
+          'altere',
+          'alterar',
+          'mude',
+          'mudar',
+          'atualize',
+          'atualizar',
+        ]) &&
         _hasAny(folded, const ['evento', 'horario', 'horário', 'data'])) {
       add(
         AssistantIntentType.updateEvent,
@@ -178,9 +237,7 @@ class LocalAssistantIntentClassifier implements AssistantIntentClassifier {
         AssistantIntentType.createQuote,
         0.62,
         evidences: const ['descrição de evento/serviço sem verbo explícito'],
-        reasons: const [
-          'Intenção implícita: rascunho comercial (createQuote)',
-        ],
+        reasons: const ['Intenção implícita: rascunho comercial (createQuote)'],
       );
       add(
         AssistantIntentType.createEvent,
@@ -271,6 +328,149 @@ class LocalAssistantIntentClassifier implements AssistantIntentClassifier {
       }
       start = idx + 4;
     }
+  }
+
+  /// C5.11 — deterministic equipment read detection. Write requests and
+  /// commercial drafting phrases never become reads.
+  static bool _isEquipmentRead(String folded) {
+    if (isExplicitEquipmentWrite(folded)) return false;
+    if (_mentionsEquipment(folded)) {
+      return _hasEquipmentReadCue(folded);
+    }
+    // Specific item without the word "equipamento": "O QSC está disponível?".
+    if (_hasAny(folded, const [
+      'esta disponivel',
+      'estao disponiveis',
+      'esta em manutencao',
+      'estao em manutencao',
+      'esta indisponivel',
+      'estao indisponiveis',
+      'esta livre',
+      'estao livres',
+      'esta alugado',
+      'estao alugados',
+      'esta reservado',
+      'esta em uso',
+      'esta parado',
+      'esta parada',
+    ])) {
+      if (_hasDomainDistractor(folded)) return false;
+      return true;
+    }
+    return false;
+  }
+
+  static bool _hasEquipmentReadCue(String folded) => _hasAny(folded, const [
+    'tem equipamento',
+    'tem algum equipamento',
+    'ha equipamento',
+    'algum equipamento',
+    'quais equipamentos',
+    'quantos equipamentos',
+    'equipamentos estao',
+    'equipamento esta',
+    'equipamentos em',
+    'equipamento em',
+    'em manutencao',
+    'manutencao',
+    'disponivel',
+    'disponiveis',
+    'indisponivel',
+    'indisponiveis',
+    'alugado',
+    'alugados',
+    'reservado',
+    'inativo',
+    'inativos',
+    'em estoque',
+    'status do equipamento',
+    'status dos equipamentos',
+    'livre',
+    'livres',
+    'parado',
+    'parados',
+    'em uso',
+    'quantidade de equipamentos',
+    'quantos estao',
+  ]);
+
+  static bool _mentionsEquipment(String folded) =>
+      _hasAny(folded, const ['equipamento', 'equipamentos', 'estoque']);
+
+  /// Agenda/client/event/temporal distractors — a bare availability cue like
+  /// "O hotel está disponível?" must not be forced into the inventory module.
+  static bool _hasDomainDistractor(String folded) => _hasAny(folded, const [
+    'agenda',
+    'compromisso',
+    'reuniao',
+    'horario',
+    'cliente',
+    'evento',
+    'amanha',
+    'hoje',
+    'esta semana',
+    'essa semana',
+    'proxima semana',
+    'semana que vem',
+    'estou',
+    'voce esta',
+    'você está',
+  ]);
+
+  /// C5.11 — explicit equipment/stock WRITE requests ("coloca o QSC em
+  /// manutenção", "marca esse equipamento como indisponível"). The PLAY never
+  /// executes them in this checkpoint; the pipeline replies that the action is
+  /// not available. Aggregate questions ("quais equipamentos estão em
+  /// manutenção?") are reads even when a colloquial verb appears.
+  static bool isExplicitEquipmentWrite(String folded) {
+    if (_hasAny(folded, const [
+      'quais',
+      'quantos',
+      'quantas',
+      'que equipamentos',
+      'tem algum equipamento',
+      'ha algum equipamento',
+      'algum equipamento',
+    ])) {
+      return false;
+    }
+    if (!_mentionsEquipment(folded) &&
+        !folded.contains('manutencao') &&
+        !folded.contains('indisponivel') &&
+        !folded.contains('reservado')) {
+      return false;
+    }
+    return _hasAny(folded, const [
+      'coloca',
+      'colocar',
+      'coloque',
+      'marca',
+      'marcar',
+      'marque',
+      'registra',
+      'registrar',
+      'registre',
+      'baixa',
+      'baixar',
+      'baixe',
+      'movimenta',
+      'movimentar',
+      'reserva',
+      'reservar',
+      'reserve',
+      'libera',
+      'liberar',
+      'cadastra',
+      'cadastrar',
+      'remove',
+      'remover',
+      'desativa',
+      'desativar',
+      'altera',
+      'alterar',
+      'atualiza',
+      'atualizar',
+    ]);
   }
 
   static bool _isAsciiAlnum(int code) {

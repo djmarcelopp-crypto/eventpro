@@ -56,31 +56,37 @@ void main() {
     });
 
     test('add trims blank comment to null', () async {
-      await container.read(userFeedbacksProvider.notifier).add(
-        contextKey: 'quotes_search',
-        reaction: UserFeedbackReaction.negative,
-        comment: '   ',
-      );
+      await container
+          .read(userFeedbacksProvider.notifier)
+          .add(
+            contextKey: 'quotes_search',
+            reaction: UserFeedbackReaction.negative,
+            comment: '   ',
+          );
 
       final list = await container.read(userFeedbacksProvider.future);
       expect(list.single.comment, isNull);
     });
 
     test('add without comment keeps null comment', () async {
-      await container.read(userFeedbacksProvider.notifier).add(
-        contextKey: 'quotes_search',
-        reaction: UserFeedbackReaction.positive,
-      );
+      await container
+          .read(userFeedbacksProvider.notifier)
+          .add(
+            contextKey: 'quotes_search',
+            reaction: UserFeedbackReaction.positive,
+          );
 
       final list = await container.read(userFeedbacksProvider.future);
       expect(list.single.comment, isNull);
     });
 
     test('remove deletes the feedback', () async {
-      await container.read(userFeedbacksProvider.notifier).add(
-        contextKey: 'quotes_search',
-        reaction: UserFeedbackReaction.positive,
-      );
+      await container
+          .read(userFeedbacksProvider.notifier)
+          .add(
+            contextKey: 'quotes_search',
+            reaction: UserFeedbackReaction.positive,
+          );
       final list = await container.read(userFeedbacksProvider.future);
       final id = list.single.id;
 
@@ -94,11 +100,13 @@ void main() {
     });
 
     test('list persists across reopen (build reads from repository)', () async {
-      await container.read(userFeedbacksProvider.notifier).add(
-        contextKey: 'quotes_search',
-        reaction: UserFeedbackReaction.positive,
-        comment: 'Persistido',
-      );
+      await container
+          .read(userFeedbacksProvider.notifier)
+          .add(
+            contextKey: 'quotes_search',
+            reaction: UserFeedbackReaction.positive,
+            comment: 'Persistido',
+          );
       await database.close();
 
       final reopenedDb = AppDatabase.forTesting(dbFile);

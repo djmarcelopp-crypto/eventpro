@@ -19,6 +19,7 @@ Quote _buildQuote({
   QuoteCompanySnapshot? companySnapshot,
   DateTime? validUntil,
   DateTime? approvedAt,
+  QuoteEventSnapshot? eventSnapshot,
 }) {
   return Quote(
     id: 'quote-1',
@@ -30,11 +31,13 @@ Quote _buildQuote({
       displayName: 'Maria Silva',
       phone: '67999998888',
     ),
-    eventSnapshot: const QuoteEventSnapshot(
-      name: 'Casamento',
-      date: null,
-      guestCount: 100,
-    ),
+    eventSnapshot:
+        eventSnapshot ??
+        const QuoteEventSnapshot(
+          name: 'Casamento',
+          date: null,
+          guestCount: 100,
+        ),
     items:
         items ??
         [
@@ -154,6 +157,26 @@ void main() {
       expect(companion.eventDate.value, isNull);
     });
 
+    test('toEventSnapshotCompanion persiste o honoreeName', () {
+      final companion = QuoteMapper.toEventSnapshotCompanion(
+        _buildQuote(
+          eventSnapshot: const QuoteEventSnapshot(
+            name: '15 Anos',
+            guestCount: 200,
+            honoreeName: 'Maria Vitória',
+          ),
+        ),
+      );
+
+      expect(companion.honoreeName.value, 'Maria Vitória');
+    });
+
+    test('toEventSnapshotCompanion grava null quando não há homenageado', () {
+      final companion = QuoteMapper.toEventSnapshotCompanion(_buildQuote());
+
+      expect(companion.honoreeName.value, isNull);
+    });
+
     test('toCompanySnapshotCompanion retorna null quando snapshot é null', () {
       expect(QuoteMapper.toCompanySnapshotCompanion(_buildQuote()), isNull);
     });
@@ -184,37 +207,40 @@ void main() {
       expect(ids.toSet(), hasLength(3));
     });
 
-    test('toLineItemCompanions preserva sortOrder e vincula aos ids gerados', () {
-      final quote = _buildQuote(
-        items: [
-          QuoteLineItem(
-            name: 'Item A',
-            unit: 'un',
-            quantity: 1,
-            unitPriceCents: 1000,
-            lineTotalCents: 1000,
-          ),
-          QuoteLineItem(
-            name: 'Item B',
-            unit: 'un',
-            quantity: 2,
-            unitPriceCents: 2000,
-            lineTotalCents: 4000,
-          ),
-        ],
-      );
-      final ids = QuoteMapper.generateLineItemIds(quote.items.length);
+    test(
+      'toLineItemCompanions preserva sortOrder e vincula aos ids gerados',
+      () {
+        final quote = _buildQuote(
+          items: [
+            QuoteLineItem(
+              name: 'Item A',
+              unit: 'un',
+              quantity: 1,
+              unitPriceCents: 1000,
+              lineTotalCents: 1000,
+            ),
+            QuoteLineItem(
+              name: 'Item B',
+              unit: 'un',
+              quantity: 2,
+              unitPriceCents: 2000,
+              lineTotalCents: 4000,
+            ),
+          ],
+        );
+        final ids = QuoteMapper.generateLineItemIds(quote.items.length);
 
-      final companions = QuoteMapper.toLineItemCompanions(quote, ids);
+        final companions = QuoteMapper.toLineItemCompanions(quote, ids);
 
-      expect(companions, hasLength(2));
-      expect(companions[0].id.value, ids[0]);
-      expect(companions[0].sortOrder.value, 0);
-      expect(companions[0].name.value, 'Item A');
-      expect(companions[1].id.value, ids[1]);
-      expect(companions[1].sortOrder.value, 1);
-      expect(companions[1].name.value, 'Item B');
-    });
+        expect(companions, hasLength(2));
+        expect(companions[0].id.value, ids[0]);
+        expect(companions[0].sortOrder.value, 0);
+        expect(companions[0].name.value, 'Item A');
+        expect(companions[1].id.value, ids[1]);
+        expect(companions[1].sortOrder.value, 1);
+        expect(companions[1].name.value, 'Item B');
+      },
+    );
 
     test(
       'toPackageComponentCompanions só gera linhas para itens de pacote e vincula lineItemId correto',
@@ -311,7 +337,10 @@ void main() {
         type: 'individual',
         displayName: 'Maria Silva',
       );
-      final eventRow = QuoteEventSnapshotRow(quoteId: 'quote-2');
+      final eventRow = QuoteEventSnapshotRow(
+        quoteId: 'quote-2',
+        honoreeName: 'Maria Vitória',
+      );
       final lineItemRow = QuoteLineItemRow(
         id: 'line-1',
         quoteId: 'quote-2',
@@ -349,6 +378,7 @@ void main() {
       expect(quote.items, hasLength(1));
       expect(quote.items.single.packageComponents, isNull);
       expect(quote.statusHistory.single.previousStatus, QuoteStatus.draft);
+      expect(quote.eventSnapshot.honoreeName, 'Maria Vitória');
     });
 
     test(
@@ -494,7 +524,9 @@ void main() {
         eventSnapshot: eventRow,
         companySnapshot: null,
         lineItems: [lineItemRow],
-        packageComponentsByLineItemId: {'line-pkg': [componentRow]},
+        packageComponentsByLineItemId: {
+          'line-pkg': [componentRow],
+        },
         statusHistory: const [],
       );
 
@@ -635,5 +667,90 @@ void main() {
         expect(change.reviewedAt, isNull);
       },
     );
+
+    test(
+      'eventDataChanged persiste event_data_changed com fieldName e diff',
+      () {
+        final quote = _buildQuote().copyWith(
+          revisionChanges: [
+            QuoteRevisionChange(
+              id: 'change-event-1',
+              kind: QuoteRevisionChangeKind.eventDataChanged,
+              description:
+                  'Nome do homenageado alterado de "Ana" para "Beatriz"',
+              fieldName: 'honoreeName',
+              beforeValue: 'Ana',
+              afterValue: 'Beatriz',
+              changedAt: DateTime(2026, 9, 22, 23, 0),
+            ),
+          ],
+        );
+
+        final companions = QuoteMapper.toRevisionChangeCompanions(quote);
+
+        expect(companions, hasLength(1));
+        expect(companions.single.kind.value, 'event_data_changed');
+        expect(companions.single.fieldName.value, 'honoreeName');
+        expect(companions.single.beforeValue.value, 'Ana');
+        expect(companions.single.afterValue.value, 'Beatriz');
+      },
+    );
+
+    test('toDomain hidrata event_data_changed de volta no domínio', () {
+      final quoteRow = QuoteRow(
+        id: 'quote-7',
+        number: 'ORC-2026-0006',
+        status: 'approved',
+        subtotalCents: 30000,
+        discountCents: 0,
+        freightCents: 0,
+        totalCents: 30000,
+        revision: 1,
+        createdAt: DateTime(2026, 9, 1).toUtc().millisecondsSinceEpoch,
+        updatedAt: DateTime(2026, 9, 22).toUtc().millisecondsSinceEpoch,
+        approvedAt: DateTime(2026, 9, 10).toUtc().millisecondsSinceEpoch,
+      );
+      final clientRow = QuoteClientSnapshotRow(
+        quoteId: 'quote-7',
+        type: 'individual',
+        displayName: 'Cliente',
+      );
+      final eventRow = QuoteEventSnapshotRow(
+        quoteId: 'quote-7',
+        honoreeName: 'Beatriz',
+      );
+      final changeRow = QuoteRevisionChangeRow(
+        id: 'change-event-1',
+        quoteId: 'quote-7',
+        sortOrder: 0,
+        kind: 'event_data_changed',
+        description: 'Nome do homenageado alterado de "Ana" para "Beatriz"',
+        fieldName: 'honoreeName',
+        beforeValue: 'Ana',
+        afterValue: 'Beatriz',
+        changedAt: DateTime(2026, 9, 22, 23, 0).toUtc().millisecondsSinceEpoch,
+        reviewed: false,
+        reviewedAt: null,
+      );
+
+      final quote = QuoteMapper.toDomain(
+        quote: quoteRow,
+        clientSnapshot: clientRow,
+        eventSnapshot: eventRow,
+        companySnapshot: null,
+        lineItems: const [],
+        packageComponentsByLineItemId: const {},
+        statusHistory: const [],
+        revisionChanges: [changeRow],
+      );
+
+      expect(quote.revision, 1);
+      expect(quote.eventSnapshot.honoreeName, 'Beatriz');
+      final change = quote.revisionChanges.single;
+      expect(change.kind, QuoteRevisionChangeKind.eventDataChanged);
+      expect(change.fieldName, 'honoreeName');
+      expect(change.beforeValue, 'Ana');
+      expect(change.afterValue, 'Beatriz');
+    });
   });
 }

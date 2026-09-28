@@ -20,13 +20,13 @@ class AssistantToolExecutionContext {
   final List<String> hints;
 
   Map<String, Object?> toDeterministicMap() => {
-        'correlationId': correlationId,
-        'sessionId': sessionId,
-        'requestId': requestId,
-        'locale': locale,
-        'intentLabel': intentLabel,
-        'hints': hints,
-      };
+    'correlationId': correlationId,
+    'sessionId': sessionId,
+    'requestId': requestId,
+    'locale': locale,
+    'intentLabel': intentLabel,
+    'hints': hints,
+  };
 }
 
 class AssistantToolExecutionMetadata {
@@ -45,12 +45,12 @@ class AssistantToolExecutionMetadata {
   final AssistantToolPermission? permission;
 
   Map<String, Object?> toDeterministicMap() => {
-        'startedAt': startedAt?.toUtc().toIso8601String(),
-        'finishedAt': finishedAt?.toUtc().toIso8601String(),
-        'latencyMs': latencyMs,
-        'engineId': engineId,
-        'permission': permission?.name,
-      };
+    'startedAt': startedAt?.toUtc().toIso8601String(),
+    'finishedAt': finishedAt?.toUtc().toIso8601String(),
+    'latencyMs': latencyMs,
+    'engineId': engineId,
+    'permission': permission?.name,
+  };
 }
 
 /// Request to invoke a tool (no real side effects in AI-028).
@@ -68,11 +68,11 @@ class AssistantToolRequest {
   final AssistantToolCapability? requestedCapability;
 
   Map<String, Object?> toDeterministicMap() => {
-        'toolId': toolId.value,
-        'arguments': arguments,
-        'context': context.toDeterministicMap(),
-        'requestedCapability': requestedCapability?.name,
-      };
+    'toolId': toolId.value,
+    'arguments': arguments,
+    'context': context.toDeterministicMap(),
+    'requestedCapability': requestedCapability?.name,
+  };
 }
 
 /// Response from a tool invocation.
@@ -90,10 +90,10 @@ class AssistantToolResponse {
   bool get isSuccess => result.isSuccess;
 
   Map<String, Object?> toDeterministicMap() => {
-        'request': request.toDeterministicMap(),
-        'result': result.toDeterministicMap(),
-        'metadata': metadata.toDeterministicMap(),
-      };
+    'request': request.toDeterministicMap(),
+    'result': result.toDeterministicMap(),
+    'metadata': metadata.toDeterministicMap(),
+  };
 }
 
 /// Execution record (observability / audit contract).
@@ -119,15 +119,15 @@ class AssistantToolExecution {
   final double? confidence;
 
   Map<String, Object?> toDeterministicMap() => {
-        'toolId': toolId.value,
-        'status': status.name,
-        'timestamp': timestamp.toUtc().toIso8601String(),
-        'correlationId': correlationId,
-        'latencyMs': latencyMs,
-        'errorCode': errorCode,
-        'permission': permission?.name,
-        'confidence': confidence,
-      };
+    'toolId': toolId.value,
+    'status': status.name,
+    'timestamp': timestamp.toUtc().toIso8601String(),
+    'correlationId': correlationId,
+    'latencyMs': latencyMs,
+    'errorCode': errorCode,
+    'permission': permission?.name,
+    'confidence': confidence,
+  };
 }
 
 /// Observability sink (contracts only — no logger).

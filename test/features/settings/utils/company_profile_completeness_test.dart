@@ -58,8 +58,9 @@ void main() {
     });
 
     test('lista pendências profissionais', () {
-      final missing =
-          CompanyProfileCompleteness.missingRecommendations(minimumProfile());
+      final missing = CompanyProfileCompleteness.missingRecommendations(
+        minimumProfile(),
+      );
 
       expect(missing, contains('Razão social'));
       expect(missing, contains('CNPJ'));

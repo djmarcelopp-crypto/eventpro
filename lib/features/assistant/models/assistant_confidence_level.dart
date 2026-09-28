@@ -1,6 +1,2 @@
 /// Qualitative confidence band derived from a deterministic score.
-enum AssistantConfidenceLevel {
-  low,
-  medium,
-  high,
-}
+enum AssistantConfidenceLevel { low, medium, high }

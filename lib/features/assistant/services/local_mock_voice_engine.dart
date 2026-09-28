@@ -13,8 +13,8 @@ class LocalMockVoiceEngine implements AssistantVoicePort {
     this.engineId = defaultEngineId,
     AssistantAudioObserver? observer,
     DateTime Function()? clock,
-  })  : _observer = observer ?? const NoopAssistantAudioObserver(),
-        _clock = clock ?? DateTime.now;
+  }) : _observer = observer ?? const NoopAssistantAudioObserver(),
+       _clock = clock ?? DateTime.now;
 
   static const defaultEngineId = 'local.mock.voice';
 
@@ -45,10 +45,7 @@ class LocalMockVoiceEngine implements AssistantVoicePort {
       port: engine,
       priority: priority,
       supportedAudioTypes: AssistantAudioType.values.toSet(),
-      supportedMimePrefixes: const [
-        'audio/',
-        'application/octet-stream',
-      ],
+      supportedMimePrefixes: const ['audio/', 'application/octet-stream'],
     );
   }
 
@@ -140,7 +137,8 @@ class LocalMockVoiceEngine implements AssistantVoicePort {
   Future<AssistantTranscriptLanguage> detectLanguage(
     AssistantAudioRequest request,
   ) async {
-    final hint = request.input.language ??
+    final hint =
+        request.input.language ??
         request.metadata.language ??
         request.metadata.locale;
     if (hint != null && hint.trim().isNotEmpty) {
@@ -232,8 +230,8 @@ class LocalMockVoiceEngine implements AssistantVoicePort {
     final confidence = _isUnknown(label)
         ? AssistantAudioConfidence.low
         : (signals.isEmpty
-            ? AssistantAudioConfidence.low
-            : AssistantAudioConfidence.high);
+              ? AssistantAudioConfidence.low
+              : AssistantAudioConfidence.high);
     final privacy = _inferPrivacy(label);
 
     final result = AssistantAudioResult(
@@ -246,7 +244,8 @@ class LocalMockVoiceEngine implements AssistantVoicePort {
       signals: signals,
       privacy: privacy,
       status: AssistantAudioResultStatus.ok,
-      durationMs: request.input.reference.durationMs ??
+      durationMs:
+          request.input.reference.durationMs ??
           transcription.segments.firstOrNull?.endMs,
     );
 

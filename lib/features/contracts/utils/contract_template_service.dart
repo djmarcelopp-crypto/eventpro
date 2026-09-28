@@ -31,8 +31,9 @@ class ContractTemplateService {
 
   Future<ContractTemplateOperationResult> create(ContractTemplate draft) async {
     final normalizedName = draft.name.trim();
-    final fieldsResult =
-        ContractTemplateValidator.validateFields(name: normalizedName);
+    final fieldsResult = ContractTemplateValidator.validateFields(
+      name: normalizedName,
+    );
     if (!fieldsResult.isValid) {
       return ContractTemplateOperationResult.validationFailed(
         fieldsResult.errors,
@@ -53,9 +54,7 @@ class ContractTemplateService {
     );
 
     try {
-      await _templateRepository.insert(
-        _withTemplateIdOnClauses(template, id),
-      );
+      await _templateRepository.insert(_withTemplateIdOnClauses(template, id));
       return ContractTemplateOperationResult.success(
         _withTemplateIdOnClauses(template, id),
       );
@@ -73,8 +72,9 @@ class ContractTemplateService {
     }
 
     final normalizedName = template.name.trim();
-    final fieldsResult =
-        ContractTemplateValidator.validateFields(name: normalizedName);
+    final fieldsResult = ContractTemplateValidator.validateFields(
+      name: normalizedName,
+    );
     if (!fieldsResult.isValid) {
       return ContractTemplateOperationResult.validationFailed(
         fieldsResult.errors,
@@ -161,8 +161,9 @@ class ContractTemplateService {
     }
 
     final contracts = await _contractRepository.listAll();
-    final usageCount =
-        contracts.where((contract) => contract.templateId == id).length;
+    final usageCount = contracts
+        .where((contract) => contract.templateId == id)
+        .length;
     if (usageCount > 0) {
       return ContractTemplateOperationResult.blockedByUsage(
         blockingContractCount: usageCount,

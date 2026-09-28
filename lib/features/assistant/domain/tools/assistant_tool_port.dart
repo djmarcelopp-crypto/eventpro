@@ -16,18 +16,13 @@ class AssistantToolHealth {
   bool get isHealthy => status == AssistantToolHealthStatus.healthy;
 
   Map<String, Object?> toDeterministicMap() => {
-        'status': status.name,
-        'checkedAt': checkedAt.toUtc().toIso8601String(),
-        'message': message,
-      };
+    'status': status.name,
+    'checkedAt': checkedAt.toUtc().toIso8601String(),
+    'message': message,
+  };
 }
 
-enum AssistantToolHealthStatus {
-  healthy,
-  degraded,
-  unavailable,
-  unknown,
-}
+enum AssistantToolHealthStatus { healthy, degraded, unavailable, unknown }
 
 /// Port for tool execution (AI-028 CP-3).
 ///
@@ -82,15 +77,15 @@ class AssistantToolSelectionCriteria {
   final bool allowFallback;
 
   Map<String, Object?> toDeterministicMap() => {
-        'capability': capability?.name,
-        'category': category?.name,
-        'toolId': toolId?.value,
-        'maxRisk': maxRisk?.name,
-        'requiredPermissions':
-            requiredPermissions.map((p) => p.name).toList()..sort(),
-        'contextHints': contextHints,
-        'allowFallback': allowFallback,
-      };
+    'capability': capability?.name,
+    'category': category?.name,
+    'toolId': toolId?.value,
+    'maxRisk': maxRisk?.name,
+    'requiredPermissions': requiredPermissions.map((p) => p.name).toList()
+      ..sort(),
+    'contextHints': contextHints,
+    'allowFallback': allowFallback,
+  };
 }
 
 class AssistantToolSelection {
@@ -107,10 +102,10 @@ class AssistantToolSelection {
   final bool fallbackUsed;
 
   Map<String, Object?> toDeterministicMap() => {
-        'toolId': tool.id.value,
-        'reason': reason,
-        'fallbackUsed': fallbackUsed,
-      };
+    'toolId': tool.id.value,
+    'reason': reason,
+    'fallbackUsed': fallbackUsed,
+  };
 }
 
 abstract class AssistantToolRouter {

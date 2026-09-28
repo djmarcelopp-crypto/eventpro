@@ -29,13 +29,13 @@ void main() {
     );
 
     AssistantWritePayload quoteDraftPayload() => const AssistantWritePayload(
-          operation: AssistantWriteOperation.create,
-          target: AssistantWriteTarget.quote,
-          requestedState: AssistantWriteEntityState.draft,
-          clientDisplayName: 'Cliente Demo',
-          lineItemName: 'Som',
-          lineItemUnitPriceCents: '10000',
-        );
+      operation: AssistantWriteOperation.create,
+      target: AssistantWriteTarget.quote,
+      requestedState: AssistantWriteEntityState.draft,
+      clientDisplayName: 'Cliente Demo',
+      lineItemName: 'Som',
+      lineItemUnitPriceCents: '10000',
+    );
 
     test('contratos e invariantes AI-006 quote draft', () {
       final payload = quoteDraftPayload();
@@ -82,7 +82,9 @@ void main() {
         context: context,
         idempotencyKey: key,
       );
-      final mutated = tx.copyWith(status: AssistantWriteTransactionStatus.prepared);
+      final mutated = tx.copyWith(
+        status: AssistantWriteTransactionStatus.prepared,
+      );
       expect(identical(tx, mutated), isFalse);
       expect(tx.status, AssistantWriteTransactionStatus.pending);
       expect(key.derivedDraftId, startsWith('asst-quote-'));

@@ -55,7 +55,8 @@ abstract class QuoteFormState {
       }
     }
 
-    final isValid = quantityError == null &&
+    final isValid =
+        quantityError == null &&
         priceError == null &&
         quantity != null &&
         unitPriceCents != null;

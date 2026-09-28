@@ -1,9 +1,5 @@
 class LegalRepresentative {
-  const LegalRepresentative({
-    this.fullName,
-    this.cpfDigits,
-    this.role,
-  });
+  const LegalRepresentative({this.fullName, this.cpfDigits, this.role});
 
   final String? fullName;
   final String? cpfDigits;

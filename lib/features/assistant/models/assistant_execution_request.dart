@@ -41,12 +41,8 @@ class AssistantExecutionRequest {
   }
 
   @override
-  int get hashCode => Object.hash(
-        id,
-        context,
-        plan,
-        Object.hashAll(consultedDataSources),
-      );
+  int get hashCode =>
+      Object.hash(id, context, plan, Object.hashAll(consultedDataSources));
 
   static bool _listEquals(
     List<AssistantModuleDataSource> a,

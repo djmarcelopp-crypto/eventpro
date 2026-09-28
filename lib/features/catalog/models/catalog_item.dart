@@ -17,11 +17,8 @@ class CatalogItem {
     this.imageReference,
     List<CatalogPackageComponent>? components,
   }) : components = List.unmodifiable(
-          _normalizedComponents(
-            type: type,
-            components: components,
-          ),
-        );
+         _normalizedComponents(type: type, components: components),
+       );
 
   final String id;
   final DateTime createdAt;
@@ -54,7 +51,9 @@ class CatalogItem {
       type: type,
       components: components,
     );
-    final normalizedUnit = type.isPackage ? CatalogPackageConstants.unit : unit.trim();
+    final normalizedUnit = type.isPackage
+        ? CatalogPackageConstants.unit
+        : unit.trim();
 
     return CatalogItem(
       id: id ?? DateTime.now().microsecondsSinceEpoch.toString(),
@@ -104,8 +103,9 @@ class CatalogItem {
       price: price ?? this.price,
       active: active ?? this.active,
       description: clearDescription ? null : (description ?? this.description),
-      imageReference:
-          clearImageReference ? null : (imageReference ?? this.imageReference),
+      imageReference: clearImageReference
+          ? null
+          : (imageReference ?? this.imageReference),
       components: _normalizedComponents(
         type: resolvedType,
         components: resolvedComponents,

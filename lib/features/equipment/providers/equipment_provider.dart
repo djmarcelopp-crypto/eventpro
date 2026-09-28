@@ -56,9 +56,7 @@ class EquipmentNotifier extends AsyncNotifier<List<Equipment>> {
       final next = [
         for (final item in current)
           if (item.id == result.equipment!.id)
-            result.equipment!.copyWith(
-              clearImageReference: clearImageReference,
-            )
+            result.equipment!.copyWith(clearImageReference: clearImageReference)
           else
             item,
       ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));

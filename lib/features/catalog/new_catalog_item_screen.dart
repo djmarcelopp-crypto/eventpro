@@ -33,11 +33,7 @@ import 'widgets/catalog_package_component_selector_sheet.dart';
 import 'widgets/catalog_package_components_section.dart';
 
 class NewCatalogItemScreen extends ConsumerStatefulWidget {
-  const NewCatalogItemScreen({
-    super.key,
-    this.itemId,
-    this.initialType,
-  });
+  const NewCatalogItemScreen({super.key, this.itemId, this.initialType});
 
   final String? itemId;
 
@@ -58,8 +54,9 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
   final _descriptionController = TextEditingController();
   final _customUnitController = TextEditingController();
   final _priceController = TextEditingController();
-  final _packageUnitController =
-      TextEditingController(text: CatalogPackageConstants.unit);
+  final _packageUnitController = TextEditingController(
+    text: CatalogPackageConstants.unit,
+  );
 
   CatalogItemType? _originalType;
   CatalogCategory _category = CatalogCategory.sound;
@@ -93,10 +90,7 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
     }
 
     if (_originalType!.isPackage) {
-      return {
-        CatalogItemType.equipment,
-        CatalogItemType.service,
-      };
+      return {CatalogItemType.equipment, CatalogItemType.service};
     }
 
     return {CatalogItemType.package};
@@ -242,7 +236,9 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
       return;
     }
 
-    if (_type.isPackage && !nextType.isPackage && _packageComponents.isNotEmpty) {
+    if (_type.isPackage &&
+        !nextType.isPackage &&
+        _packageComponents.isNotEmpty) {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) {
@@ -286,16 +282,19 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
     setState(() {
       for (final selection in selections) {
         final existingIndex = _packageComponents.indexWhere(
-          (entry) =>
-              entry.component.catalogItemId == selection.item.id,
+          (entry) => entry.component.catalogItemId == selection.item.id,
         );
         if (existingIndex >= 0) {
           final existing = _packageComponents[existingIndex];
           final current =
-              CatalogQuantityParser.tryParse(existing.quantityController.text) ??
-                  0;
+              CatalogQuantityParser.tryParse(
+                existing.quantityController.text,
+              ) ??
+              0;
           existing.quantityController.text =
-              CatalogQuantityParser.formatForInput(current + selection.quantity);
+              CatalogQuantityParser.formatForInput(
+                current + selection.quantity,
+              );
           continue;
         }
         _packageComponents.add(
@@ -339,9 +338,7 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
         return null;
       }
 
-      components.add(
-        entry.component.copyWith(quantityPerPackage: quantity),
-      );
+      components.add(entry.component.copyWith(quantityPerPackage: quantity));
     }
 
     return components;
@@ -357,7 +354,9 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
     try {
       final picker = _imagePicker;
       if (picker == null) {
-        _showImageError('Não foi possível abrir o seletor de imagens. Tente novamente.');
+        _showImageError(
+          'Não foi possível abrir o seletor de imagens. Tente novamente.',
+        );
         return;
       }
 
@@ -478,7 +477,8 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
       components: packageComponents,
     );
 
-    final existingComponentIds = existingItem?.components
+    final existingComponentIds =
+        existingItem?.components
             .map((component) => component.catalogItemId)
             .toSet() ??
         const <String>{};
@@ -540,10 +540,9 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
       );
 
       if (_isEditing) {
-        final updated = await ref.read(catalogProvider.notifier).updateItem(
-              item,
-              clearImageReference: clearImageReference,
-            );
+        final updated = await ref
+            .read(catalogProvider.notifier)
+            .updateItem(item, clearImageReference: clearImageReference);
 
         if (!updated) {
           if (rollbackReference != null) {
@@ -569,10 +568,7 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
           return;
         }
 
-        CatalogNavigation.popToCatalogList(
-          context,
-          showUpdatedFeedback: true,
-        );
+        CatalogNavigation.popToCatalogList(context, showUpdatedFeedback: true);
         return;
       }
 
@@ -647,9 +643,7 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
           ),
           title: Text(
             _isEditing ? 'Editar item' : 'Novo item',
-            style: AppTextStyles.headlineMedium.copyWith(
-              fontSize: 20,
-            ),
+            style: AppTextStyles.headlineMedium.copyWith(fontSize: 20),
           ),
           backgroundColor: AppColors.background,
           foregroundColor: AppColors.white,
@@ -662,9 +656,7 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
               padding: const EdgeInsets.all(24),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: _maxContentWidth,
-                  ),
+                  constraints: const BoxConstraints(maxWidth: _maxContentWidth),
                   child: Form(
                     key: _formKey,
                     child: Column(
@@ -738,8 +730,9 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
                             child: DropdownButtonFormField<CatalogBillingUnit>(
                               key: const Key('catalog_unit_field'),
                               initialValue: _billingUnit,
-                              decoration:
-                                  _dropdownDecoration('Unidade de cobrança'),
+                              decoration: _dropdownDecoration(
+                                'Unidade de cobrança',
+                              ),
                               items: [
                                 for (final unit in CatalogBillingUnit.values)
                                   DropdownMenuItem(
@@ -760,9 +753,9 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
                               textInputAction: TextInputAction.next,
                               validator: (value) =>
                                   CatalogFormValidators.validateCustomUnit(
-                                unit: _billingUnit,
-                                value: value,
-                              ),
+                                    unit: _billingUnit,
+                                    value: value,
+                                  ),
                             ),
                           ],
                         ],
@@ -786,13 +779,13 @@ class _NewCatalogItemScreenState extends ConsumerState<NewCatalogItemScreen> {
                         ),
                         const SizedBox(height: _fieldSpacing),
                         if (_isPackage) ...[
-                        CatalogPackageComponentsSection(
-                          entries: _packageComponents,
-                          catalogItems: catalogItems,
-                          enabled: !_saving,
-                          onAddMultiple: _addPackageComponents,
-                          onRemove: _removePackageComponent,
-                        ),
+                          CatalogPackageComponentsSection(
+                            entries: _packageComponents,
+                            catalogItems: catalogItems,
+                            enabled: !_saving,
+                            onAddMultiple: _addPackageComponents,
+                            onRemove: _removePackageComponent,
+                          ),
                           const SizedBox(height: _fieldSpacing),
                         ],
                         CatalogItemImageFormSection(

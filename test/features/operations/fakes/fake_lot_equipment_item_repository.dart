@@ -36,9 +36,7 @@ class FakeLotEquipmentItemRepository implements LotEquipmentItemRepository {
     _failIfRequested();
     final index = _items.indexWhere((current) => current.id == item.id);
     if (index == -1) {
-      throw StateError(
-        'LotEquipmentItem not found for update: ${item.id}',
-      );
+      throw StateError('LotEquipmentItem not found for update: ${item.id}');
     }
     _items[index] = item;
   }

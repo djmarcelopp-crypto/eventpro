@@ -55,36 +55,24 @@ _QuoteNumberAnalysis _analyzeQuotePublicNumbers(String input) {
 
   // Incomplete hyphenated ORC- attempts (e.g. ORC-26-1, ORC-2026-00012).
   if (_hasInvalidHyphenatedOrcAttempt(input, covered)) {
-    return const _QuoteNumberAnalysis(
-      distinctCanonicals: [],
-      rejected: true,
-    );
+    return const _QuoteNumberAnalysis(distinctCanonicals: [], rejected: true);
   }
 
   // 2) Spoken / spaced candidates with unambiguous prefix.
   final spoken = _collectSpokenCandidates(input, covered);
   if (spoken.rejected) {
-    return const _QuoteNumberAnalysis(
-      distinctCanonicals: [],
-      rejected: true,
-    );
+    return const _QuoteNumberAnalysis(distinctCanonicals: [], rejected: true);
   }
   canonicals.addAll(spoken.values);
   covered.addAll(spoken.covered);
 
   // 3) Orphan YYYY NNNN after an ORC context → second reference → reject.
   if (canonicals.isNotEmpty && _hasOrphanYearSeq(input, covered)) {
-    return const _QuoteNumberAnalysis(
-      distinctCanonicals: [],
-      rejected: true,
-    );
+    return const _QuoteNumberAnalysis(distinctCanonicals: [], rejected: true);
   }
 
   final distinct = canonicals.toSet().toList()..sort();
-  return _QuoteNumberAnalysis(
-    distinctCanonicals: distinct,
-    rejected: false,
-  );
+  return _QuoteNumberAnalysis(distinctCanonicals: distinct, rejected: false);
 }
 
 bool _hasInvalidHyphenatedOrcAttempt(String input, Set<_Span> covered) {
@@ -247,7 +235,8 @@ String? _matchSpokenPrefix(String lower, int i) {
       final beforeOk = i == 0 || !_isAsciiAlnum(lower.codeUnitAt(i - 1));
       final afterIdx = i + v.length;
       final afterOk =
-          afterIdx >= lower.length || !_isAsciiAlnum(lower.codeUnitAt(afterIdx));
+          afterIdx >= lower.length ||
+          !_isAsciiAlnum(lower.codeUnitAt(afterIdx));
       if (beforeOk && afterOk) return v;
     }
   }

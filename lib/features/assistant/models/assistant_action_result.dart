@@ -25,13 +25,13 @@ class AssistantActionResult {
   final String? summary;
 
   Map<String, Object?> toDeterministicMap() => {
-        'requestId': requestId,
-        'valid': valid,
-        'executed': executed,
-        'failureMessage': failureMessage,
-        'summary': summary,
-        'actions': actions.map((a) => a.toDeterministicMap()).toList(),
-        'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
-        'metadata': metadata.toDeterministicMap(),
-      };
+    'requestId': requestId,
+    'valid': valid,
+    'executed': executed,
+    'failureMessage': failureMessage,
+    'summary': summary,
+    'actions': actions.map((a) => a.toDeterministicMap()).toList(),
+    'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
+    'metadata': metadata.toDeterministicMap(),
+  };
 }

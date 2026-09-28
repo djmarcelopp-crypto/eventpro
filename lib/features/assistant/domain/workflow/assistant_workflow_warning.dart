@@ -1,9 +1,6 @@
 /// Structured warning for workflow planning/execution.
 class AssistantWorkflowWarning {
-  const AssistantWorkflowWarning({
-    required this.code,
-    required this.message,
-  });
+  const AssistantWorkflowWarning({required this.code, required this.message});
 
   static const missingHandler = 'workflowMissingHandler';
   static const stepFailed = 'workflowStepFailed';
@@ -16,7 +13,7 @@ class AssistantWorkflowWarning {
   final String message;
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code,
-        'message': message,
-      };
+    'code': code,
+    'message': message,
+  };
 }

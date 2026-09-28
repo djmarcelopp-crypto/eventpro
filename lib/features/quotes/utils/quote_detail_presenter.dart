@@ -13,10 +13,7 @@ import 'quote_datetime_formatter.dart';
 import 'quote_money_display.dart';
 
 class QuoteDetailItem {
-  const QuoteDetailItem({
-    required this.label,
-    required this.value,
-  });
+  const QuoteDetailItem({required this.label, required this.value});
 
   final String label;
   final String value;
@@ -94,10 +91,7 @@ abstract class QuoteDetailPresenter {
 
     final phone = client.phone;
     if (phone != null && phone.isNotEmpty) {
-      return _formatContactDigits(
-        phone,
-        ClientDisplayFormatter.formatPhone,
-      );
+      return _formatContactDigits(phone, ClientDisplayFormatter.formatPhone);
     }
 
     final email = client.email?.trim();
@@ -138,10 +132,7 @@ abstract class QuoteDetailPresenter {
 
     final phone = contact.phoneDigits;
     if (phone != null && phone.isNotEmpty) {
-      return _formatContactDigits(
-        phone,
-        ClientDisplayFormatter.formatPhone,
-      );
+      return _formatContactDigits(phone, ClientDisplayFormatter.formatPhone);
     }
 
     final email = contact.email?.trim();
@@ -225,21 +216,14 @@ abstract class QuoteDetailPresenter {
     final cnpjDigits = snapshot.identification.cnpjDigits;
     if (cnpjDigits != null && cnpjDigits.isNotEmpty) {
       items.add(
-        QuoteDetailItem(
-          label: 'CNPJ',
-          value: formatCompanyCnpj(cnpjDigits),
-        ),
+        QuoteDetailItem(label: 'CNPJ', value: formatCompanyCnpj(cnpjDigits)),
       );
     }
 
-    final stateRegistration =
-        snapshot.identification.stateRegistration?.trim();
+    final stateRegistration = snapshot.identification.stateRegistration?.trim();
     if (stateRegistration != null && stateRegistration.isNotEmpty) {
       items.add(
-        QuoteDetailItem(
-          label: 'Inscrição estadual',
-          value: stateRegistration,
-        ),
+        QuoteDetailItem(label: 'Inscrição estadual', value: stateRegistration),
       );
     }
 
@@ -282,17 +266,20 @@ abstract class QuoteDetailPresenter {
 
   static List<QuoteDetailItem> headerItems(Quote quote) {
     return [
-      QuoteDetailItem(label: 'Criado em', value: formatDateTime(quote.createdAt)),
-      QuoteDetailItem(label: 'Atualizado em', value: formatDateTime(quote.updatedAt)),
+      QuoteDetailItem(
+        label: 'Criado em',
+        value: formatDateTime(quote.createdAt),
+      ),
+      QuoteDetailItem(
+        label: 'Atualizado em',
+        value: formatDateTime(quote.updatedAt),
+      ),
       if (quote.approvedAt != null)
         QuoteDetailItem(
           label: 'Aprovado em',
           value: formatDateTime(quote.approvedAt!),
         ),
-      QuoteDetailItem(
-        label: 'Validade',
-        value: formatDate(quote.validUntil),
-      ),
+      QuoteDetailItem(label: 'Validade', value: formatDate(quote.validUntil)),
     ];
   }
 
@@ -350,8 +337,14 @@ abstract class QuoteDetailPresenter {
 
   static List<QuoteDetailItem> financialItems(Quote quote) {
     return [
-      QuoteDetailItem(label: 'Subtotal', value: formatMoney(quote.subtotalCents)),
-      QuoteDetailItem(label: 'Desconto', value: formatMoney(quote.discountCents)),
+      QuoteDetailItem(
+        label: 'Subtotal',
+        value: formatMoney(quote.subtotalCents),
+      ),
+      QuoteDetailItem(
+        label: 'Desconto',
+        value: formatMoney(quote.discountCents),
+      ),
       QuoteDetailItem(label: 'Frete', value: formatMoney(quote.freightCents)),
       QuoteDetailItem(label: 'Total', value: formatMoney(quote.totalCents)),
     ];
@@ -401,10 +394,7 @@ abstract class QuoteLinePresenter {
 
     final description = item.description?.trim();
     if (description != null && description.isNotEmpty) {
-      items.insert(
-        1,
-        QuoteDetailItem(label: 'Descrição', value: description),
-      );
+      items.insert(1, QuoteDetailItem(label: 'Descrição', value: description));
     }
 
     return items;

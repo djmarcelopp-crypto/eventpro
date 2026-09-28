@@ -36,10 +36,10 @@ class AssistantParseResult {
 
   @override
   int get hashCode => Object.hash(
-        Object.hashAll(entities),
-        Object.hashAll(issues),
-        normalizedText,
-      );
+    Object.hashAll(entities),
+    Object.hashAll(issues),
+    normalizedText,
+  );
 
   static bool _listEquals<T>(List<T> a, List<T> b) {
     if (identical(a, b)) return true;

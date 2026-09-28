@@ -17,7 +17,7 @@ import 'time_extractor.dart';
 /// Deterministic local parser composing specialized extractors.
 class LocalAssistantParser implements AssistantParser {
   LocalAssistantParser({DateTime Function()? clock})
-      : _dateExtractor = DateExtractor(clock: clock);
+    : _dateExtractor = DateExtractor(clock: clock);
 
   final DateExtractor _dateExtractor;
 

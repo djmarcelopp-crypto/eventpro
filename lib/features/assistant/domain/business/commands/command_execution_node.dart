@@ -45,15 +45,15 @@ class CommandExecutionNode {
   int get index => plannerOrder;
 
   Map<String, Object?> toDeterministicMap() => {
-        'plannerOrder': plannerOrder,
-        'commandId': commandId.toDeterministicMap(),
-        'version': version?.toDeterministicMap(),
-        'category': category?.name,
-        'status': status.name,
-        'operationCode': operationCode,
-        'stepId': stepId,
-        'dependencyIndexes': dependencyIndexes,
-        'producedOutputs': producedOutputs,
-        'resolution': resolution.toDeterministicMap(),
-      };
+    'plannerOrder': plannerOrder,
+    'commandId': commandId.toDeterministicMap(),
+    'version': version?.toDeterministicMap(),
+    'category': category?.name,
+    'status': status.name,
+    'operationCode': operationCode,
+    'stepId': stepId,
+    'dependencyIndexes': dependencyIndexes,
+    'producedOutputs': producedOutputs,
+    'resolution': resolution.toDeterministicMap(),
+  };
 }

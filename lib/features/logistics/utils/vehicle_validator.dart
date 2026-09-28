@@ -41,8 +41,9 @@ abstract class VehicleValidator {
     if (status == null) {
       if (statusName == null || statusName.trim().isEmpty) {
         errors.add(statusRequiredError);
-      } else if (!VehicleStatus.values
-          .any((value) => value.name == statusName)) {
+      } else if (!VehicleStatus.values.any(
+        (value) => value.name == statusName,
+      )) {
         errors.add(statusInvalidError);
       }
     }

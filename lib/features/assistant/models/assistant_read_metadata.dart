@@ -59,14 +59,14 @@ class AssistantReadMetadata {
 
   @override
   int get hashCode => Object.hash(
-        timestamp,
-        source,
-        Object.hashAll(appliedFilters),
-        pagination,
-        executionTimeMs,
-        totalMatched,
-        Object.hashAll(warnings),
-      );
+    timestamp,
+    source,
+    Object.hashAll(appliedFilters),
+    pagination,
+    executionTimeMs,
+    totalMatched,
+    Object.hashAll(warnings),
+  );
 
   static bool _filtersEqual(
     List<AssistantReadFilter> a,

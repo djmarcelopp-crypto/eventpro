@@ -16,8 +16,7 @@ class PlayDecisionBriefInput {
   final PlayResponseBlueprint? blueprint;
   final PlayEvidenceExplorerResult? evidenceResult;
 
-  bool get hasUsableBlueprint =>
-      blueprint != null && !blueprint!.empty;
+  bool get hasUsableBlueprint => blueprint != null && !blueprint!.empty;
 
   /// Same-turn synchronous pipeline: typed 015 status with matching messageId.
   ///

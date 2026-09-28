@@ -13,13 +13,17 @@ class DriftContractClauseLibraryRepository
   @override
   Future<List<ContractClauseLibraryItem>> listAll() async {
     final rows = await _database.contractClauseLibraryDao.getAllOrdered();
-    return rows.map(ContractClauseLibraryMapper.toDomain).toList(growable: false);
+    return rows
+        .map(ContractClauseLibraryMapper.toDomain)
+        .toList(growable: false);
   }
 
   @override
   Future<List<ContractClauseLibraryItem>> listActive() async {
     final rows = await _database.contractClauseLibraryDao.getAllActive();
-    return rows.map(ContractClauseLibraryMapper.toDomain).toList(growable: false);
+    return rows
+        .map(ContractClauseLibraryMapper.toDomain)
+        .toList(growable: false);
   }
 
   @override
@@ -56,9 +60,7 @@ class DriftContractClauseLibraryRepository
   Future<void> delete(String id) async {
     final deleted = await _database.contractClauseLibraryDao.deleteById(id);
     if (!deleted) {
-      throw StateError(
-        'ContractClauseLibraryItem not found for delete: $id',
-      );
+      throw StateError('ContractClauseLibraryItem not found for delete: $id');
     }
   }
 }

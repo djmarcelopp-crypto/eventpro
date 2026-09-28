@@ -78,8 +78,9 @@ class AssistantIdempotencyRecord {
       resultDraftId: resultDraftId ?? this.resultDraftId,
       resultDraftNumber: resultDraftNumber ?? this.resultDraftNumber,
       failureCode: clearFailure ? null : (failureCode ?? this.failureCode),
-      failureMessage:
-          clearFailure ? null : (failureMessage ?? this.failureMessage),
+      failureMessage: clearFailure
+          ? null
+          : (failureMessage ?? this.failureMessage),
       executed: executed ?? this.executed,
       mutatedErp: mutatedErp ?? this.mutatedErp,
     );
@@ -102,14 +103,14 @@ class AssistantIdempotencyRecord {
 
   @override
   int get hashCode => Object.hash(
-        fingerprint,
-        derivedResourceId,
-        status,
-        updatedAt,
-        resultDraftId,
-        resultDraftNumber,
-        failureCode,
-        executed,
-        mutatedErp,
-      );
+    fingerprint,
+    derivedResourceId,
+    status,
+    updatedAt,
+    resultDraftId,
+    resultDraftNumber,
+    failureCode,
+    executed,
+    mutatedErp,
+  );
 }

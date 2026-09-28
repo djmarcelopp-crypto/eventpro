@@ -1,4 +1,4 @@
-# Assistente EventPRO — Vision Engine (AI-026)
+# Assistente OPPERAI — Vision Engine (AI-026)
 
 Infraestrutura de **visão** do Assistente.
 

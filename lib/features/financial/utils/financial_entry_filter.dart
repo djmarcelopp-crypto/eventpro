@@ -29,27 +29,29 @@ abstract class FinancialEntryFilter {
             filters.periodEnd!.day,
           );
 
-    final filtered = entries.where((entry) {
-      final entryDate = DateTime(
-        entry.date.year,
-        entry.date.month,
-        entry.date.day,
-      );
+    final filtered = entries
+        .where((entry) {
+          final entryDate = DateTime(
+            entry.date.year,
+            entry.date.month,
+            entry.date.day,
+          );
 
-      if (start != null && entryDate.isBefore(start)) {
-        return false;
-      }
-      if (end != null && entryDate.isAfter(end)) {
-        return false;
-      }
-      if (filters.kind != null && entry.kind != filters.kind) {
-        return false;
-      }
-      if (filters.status != null && entry.status != filters.status) {
-        return false;
-      }
-      return true;
-    }).toList(growable: false);
+          if (start != null && entryDate.isBefore(start)) {
+            return false;
+          }
+          if (end != null && entryDate.isAfter(end)) {
+            return false;
+          }
+          if (filters.kind != null && entry.kind != filters.kind) {
+            return false;
+          }
+          if (filters.status != null && entry.status != filters.status) {
+            return false;
+          }
+          return true;
+        })
+        .toList(growable: false);
 
     return List<FinancialEntry>.unmodifiable(filtered);
   }

@@ -5,10 +5,7 @@ sealed class AssistantAuditIntent {
 
 /// AUDIT_STATUS — session / correlation / type history.
 final class AuditStatusIntent extends AssistantAuditIntent {
-  const AuditStatusIntent({
-    this.latestOnly = false,
-    this.byType,
-  });
+  const AuditStatusIntent({this.latestOnly = false, this.byType});
 
   final bool latestOnly;
 

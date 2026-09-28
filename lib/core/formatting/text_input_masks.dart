@@ -22,10 +22,7 @@ String applyDigitMask(String digits, String mask) {
 }
 
 class DigitMaskFormatter extends TextInputFormatter {
-  DigitMaskFormatter({
-    required this.mask,
-    required this.maxDigits,
-  });
+  DigitMaskFormatter({required this.mask, required this.maxDigits});
 
   final String mask;
   final int maxDigits;
@@ -93,8 +90,7 @@ class BrazilianPhoneInputFormatter extends TextInputFormatter {
   }
 
   static bool _usesMobileMask(String digits) {
-    return digits.length == 11 ||
-        (digits.length >= 3 && digits[2] == '9');
+    return digits.length == 11 || (digits.length >= 3 && digits[2] == '9');
   }
 }
 
@@ -163,9 +159,7 @@ class BrazilianWhatsAppInputFormatter extends TextInputFormatter {
       return buffer.toString();
     }
 
-    final areaCode = national.length >= 2
-        ? national.substring(0, 2)
-        : national;
+    final areaCode = national.length >= 2 ? national.substring(0, 2) : national;
     buffer.write(areaCode);
 
     if (national.length >= 2) {
@@ -193,9 +187,10 @@ class UpperCaseTextFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    final lettersOnly = newValue.text
-        .toUpperCase()
-        .replaceAll(RegExp(r'[^A-Z]'), '');
+    final lettersOnly = newValue.text.toUpperCase().replaceAll(
+      RegExp(r'[^A-Z]'),
+      '',
+    );
     final limited = lettersOnly.length > 2
         ? lettersOnly.substring(0, 2)
         : lettersOnly;
@@ -208,11 +203,7 @@ class UpperCaseTextFormatter extends TextInputFormatter {
 }
 
 class CepInputFormatter extends DigitMaskFormatter {
-  CepInputFormatter()
-      : super(
-          mask: '#####-###',
-          maxDigits: 8,
-        );
+  CepInputFormatter() : super(mask: '#####-###', maxDigits: 8);
 
   static String formatFromDigits(String rawDigits) {
     final digits = rawDigits.replaceAll(RegExp(r'\D'), '');
@@ -226,27 +217,15 @@ class CepInputFormatter extends DigitMaskFormatter {
 }
 
 class CpfInputFormatter extends DigitMaskFormatter {
-  CpfInputFormatter()
-      : super(
-          mask: '###.###.###-##',
-          maxDigits: 11,
-        );
+  CpfInputFormatter() : super(mask: '###.###.###-##', maxDigits: 11);
 }
 
 class CnpjInputFormatter extends DigitMaskFormatter {
-  CnpjInputFormatter()
-      : super(
-          mask: '##.###.###/####-##',
-          maxDigits: 14,
-        );
+  CnpjInputFormatter() : super(mask: '##.###.###/####-##', maxDigits: 14);
 }
 
 /// Masks free typing/pasting into the `DD/MM/AAAA` pattern used by every
 /// editable date field in the app (see [BrazilianDateFormat]).
 class BrazilianDateInputFormatter extends DigitMaskFormatter {
-  BrazilianDateInputFormatter()
-      : super(
-          mask: '##/##/####',
-          maxDigits: 8,
-        );
+  BrazilianDateInputFormatter() : super(mask: '##/##/####', maxDigits: 8);
 }

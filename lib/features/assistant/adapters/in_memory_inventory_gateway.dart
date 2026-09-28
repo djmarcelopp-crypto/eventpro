@@ -10,9 +10,8 @@ import '../utils/assistant_text_normalizer.dart';
 
 /// Test/fixture inventory search. Public path closed unless capabilities opt-in.
 class InMemoryInventoryGateway implements InventoryGateway {
-  InMemoryInventoryGateway({
-    List<InMemoryInventoryRecord> seed = const [],
-  }) : _items = List.unmodifiable(seed);
+  InMemoryInventoryGateway({List<InMemoryInventoryRecord> seed = const []})
+    : _items = List.unmodifiable(seed);
 
   final List<InMemoryInventoryRecord> _items;
 
@@ -25,12 +24,14 @@ class InMemoryInventoryGateway implements InventoryGateway {
       final normalized = AssistantTextNormalizer.fold(
         AssistantTextNormalizer.normalize(query),
       );
-      final matches = _items.where((item) {
-        final name = AssistantTextNormalizer.fold(
-          AssistantTextNormalizer.normalize(item.name),
-        );
-        return normalized.isNotEmpty && name.contains(normalized);
-      }).toList(growable: false);
+      final matches = _items
+          .where((item) {
+            final name = AssistantTextNormalizer.fold(
+              AssistantTextNormalizer.normalize(item.name),
+            );
+            return normalized.isNotEmpty && name.contains(normalized);
+          })
+          .toList(growable: false);
 
       return AssistantModuleResponse(
         requestId: request.requestId,
@@ -70,10 +71,7 @@ class InMemoryInventoryGateway implements InventoryGateway {
 }
 
 class InMemoryInventoryRecord {
-  const InMemoryInventoryRecord({
-    required this.identifier,
-    required this.name,
-  });
+  const InMemoryInventoryRecord({required this.identifier, required this.name});
 
   final String identifier;
   final String name;

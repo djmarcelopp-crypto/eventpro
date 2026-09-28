@@ -15,6 +15,7 @@ import '../theme/quote_pdf_fonts.dart';
 import '../theme/quote_pdf_theme.dart';
 import '../utils/quote_pdf_formatter.dart';
 import '../utils/quote_pdf_status_policy.dart';
+import '../utils/quote_pdf_value_sizer.dart';
 
 abstract class QuotePdfGenerator {
   Future<Uint8List> generate({
@@ -2180,7 +2181,9 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
                         financial.totalLabel,
                         style: theme.total.copyWith(
                           color: finish.gold,
-                          fontSize: 28,
+                          fontSize: QuotePdfValueSizer.fontSizeFor(
+                            financial.totalLabel,
+                          ),
                           fontWeight: pw.FontWeight.bold,
                         ),
                       ),

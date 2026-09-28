@@ -26,8 +26,7 @@ class DriftQuoteTeamRepository implements QuoteTeamRepository {
 
   @override
   Future<List<QuoteTeamMember>> listByQuoteId(String quoteId) async {
-    final rows =
-        await _database.quoteTeamMembersDao.getAllByQuoteId(quoteId);
+    final rows = await _database.quoteTeamMembersDao.getAllByQuoteId(quoteId);
     return rows.map(QuoteTeamMemberMapper.toDomain).toList(growable: false);
   }
 

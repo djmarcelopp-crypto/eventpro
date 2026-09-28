@@ -13,7 +13,7 @@ import 'invoice_service.dart';
 /// [InvoiceFinancialSummaryService].
 class QuoteInvoiceService {
   QuoteInvoiceService({required InvoiceService invoiceService})
-      : _invoiceService = invoiceService;
+    : _invoiceService = invoiceService;
 
   final InvoiceService _invoiceService;
 

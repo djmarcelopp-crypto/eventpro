@@ -18,8 +18,6 @@ abstract class QuotePackageComponentMapper {
   static List<QuotePackageComponentSnapshot> fromCatalogComponents(
     List<CatalogPackageComponent> components,
   ) {
-    return List.unmodifiable(
-      components.map(fromCatalogComponent),
-    );
+    return List.unmodifiable(components.map(fromCatalogComponent));
   }
 }

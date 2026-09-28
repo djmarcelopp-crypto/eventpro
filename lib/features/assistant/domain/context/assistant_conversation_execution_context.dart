@@ -76,8 +76,9 @@ class AssistantConversationExecutionContext {
           : conversation.state.lastCapabilityIds,
       workflowId: workflowId ?? conversation.state.lastWorkflowId,
       executionPlanId: executionPlanId,
-      entityRefs:
-          entityRefs.isNotEmpty ? entityRefs : conversation.state.lastEntityRefs,
+      entityRefs: entityRefs.isNotEmpty
+          ? entityRefs
+          : conversation.state.lastEntityRefs,
       summary: conversation.summary,
       traceHints: [
         'conversationId:${conversation.id.value}',
@@ -88,22 +89,22 @@ class AssistantConversationExecutionContext {
   }
 
   Map<String, Object?> toDeterministicMap() => {
-        'conversationId': conversationId.toDeterministicMap(),
-        'requestId': requestId,
-        'builtAt': builtAt.toUtc().toIso8601String(),
-        'snapshot': snapshot.toDeterministicMap(),
-        'correlationId': correlationId,
-        'normalizedInputText': normalizedInputText,
-        'inputId': inputId,
-        'intentLabel': intentLabel,
-        'commandIds': commandIds,
-        'capabilityIds': capabilityIds,
-        'workflowId': workflowId,
-        'executionPlanId': executionPlanId,
-        'entityRefs': entityRefs,
-        'summary': summary.toDeterministicMap(),
-        'traceHints': traceHints,
-      };
+    'conversationId': conversationId.toDeterministicMap(),
+    'requestId': requestId,
+    'builtAt': builtAt.toUtc().toIso8601String(),
+    'snapshot': snapshot.toDeterministicMap(),
+    'correlationId': correlationId,
+    'normalizedInputText': normalizedInputText,
+    'inputId': inputId,
+    'intentLabel': intentLabel,
+    'commandIds': commandIds,
+    'capabilityIds': capabilityIds,
+    'workflowId': workflowId,
+    'executionPlanId': executionPlanId,
+    'entityRefs': entityRefs,
+    'summary': summary.toDeterministicMap(),
+    'traceHints': traceHints,
+  };
 }
 
 /// Alias used in architecture docs for the Context Engine output.

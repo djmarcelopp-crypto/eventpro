@@ -6,10 +6,9 @@ class ContractsDao extends DatabaseAccessor<AppDatabase>
   ContractsDao(super.db);
 
   Future<List<ContractRow>> getAllOrdered() {
-    return (select(contracts)..orderBy([
-          (row) => OrderingTerm.desc(row.createdAt),
-        ]))
-        .get();
+    return (select(
+      contracts,
+    )..orderBy([(row) => OrderingTerm.desc(row.createdAt)])).get();
   }
 
   Future<ContractRow?> getById(String id) {

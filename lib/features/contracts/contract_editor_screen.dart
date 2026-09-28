@@ -60,7 +60,9 @@ class _ContractEditorScreenState extends ConsumerState<ContractEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final contract = ref.watch(contractProvider).value
+    final contract = ref
+        .watch(contractProvider)
+        .value
         ?.where((item) => item.id == widget.contractId)
         .firstOrNull;
 
@@ -163,9 +165,7 @@ class _ContractEditorScreenState extends ConsumerState<ContractEditorScreen> {
                         clause: clauses[i],
                         summary: librarySummaryById[clauses[i].sourceLibraryId],
                         canEdit: editable,
-                        onEdit: editable
-                            ? () => _editClause(clauses[i])
-                            : null,
+                        onEdit: editable ? () => _editClause(clauses[i]) : null,
                         onRemove: editable
                             ? () => _removeClause(clauses[i])
                             : null,
@@ -268,7 +268,9 @@ class _ContractEditorScreenState extends ConsumerState<ContractEditorScreen> {
     if (!mounted) return;
     setState(() => _saving = false);
     if (result.isSuccess) {
-      ContractsFeedbackPresenter.showSnackBar(ContractsFeedback.contractUpdated);
+      ContractsFeedbackPresenter.showSnackBar(
+        ContractsFeedback.contractUpdated,
+      );
       if (context.mounted) context.pop();
     } else {
       ContractsFeedbackPresenter.showError(
@@ -370,9 +372,7 @@ class _ContractEditorScreenState extends ConsumerState<ContractEditorScreen> {
       builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Remover cláusula'),
-          content: Text(
-            'Remover "${clause.title}" do contrato?',
-          ),
+          content: Text('Remover "${clause.title}" do contrato?'),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -406,9 +406,7 @@ class _ContractEditorScreenState extends ConsumerState<ContractEditorScreen> {
   void _handleResult(ContractClauseOperationResult result) {
     switch (result.status) {
       case ContractClauseOperationStatus.success:
-        ContractsFeedbackPresenter.showSnackBar(
-          ContractsFeedback.clauseSaved,
-        );
+        ContractsFeedbackPresenter.showSnackBar(ContractsFeedback.clauseSaved);
       case ContractClauseOperationStatus.contractFrozen:
         ContractsFeedbackPresenter.showError(
           'Contrato assinado é um documento congelado. '
@@ -453,7 +451,10 @@ class _StatusHint extends StatelessWidget {
     final (label, color) = switch (status) {
       ContractStatus.draft => ('RASCUNHO — editável', AppColors.primary),
       ContractStatus.generated => ('GERADO — editável', AppColors.primary),
-      ContractStatus.sent => ('ENVIADO — somente leitura', AppColors.mutedWhite),
+      ContractStatus.sent => (
+        'ENVIADO — somente leitura',
+        AppColors.mutedWhite,
+      ),
       ContractStatus.signed => ('ASSINADO — congelado', AppColors.success),
       ContractStatus.cancelled => ('CANCELADO', AppColors.error),
       ContractStatus.expired => ('EXPIRADO', AppColors.secondaryText),

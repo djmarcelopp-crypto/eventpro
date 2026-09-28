@@ -2,7 +2,9 @@
 
 **Data:** 03/09/2026
 **Branch:** `recovery/eventpro-congelado-aprovado`
-**Status:** **APROVADO pelo PO ✅** (fechamento autorizado; commit criado).
+**Status:** **APROVADO e HOMOLOGADO no Beta (banco real + app real + Mac) ✅** — 03/09/2026.
+
+**Homologação real (schema v31):** migração v30 → v31 executada pelo app no banco real do Beta (`user_version 30 → 31`, `integrity_check: ok`, dados históricos preservados — ORC-2026-0006, INV-2026-0002, INV-2026-0004 e lançamento de R$ 3.000 intactos, sem receita automática retroativa). Teste funcional real no fluxo da UI (Invoice nova → Registrar pagamento → receita automática no Financeiro) **aprovado no Beta**.
 
 ## Objetivo
 

@@ -1,9 +1,6 @@
 /// Opaque identity shared across assistant workflows without ERP models.
 abstract class AssistantBusinessReference {
-  const AssistantBusinessReference({
-    required this.id,
-    this.label,
-  });
+  const AssistantBusinessReference({required this.id, this.label});
 
   /// Stable opaque id (never an ERP row object).
   final String id;
@@ -12,10 +9,10 @@ abstract class AssistantBusinessReference {
   String get kind;
 
   Map<String, Object?> toDeterministicMap() => {
-        'kind': kind,
-        'id': id,
-        'label': label,
-      };
+    'kind': kind,
+    'id': id,
+    'label': label,
+  };
 }
 
 /// Client identity reference.

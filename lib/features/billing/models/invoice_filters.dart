@@ -2,11 +2,7 @@ import 'invoice_status.dart';
 import 'invoice_type.dart';
 
 class InvoiceFilters {
-  const InvoiceFilters({
-    this.status,
-    this.type,
-    this.numberQuery = '',
-  });
+  const InvoiceFilters({this.status, this.type, this.numberQuery = ''});
 
   static const empty = InvoiceFilters();
 

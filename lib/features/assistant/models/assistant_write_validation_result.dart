@@ -23,14 +23,13 @@ class AssistantWriteValidationResult {
     required List<AssistantWriteConstraint> blockedConstraints,
     List<String> warnings = const [],
   }) {
-    final authBlocks = authorizationStatus ==
-            AssistantWriteAuthorizationStatus.denied ||
+    final authBlocks =
+        authorizationStatus == AssistantWriteAuthorizationStatus.denied ||
         authorizationStatus ==
             AssistantWriteAuthorizationStatus.insufficientPrivileges;
     return AssistantWriteValidationResult(
-      valid: validationErrors.isEmpty &&
-          blockedConstraints.isEmpty &&
-          !authBlocks,
+      valid:
+          validationErrors.isEmpty && blockedConstraints.isEmpty && !authBlocks,
       validationErrors: List.unmodifiable(validationErrors),
       authorizationStatus: authorizationStatus,
       blockedConstraints: List.unmodifiable(blockedConstraints),
@@ -51,12 +50,12 @@ class AssistantWriteValidationResult {
 
   @override
   int get hashCode => Object.hash(
-        valid,
-        Object.hashAll(validationErrors),
-        authorizationStatus,
-        Object.hashAll(blockedConstraints),
-        Object.hashAll(warnings),
-      );
+    valid,
+    Object.hashAll(validationErrors),
+    authorizationStatus,
+    Object.hashAll(blockedConstraints),
+    Object.hashAll(warnings),
+  );
 
   static bool _listEquals(List<String> a, List<String> b) {
     if (identical(a, b)) return true;

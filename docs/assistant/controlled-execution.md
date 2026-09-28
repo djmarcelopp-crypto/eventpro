@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Preparar a infraestrutura definitiva de execução do Assistente EventPRO **sem** criar, alterar ou excluir registros reais.
+Preparar a infraestrutura definitiva de execução do Assistente OPPERAI **sem** criar, alterar ou excluir registros reais.
 
 ## Pipeline
 
@@ -47,7 +47,7 @@ Campos AI-004: `executionReport`, `executionMode`, `executionAudit`, `executable
 
 Mensagem padrão:
 
-> O assistente simulou a execução. Nenhuma alteração foi realizada no EventPRO.
+> O assistente simulou a execução. Nenhuma alteração foi realizada no OPPERAI.
 
 Integração com preparação de escrita (AI-005): ver [write-pipeline.md](write-pipeline.md).
 

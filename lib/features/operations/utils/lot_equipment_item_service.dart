@@ -18,9 +18,9 @@ class LotEquipmentItemService {
     required LotEquipmentItemRepository itemRepository,
     required OperationalLotRepository lotRepository,
     DateTime Function()? clock,
-  })  : _itemRepository = itemRepository,
-        _lotRepository = lotRepository,
-        _clock = clock ?? DateTime.now;
+  }) : _itemRepository = itemRepository,
+       _lotRepository = lotRepository,
+       _clock = clock ?? DateTime.now;
 
   final LotEquipmentItemRepository _itemRepository;
   final OperationalLotRepository _lotRepository;
@@ -91,7 +91,7 @@ class LotEquipmentItemService {
     required int quantity,
     required DateTime? now,
     required LotEquipmentItem Function(LotEquipmentItem item, DateTime at)
-        apply,
+    apply,
   }) async {
     final item = await _itemRepository.findById(itemId);
     if (item == null) {

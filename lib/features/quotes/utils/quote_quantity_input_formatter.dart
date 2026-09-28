@@ -33,10 +33,7 @@ class QuoteQuantityInputFormatter extends TextInputFormatter {
     }
 
     final formatted = _formatEditable(sanitized);
-    return _withPreservedCursor(
-      newValue: newValue,
-      formatted: formatted,
-    );
+    return _withPreservedCursor(newValue: newValue, formatted: formatted);
   }
 
   static String _sanitize(String text) {
@@ -63,7 +60,8 @@ class QuoteQuantityInputFormatter extends TextInputFormatter {
     if (text.contains('.')) {
       final lastDot = text.lastIndexOf('.');
       final afterLastDot = text.substring(lastDot + 1);
-      final isDecimalDot = afterLastDot.length <= maxDecimalPlaces &&
+      final isDecimalDot =
+          afterLastDot.length <= maxDecimalPlaces &&
           RegExp(r'^\d*$').hasMatch(afterLastDot);
       if (isDecimalDot) {
         final beforeLastDot = text.substring(0, lastDot);

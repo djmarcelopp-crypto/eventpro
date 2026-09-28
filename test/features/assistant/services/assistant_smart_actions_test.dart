@@ -94,10 +94,7 @@ void main() {
         isA<OpenQuotesActionIntent>(),
       );
       expect(
-        resolver.resolve(
-          request: req('Abra o dashboard.'),
-          capabilities: caps,
-        ),
+        resolver.resolve(request: req('Abra o dashboard.'), capabilities: caps),
         isA<OpenDashboardActionIntent>(),
       );
       expect(
@@ -115,10 +112,7 @@ void main() {
         isA<OpenLastQuoteActionIntent>(),
       );
       expect(
-        resolver.resolve(
-          request: req('Abra o cliente.'),
-          capabilities: caps,
-        ),
+        resolver.resolve(request: req('Abra o cliente.'), capabilities: caps),
         isA<OpenClientActionIntent>(),
       );
       expect(
@@ -144,106 +138,104 @@ void main() {
       );
     });
 
-    test('gateway + adapter: sucesso, alvo inexistente, desconhecida, idempotência',
-        () async {
-      final adapter = LocalAssistantActionAdapter(
-        clock: () => now,
-        knownEntityIds: {'quote-1', 'client-1'},
-      );
-      final gateway = LocalAssistantActionGateway(
-        adapter: adapter,
-        clock: () => now,
-      );
+    test(
+      'gateway + adapter: sucesso, alvo inexistente, desconhecida, idempotência',
+      () async {
+        final adapter = LocalAssistantActionAdapter(
+          clock: () => now,
+          knownEntityIds: {'quote-1', 'client-1'},
+        );
+        final gateway = LocalAssistantActionGateway(
+          adapter: adapter,
+          clock: () => now,
+        );
 
-      final openQuotes = await gateway.execute(
-        planner.plan(
-          const OpenQuotesActionIntent(),
-          request: req('Abra orçamentos', id: 'a1'),
-        ),
-      );
-      expect(openQuotes.valid, isTrue);
-      expect(openQuotes.executed, isTrue);
-      expect(openQuotes.summary, 'Abri a tela de Orçamentos.');
-      expect(openQuotes.actions.single.target.routePath, '/quotes');
+        final openQuotes = await gateway.execute(
+          planner.plan(
+            const OpenQuotesActionIntent(),
+            request: req('Abra orçamentos', id: 'a1'),
+          ),
+        );
+        expect(openQuotes.valid, isTrue);
+        expect(openQuotes.executed, isTrue);
+        expect(openQuotes.summary, 'Abri a tela de Orçamentos.');
+        expect(openQuotes.actions.single.target.routePath, '/quotes');
 
-      final missing = await gateway.execute(
-        planner.plan(
-          const OpenLastQuoteActionIntent(),
-          request: req('Abra o último', id: 'a2'),
-        ),
-      );
-      expect(missing.valid, isFalse);
-      expect(missing.executed, isFalse);
-      expect(
-        missing.warnings.any(
-          (w) => w.code == AssistantActionWarning.missingTarget,
-        ),
-        isTrue,
-      );
+        final missing = await gateway.execute(
+          planner.plan(
+            const OpenLastQuoteActionIntent(),
+            request: req('Abra o último', id: 'a2'),
+          ),
+        );
+        expect(missing.valid, isFalse);
+        expect(missing.executed, isFalse);
+        expect(
+          missing.warnings.any(
+            (w) => w.code == AssistantActionWarning.missingTarget,
+          ),
+          isTrue,
+        );
 
-      final unknownEntity = await gateway.execute(
-        planner.plan(
-          const OpenLastQuoteActionIntent(quoteId: 'missing-id'),
-          request: req('abrir', id: 'a3'),
-        ),
-      );
-      expect(unknownEntity.valid, isFalse);
-      expect(unknownEntity.failureMessage, contains('inexistente'));
+        final unknownEntity = await gateway.execute(
+          planner.plan(
+            const OpenLastQuoteActionIntent(quoteId: 'missing-id'),
+            request: req('abrir', id: 'a3'),
+          ),
+        );
+        expect(unknownEntity.valid, isFalse);
+        expect(unknownEntity.failureMessage, contains('inexistente'));
 
-      final unknown = await gateway.execute(
-        AssistantActionRequest(
-          id: 'u',
-          requestId: 'a4',
-          kind: AssistantActionKind.unknown,
-          target: const AssistantActionTarget(module: 'x'),
-          requiredCapabilities: const {
-            AssistantActionCapabilities.smartActions,
-          },
-        ),
-      );
-      expect(unknown.valid, isFalse);
-      expect(
-        unknown.warnings.any(
-          (w) => w.code == AssistantActionWarning.unknownAction,
-        ),
-        isTrue,
-      );
+        final unknown = await gateway.execute(
+          AssistantActionRequest(
+            id: 'u',
+            requestId: 'a4',
+            kind: AssistantActionKind.unknown,
+            target: const AssistantActionTarget(module: 'x'),
+            requiredCapabilities: const {
+              AssistantActionCapabilities.smartActions,
+            },
+          ),
+        );
+        expect(unknown.valid, isFalse);
+        expect(
+          unknown.warnings.any(
+            (w) => w.code == AssistantActionWarning.unknownAction,
+          ),
+          isTrue,
+        );
 
-      final first = await gateway.execute(
-        planner.plan(
-          const OpenDashboardActionIntent(),
-          request: req('dashboard', id: 'idem'),
-        ),
-      );
-      final second = await gateway.execute(
-        planner.plan(
-          const OpenDashboardActionIntent(),
-          request: req('dashboard', id: 'idem'),
-        ),
-      );
-      expect(first.executed, isTrue);
-      expect(second.executed, isTrue);
-      expect(second.metadata.idempotentReplay, isTrue);
-      expect(
-        second.warnings.any(
-          (w) => w.code == AssistantActionWarning.idempotentReplay,
-        ),
-        isTrue,
-      );
+        final first = await gateway.execute(
+          planner.plan(
+            const OpenDashboardActionIntent(),
+            request: req('dashboard', id: 'idem'),
+          ),
+        );
+        final second = await gateway.execute(
+          planner.plan(
+            const OpenDashboardActionIntent(),
+            request: req('dashboard', id: 'idem'),
+          ),
+        );
+        expect(first.executed, isTrue);
+        expect(second.executed, isTrue);
+        expect(second.metadata.idempotentReplay, isTrue);
+        expect(
+          second.warnings.any(
+            (w) => w.code == AssistantActionWarning.idempotentReplay,
+          ),
+          isTrue,
+        );
 
-      final presentation = formatter.format(openQuotes);
-      expect(presentation.naturalLanguage, contains('Orçamentos'));
-      expect(presentation.structured['executed'], isTrue);
-    });
+        final presentation = formatter.format(openQuotes);
+        expect(presentation.naturalLanguage, contains('Orçamentos'));
+        expect(presentation.structured['executed'], isTrue);
+      },
+    );
 
     test('pipeline E2E + compatibilidade AI-011', () async {
       final repository = FakeQuoteRepository();
       await repository.insert(
-        sampleQuoteDraft(
-          id: 'iq1',
-          status: QuoteStatus.draft,
-          createdAt: now,
-        ),
+        sampleQuoteDraft(id: 'iq1', status: QuoteStatus.draft, createdAt: now),
       );
 
       final insightGateway = LocalAssistantInsightGateway(

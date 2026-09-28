@@ -92,10 +92,7 @@ class LocalAssistantWorkflowBridge {
       }) async {
         final sessionId = request.context?.sessionId?.trim();
         final result = auditQueryService.query(
-          AssistantAuditQuery(
-            requestId: request.id,
-            sessionId: sessionId,
-          ),
+          AssistantAuditQuery(requestId: request.id, sessionId: sessionId),
         );
         return AssistantWorkflowStepOutcome(
           step: step,
@@ -142,9 +139,7 @@ class LocalAssistantWorkflowBridge {
           success: result.valid,
           interrupt: !result.valid && step.required,
           message: result.summary?.toString(),
-          outputs: {
-            'insightResult': result,
-          },
+          outputs: {'insightResult': result},
         );
       }),
     );
@@ -167,9 +162,7 @@ class LocalAssistantWorkflowBridge {
           success: result.valid,
           interrupt: !result.valid && step.required,
           message: result.summary,
-          outputs: {
-            'actionResult': result,
-          },
+          outputs: {'actionResult': result},
         );
       }),
     );

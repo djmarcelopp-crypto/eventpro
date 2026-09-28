@@ -8,7 +8,7 @@ O módulo **Estoque & Equipamentos** gerencia o inventário operacional da empre
 - Distinção do **Catálogo**: itens comerciais (preço/venda) ≠ ativos físicos de estoque.
 - `QuoteEquipment` registra quantidade **planejada** — não reserva estoque nem altera `EquipmentStatus`.
 - Disponibilidade (`EquipmentAvailability*`) **não é persistida** — é função de `totalQuantity` + linhas de orçamento + períodos.
-- Foto do equipamento: **opcional**, via `imageReference` (referência ao storage de imagens do EventPRO). Sem foto, a ficha exibe placeholder premium com ação "Adicionar foto".
+- Foto do equipamento: **opcional**, via `imageReference` (referência ao storage de imagens do OPPERAI). Sem foto, a ficha exibe placeholder premium com ação "Adicionar foto".
 
 Documento de task: `docs/tasks/TASK-028.md`.
 

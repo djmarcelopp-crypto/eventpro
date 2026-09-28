@@ -37,14 +37,14 @@ abstract class LogisticsFeedbackPresenter {
 
   static String vehicleWriteError(VehicleOperationResult result) {
     return switch (result.status) {
-      VehicleOperationStatus.validationFailed => result.errors.isEmpty
-          ? 'Verifique os campos do veículo.'
-          : result.errors.first,
+      VehicleOperationStatus.validationFailed =>
+        result.errors.isEmpty
+            ? 'Verifique os campos do veículo.'
+            : result.errors.first,
       VehicleOperationStatus.duplicatePlate =>
         'Já existe um veículo com esta placa.',
       VehicleOperationStatus.typeNotFound => 'Tipo de veículo não encontrado.',
-      VehicleOperationStatus.typeInactive =>
-        'O tipo selecionado está inativo.',
+      VehicleOperationStatus.typeInactive => 'O tipo selecionado está inativo.',
       VehicleOperationStatus.notFound => 'Veículo não encontrado.',
       VehicleOperationStatus.failure =>
         'Não foi possível salvar o veículo. Tente novamente.',
@@ -54,9 +54,10 @@ abstract class LogisticsFeedbackPresenter {
 
   static String typeWriteError(VehicleTypeOperationResult result) {
     return switch (result.status) {
-      VehicleTypeOperationStatus.validationFailed => result.errors.isEmpty
-          ? 'Verifique o nome do tipo.'
-          : result.errors.first,
+      VehicleTypeOperationStatus.validationFailed =>
+        result.errors.isEmpty
+            ? 'Verifique o nome do tipo.'
+            : result.errors.first,
       VehicleTypeOperationStatus.duplicateName =>
         'Já existe um tipo com este nome.',
       VehicleTypeOperationStatus.notFound => 'Tipo não encontrado.',
@@ -64,8 +65,7 @@ abstract class LogisticsFeedbackPresenter {
         'Não foi possível salvar o tipo. Tente novamente.',
       VehicleTypeOperationStatus.blockedByUsage ||
       VehicleTypeOperationStatus.deleted ||
-      VehicleTypeOperationStatus.success =>
-        '',
+      VehicleTypeOperationStatus.success => '',
     };
   }
 
@@ -83,9 +83,10 @@ abstract class LogisticsFeedbackPresenter {
 
   static String quoteVehicleWriteError(QuoteVehicleWriteResult result) {
     return switch (result.status) {
-      QuoteVehicleWriteStatus.validationFailed => result.errors.isEmpty
-          ? 'Não foi possível adicionar o veículo.'
-          : result.errors.first,
+      QuoteVehicleWriteStatus.validationFailed =>
+        result.errors.isEmpty
+            ? 'Não foi possível adicionar o veículo.'
+            : result.errors.first,
       QuoteVehicleWriteStatus.quoteNotFound => 'Orçamento não encontrado.',
       QuoteVehicleWriteStatus.vehicleNotFound => 'Veículo não encontrado.',
       QuoteVehicleWriteStatus.vehicleUnavailable =>
@@ -112,10 +113,7 @@ abstract class LogisticsFeedbackPresenter {
     _show(message: message, backgroundColor: AppColors.error);
   }
 
-  static void _show({
-    required String message,
-    required Color backgroundColor,
-  }) {
+  static void _show({required String message, required Color backgroundColor}) {
     EventProApp.scaffoldMessengerKey.currentState?.showSnackBar(
       SnackBar(
         content: Text(message, style: const TextStyle(color: AppColors.white)),

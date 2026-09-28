@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../domain/play_conversation/play_conversation.dart';
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
 import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
@@ -10,11 +11,15 @@ import '../../domain/play_consented_request_envelope/play_consented_request_enve
 import '../../domain/play_authorized_local_model_execution/play_authorized_local_model_execution.dart';
 import '../../domain/play_model_output_integrity/play_model_output_integrity.dart';
 import '../../domain/play_quote_summary/play_quote_summary.dart';
+import '../../domain/play_agenda_tools/play_agenda_tools.dart';
+import '../../domain/play_agenda_actions/play_agenda_actions.dart';
+import '../../domain/play_module_query/play_module_query.dart';
 import '../../domain/play_local_photo/play_local_photo.dart';
 import '../../domain/play_local_speech/play_local_speech.dart';
 import '../../services/assistant_capabilities.dart';
 import '../../services/local_mock_play_authorized_execution_adapter.dart';
 import '../../services/play_local_photo_ingest_service.dart';
+import '../../services/play_model_orchestrator.dart';
 import 'play_conversation_types.dart';
 import 'play_evidence_route_resolver.dart';
 import 'play_local_pipeline.dart';
@@ -27,7 +32,11 @@ class PlayConversationController extends ChangeNotifier {
     required AssistantCapabilities capabilities,
     PlayLocalPipeline? pipeline,
     PlayQuoteSummaryPort? quoteSummaryPort,
+    PlayModuleQueryPort? moduleQueryPort,
+    PlayAgendaToolPort? agendaTools,
+    PlayAgendaActionPort? agendaActions,
     PlayAiConsentDestination? aiConsentDestination,
+    PlayModelOrchestrator? modelOrchestrator,
     this._photoPicker,
     this._photoStore,
     this._photoIngest,
@@ -63,7 +72,11 @@ class PlayConversationController extends ChangeNotifier {
         PlayLocalPipeline(
           capabilities: capabilities,
           quoteSummaryPort: quoteSummaryPort,
+          moduleQueryPort: moduleQueryPort,
+          agendaTools: agendaTools,
+          agendaActions: agendaActions,
           aiConsentDestination: aiConsentDestination,
+          modelOrchestrator: modelOrchestrator,
           clock: _clock,
         );
     _consentedRequestFacade =
@@ -149,6 +162,11 @@ class PlayConversationController extends ChangeNotifier {
   Timer? _speechListenTimer;
   Timer? _speechSilenceTimer;
   Timer? _speechFinishTimer;
+
+  /// C5.7 — awaited by the composer send arrow while capturing: the terminal
+  /// speech event (final/empty/cancel) resolves it with the transcript to
+  /// send (null when there is nothing usable to send).
+  Completer<String?>? _speechSendCompleter;
 
   PlayOperationalStateViewModel? operational;
   PlayCommercialSummaryViewModel? commercial;
@@ -392,35 +410,33 @@ class PlayConversationController extends ChangeNotifier {
       const PlayEvidenceRouteResolver();
   int _recsViewed = 0;
 
-  static const emptyGreeting =
-      'Olá, eu sou o DJ PRO AI. Posso ajudar a organizar informações do evento, '
-      'identificar pendências, riscos e oportunidades comerciais.';
+  /// FEATURE-023 — opening line follows the local clock. Greets only here (the
+  /// conversation itself never reintroduces the assistant).
+  ///
+  /// The window is owned by [PlaySocialReplyComposer] so the screen and the
+  /// pipeline can never greet differently: 05:00–11:59 / 12:00–17:59 / 18:00–04:59.
+  static String greetingFor(DateTime now) =>
+      '${PlaySocialReplyComposer.greetingFor(now)}!';
 
+  /// Abertura do estado vazio, em tom de conversa: diz quem é, o que já sabe
+  /// fazer e devolve a palavra — sem lista de recursos nem jargão de sistema.
+  static String emptyGreetingAt(DateTime now) =>
+      '${greetingFor(now)} 👋 Sou o DJ PRO AI, o assistente do OPPERAI. '
+      'Posso consultar sua agenda, clientes, orçamentos, contratos, estoque e '
+      'financeiro — e já crio compromissos na agenda para você. Por onde '
+      'começamos?';
+
+  /// Sugestões de conversa. Frases que o DJ realmente entende e responde, no
+  /// mesmo tom de quem senta do lado — nunca nomes de recursos internos.
   static const suggestions = <String>[
-    'Resumir situação do evento',
-    'Mostrar pendências',
-    'Analisar riscos comerciais',
-    'Mostrar oportunidades',
-    'Consultar estado operacional',
-    'Analisar uma descrição de foto ou áudio',
-    'Falta alguma informação para a proposta?',
-    'Posso enviar a proposta?',
-    'Como está meu evento?',
+    'Como está minha agenda hoje?',
+    'O que eu tenho amanhã?',
+    'Tenho algum conflito de horário?',
+    'Como estão meus orçamentos?',
+    'Quem são meus clientes?',
     'Qual o próximo passo?',
-    'Existe algum bloqueio?',
-    'Como está meu dia?',
+    'Falta alguma coisa para o evento?',
     'O que precisa da minha atenção?',
-    'Qual evento é prioridade?',
-    'Meu evento está pronto?',
-    'Falta alguma coisa?',
-    'Posso iniciar a montagem?',
-    'Qual é a situação geral?',
-    'O que mais preocupa hoje?',
-    'Existe alguma inconsistência?',
-    'Qual decisão devo tomar agora?',
-    'Posso começar a montagem?',
-    'Consulta múltipla do evento',
-    'Consulta paralela comercial',
   ];
 
   AssistantCapabilities get capabilities => _capabilities;
@@ -2650,6 +2666,7 @@ class PlayConversationController extends ChangeNotifier {
     _speechPartial = null;
     _speechError = null;
     _pendingSpeechEdit = null;
+    _speechSendCompleter = null;
     _speechStatus = PlayLocalSpeechUiStatus.requestingPermission;
     notifyListeners();
 
@@ -2780,6 +2797,55 @@ class PlayConversationController extends ChangeNotifier {
     });
   }
 
+  /// C5.7 — send-arrow conclusion for the integrated composer.
+  ///
+  /// Ends the active capture and resolves with the sanitized transcript when
+  /// there is usable speech, or `null` for an empty recording / cancel /
+  /// failure (the UI then shows the elegant "Nenhuma fala detectada." message
+  /// and stays ready for a new attempt). The composer stays a single piece —
+  /// no separate "Finalizar fala" control exists anymore.
+  Future<String?> finishLocalSpeechForSend() async {
+    final sessionId = _speechSessionId;
+    final port = _speechPort;
+    if (sessionId == null ||
+        port == null ||
+        _speechStatus != PlayLocalSpeechUiStatus.listening) {
+      return null;
+    }
+    final generation = _speechGeneration;
+    final completer = Completer<String?>();
+    _speechSendCompleter = completer;
+    _speechSilenceTimer?.cancel();
+    _speechListenTimer?.cancel();
+    _speechStatus = PlayLocalSpeechUiStatus.processingFinalResult;
+    notifyListeners();
+    try {
+      await port.finish(sessionId: sessionId);
+    } catch (_) {
+      // Terminalization (final event or timeout) owns the completion.
+    }
+    if (!_isSpeechFlightCurrent(generation: generation, sessionId: sessionId)) {
+      return completer.future;
+    }
+    _speechFinishTimer?.cancel();
+    _speechFinishTimer = Timer(PlayLocalSpeechLimits.finishWait, () {
+      if (!_isSpeechFlightCurrent(
+        generation: generation,
+        sessionId: sessionId,
+      )) {
+        return;
+      }
+      if (_speechTerminalSeen) return;
+      unawaited(port.cancel(sessionId: sessionId));
+      _resetSpeechSession(
+        status: PlayLocalSpeechUiStatus.timedOut,
+        error: PlayLocalSpeechLimits.timedOutPt,
+      );
+      if (!completer.isCompleted) completer.complete(null);
+    });
+    return completer.future;
+  }
+
   Future<void> cancelLocalSpeech() async {
     await _cancelLocalSpeechInternal(reason: 'user', notify: true);
   }
@@ -2848,6 +2914,15 @@ class PlayConversationController extends ChangeNotifier {
     final sessionId = event.sessionId;
     final generation = _speechGeneration;
 
+    // C5.7 — the composer send arrow awaits the terminal transcript. When a
+    // send-conclusion is pending, the terminal resolves it and no composer
+    // edit is produced (the transcript is sent straight away).
+    Completer<String?>? sendPending;
+    if (_speechSendCompleter != null) {
+      sendPending = _speechSendCompleter;
+      _speechSendCompleter = null;
+    }
+
     switch (event.type) {
       case PlayLocalSpeechEventType.finalResult:
         final raw = event.text ?? '';
@@ -2855,10 +2930,24 @@ class PlayConversationController extends ChangeNotifier {
         final truncated = sanitized.truncated || event.truncated;
         if (sanitized.text.isEmpty) {
           _speechAnchor = null;
+          if (!sendPending!.isCompleted) sendPending.complete(null);
           _resetSpeechSession(
             status: PlayLocalSpeechUiStatus.noSpeechDetected,
             error: PlayLocalSpeechLimits.noSpeechDetectedPt,
           );
+          return;
+        }
+        if (sendPending != null) {
+          _speechPartial = null;
+          _speechError = null;
+          _speechSessionId = null;
+          _speechStatus = PlayLocalSpeechUiStatus.ready;
+          if (!sendPending.isCompleted) {
+            sendPending.complete(sanitized.text);
+          }
+          if (!_aiConsentDisposed && generation == _speechGeneration) {
+            notifyListeners();
+          }
           return;
         }
         if (_lastSpeechEditAppliedSessionId != sessionId &&
@@ -2884,13 +2973,22 @@ class PlayConversationController extends ChangeNotifier {
           notifyListeners();
         }
       case PlayLocalSpeechEventType.noSpeech:
+        if (sendPending != null && !sendPending.isCompleted) {
+          sendPending.complete(null);
+        }
         _resetSpeechSession(
           status: PlayLocalSpeechUiStatus.noSpeechDetected,
           error: PlayLocalSpeechLimits.noSpeechDetectedPt,
         );
       case PlayLocalSpeechEventType.cancelled:
+        if (sendPending != null && !sendPending.isCompleted) {
+          sendPending.complete(null);
+        }
         _resetSpeechSession(status: PlayLocalSpeechUiStatus.cancelled);
       case PlayLocalSpeechEventType.failed:
+        if (sendPending != null && !sendPending.isCompleted) {
+          sendPending.complete(null);
+        }
         final code = event.code ?? '';
         if (code == 'permissionDenied') {
           _resetSpeechSession(
@@ -2943,6 +3041,11 @@ class PlayConversationController extends ChangeNotifier {
     _speechSessionId = null;
     _speechAnchor = null;
     _speechPartial = null;
+    final sendPending = _speechSendCompleter;
+    _speechSendCompleter = null;
+    if (sendPending != null && !sendPending.isCompleted) {
+      sendPending.complete(null);
+    }
     _pendingSpeechEdit = null;
     _lastSpeechEditAppliedSessionId = null;
     if (wasBusy || _speechStatus != PlayLocalSpeechUiStatus.idle) {

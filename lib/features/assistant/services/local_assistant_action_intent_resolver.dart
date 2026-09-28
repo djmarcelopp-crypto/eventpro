@@ -18,9 +18,9 @@ class LocalAssistantActionIntentResolver {
       return null;
     }
 
-    final folded = AssistantReadStatusLexicon.fold(request.rawText)
-        .replaceAll(RegExp(r'[?!.]+$'), '')
-        .trim();
+    final folded = AssistantReadStatusLexicon.fold(
+      request.rawText,
+    ).replaceAll(RegExp(r'[?!.]+$'), '').trim();
 
     if (_isOpenSettings(folded)) {
       return const OpenSettingsActionIntent();
@@ -29,8 +29,8 @@ class LocalAssistantActionIntentResolver {
       return const OpenDashboardActionIntent();
     }
     if (_isOpenLastQuote(folded)) {
-      final quoteId = request.context?.activeQuoteId ??
-          session?.context.lastQuoteId;
+      final quoteId =
+          request.context?.activeQuoteId ?? session?.context.lastQuoteId;
       final quoteLabel = session?.context.lastQuoteNumber;
       return OpenLastQuoteActionIntent(
         quoteId: quoteId,

@@ -35,7 +35,8 @@ class LocalAssistantResponseBuilder implements AssistantResponseBuilder {
       issues: issues,
     );
 
-    final canCreate = questions.isEmpty &&
+    final canCreate =
+        questions.isEmpty &&
         (primaryIntent.type == AssistantIntentType.createQuote ||
             primaryIntent.type == AssistantIntentType.createEvent);
 
@@ -186,6 +187,8 @@ class LocalAssistantResponseBuilder implements AssistantResponseBuilder {
       AssistantIntentType.createEvent => 'criação de evento',
       AssistantIntentType.createQuote => 'criação de orçamento',
       AssistantIntentType.readQuote => 'consulta de orçamento',
+      AssistantIntentType.quoteStatusRead => 'consulta de orçamentos',
+      AssistantIntentType.equipmentRead => 'consulta de estoque',
       AssistantIntentType.checkSchedule => 'consulta de agenda',
       AssistantIntentType.checkAvailability => 'consulta de disponibilidade',
       AssistantIntentType.searchClient => 'busca de cliente',

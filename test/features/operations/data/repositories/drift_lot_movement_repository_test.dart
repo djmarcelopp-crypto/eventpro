@@ -26,7 +26,9 @@ void main() {
       repository = DriftLotMovementRepository(database);
       await seedOperationalParents(database);
       await seedOperationalLot(database);
-      await database.into(database.lotVehicles).insert(
+      await database
+          .into(database.lotVehicles)
+          .insert(
             LotVehiclesCompanion.insert(
               id: 'lv-1',
               lotId: 'lot-1',
@@ -84,21 +86,23 @@ void main() {
       expect(await repository.findById('lm-dep'), isNull);
     });
 
-    test('movement without vehicle is persisted (lot without vehicles)',
-        () async {
-      await repository.insert(
-        LotMovement(
-          id: 'lm-1',
-          lotId: 'lot-1',
-          kind: LotMovementKind.departure,
-          occurredAt: DateTime(2026, 3, 14, 8),
-          createdAt: stamp,
-        ),
-      );
+    test(
+      'movement without vehicle is persisted (lot without vehicles)',
+      () async {
+        await repository.insert(
+          LotMovement(
+            id: 'lm-1',
+            lotId: 'lot-1',
+            kind: LotMovementKind.departure,
+            occurredAt: DateTime(2026, 3, 14, 8),
+            createdAt: stamp,
+          ),
+        );
 
-      final persisted = await repository.findById('lm-1');
-      expect(persisted?.lotVehicleId, isNull);
-    });
+        final persisted = await repository.findById('lm-1');
+        expect(persisted?.lotVehicleId, isNull);
+      },
+    );
 
     test('arrival movement round-trips through Drift', () async {
       await repository.insert(
@@ -121,27 +125,29 @@ void main() {
       expect(persisted?.notes, 'chegada no local');
     });
 
-    test('FK set null clears lotVehicleId when the vehicle line is deleted',
-        () async {
-      await repository.insert(
-        LotMovement(
-          id: 'lm-1',
-          lotId: 'lot-1',
-          lotVehicleId: 'lv-1',
-          kind: LotMovementKind.departure,
-          occurredAt: DateTime(2026, 3, 14, 8),
-          createdAt: stamp,
-        ),
-      );
+    test(
+      'FK set null clears lotVehicleId when the vehicle line is deleted',
+      () async {
+        await repository.insert(
+          LotMovement(
+            id: 'lm-1',
+            lotId: 'lot-1',
+            lotVehicleId: 'lv-1',
+            kind: LotMovementKind.departure,
+            occurredAt: DateTime(2026, 3, 14, 8),
+            createdAt: stamp,
+          ),
+        );
 
-      await (database.delete(database.lotVehicles)
-            ..where((row) => row.id.equals('lv-1')))
-          .go();
+        await (database.delete(
+          database.lotVehicles,
+        )..where((row) => row.id.equals('lv-1'))).go();
 
-      final persisted = await repository.findById('lm-1');
-      expect(persisted?.lotVehicleId, isNull);
-      expect(persisted?.kind, LotMovementKind.departure);
-    });
+        final persisted = await repository.findById('lm-1');
+        expect(persisted?.lotVehicleId, isNull);
+        expect(persisted?.kind, LotMovementKind.departure);
+      },
+    );
 
     test('FK set null clears the responsible member when deleted', () async {
       await repository.insert(
@@ -155,9 +161,9 @@ void main() {
         ),
       );
 
-      await (database.delete(database.teamMembers)
-            ..where((row) => row.id.equals('member-1')))
-          .go();
+      await (database.delete(
+        database.teamMembers,
+      )..where((row) => row.id.equals('member-1'))).go();
 
       final persisted = await repository.findById('lm-1');
       expect(persisted?.responsibleTeamMemberId, isNull);
@@ -174,9 +180,9 @@ void main() {
         ),
       );
 
-      await (database.delete(database.operationalLots)
-            ..where((row) => row.id.equals('lot-1')))
-          .go();
+      await (database.delete(
+        database.operationalLots,
+      )..where((row) => row.id.equals('lot-1'))).go();
 
       expect(await repository.listByLotId('lot-1'), isEmpty);
     });

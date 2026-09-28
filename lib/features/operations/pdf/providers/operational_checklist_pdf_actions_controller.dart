@@ -45,10 +45,9 @@ class OperationalChecklistPdfActionsController
         return ContractPdfExportResult.failed();
       }
 
-      return await ref.read(operationalChecklistPdfExportServiceProvider).export(
-            bytes: generation.bytes!,
-            filename: generation.filename!,
-          );
+      return await ref
+          .read(operationalChecklistPdfExportServiceProvider)
+          .export(bytes: generation.bytes!, filename: generation.filename!);
     } finally {
       _operationInFlight = false;
       if (ref.mounted) {
@@ -58,10 +57,10 @@ class OperationalChecklistPdfActionsController
   }
 }
 
-final operationalChecklistPdfActionsControllerProvider =
-    NotifierProvider.autoDispose.family<
-        OperationalChecklistPdfActionsController,
-        OperationalChecklistPdfActionsState,
-        String>(
-  OperationalChecklistPdfActionsController.new,
-);
+final operationalChecklistPdfActionsControllerProvider = NotifierProvider
+    .autoDispose
+    .family<
+      OperationalChecklistPdfActionsController,
+      OperationalChecklistPdfActionsState,
+      String
+    >(OperationalChecklistPdfActionsController.new);

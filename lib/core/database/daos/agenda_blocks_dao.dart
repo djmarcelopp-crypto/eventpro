@@ -6,10 +6,9 @@ class AgendaBlocksDao extends DatabaseAccessor<AppDatabase>
   AgendaBlocksDao(super.db);
 
   Future<List<AgendaBlockRow>> getAllOrdered() {
-    return (select(agendaBlocks)..orderBy([
-          (row) => OrderingTerm.asc(row.start),
-        ]))
-        .get();
+    return (select(
+      agendaBlocks,
+    )..orderBy([(row) => OrderingTerm.asc(row.start)])).get();
   }
 
   Future<AgendaBlockRow?> getById(String id) {

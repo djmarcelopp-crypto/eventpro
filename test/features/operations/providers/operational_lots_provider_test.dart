@@ -96,9 +96,7 @@ void main() {
 
   group('OperationalLotsNotifier', () {
     test('carrega a listagem de lotes', () async {
-      lotRepository.insert(
-        buildOperationalLot(id: 'lot-1'),
-      );
+      lotRepository.insert(buildOperationalLot(id: 'lot-1'));
       lotRepository.insert(
         buildOperationalLot(id: 'lot-2', number: 'LOT-2026-0002'),
       );
@@ -163,27 +161,28 @@ void main() {
       expect(fresh.read(operationalLotsProvider).hasError, isTrue);
     });
 
-    test('criação a partir de Quote aprovado adiciona o lote à lista', () async {
-      await seedApprovedQuote();
+    test(
+      'criação a partir de Quote aprovado adiciona o lote à lista',
+      () async {
+        await seedApprovedQuote();
 
-      final result = await container
-          .read(operationalLotsProvider.notifier)
-          .createFromQuote(quoteId: 'quote-1');
+        final result = await container
+            .read(operationalLotsProvider.notifier)
+            .createFromQuote(quoteId: 'quote-1');
 
-      expect(result.isSuccess, isTrue);
-      expect(result.status, OperationalLotCreationStatus.success);
-      final lots = container.read(operationalLotsProvider).value!;
-      expect(lots, hasLength(1));
-      expect(lots.first.quoteId, 'quote-1');
-      expect(lots.first.number, 'LOT-2026-0001');
-      expect(lots.first.status, OperationalLotStatus.planned);
-    });
+        expect(result.isSuccess, isTrue);
+        expect(result.status, OperationalLotCreationStatus.success);
+        final lots = container.read(operationalLotsProvider).value!;
+        expect(lots, hasLength(1));
+        expect(lots.first.quoteId, 'quote-1');
+        expect(lots.first.number, 'LOT-2026-0001');
+        expect(lots.first.status, OperationalLotStatus.planned);
+      },
+    );
 
     test('rejeita Quote não aprovado', () async {
       container.dispose();
-      quoteRepository = FakeQuoteRepository(
-        initialQuotes: [buildDraftQuote()],
-      );
+      quoteRepository = FakeQuoteRepository(initialQuotes: [buildDraftQuote()]);
       container = ProviderContainer(
         overrides: operationsProviderOverrides(
           lotRepository: lotRepository,
@@ -271,9 +270,9 @@ void main() {
       lotRepository.insert(buildOperationalLot(id: 'lot-1'));
       await container.read(operationalLotsProvider.notifier).reload();
 
-      final found = container.read(operationalLotsProvider.notifier).findById(
-            'lot-1',
-          );
+      final found = container
+          .read(operationalLotsProvider.notifier)
+          .findById('lot-1');
       expect(found, isNotNull);
       expect(found!.id, 'lot-1');
       expect(
@@ -288,7 +287,12 @@ void main() {
 
       container
           .read(operationalLotsProvider.notifier)
-          .upsert(buildOperationalLot(id: 'lot-1', status: OperationalLotStatus.ready));
+          .upsert(
+            buildOperationalLot(
+              id: 'lot-1',
+              status: OperationalLotStatus.ready,
+            ),
+          );
 
       final lots = container.read(operationalLotsProvider).value!;
       expect(lots.first.status, OperationalLotStatus.ready);

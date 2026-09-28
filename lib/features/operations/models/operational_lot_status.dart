@@ -31,15 +31,15 @@ enum OperationalLotStatus {
 
 extension OperationalLotStatusLabels on OperationalLotStatus {
   String get label => switch (this) {
-        OperationalLotStatus.planned => 'Planejado',
-        OperationalLotStatus.preparing => 'Em preparação',
-        OperationalLotStatus.ready => 'Pronto',
-        OperationalLotStatus.inOperation => 'Em operação',
-        OperationalLotStatus.returning => 'Em retorno',
-        OperationalLotStatus.review => 'Conferência de retorno',
-        OperationalLotStatus.finalized => 'Finalizado',
-        OperationalLotStatus.cancelled => 'Cancelado',
-      };
+    OperationalLotStatus.planned => 'Planejado',
+    OperationalLotStatus.preparing => 'Em preparação',
+    OperationalLotStatus.ready => 'Pronto',
+    OperationalLotStatus.inOperation => 'Em operação',
+    OperationalLotStatus.returning => 'Em retorno',
+    OperationalLotStatus.review => 'Conferência de retorno',
+    OperationalLotStatus.finalized => 'Finalizado',
+    OperationalLotStatus.cancelled => 'Cancelado',
+  };
 
   static OperationalLotStatus? fromNameOrNull(String? name) {
     if (name == null || name.isEmpty) {

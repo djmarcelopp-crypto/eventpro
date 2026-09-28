@@ -70,9 +70,8 @@ class OperationalLotDetailScreen extends ConsumerWidget {
         loading: () => const AppLoadingState(),
         error: (error, _) => AppErrorState(
           message: '$error',
-          onRetry: () => ref
-              .read(operationalLotDetailProvider(lotId).notifier)
-              .reload(),
+          onRetry: () =>
+              ref.read(operationalLotDetailProvider(lotId).notifier).reload(),
         ),
         data: (lot) => LayoutBuilder(
           builder: (context, constraints) {
@@ -102,7 +101,10 @@ class OperationalLotDetailScreen extends ConsumerWidget {
   /// Genera e exporta o PDF operacional do checklist a partir dos dados reais
   /// do lote (via controller → service → repositories). O PDF nunca altera o
   /// lote: é uma fotografia do estado atual.
-  Future<void> _generateChecklistPdf(BuildContext context, WidgetRef ref) async {
+  Future<void> _generateChecklistPdf(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
     final result = await ref
         .read(operationalChecklistPdfActionsControllerProvider(lotId).notifier)
         .generateAndExport();
@@ -127,7 +129,10 @@ class OperationalLotDetailScreen extends ConsumerWidget {
     }
   }
 
-  Widget _buildWideColumns({required String lotId, required OperationalLot lot}) {
+  Widget _buildWideColumns({
+    required String lotId,
+    required OperationalLot lot,
+  }) {
     const gap = 16.0;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -239,10 +244,7 @@ class _HeaderCard extends ConsumerWidget {
           ),
           if (lot.eventName != null) ...[
             const SizedBox(height: 12),
-            Text(
-              lot.eventName!,
-              style: AppTextStyles.titleMedium,
-            ),
+            Text(lot.eventName!, style: AppTextStyles.titleMedium),
           ],
           const SizedBox(height: 6),
           Text(

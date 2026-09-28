@@ -19,11 +19,7 @@ class UserFeedbackListScreen extends ConsumerStatefulWidget {
       _UserFeedbackListScreenState();
 }
 
-enum _FeedbackFilter {
-  all,
-  positive,
-  negative,
-}
+enum _FeedbackFilter { all, positive, negative }
 
 class _UserFeedbackListScreenState
     extends ConsumerState<UserFeedbackListScreen> {
@@ -85,9 +81,7 @@ class _UserFeedbackListScreenState
     if (confirmed != true || !mounted) {
       return;
     }
-    await ref
-        .read(userFeedbacksProvider.notifier)
-        .remove(feedback.id);
+    await ref.read(userFeedbacksProvider.notifier).remove(feedback.id);
   }
 
   @override
@@ -95,10 +89,7 @@ class _UserFeedbackListScreenState
     final feedbacksAsync = ref.watch(userFeedbacksProvider);
 
     return Scaffold(
-      appBar: AppPageHeader(
-        title: 'Feedback dos usuários',
-        forceBack: true,
-      ),
+      appBar: AppPageHeader(title: 'Feedback dos usuários', forceBack: true),
       body: feedbacksAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text('$error')),
@@ -111,8 +102,9 @@ class _UserFeedbackListScreenState
               .where((f) => f.reaction == UserFeedbackReaction.positive)
               .length;
           final negativeCount = feedbacks.length - positiveCount;
-          final visible =
-              List.of(feedbacks).where(_matches).toList(growable: false);
+          final visible = List.of(
+            feedbacks,
+          ).where(_matches).toList(growable: false);
 
           if (visible.isEmpty) {
             return ListView(
@@ -129,9 +121,7 @@ class _UserFeedbackListScreenState
                   onChanged: (value) => setState(() => _filter = value),
                 ),
                 const SizedBox(height: 24),
-                const Center(
-                  child: Text('Nenhum feedback para este filtro'),
-                ),
+                const Center(child: Text('Nenhum feedback para este filtro')),
               ],
             );
           }
@@ -163,8 +153,7 @@ class _UserFeedbackListScreenState
   }
 
   Widget _buildFeedbackCard(UserFeedback feedback) {
-    final positive =
-        feedback.reaction == UserFeedbackReaction.positive;
+    final positive = feedback.reaction == UserFeedbackReaction.positive;
     return AppCard(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -215,10 +204,7 @@ class _UserFeedbackListScreenState
           if (feedback.comment != null &&
               feedback.comment!.trim().isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text(
-              feedback.comment!,
-              style: AppTextStyles.bodyMedium,
-            ),
+            Text(feedback.comment!, style: AppTextStyles.bodyMedium),
           ],
         ],
       ),

@@ -101,7 +101,8 @@ Quote sampleQuoteDraft({
     discountCents: 0,
     freightCents: 0,
     totalCents: 0,
-    statusHistory: statusHistory ??
+    statusHistory:
+        statusHistory ??
         [
           QuoteStatusHistoryEntry(
             previousStatus: null,

@@ -9,8 +9,9 @@ import 'assistant_production_write_policy.dart';
 
 /// Registry of production write policies — default deny, unique match.
 class AssistantProductionWritePolicyRegistry {
-  AssistantProductionWritePolicyRegistry(List<AssistantProductionWritePolicy> policies)
-      : _policies = List.unmodifiable(policies) {
+  AssistantProductionWritePolicyRegistry(
+    List<AssistantProductionWritePolicy> policies,
+  ) : _policies = List.unmodifiable(policies) {
     _assertNoActiveDuplicates();
   }
 

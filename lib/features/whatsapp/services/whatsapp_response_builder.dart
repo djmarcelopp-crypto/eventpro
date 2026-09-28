@@ -7,7 +7,7 @@ import '../models/whatsapp_resolution.dart';
 /// D1 — respostas determinísticas do WhatsApp.
 ///
 /// Nenhuma IA generativa: textos fixos baseados apenas em dados reais do
-/// EventPRO (cliente, orçamento, evento). Nunca inventa informação.
+/// OPPERAI (cliente, orçamento, evento). Nunca inventa informação.
 class WhatsAppResponseBuilder {
   const WhatsAppResponseBuilder();
 
@@ -31,9 +31,9 @@ class WhatsAppResponseBuilder {
     return _greetingWords.any(normalized.startsWith);
   }
 
-  /// Saudação de abertura, informando que o atendimento EventPRO está ativo.
+  /// Saudação de abertura, informando que o atendimento OPPERAI está ativo.
   String greeting() {
-    return 'Olá! Este é o atendimento do EventPRO. '
+    return 'Olá! Este é o atendimento do OPPERAI. '
         'Para eu ajudá-lo, informe seu nome ou o assunto '
         '(ex.: orçamento, evento).';
   }
@@ -72,7 +72,7 @@ class WhatsAppResponseBuilder {
         'Se desejar, nossa equipe pode preparar uma proposta para você.';
   }
 
-  /// Status atual do orçamento no EventPRO.
+  /// Status atual do orçamento no OPPERAI.
   String quoteStatus(Quote quote) {
     return 'Seu orçamento ${quote.number} está ${quote.status.label}.';
   }

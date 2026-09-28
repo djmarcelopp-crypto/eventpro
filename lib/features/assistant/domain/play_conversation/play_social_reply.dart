@@ -1,6 +1,7 @@
 import '../../services/assistant_capabilities.dart';
 import '../tool_registry/tool_registry.dart';
 import 'play_conversational_intent.dart';
+import 'play_positioning_context.dart';
 
 /// Natural PT-BR replies for social turns.
 ///
@@ -52,6 +53,7 @@ class PlaySocialReplyComposer {
     required bool introduced,
     required int assistantTurns,
     AssistantCapabilities capabilities = const AssistantCapabilities(),
+    PlayPositioningContext? positioning,
   }) {
     final greeting = greetingFor(now);
     final variant = assistantTurns < 0 ? 0 : assistantTurns;
@@ -61,6 +63,7 @@ class PlaySocialReplyComposer {
       introduced: introduced,
       greeting: greeting,
       capabilities: capabilities,
+      positioning: positioning,
     );
     if (introduced) return body;
     return '$greeting! 👋 $selfIntroduction. $body';
@@ -72,6 +75,7 @@ class PlaySocialReplyComposer {
     required bool introduced,
     required String greeting,
     required AssistantCapabilities capabilities,
+    PlayPositioningContext? positioning,
   }) {
     switch (kind) {
       case PlayConversationalIntentKind.greeting:
@@ -105,6 +109,36 @@ class PlaySocialReplyComposer {
 
       case PlayConversationalIntentKind.smallTalk:
         return 'Sem problema! 👍 Quando precisar, é só falar.';
+
+      case PlayConversationalIntentKind.casual:
+        // CP-2 — laughter and acknowledgement are conversation, never a
+        // capability report. The wording rotates so "kkkk" twice in a row does
+        // not read like a looping bot.
+        return _pick(variant, <String>[
+          '😄 Que bom! Se precisar de mais alguma coisa, é só falar.',
+          '😂 Pois é! Qualquer coisa, estou por aqui.',
+          '👍 Show! Quando quiser ver algo no OPPERAI, é só pedir.',
+        ]);
+
+      case PlayConversationalIntentKind.positioning:
+        // CP-2 — the user decided something about what was shown. Cite the
+        // active window only when the pipeline confirmed it is empty; otherwise
+        // acknowledge without asserting availability we did not verify.
+        final label = (positioning == null || positioning.isEmpty)
+            ? null
+            : positioning.windowLabel.trim();
+        if (label != null) {
+          return _pick(variant, <String>[
+            '😂 Pois é! Pelo menos $label está tranquilo.',
+            '😄 Boa! Então $label está livre.',
+            '👍 Combinado! Aproveita, $label está tranquilo.',
+          ]);
+        }
+        return _pick(variant, <String>[
+          '😂 Pois é! Qualquer coisa, é só chamar.',
+          '😄 Boa! Se precisar de algo, estou por aqui.',
+          '👍 Combinado! Quando quiser, é só falar.',
+        ]);
 
       case PlayConversationalIntentKind.none:
         // Never reached: the pipeline only asks for a social reply when the

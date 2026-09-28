@@ -19,15 +19,19 @@ class VehicleDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final vehicle = ref.watch(vehicleProvider).value
+    final vehicle = ref
+        .watch(vehicleProvider)
+        .value
         ?.where((item) => item.id == vehicleId)
         .firstOrNull;
     final typeName = vehicle == null
         ? null
-        : ref.watch(vehicleTypeProvider).value
-            ?.where((type) => type.id == vehicle.vehicleTypeId)
-            .map((type) => type.name)
-            .firstOrNull;
+        : ref
+              .watch(vehicleTypeProvider)
+              .value
+              ?.where((type) => type.id == vehicle.vehicleTypeId)
+              .map((type) => type.name)
+              .firstOrNull;
 
     if (vehicle == null) {
       return Scaffold(
@@ -45,8 +49,7 @@ class VehicleDetailScreen extends ConsumerWidget {
           IconButton(
             key: const Key('vehicle_detail_edit'),
             icon: const Icon(Icons.edit_outlined),
-            onPressed: () =>
-                context.push(AppRoutes.vehicleEdit(vehicle.id)),
+            onPressed: () => context.push(AppRoutes.vehicleEdit(vehicle.id)),
           ),
         ],
       ),

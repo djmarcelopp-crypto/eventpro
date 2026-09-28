@@ -169,10 +169,7 @@ void main() {
       expect(result.availableQuantity, 0);
       expect(result.level, EquipmentAvailabilityLevel.unavailable);
       expect(result.conflicts, hasLength(2));
-      expect(
-        result.conflicts.map((c) => c.quoteId).toSet(),
-        {'q1', 'q2'},
-      );
+      expect(result.conflicts.map((c) => c.quoteId).toSet(), {'q1', 'q2'});
       final conflictQ2 = result.conflicts.firstWhere((c) => c.quoteId == 'q2');
       expect(conflictQ2.requestedQuantity, 3);
       expect(conflictQ2.availableQuantity, 1); // 5 - 4 from q1
@@ -198,11 +195,7 @@ void main() {
           line(id: 'l2', quoteId: 'q2', equipmentId: 'eq-1', quantity: 5),
           line(id: 'l3', quoteId: 'q3', equipmentId: 'eq-1', quantity: 5),
         ],
-        quotesById: {
-          'q1': approved,
-          'q2': cancelled,
-          'q3': rejected,
-        },
+        quotesById: {'q1': approved, 'q2': cancelled, 'q3': rejected},
       );
 
       expect(result.reservedQuantity, 2);
@@ -276,12 +269,7 @@ void main() {
           equipment(id: 'eq-full', totalQuantity: 3),
         ],
         quoteEquipment: [
-          line(
-            id: 'l1',
-            quoteId: 'q1',
-            equipmentId: 'eq-partial',
-            quantity: 4,
-          ),
+          line(id: 'l1', quoteId: 'q1', equipmentId: 'eq-partial', quantity: 4),
           line(id: 'l2', quoteId: 'q1', equipmentId: 'eq-full', quantity: 3),
         ],
         quotes: [quote(id: 'q1', eventDate: DateTime(2026, 8, 1))],

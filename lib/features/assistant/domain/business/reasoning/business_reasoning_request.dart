@@ -1,19 +1,10 @@
 import 'business_reasoning_metadata.dart';
 
 /// Known quote lifecycle states for rule evaluation (no ERP enum coupling).
-enum BusinessReasoningQuoteStatus {
-  unknown,
-  draft,
-  open,
-  closed,
-}
+enum BusinessReasoningQuoteStatus { unknown, draft, open, closed }
 
 /// Known contract lifecycle states for rule evaluation.
-enum BusinessReasoningContractStatus {
-  unknown,
-  active,
-  cancelled,
-}
+enum BusinessReasoningContractStatus { unknown, active, cancelled }
 
 /// Immutable facts bag for deterministic Business Reasoning (AI-023).
 ///
@@ -70,25 +61,25 @@ class BusinessReasoningRequest {
   final BusinessReasoningMetadata metadata;
 
   Map<String, Object?> toDeterministicMap() => {
-        'requestId': requestId,
-        'intentLabel': intentLabel,
-        'commandIds': commandIds,
-        'capabilityIds': capabilityIds,
-        'clientId': clientId,
-        'clientLabel': clientLabel,
-        'clientCandidateCount': clientCandidateCount,
-        'clientFound': clientFound,
-        'eventId': eventId,
-        'eventFound': eventFound,
-        'quoteId': quoteId,
-        'quoteStatus': quoteStatus.name,
-        'contractId': contractId,
-        'contractStatus': contractStatus.name,
-        'missingRequiredFields': missingRequiredFields,
-        'pendingDependencies': pendingDependencies,
-        'conflictingCommandIds': conflictingCommandIds,
-        'requiresConfirmation': requiresConfirmation,
-        'gatewayAmbiguous': gatewayAmbiguous,
-        'metadata': metadata.toDeterministicMap(),
-      };
+    'requestId': requestId,
+    'intentLabel': intentLabel,
+    'commandIds': commandIds,
+    'capabilityIds': capabilityIds,
+    'clientId': clientId,
+    'clientLabel': clientLabel,
+    'clientCandidateCount': clientCandidateCount,
+    'clientFound': clientFound,
+    'eventId': eventId,
+    'eventFound': eventFound,
+    'quoteId': quoteId,
+    'quoteStatus': quoteStatus.name,
+    'contractId': contractId,
+    'contractStatus': contractStatus.name,
+    'missingRequiredFields': missingRequiredFields,
+    'pendingDependencies': pendingDependencies,
+    'conflictingCommandIds': conflictingCommandIds,
+    'requiresConfirmation': requiresConfirmation,
+    'gatewayAmbiguous': gatewayAmbiguous,
+    'metadata': metadata.toDeterministicMap(),
+  };
 }

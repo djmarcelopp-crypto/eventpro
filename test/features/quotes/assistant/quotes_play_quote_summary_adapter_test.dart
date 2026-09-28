@@ -15,10 +15,7 @@ void main() {
     late FakeQuoteRepository repository;
     late QuotesPlayQuoteSummaryAdapter adapter;
 
-    AssistantCapabilities caps({
-      bool plan = true,
-      bool execute = true,
-    }) =>
+    AssistantCapabilities caps({bool plan = true, bool execute = true}) =>
         AssistantCapabilities(
           canPlanStructuredQuoteRead: plan,
           canExecuteStructuredQuoteRead: execute,
@@ -84,10 +81,7 @@ void main() {
 
     test('partial omits absent fields', () async {
       await repository.insert(
-        sampleQuoteDraft(
-          id: 'q-partial',
-          createdAt: DateTime(2026, 2, 1),
-        ),
+        sampleQuoteDraft(id: 'q-partial', createdAt: DateTime(2026, 2, 1)),
       );
       final result = await adapter.lookupByPublicNumber(
         publicNumber: 'ORC-2026-0001',

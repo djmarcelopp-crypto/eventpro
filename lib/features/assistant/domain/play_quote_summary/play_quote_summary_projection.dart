@@ -17,16 +17,10 @@ class PlayQuoteSummaryItem {
     if (trimmedQuantity.isEmpty) {
       throw ArgumentError.value(quantity, 'quantity', 'must be non-empty');
     }
-    return PlayQuoteSummaryItem._(
-      name: trimmedName,
-      quantity: trimmedQuantity,
-    );
+    return PlayQuoteSummaryItem._(name: trimmedName, quantity: trimmedQuantity);
   }
 
-  const PlayQuoteSummaryItem._({
-    required this.name,
-    required this.quantity,
-  });
+  const PlayQuoteSummaryItem._({required this.name, required this.quantity});
 
   final String name;
   final String quantity;

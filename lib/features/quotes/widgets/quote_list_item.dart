@@ -10,11 +10,7 @@ import 'quote_status_badge.dart';
 /// client name and status on the top line, quote number as a gold eyebrow,
 /// event summary below, and total/validity on the right with a chevron.
 class QuoteListItem extends StatelessWidget {
-  const QuoteListItem({
-    super.key,
-    required this.quote,
-    this.onTap,
-  });
+  const QuoteListItem({super.key, required this.quote, this.onTap});
 
   final Quote quote;
   final VoidCallback? onTap;
@@ -114,9 +110,6 @@ class QuoteListItem extends StatelessWidget {
       ),
     );
 
-    return KeyedSubtree(
-      key: Key('quote_list_item_${quote.id}'),
-      child: row,
-    );
+    return KeyedSubtree(key: Key('quote_list_item_${quote.id}'), child: row);
   }
 }

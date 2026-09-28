@@ -33,9 +33,7 @@ class FinancialCategoryService {
   Future<FinancialCategoryWriteResult> create(FinancialCategory draft) async {
     final fieldsResult = FinancialCategoryValidator.validate(draft);
     if (!fieldsResult.isValid) {
-      return FinancialCategoryWriteResult.validationFailed(
-        fieldsResult.errors,
-      );
+      return FinancialCategoryWriteResult.validationFailed(fieldsResult.errors);
     }
 
     final category = draft.copyWith(id: _uuid.v7(), createdAt: _clock());
@@ -58,9 +56,7 @@ class FinancialCategoryService {
 
     final fieldsResult = FinancialCategoryValidator.validate(category);
     if (!fieldsResult.isValid) {
-      return FinancialCategoryWriteResult.validationFailed(
-        fieldsResult.errors,
-      );
+      return FinancialCategoryWriteResult.validationFailed(fieldsResult.errors);
     }
 
     final updated = category.copyWith(
@@ -85,9 +81,7 @@ class FinancialCategoryService {
     }
 
     final entries = await _entryRepository.listAll();
-    final usageCount = entries
-        .where((entry) => entry.categoryId == id)
-        .length;
+    final usageCount = entries.where((entry) => entry.categoryId == id).length;
     if (usageCount > 0) {
       return FinancialCategoryDeleteResult(
         status: FinancialCategoryDeleteStatus.blockedByUsage,

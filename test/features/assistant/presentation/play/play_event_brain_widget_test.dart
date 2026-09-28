@@ -3,6 +3,8 @@ import 'package:eventpro/features/assistant/services/assistant_capabilities.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'play_reply_expectations.dart';
+
 void main() {
   group('FEATURE-009 Event Brain widgets', () {
     final now = DateTime.utc(2026, 7, 23, 19);
@@ -145,7 +147,7 @@ void main() {
         ),
       );
       expect(find.textContaining('Qual é a situação geral?'), findsNothing);
-      expect(find.text('Fale ou digite o que precisa…'), findsOneWidget);
+      expect(find.text('Pergunte qualquer coisa'), findsOneWidget);
     });
 
     testWidgets('10 pipeline reply', (tester) async {
@@ -159,8 +161,9 @@ void main() {
       );
       await c.send('Qual é a situação geral?');
       await tester.pumpAndSettle();
-      expect(c.messages.last.text, contains('Event Brain'));
-      expect(c.messages.last.text, contains('Nenhuma ação automática'));
+      // FASE CONVERSACIONAL — a leitura geral chega à conversa sem o nome do
+      // módulo ("Event Brain — resumo: …").
+      expectReplyHasSubstance(c.messages.last.text, reason: 'event brain');
       c.dispose();
     });
 
@@ -286,7 +289,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(c.brain!.summary, isNotNull);
-      expect(c.messages.last.text, contains('Nenhuma ação automática'));
+      expectConversationalReply(c.messages.last.text);
       c.dispose();
     });
 

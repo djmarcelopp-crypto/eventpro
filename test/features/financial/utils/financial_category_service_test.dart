@@ -95,9 +95,7 @@ void main() {
         await categoryRepository.insert(existing);
         final service = buildService();
 
-        final result = await service.update(
-          existing.copyWith(name: '   '),
-        );
+        final result = await service.update(existing.copyWith(name: '   '));
 
         expect(result.status, FinancialCategoryWriteStatus.validationFailed);
         expect(

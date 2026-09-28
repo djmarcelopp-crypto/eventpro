@@ -198,6 +198,40 @@ class LocalContextMemoryEngine {
     return _resolver.resolve(sourceText: sourceText, session: _session!);
   }
 
+  static const Set<String> _contextStopwords = {
+    'o',
+    'a',
+    'os',
+    'as',
+    'um',
+    'uma',
+    'uns',
+    'umas',
+    'do',
+    'da',
+    'dos',
+    'das',
+    'de',
+    'no',
+    'na',
+    'nos',
+    'nas',
+    'em',
+    'para',
+    'pro',
+    'pra',
+    'com',
+    'sem',
+    'por',
+    'sobre',
+    'entre',
+    'ate',
+    'até',
+    'e',
+    'ou',
+    'se',
+  };
+
   ContextEntity? _parseLabeled(
     String text,
     List<String> labels,
@@ -207,7 +241,9 @@ class LocalContextMemoryEngine {
       final re = RegExp('$label\\s*[:=]\\s*([^;\\n,.]+)', caseSensitive: false);
       final m = re.firstMatch(text);
       final v = m?.group(1)?.trim();
-      if (v != null && v.isNotEmpty) {
+      if (v != null &&
+          v.isNotEmpty &&
+          !_contextStopwords.contains(v.toLowerCase())) {
         return ContextEntity(
           id: '${kind.name}-${v.toLowerCase().replaceAll(' ', '-')}',
           kind: kind,
@@ -223,15 +259,7 @@ class LocalContextMemoryEngine {
       final v2 = m2?.group(1)?.trim();
       if (v2 != null &&
           v2.isNotEmpty &&
-          !const {
-            'do',
-            'da',
-            'de',
-            'o',
-            'a',
-            'um',
-            'uma',
-          }.contains(v2.toLowerCase())) {
+          !_contextStopwords.contains(v2.toLowerCase())) {
         return ContextEntity(
           id: '${kind.name}-${v2.toLowerCase()}',
           kind: kind,

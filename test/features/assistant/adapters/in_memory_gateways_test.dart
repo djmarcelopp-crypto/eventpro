@@ -48,9 +48,7 @@ void main() {
         const InMemoryClientRecord(identifier: 'a', displayName: 'Ana'),
       ];
       final gateway = InMemoryClientGateway(seed: seed);
-      seed.add(
-        const InMemoryClientRecord(identifier: 'b', displayName: 'Bia'),
-      );
+      seed.add(const InMemoryClientRecord(identifier: 'b', displayName: 'Bia'));
       final response = gateway.searchClient(
         const AssistantModuleRequest(
           id: 'r2',
@@ -105,9 +103,7 @@ void main() {
       final facade = LocalAssistantGateway(
         clients: InMemoryClientGateway(),
         inventory: InMemoryInventoryGateway(
-          seed: const [
-            InMemoryInventoryRecord(identifier: 'i1', name: 'Som'),
-          ],
+          seed: const [InMemoryInventoryRecord(identifier: 'i1', name: 'Som')],
         ),
         team: InMemoryTeamGateway(
           seed: const [
@@ -120,7 +116,10 @@ void main() {
         ),
       );
 
-      expect(facade.isRegistered(AssistantModuleCapability.searchClient), isTrue);
+      expect(
+        facade.isRegistered(AssistantModuleCapability.searchClient),
+        isTrue,
+      );
       expect(
         facade.isRegistered(AssistantModuleCapability.checkSchedule),
         isFalse,

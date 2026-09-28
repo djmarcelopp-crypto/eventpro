@@ -107,24 +107,25 @@ class _OperationalLotFiltersBarState extends State<OperationalLotFiltersBar> {
                   color: AppColors.white,
                 ),
               );
-              final statusField = DropdownButtonFormField<OperationalLotStatus?>(
-                key: const Key('operational_lots_filter_status'),
-                initialValue: filters.status,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Status'),
-                items: [
-                  const DropdownMenuItem<OperationalLotStatus?>(
-                    value: null,
-                    child: Text('Todos'),
-                  ),
-                  for (final status in OperationalLotStatus.values)
-                    DropdownMenuItem<OperationalLotStatus?>(
-                      value: status,
-                      child: Text(status.label),
-                    ),
-                ],
-                onChanged: widget.onStatusChanged,
-              );
+              final statusField =
+                  DropdownButtonFormField<OperationalLotStatus?>(
+                    key: const Key('operational_lots_filter_status'),
+                    initialValue: filters.status,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Status'),
+                    items: [
+                      const DropdownMenuItem<OperationalLotStatus?>(
+                        value: null,
+                        child: Text('Todos'),
+                      ),
+                      for (final status in OperationalLotStatus.values)
+                        DropdownMenuItem<OperationalLotStatus?>(
+                          value: status,
+                          child: Text(status.label),
+                        ),
+                    ],
+                    onChanged: widget.onStatusChanged,
+                  );
 
               if (constraints.maxWidth >= 700) {
                 return Row(

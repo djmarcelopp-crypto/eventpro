@@ -56,9 +56,35 @@ void main() {
     });
 
     test('empty quote has null status', () {
-      final summary = QuoteInvoiceSummary(quoteId: 'quote-1', invoices: const []);
+      final summary = QuoteInvoiceSummary(
+        quoteId: 'quote-1',
+        invoices: const [],
+      );
       expect(summary.hasInvoices, isFalse);
       expect(summary.latestStatus, isNull);
+    });
+
+    test('estornada não é cancelável nem entra no faturado', () {
+      final summary = QuoteInvoiceSummary(
+        quoteId: 'quote-1',
+        invoices: [
+          buildInvoice(
+            id: 'inv-r',
+            status: InvoiceStatus.reversed,
+            totalCents: 1000,
+            createdAt: now.add(const Duration(hours: 1)),
+          ),
+          buildInvoice(
+            id: 'inv-2',
+            status: InvoiceStatus.issued,
+            totalCents: 2000,
+          ),
+        ],
+      );
+
+      expect(summary.hasPaid, isFalse);
+      expect(summary.hasCancellable, isTrue);
+      expect(summary.totalBilledCents, 2000);
     });
   });
 }

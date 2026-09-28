@@ -24,17 +24,18 @@ class QuotesPlayQuoteSummaryAdapter implements PlayQuoteSummaryPort {
     LocalAssistantReadPlanner? planner,
     DateTime Function()? clock,
     AssistantModuleDataSource dataSource = AssistantModuleDataSource.erp,
-  })  : _clock = clock ?? DateTime.now,
-        _planner = planner ?? const LocalAssistantReadPlanner(),
-        _coordinator = coordinator ?? LocalAssistantReadCoordinator(clock: clock),
-        _gateway = LocalAssistantReadGateway(
-          quoteAdapter: QuoteAssistantReadAdapter(
-            QuoteQueryService(repository),
-            clock: clock,
-            dataSource: dataSource,
-          ),
-          clock: clock,
-        );
+  }) : _clock = clock ?? DateTime.now,
+       _planner = planner ?? const LocalAssistantReadPlanner(),
+       _coordinator =
+           coordinator ?? LocalAssistantReadCoordinator(clock: clock),
+       _gateway = LocalAssistantReadGateway(
+         quoteAdapter: QuoteAssistantReadAdapter(
+           QuoteQueryService(repository),
+           clock: clock,
+           dataSource: dataSource,
+         ),
+         clock: clock,
+       );
 
   final DateTime Function() _clock;
   final LocalAssistantReadPlanner _planner;

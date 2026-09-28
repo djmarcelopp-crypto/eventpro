@@ -42,22 +42,24 @@ class LocalAssistantWriteCoordinator implements AssistantWriteCoordinator {
     AssistantProductionWritePolicyRegistry? policyRegistry,
     AssistantWriteObserver? observer,
     DateTime Function()? clock,
-  })  : _authorizer = authorizer ?? const LocalAssistantWriteAuthorizer(),
-        _validator = validator ??
-            LocalAssistantWriteValidator(
-              authorizer: authorizer ?? const LocalAssistantWriteAuthorizer(),
-            ),
-        _idempotency = idempotencyService ?? LocalAssistantIdempotencyService(),
-        _policies = policyRegistry ??
-            AssistantProductionWritePolicyRegistry(const [
-              QuoteDraftProductionPolicy(),
-              EventProductionPolicy(),
-              CustomerProductionPolicy(),
-            ]),
-        _observer = SafeAssistantWriteObserver(
-          observer ?? const NoOpAssistantWriteObserver(),
-        ),
-        _clock = clock ?? DateTime.now;
+  }) : _authorizer = authorizer ?? const LocalAssistantWriteAuthorizer(),
+       _validator =
+           validator ??
+           LocalAssistantWriteValidator(
+             authorizer: authorizer ?? const LocalAssistantWriteAuthorizer(),
+           ),
+       _idempotency = idempotencyService ?? LocalAssistantIdempotencyService(),
+       _policies =
+           policyRegistry ??
+           AssistantProductionWritePolicyRegistry(const [
+             QuoteDraftProductionPolicy(),
+             EventProductionPolicy(),
+             CustomerProductionPolicy(),
+           ]),
+       _observer = SafeAssistantWriteObserver(
+         observer ?? const NoOpAssistantWriteObserver(),
+       ),
+       _clock = clock ?? DateTime.now;
 
   final AssistantWriteValidator _validator;
   final AssistantWriteAuthorizer _authorizer;
@@ -101,7 +103,7 @@ class LocalAssistantWriteCoordinator implements AssistantWriteCoordinator {
           executed: false,
           mutatedErp: false,
           summary:
-              '${preparation.writeResult.summary} Nenhuma alteração foi realizada no EventPRO.',
+              '${preparation.writeResult.summary} Nenhuma alteração foi realizada no OPPERAI.',
         ),
         writeWarnings: [
           ...preparation.writeWarnings,
@@ -145,7 +147,8 @@ class LocalAssistantWriteCoordinator implements AssistantWriteCoordinator {
     );
 
     if (!policyDecision.allowed) {
-      final failure = policyDecision.failure ??
+      final failure =
+          policyDecision.failure ??
           const AssistantWriteFailure(
             code: AssistantWriteFailureCode.productionNotAllowed,
             message: 'Production negada pela policy',
@@ -192,7 +195,8 @@ class LocalAssistantWriteCoordinator implements AssistantWriteCoordinator {
         finishedAt: finishedAt,
         policyName: policyDecision.policyName,
         adapterName: adapterName,
-        outcome: idemBegin.decision ==
+        outcome:
+            idemBegin.decision ==
                 AssistantIdempotencyBeginDecision.replayCompleted
             ? AssistantWriteOutcomeCategory.idempotentReplay
             : AssistantWriteOutcomeCategory.blocked,
@@ -207,12 +211,14 @@ class LocalAssistantWriteCoordinator implements AssistantWriteCoordinator {
       operation: request.operation,
       target: request.target,
       requestedState: request.requestedState,
-      clientDisplayName: request.attributes['clientDisplayName'] ??
+      clientDisplayName:
+          request.attributes['clientDisplayName'] ??
           request.attributes['clientName'] ??
           '',
       clientType: request.attributes['clientType'] ?? 'individual',
       notes: request.attributes['notes'] ?? '',
-      lineItemName: request.attributes['lineItemName'] ??
+      lineItemName:
+          request.attributes['lineItemName'] ??
           request.attributes['keywords']?.split(',').firstOrNull ??
           'Item (assistente)',
       lineItemUnit: request.attributes['lineItemUnit'] ?? 'un',
@@ -249,8 +255,9 @@ class LocalAssistantWriteCoordinator implements AssistantWriteCoordinator {
       adapterName: adapterName,
       outcome: outcome,
       transactionStatus: adapterResult.transactionStatus,
-      lifecycleStatus: (await _idempotency.findByKey(request.idempotencyKey!))
-          ?.status,
+      lifecycleStatus: (await _idempotency.findByKey(
+        request.idempotencyKey!,
+      ))?.status,
     );
     _emitObservation(audit);
     return preparation.copyWith(writeAudit: audit);
@@ -293,7 +300,8 @@ class LocalAssistantWriteCoordinator implements AssistantWriteCoordinator {
       warnings.add('idempotency key ausente ou inválida');
     }
 
-    final accepted = validation.valid &&
+    final accepted =
+        validation.valid &&
         validation.blockedConstraints.isEmpty &&
         !blockedByContext &&
         authorization != AssistantWriteAuthorizationStatus.denied &&
@@ -366,7 +374,8 @@ class LocalAssistantWriteCoordinator implements AssistantWriteCoordinator {
     }
     await _idempotency.fail(
       key,
-      code: adapterResult.failure?.code ??
+      code:
+          adapterResult.failure?.code ??
           AssistantWriteFailureCode.serviceFailure,
       message: adapterResult.failure?.message ?? adapterResult.summary,
     );
@@ -398,8 +407,8 @@ class LocalAssistantWriteCoordinator implements AssistantWriteCoordinator {
         ],
       );
     }
-    final code = idemBegin.decision ==
-            AssistantIdempotencyBeginDecision.blockedUncertain
+    final code =
+        idemBegin.decision == AssistantIdempotencyBeginDecision.blockedUncertain
         ? AssistantWriteFailureCode.uncertainOutcome
         : AssistantWriteFailureCode.duplicateOperation;
     return preparation.copyWith(
@@ -425,7 +434,7 @@ class LocalAssistantWriteCoordinator implements AssistantWriteCoordinator {
   ) {
     final successMessage = adapterResult.executed
         ? 'O orçamento foi criado em estado Draft. '
-            'Nenhuma aprovação, envio ou faturamento ocorreu.'
+              'Nenhuma aprovação, envio ou faturamento ocorreu.'
         : adapterResult.summary;
 
     return preparation.copyWith(
@@ -443,10 +452,7 @@ class LocalAssistantWriteCoordinator implements AssistantWriteCoordinator {
         summary: successMessage,
         rejectionReason: adapterResult.failure?.message,
       ),
-      writeWarnings: [
-        ...preparation.writeWarnings,
-        ...adapterResult.warnings,
-      ],
+      writeWarnings: [...preparation.writeWarnings, ...adapterResult.warnings],
     );
   }
 
@@ -484,8 +490,8 @@ class LocalAssistantWriteCoordinator implements AssistantWriteCoordinator {
       confirmationStatus: confirmationSatisfied
           ? AssistantConfirmationStatus.providedValid
           : (context.policy.requireConfirmationForWrites
-              ? AssistantConfirmationStatus.requiredMissing
-              : AssistantConfirmationStatus.notRequired),
+                ? AssistantConfirmationStatus.requiredMissing
+                : AssistantConfirmationStatus.notRequired),
       startedAt: startedAt.toUtc(),
       finishedAt: finishedAt.toUtc(),
       durationMs: duration < 0 ? 0 : duration,

@@ -75,8 +75,7 @@ void main() {
             referenceUri: 'a',
             fileName: 'contrato-cliente.pdf',
           ),
-        ))
-            .documentType,
+        )).documentType,
         AssistantDocumentType.contract,
       );
       expect(
@@ -85,8 +84,7 @@ void main() {
             referenceUri: 'b',
             fileName: 'orcamento-evento.pdf',
           ),
-        ))
-            .documentType,
+        )).documentType,
         AssistantDocumentType.quote,
       );
       expect(
@@ -95,8 +93,7 @@ void main() {
             referenceUri: 'c',
             fileName: 'comprovante-pix.png',
           ),
-        ))
-            .documentType,
+        )).documentType,
         AssistantDocumentType.receipt,
       );
     });
@@ -129,27 +126,26 @@ void main() {
       expect(result.document.documentType, AssistantDocumentType.contract);
       expect(
         result.signals.map((s) => s.code),
-        containsAll([
-          'document_looks_like_contract',
-          'signature_detected',
-        ]),
+        containsAll(['document_looks_like_contract', 'signature_detected']),
       );
       expect(observer.records, isNotEmpty);
       expect(observer.records.first.correlationId, 'corr-v');
     });
 
-    test('unknown input yields low confidence without inventing critical data',
-        () async {
-      final engine = LocalMockVisionEngine(clock: clock);
-      final result = await engine.analyze(req('arquivo-xyz.bin'));
-      expect(result.confidence, AssistantVisionConfidence.low);
-      expect(result.document.documentType, AssistantDocumentType.unknown);
-      expect(
-        result.signals.map((s) => s.code),
-        contains('unknown_low_confidence'),
-      );
-      expect(result.document.fields, isEmpty);
-    });
+    test(
+      'unknown input yields low confidence without inventing critical data',
+      () async {
+        final engine = LocalMockVisionEngine(clock: clock);
+        final result = await engine.analyze(req('arquivo-xyz.bin'));
+        expect(result.confidence, AssistantVisionConfidence.low);
+        expect(result.document.documentType, AssistantDocumentType.unknown);
+        expect(
+          result.signals.map((s) => s.code),
+          contains('unknown_low_confidence'),
+        );
+        expect(result.document.fields, isEmpty);
+      },
+    );
 
     test('invalid reference returns standardized error', () async {
       final engine = LocalMockVisionEngine(clock: clock);
@@ -250,10 +246,7 @@ void main() {
     });
 
     test('capability factory enables vision engine', () {
-      expect(
-        AssistantCapabilities.localDefaults().canUseVisionEngine,
-        isFalse,
-      );
+      expect(AssistantCapabilities.localDefaults().canUseVisionEngine, isFalse);
       expect(
         AssistantCapabilities.localVisionEngine().canUseVisionEngine,
         isTrue,

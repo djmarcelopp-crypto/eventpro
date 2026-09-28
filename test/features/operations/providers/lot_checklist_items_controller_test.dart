@@ -57,8 +57,9 @@ void main() {
     test('lote sem checklist retorna lista vazia', () async {
       lotRepository.insert(buildOperationalLot(id: 'lot-1'));
 
-      final items =
-          await container.read(lotChecklistItemsProvider('lot-1').future);
+      final items = await container.read(
+        lotChecklistItemsProvider('lot-1').future,
+      );
 
       expect(items, isEmpty);
     });
@@ -73,8 +74,10 @@ void main() {
           .markDone(itemId: 'lci-1');
 
       expect(result.isSuccess, isTrue);
-      final item =
-          container.read(lotChecklistItemsProvider('lot-1')).value!.first;
+      final item = container
+          .read(lotChecklistItemsProvider('lot-1'))
+          .value!
+          .first;
       expect(item.isDone, isTrue);
       expect(item.completedAt, fixedNow);
       expect((await checklistItemRepository.findById('lci-1'))!.isDone, isTrue);
@@ -88,8 +91,10 @@ void main() {
           .read(lotChecklistItemsProvider('lot-1').notifier)
           .markDone(itemId: 'lci-1', completedAt: completedAt);
 
-      final item =
-          container.read(lotChecklistItemsProvider('lot-1')).value!.first;
+      final item = container
+          .read(lotChecklistItemsProvider('lot-1'))
+          .value!
+          .first;
       expect(item.completedAt, completedAt);
     });
 
@@ -101,8 +106,10 @@ void main() {
           .markUndone(itemId: 'lci-1');
 
       expect(result.isSuccess, isTrue);
-      final item =
-          container.read(lotChecklistItemsProvider('lot-1')).value!.first;
+      final item = container
+          .read(lotChecklistItemsProvider('lot-1'))
+          .value!
+          .first;
       expect(item.isDone, isFalse);
       expect(item.completedAt, isNull);
     });
@@ -174,8 +181,9 @@ void main() {
           .read(lotChecklistItemsProvider('lot-1').notifier)
           .markDone(itemId: 'lci-1');
 
-      final progress =
-          await container.read(operationalLotProgressProvider('lot-1').future);
+      final progress = await container.read(
+        operationalLotProgressProvider('lot-1').future,
+      );
 
       expect(progress.checklistDone, 2);
       expect(progress.checklistTotal, 2);

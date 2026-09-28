@@ -5,10 +5,7 @@ import '../../../core/widgets/app_text_field.dart';
 import '../models/team_member.dart';
 
 class QuoteTeamAddDraft {
-  const QuoteTeamAddDraft({
-    required this.teamMemberId,
-    this.notes,
-  });
+  const QuoteTeamAddDraft({required this.teamMemberId, this.notes});
 
   final String teamMemberId;
   final String? notes;
@@ -21,8 +18,7 @@ Future<QuoteTeamAddDraft?> showQuoteTeamAddDialog({
 }) {
   final available = members
       .where(
-        (member) =>
-            member.isActive && !excludeMemberIds.contains(member.id),
+        (member) => member.isActive && !excludeMemberIds.contains(member.id),
       )
       .toList(growable: false);
 
@@ -84,10 +80,7 @@ class _QuoteTeamAddDialogState extends State<QuoteTeamAddDialog> {
               decoration: const InputDecoration(labelText: 'Colaborador'),
               items: [
                 for (final member in widget.members)
-                  DropdownMenuItem(
-                    value: member.id,
-                    child: Text(member.name),
-                  ),
+                  DropdownMenuItem(value: member.id, child: Text(member.name)),
               ],
               validator: (value) {
                 if (value == null || value.isEmpty) {

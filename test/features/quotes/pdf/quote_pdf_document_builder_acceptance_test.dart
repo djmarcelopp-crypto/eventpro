@@ -27,7 +27,8 @@ void main() {
         companySnapshot: companySnapshot ?? sampleCompanySnapshot(),
       ).copyWith(
         number: 'ORC-2026-0001',
-        clientSnapshot: clientSnapshot ??
+        clientSnapshot:
+            clientSnapshot ??
             QuoteClientSnapshot.fromClient(
               Client(
                 id: 'client-pf',
@@ -74,7 +75,10 @@ void main() {
         data.acceptanceSection!.disclaimerText,
         QuotePdfFormatter.acceptanceDisclaimerText,
       );
-      expect(data.acceptanceSection!.disclaimerText, isNot(contains('Aprovado')));
+      expect(
+        data.acceptanceSection!.disclaimerText,
+        isNot(contains('Aprovado')),
+      );
     });
 
     test('Enviado PJ usa razão social e CNPJ do snapshot', () {
@@ -90,9 +94,7 @@ void main() {
         ),
       );
 
-      final data = buildSuccess(
-        buildQuote(clientSnapshot: client),
-      ).data;
+      final data = buildSuccess(buildQuote(clientSnapshot: client)).data;
 
       expect(data.acceptanceSection!.contractorBlock.identificationLines, [
         'Festas Premium Eventos LTDA',
@@ -103,9 +105,7 @@ void main() {
 
     test('Enviado ignora approvedAt mesmo quando preenchido', () {
       final data = buildSuccess(
-        buildQuote(
-          approvedAt: DateTime(2026, 7, 13, 14, 30),
-        ),
+        buildQuote(approvedAt: DateTime(2026, 7, 13, 14, 30)),
       ).data;
 
       expect(data.acceptanceSection, isNotNull);
@@ -129,9 +129,9 @@ void main() {
 
     test('Aprovado sem approvedAt omite linha operacional', () {
       final data = buildSuccess(
-        buildQuote(status: QuoteStatus.approved).copyWith(
-          clearApprovedAt: true,
-        ),
+        buildQuote(
+          status: QuoteStatus.approved,
+        ).copyWith(clearApprovedAt: true),
       ).data;
 
       expect(data.acceptanceSection, isNotNull);
@@ -162,14 +162,9 @@ void main() {
         capturedAt: DateTime(2026, 7, 13),
       );
 
-      final data = buildSuccess(
-        buildQuote(companySnapshot: company),
-      ).data;
+      final data = buildSuccess(buildQuote(companySnapshot: company)).data;
 
-      expect(
-        data.acceptanceSection!.contracteeBlock.roleLabel,
-        'Contratada',
-      );
+      expect(data.acceptanceSection!.contracteeBlock.roleLabel, 'Contratada');
       expect(data.acceptanceSection!.contracteeBlock.identificationLines, [
         'Marcelo PP Festas LTDA',
         'CNPJ 11.222.333/0001-81',
@@ -193,9 +188,7 @@ void main() {
         capturedAt: DateTime(2026, 7, 13),
       );
 
-      final data = buildSuccess(
-        buildQuote(companySnapshot: company),
-      ).data;
+      final data = buildSuccess(buildQuote(companySnapshot: company)).data;
 
       expect(data.acceptanceSection!.contracteeBlock.identificationLines, [
         'Marcelo PP Festas LTDA',
@@ -220,27 +213,19 @@ void main() {
       );
 
       final data = buildSuccess(
-        buildQuote(
-          clientSnapshot: client,
-          companySnapshot: company,
-        ),
+        buildQuote(clientSnapshot: client, companySnapshot: company),
       ).data;
 
-      expect(
-        data.acceptanceSection!.contractorBlock.identificationLines,
-        ['Maria Silva'],
-      );
-      expect(
-        data.acceptanceSection!.contracteeBlock.identificationLines,
-        ['Marcelo PP Festas LTDA'],
-      );
+      expect(data.acceptanceSection!.contractorBlock.identificationLines, [
+        'Maria Silva',
+      ]);
+      expect(data.acceptanceSection!.contracteeBlock.identificationLines, [
+        'Marcelo PP Festas LTDA',
+      ]);
     });
 
     test('Recusado e Cancelado não montam acceptanceSection', () {
-      for (final status in [
-        QuoteStatus.rejected,
-        QuoteStatus.cancelled,
-      ]) {
+      for (final status in [QuoteStatus.rejected, QuoteStatus.cancelled]) {
         final data = buildSuccess(buildQuote(status: status)).data;
         expect(data.acceptanceSection, isNull, reason: status.name);
       }
@@ -257,16 +242,19 @@ void main() {
       expect(data.acceptanceSection!.approvedAtLabel, isNull);
     });
 
-    test('internalNotes não aparece no document data nem na seção de aceite', () {
-      final data = buildSuccess(
-        buildQuote(internalNotes: 'Segredo interno do time'),
-      ).data;
-      final acceptance = data.acceptanceSection!;
+    test(
+      'internalNotes não aparece no document data nem na seção de aceite',
+      () {
+        final data = buildSuccess(
+          buildQuote(internalNotes: 'Segredo interno do time'),
+        ).data;
+        final acceptance = data.acceptanceSection!;
 
-      expect(data.proposalNotes, isNull);
-      expect(acceptance.declarationText, isNot(contains('Segredo interno')));
-      expect(acceptance.disclaimerText, isNot(contains('Segredo interno')));
-    });
+        expect(data.proposalNotes, isNull);
+        expect(acceptance.declarationText, isNot(contains('Segredo interno')));
+        expect(acceptance.disclaimerText, isNot(contains('Segredo interno')));
+      },
+    );
 
     test('local e data permanecem em branco no template fixo', () {
       final acceptance = buildSuccess(buildQuote()).data.acceptanceSection!;
@@ -275,8 +263,14 @@ void main() {
         acceptance.localAndDateLine,
         QuotePdfFormatter.acceptanceLocalAndDateLine,
       );
-      expect(acceptance.localAndDateLine, contains('__________________________________________'));
-      expect(acceptance.localAndDateLine.toLowerCase(), isNot(contains('campo grande')));
+      expect(
+        acceptance.localAndDateLine,
+        contains('__________________________________________'),
+      );
+      expect(
+        acceptance.localAndDateLine.toLowerCase(),
+        isNot(contains('campo grande')),
+      );
     });
 
     test('seção de aceite não inclui telefone, endereço ou PIX do cliente', () {
@@ -316,33 +310,39 @@ void main() {
       );
     });
 
-    test('isolamento: alterações externas não alteram document data do Quote congelado', () {
-      final frozenQuote = buildQuote(status: QuoteStatus.sent);
-      final baseline = buildSuccess(frozenQuote).data;
+    test(
+      'isolamento: alterações externas não alteram document data do Quote congelado',
+      () {
+        final frozenQuote = buildQuote(status: QuoteStatus.sent);
+        final baseline = buildSuccess(frozenQuote).data;
 
-      final alteredClient = QuoteClientSnapshot.fromClient(
-        Client(
-          id: 'other-client',
-          createdAt: DateTime(2026, 1, 1),
-          type: ClientType.individual,
-          name: 'Outro Cliente Qualquer',
-          document: '11144477735',
-        ),
-      );
+        final alteredClient = QuoteClientSnapshot.fromClient(
+          Client(
+            id: 'other-client',
+            createdAt: DateTime(2026, 1, 1),
+            type: ClientType.individual,
+            name: 'Outro Cliente Qualquer',
+            document: '11144477735',
+          ),
+        );
 
-      expect(alteredClient.displayName, isNot(frozenQuote.clientSnapshot.displayName));
+        expect(
+          alteredClient.displayName,
+          isNot(frozenQuote.clientSnapshot.displayName),
+        );
 
-      final rebuilt = buildSuccess(frozenQuote).data;
+        final rebuilt = buildSuccess(frozenQuote).data;
 
-      expect(rebuilt.quoteNumber, baseline.quoteNumber);
-      expect(rebuilt.proposalDateLabel, baseline.proposalDateLabel);
-      expect(rebuilt.company.tradeName, baseline.company.tradeName);
-      expect(rebuilt.client.name, baseline.client.name);
-      expect(
-        rebuilt.acceptanceSection!.contractorBlock.identificationLines,
-        baseline.acceptanceSection!.contractorBlock.identificationLines,
-      );
-    });
+        expect(rebuilt.quoteNumber, baseline.quoteNumber);
+        expect(rebuilt.proposalDateLabel, baseline.proposalDateLabel);
+        expect(rebuilt.company.tradeName, baseline.company.tradeName);
+        expect(rebuilt.client.name, baseline.client.name);
+        expect(
+          rebuilt.acceptanceSection!.contractorBlock.identificationLines,
+          baseline.acceptanceSection!.contractorBlock.identificationLines,
+        );
+      },
+    );
 
     test('regressão: campos existentes da TASK-020 permanecem inalterados', () {
       final data = buildSuccess(buildQuote()).data;

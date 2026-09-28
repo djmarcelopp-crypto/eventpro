@@ -72,8 +72,11 @@ class LegacyCatalogPackageComponents extends Table {
   TextColumn get packageId =>
       text().references(LegacyCatalogItems, #id, onDelete: KeyAction.cascade)();
   @ReferenceName('component_usages')
-  TextColumn get componentItemId =>
-      text().references(LegacyCatalogItems, #id, onDelete: KeyAction.restrict)();
+  TextColumn get componentItemId => text().references(
+    LegacyCatalogItems,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   TextColumn get nameSnapshot => text()();
   TextColumn get unitSnapshot => text()();
   TextColumn get typeSnapshot => text()();
@@ -261,8 +264,11 @@ class LegacyQuoteLinePackageComponents extends Table {
   String get tableName => 'quote_line_package_components';
 
   TextColumn get id => text()();
-  TextColumn get lineItemId =>
-      text().references(LegacyQuoteLineItems, #id, onDelete: KeyAction.cascade)();
+  TextColumn get lineItemId => text().references(
+    LegacyQuoteLineItems,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   IntColumn get sortOrder => integer()();
   TextColumn get catalogItemId => text().nullable()();
   TextColumn get name => text()();
@@ -359,8 +365,11 @@ class LegacyFinancialEntries extends Table {
   /// Civil date (competência), stored as an ISO `YYYY-MM-DD` string via
   /// `CivilDateConverter` — this field has no time-of-day meaning.
   TextColumn get date => text()();
-  TextColumn get categoryId => text()
-      .references(LegacyFinancialCategories, #id, onDelete: KeyAction.restrict)();
+  TextColumn get categoryId => text().references(
+    LegacyFinancialCategories,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   TextColumn get status => text()();
   IntColumn get paidAt => integer().nullable()();
   TextColumn get notes => text().nullable()();
@@ -369,8 +378,11 @@ class LegacyFinancialEntries extends Table {
   /// CP-D). Nullable — most entries (general company overhead, etc.) have
   /// no associated event. Uses `LegacyQuotes.id` as the single source of truth
   /// for events; no event data is duplicated here.
-  TextColumn get quoteId =>
-      text().nullable().references(LegacyQuotes, #id, onDelete: KeyAction.setNull)();
+  TextColumn get quoteId => text().nullable().references(
+    LegacyQuotes,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
 
@@ -408,10 +420,10 @@ class LegacyEquipments extends Table {
   TextColumn get name => text()();
   TextColumn get description => text()();
   TextColumn get categoryId => text().references(
-        LegacyEquipmentCategories,
-        #id,
-        onDelete: KeyAction.restrict,
-      )();
+    LegacyEquipmentCategories,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   TextColumn get serialNumber => text().nullable()();
   IntColumn get totalQuantity => integer()();
 

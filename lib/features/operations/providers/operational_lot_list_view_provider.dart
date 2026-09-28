@@ -13,7 +13,9 @@ final operationalLotListViewProvider =
     Provider<AsyncValue<OperationalLotListView>>((ref) {
       final filters = ref.watch(operationalLotFiltersProvider);
       final state = ref.watch(operationalLotListControllerProvider);
-      return ref.watch(filteredOperationalLotsProvider).whenData(
+      return ref
+          .watch(filteredOperationalLotsProvider)
+          .whenData(
             (items) => computeOperationalLotListView(
               items: items,
               filters: filters,
@@ -24,7 +26,7 @@ final operationalLotListViewProvider =
 
 /// Total number of lots after applying the active status filter.
 final operationalLotsCountProvider = Provider<AsyncValue<int>>((ref) {
-  return ref.watch(filteredOperationalLotsProvider).whenData(
-        (items) => items.length,
-      );
+  return ref
+      .watch(filteredOperationalLotsProvider)
+      .whenData((items) => items.length);
 });

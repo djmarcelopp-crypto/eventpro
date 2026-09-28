@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 0.3.8+1
 
 environment:
   sdk: ^3.12.2
@@ -55,6 +55,8 @@ dependencies:
   # PLAY 024 v1.1 §2 — captura de voz (speech-to-text) para o microfone da IA
   # da Agenda (estados Idle/Escutando/Processando/Respondendo).
   speech_to_text: ^7.0.2
+  # Versão oficial do app na Splash (vinda do pubspec.yaml, sem hardcode).
+  package_info_plus: ^9.0.0
 
 dev_dependencies:
   flutter_test:
@@ -93,6 +95,15 @@ flutter:
 
   assets:
     - assets/branding/eventpro_logo.png
+    # OPPERAI — identidade oficial vigente.
+    # Derivados dos masters `Opperai.png` e `Icone Opperai.png` (fundo removido,
+    # mesmos pixels/cores do original): lockup completo e wordmark para espaços
+    # horizontais compactos.
+    - assets/branding/operai/operai_logo_master.png
+    - assets/branding/operai/operai_wordmark.png
+    # PPX ONE — identidade anterior, mantida apenas para histórico/rollback.
+    - assets/branding/ppx_one/ppx_one_logo_master.png
+    - assets/branding/ppx_one/ppx_one_wordmark.png
     - assets/images/logo_eventpro_v2.png
     - assets/images/catalog_hero_reference.png
     # DJ PRO AI — avatar oficial da IA da Agenda (recortado de agendaDJ.png).

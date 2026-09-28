@@ -90,15 +90,15 @@ class TeamProfessionalRatingLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = rating == null ? 'Não avaliado' : professionalRatingLabels[rating];
+    final label = rating == null
+        ? 'Não avaliado'
+        : professionalRatingLabels[rating];
     return Text(
       label ?? 'Não avaliado',
       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: rating == null
-                ? AppColors.secondaryText
-                : AppColors.warning,
-            fontWeight: FontWeight.w600,
-          ),
+        color: rating == null ? AppColors.secondaryText : AppColors.warning,
+        fontWeight: FontWeight.w600,
+      ),
     );
   }
 }

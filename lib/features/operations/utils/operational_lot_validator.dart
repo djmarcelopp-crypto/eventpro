@@ -61,8 +61,10 @@ abstract class OperationalLotValidator {
     return LotValidationResult(errors: List.unmodifiable(errors));
   }
 
-  static LotValidationResult validate(OperationalLot lot,
-      {bool hasActiveResponsible = true}) {
+  static LotValidationResult validate(
+    OperationalLot lot, {
+    bool hasActiveResponsible = true,
+  }) {
     return validateFields(
       quoteId: lot.quoteId,
       number: lot.number,

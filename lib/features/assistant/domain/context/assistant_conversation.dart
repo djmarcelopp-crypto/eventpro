@@ -32,8 +32,7 @@ class AssistantConversation {
   final AssistantConversationSummary summary;
   final int version;
 
-  AssistantConversationTurn? get lastTurn =>
-      turns.isEmpty ? null : turns.last;
+  AssistantConversationTurn? get lastTurn => turns.isEmpty ? null : turns.last;
 
   AssistantConversation copyWith({
     AssistantConversationStatus? status,
@@ -75,14 +74,14 @@ class AssistantConversation {
   }
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id.toDeterministicMap(),
-        'createdAt': createdAt.toUtc().toIso8601String(),
-        'updatedAt': updatedAt.toUtc().toIso8601String(),
-        'status': status.name,
-        'metadata': metadata.toDeterministicMap(),
-        'state': state.toDeterministicMap(),
-        'turns': turns.map((t) => t.toDeterministicMap()).toList(growable: false),
-        'summary': summary.toDeterministicMap(),
-        'version': version,
-      };
+    'id': id.toDeterministicMap(),
+    'createdAt': createdAt.toUtc().toIso8601String(),
+    'updatedAt': updatedAt.toUtc().toIso8601String(),
+    'status': status.name,
+    'metadata': metadata.toDeterministicMap(),
+    'state': state.toDeterministicMap(),
+    'turns': turns.map((t) => t.toDeterministicMap()).toList(growable: false),
+    'summary': summary.toDeterministicMap(),
+    'version': version,
+  };
 }

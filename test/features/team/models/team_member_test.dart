@@ -94,8 +94,10 @@ void main() {
       expect(buildMember(pix: 'chave-pix').hasPaymentData, isTrue);
       expect(buildMember(pixHolderName: 'João Silva').hasPaymentData, isTrue);
       expect(buildMember(bank: 'Nubank').hasPaymentData, isTrue);
-      expect(buildMember(accountType: TeamMemberAccountType.savings)
-          .hasPaymentData, isTrue);
+      expect(
+        buildMember(accountType: TeamMemberAccountType.savings).hasPaymentData,
+        isTrue,
+      );
       expect(
         buildMember(
           accountHolderType: TeamMemberAccountHolderType.legal,
@@ -110,10 +112,7 @@ void main() {
         buildMember(status: TeamMemberStatus.unavailable).isUnavailable,
         isTrue,
       );
-      expect(
-        buildMember(status: TeamMemberStatus.inactive).isInactive,
-        isTrue,
-      );
+      expect(buildMember(status: TeamMemberStatus.inactive).isInactive, isTrue);
     });
 
     test('equality compares all fields', () {
@@ -259,7 +258,10 @@ void main() {
       );
       expect(TeamMemberAccountHolderTypeLabels.fromNameOrNull(null), isNull);
       expect(TeamMemberAccountHolderTypeLabels.fromNameOrNull(''), isNull);
-      expect(TeamMemberAccountHolderTypeLabels.fromNameOrNull('física'), isNull);
+      expect(
+        TeamMemberAccountHolderTypeLabels.fromNameOrNull('física'),
+        isNull,
+      );
     });
   });
 }

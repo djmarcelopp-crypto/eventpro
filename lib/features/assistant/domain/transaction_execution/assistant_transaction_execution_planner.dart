@@ -15,7 +15,8 @@ abstract class AssistantTransactionExecutionPlanner {
   ({
     AssistantTransactionExecutionRequest? request,
     AssistantTransactionExecutionResult? rejection,
-  }) plan({
+  })
+  plan({
     required AssistantTransactionExecutionIntent intent,
     required String requestId,
     required String? sessionId,

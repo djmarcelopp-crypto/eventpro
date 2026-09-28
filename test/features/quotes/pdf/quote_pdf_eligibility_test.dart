@@ -6,9 +6,7 @@ import '../quotes_test_helpers.dart';
 void main() {
   group('QuotePdfEligibility', () {
     test('permite orçamento com companySnapshot', () {
-      final quote = sampleQuoteDraft(
-        companySnapshot: sampleCompanySnapshot(),
-      );
+      final quote = sampleQuoteDraft(companySnapshot: sampleCompanySnapshot());
 
       expect(
         QuotePdfEligibility.evaluate(quote),

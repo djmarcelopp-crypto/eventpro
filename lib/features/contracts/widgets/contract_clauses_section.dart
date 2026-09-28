@@ -32,7 +32,8 @@ class ContractClausesSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isFrozen = contractStatus == ContractStatus.signed;
-    final editable = contractStatus == ContractStatus.draft ||
+    final editable =
+        contractStatus == ContractStatus.draft ||
         contractStatus == ContractStatus.generated;
 
     final clausesAsync = ref.watch(contractClauseProvider(contractId));
@@ -229,12 +230,12 @@ class _ClausesEmptyState extends StatelessWidget {
             child: Text(
               canAddRecommended
                   ? 'Adicione as cláusulas recomendadas para este tipo de '
-                      'evento ou edite o contrato para montar a composição '
-                      'manualmente. O PDF refletirá exatamente as cláusulas '
-                      'persistidas aqui.'
+                        'evento ou edite o contrato para montar a composição '
+                        'manualmente. O PDF refletirá exatamente as cláusulas '
+                        'persistidas aqui.'
                   : 'Este contrato não possui cláusulas persistidas. O PDF '
-                      'não inventa conteúdo: adicione cláusulas para que '
-                      'constem no documento.',
+                        'não inventa conteúdo: adicione cláusulas para que '
+                        'constem no documento.',
               textAlign: TextAlign.center,
               style: AppTextStyles.bodyMedium.copyWith(
                 color: AppColors.secondaryText,
@@ -336,10 +337,7 @@ class _ClauseReadRow extends StatelessWidget {
 }
 
 class _ClauseOriginBadge extends StatelessWidget {
-  const _ClauseOriginBadge({
-    required this.fromLibrary,
-    this.edited = false,
-  });
+  const _ClauseOriginBadge({required this.fromLibrary, this.edited = false});
 
   final bool fromLibrary;
   final bool edited;

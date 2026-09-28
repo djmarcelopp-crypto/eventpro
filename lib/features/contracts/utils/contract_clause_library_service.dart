@@ -16,8 +16,8 @@ class ContractClauseLibraryService {
   ContractClauseLibraryService({
     required ContractClauseLibraryRepository repository,
     DateTime Function()? clock,
-  })  : _repository = repository,
-        _clock = clock ?? DateTime.now;
+  }) : _repository = repository,
+       _clock = clock ?? DateTime.now;
 
   static const _uuid = Uuid();
 
@@ -188,7 +188,10 @@ class ContractClauseLibraryService {
     }
   }
 
-  ContractClauseLibraryOperationResult? _validate(String title, String content) {
+  ContractClauseLibraryOperationResult? _validate(
+    String title,
+    String content,
+  ) {
     final errors = <String>[];
     if (title.trim().isEmpty) {
       errors.add('Informe o título da cláusula.');

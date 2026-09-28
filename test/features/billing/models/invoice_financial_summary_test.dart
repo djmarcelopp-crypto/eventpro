@@ -44,11 +44,28 @@ void main() {
       expect(summary.issuedCount, 1);
       expect(summary.paidCount, 1);
       expect(summary.cancelledCount, 1);
+      expect(summary.reversedCount, 0);
       expect(summary.totalDraftCents, 100);
       expect(summary.totalPendingCents, 200);
       expect(summary.totalPaidCents, 300);
       expect(summary.totalCancelledCents, 400);
       expect(summary.totalBilledCents, 600);
+    });
+
+    test('estornada sai de faturado/pago, mantém contagem própria', () {
+      final summary = InvoiceFinancialSummary.fromInvoices(
+        quoteId: 'quote-1',
+        invoices: [
+          build(id: 'p', status: InvoiceStatus.paid, totalCents: 300),
+          build(id: 'r', status: InvoiceStatus.reversed, totalCents: 300),
+        ],
+      );
+
+      expect(summary.invoiceCount, 2);
+      expect(summary.paidCount, 1);
+      expect(summary.reversedCount, 1);
+      expect(summary.totalPaidCents, 300);
+      expect(summary.totalBilledCents, 300);
     });
   });
 }

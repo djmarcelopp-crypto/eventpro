@@ -8,15 +8,14 @@ import '../../contracts/widgets/quote_contract_section.dart';
 import '../../logistics/widgets/quote_vehicle_section.dart';
 import 'quote_equipment_section.dart';
 import 'quote_team_section.dart';
+import 'quote_visual_concept_section.dart';
 
-/// Groups the auxiliary linked-module entries (equipment, team, vehicles,
-/// contracts and invoicing) into a single card to avoid visual noise on the
-/// quote detail, keeping each entry as a clean row separated by a hairline.
+/// Groups the auxiliary linked-module entries (visual concept, equipment,
+/// team, vehicles, contracts and invoicing) into a single card to avoid
+/// visual noise on the quote detail, keeping each entry as a clean row
+/// separated by a hairline.
 class QuoteLinkedModulesSection extends StatelessWidget {
-  const QuoteLinkedModulesSection({
-    super.key,
-    required this.quoteId,
-  });
+  const QuoteLinkedModulesSection({super.key, required this.quoteId});
 
   final String quoteId;
 
@@ -30,6 +29,8 @@ class QuoteLinkedModulesSection extends StatelessWidget {
         children: [
           AppSectionHeader(title: 'Módulos vinculados'),
           const SizedBox(height: 4),
+          QuoteVisualConceptSection(quoteId: quoteId),
+          const Divider(height: 1, thickness: 1, color: AppColors.border),
           QuoteEquipmentSection(quoteId: quoteId),
           const Divider(height: 1, thickness: 1, color: AppColors.border),
           QuoteTeamSection(quoteId: quoteId),

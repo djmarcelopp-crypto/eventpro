@@ -5,7 +5,7 @@ import '../../../core/theme/app_text_styles.dart';
 
 /// Page header for the contract template detail/editor: "← Modelos" back
 /// breadcrumb, "JURÍDICO" eyebrow and "MODELO DE CONTRATO" title, with the
-/// EVENTPRO brand on the right.
+/// OPPERAI brand on the right.
 class ContractTemplateDetailPageHeader extends StatelessWidget
     implements PreferredSizeWidget {
   const ContractTemplateDetailPageHeader({
@@ -76,10 +76,8 @@ class ContractTemplateDetailPageHeader extends StatelessWidget
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               InkWell(
-                onTap: () => Navigator.popUntil(
-                  context,
-                  (route) => route.isFirst,
-                ),
+                onTap: () =>
+                    Navigator.popUntil(context, (route) => route.isFirst),
                 borderRadius: BorderRadius.circular(6),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -87,7 +85,7 @@ class ContractTemplateDetailPageHeader extends StatelessWidget
                     vertical: 2,
                   ),
                   child: Text(
-                    'EVENTPRO',
+                    'OPPERAI',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.primary,
                       fontSize: 13,

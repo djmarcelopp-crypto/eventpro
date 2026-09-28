@@ -13,13 +13,13 @@ class CallbackAssistantWorkflowStepHandler
     required AssistantWorkflowStep step,
     required AssistantWorkflowContext context,
     required AssistantRequest request,
-  }) _callback;
+  })
+  _callback;
 
   @override
   Future<AssistantWorkflowStepResult> execute({
     required AssistantWorkflowStep step,
     required AssistantWorkflowContext context,
     required AssistantRequest request,
-  }) =>
-      _callback(step: step, context: context, request: request);
+  }) => _callback(step: step, context: context, request: request);
 }

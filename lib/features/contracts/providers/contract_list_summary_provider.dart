@@ -6,5 +6,7 @@ import 'contract_provider.dart';
 final contractListSummaryProvider = Provider<AsyncValue<ContractListSummary>>((
   ref,
 ) {
-  return ref.watch(contractProvider).whenData(ContractListSummary.fromContracts);
+  return ref
+      .watch(contractProvider)
+      .whenData(ContractListSummary.fromContracts);
 });

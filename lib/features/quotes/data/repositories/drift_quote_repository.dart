@@ -1,5 +1,6 @@
 import 'package:eventpro/core/database/app_database.dart';
 import 'package:eventpro/features/quotes/data/mappers/quote_mapper.dart';
+import 'package:eventpro/features/quotes/data/repositories/quote_deletion_result.dart';
 import 'package:eventpro/features/quotes/data/repositories/quote_repository.dart';
 import 'package:eventpro/features/quotes/models/quote.dart';
 
@@ -13,22 +14,19 @@ class DriftQuoteRepository implements QuoteRepository {
     final quoteRows = await _database.quotesDao.getAllQuotesOrdered();
     final clientSnapshots = await _database.quotesDao.getAllClientSnapshots();
     final eventSnapshots = await _database.quotesDao.getAllEventSnapshots();
-    final companySnapshots =
-        await _database.quotesDao.getAllCompanySnapshots();
+    final companySnapshots = await _database.quotesDao.getAllCompanySnapshots();
     final lineItems = await _database.quotesDao.getAllLineItemsOrdered();
-    final packageComponents =
-        await _database.quotesDao.getAllPackageComponentsOrdered();
-    final statusHistory =
-        await _database.quotesDao.getAllStatusHistoryOrdered();
-    final revisionChanges =
-        await _database.quotesDao.getAllRevisionChangesOrdered();
+    final packageComponents = await _database.quotesDao
+        .getAllPackageComponentsOrdered();
+    final statusHistory = await _database.quotesDao
+        .getAllStatusHistoryOrdered();
+    final revisionChanges = await _database.quotesDao
+        .getAllRevisionChangesOrdered();
 
     final clientByQuoteId = {
       for (final row in clientSnapshots) row.quoteId: row,
     };
-    final eventByQuoteId = {
-      for (final row in eventSnapshots) row.quoteId: row,
-    };
+    final eventByQuoteId = {for (final row in eventSnapshots) row.quoteId: row};
     final companyByQuoteId = {
       for (final row in companySnapshots) row.quoteId: row,
     };
@@ -49,8 +47,7 @@ class DriftQuoteRepository implements QuoteRepository {
       historyByQuoteId.putIfAbsent(row.quoteId, () => []).add(row);
     }
 
-    final revisionChangesByQuoteId =
-        <String, List<QuoteRevisionChangeRow>>{};
+    final revisionChangesByQuoteId = <String, List<QuoteRevisionChangeRow>>{};
     for (final row in revisionChanges) {
       revisionChangesByQuoteId.putIfAbsent(row.quoteId, () => []).add(row);
     }
@@ -65,8 +62,7 @@ class DriftQuoteRepository implements QuoteRepository {
             lineItems: lineItemsByQuoteId[quoteRow.id] ?? const [],
             packageComponentsByLineItemId: componentsByLineItemId,
             statusHistory: historyByQuoteId[quoteRow.id] ?? const [],
-            revisionChanges:
-                revisionChangesByQuoteId[quoteRow.id] ?? const [],
+            revisionChanges: revisionChangesByQuoteId[quoteRow.id] ?? const [],
           ),
         )
         .toList(growable: false);
@@ -79,8 +75,9 @@ class DriftQuoteRepository implements QuoteRepository {
       return null;
     }
 
-    final clientSnapshot = await _database.quotesDao
-        .getClientSnapshotByQuoteId(id);
+    final clientSnapshot = await _database.quotesDao.getClientSnapshotByQuoteId(
+      id,
+    );
     final eventSnapshot = await _database.quotesDao.getEventSnapshotByQuoteId(
       id,
     );
@@ -158,5 +155,67 @@ class DriftQuoteRepository implements QuoteRepository {
     if (!updated) {
       throw StateError('Quote not found for update: ${quote.id}');
     }
+  }
+
+  @override
+  Future<QuoteDeletionResult> delete(String id) async {
+    final existing = await _database.quotesDao.getQuoteById(id);
+    if (existing == null) {
+      return const QuoteDeletionResult(status: QuoteDeletionStatus.notFound);
+    }
+
+    final blockers = <QuoteDeletionBlockReason>[
+      if (await _hasContracts(id)) QuoteDeletionBlockReason.contracts,
+      if (await _hasInvoices(id)) QuoteDeletionBlockReason.invoices,
+      if (await _hasOperationalLots(id))
+        QuoteDeletionBlockReason.operationalLots,
+      if (await _hasFinancialEntries(id))
+        QuoteDeletionBlockReason.financialEntries,
+    ];
+    if (blockers.isNotEmpty) {
+      return QuoteDeletionResult(
+        status: QuoteDeletionStatus.blocked,
+        blockReasons: blockers,
+      );
+    }
+
+    await _database.quotesDao.deleteById(id);
+    return const QuoteDeletionResult(status: QuoteDeletionStatus.deleted);
+  }
+
+  Future<bool> _hasContracts(String quoteId) async {
+    final row =
+        await (_database.select(_database.contracts)
+              ..where((table) => table.quoteId.equals(quoteId))
+              ..limit(1))
+            .getSingleOrNull();
+    return row != null;
+  }
+
+  Future<bool> _hasInvoices(String quoteId) async {
+    final row =
+        await (_database.select(_database.invoices)
+              ..where((table) => table.quoteId.equals(quoteId))
+              ..limit(1))
+            .getSingleOrNull();
+    return row != null;
+  }
+
+  Future<bool> _hasOperationalLots(String quoteId) async {
+    final row =
+        await (_database.select(_database.operationalLots)
+              ..where((table) => table.quoteId.equals(quoteId))
+              ..limit(1))
+            .getSingleOrNull();
+    return row != null;
+  }
+
+  Future<bool> _hasFinancialEntries(String quoteId) async {
+    final row =
+        await (_database.select(_database.financialEntries)
+              ..where((table) => table.quoteId.equals(quoteId))
+              ..limit(1))
+            .getSingleOrNull();
+    return row != null;
   }
 }

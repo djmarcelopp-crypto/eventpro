@@ -39,6 +39,17 @@ class DriftFinancialEntryRepository implements FinancialEntryRepository {
   }
 
   @override
+  Future<FinancialEntry?> findByReversesEntryId(String reversesEntryId) async {
+    final row = await _database.financialEntriesDao.getByReversesEntryId(
+      reversesEntryId,
+    );
+    if (row == null) {
+      return null;
+    }
+    return FinancialEntryMapper.toDomain(row);
+  }
+
+  @override
   Future<void> insert(FinancialEntry entry) async {
     await _database.financialEntriesDao.insertRow(
       FinancialEntryMapper.toInsertCompanion(entry),

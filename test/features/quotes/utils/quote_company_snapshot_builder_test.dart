@@ -123,7 +123,9 @@ void main() {
     });
 
     test('CNPJ inválido não entra no snapshot', () {
-      final profile = configuredProfile().copyWith(cnpjDigits: '00000000000000');
+      final profile = configuredProfile().copyWith(
+        cnpjDigits: '00000000000000',
+      );
 
       final snapshot = QuoteCompanySnapshotBuilder.fromProfile(
         profile: profile,

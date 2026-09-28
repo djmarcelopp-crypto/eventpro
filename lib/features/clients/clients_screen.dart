@@ -252,10 +252,7 @@ class _HighlightPanel extends StatelessWidget {
             trailing: TextButton(
               onPressed: onSeeAll,
               style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 6,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 foregroundColor: AppColors.primary,
@@ -277,17 +274,10 @@ class _HighlightPanel extends StatelessWidget {
           if (children.isEmpty)
             _EmptyHighlight(message: emptyMessage)
           else if (horizontal)
-            Wrap(
-              spacing: 20,
-              runSpacing: 10,
-              children: children,
-            )
+            Wrap(spacing: 20, runSpacing: 10, children: children)
           else
             for (final child in children)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: child,
-              ),
+              Padding(padding: const EdgeInsets.only(bottom: 10), child: child),
         ],
       ),
     );
@@ -420,7 +410,7 @@ class _BirthdayClientTile extends StatelessWidget {
     final dayMonth = birthday == null
         ? null
         : '${birthday.day.toString().padLeft(2, '0')}/'
-            '${birthday.month.toString().padLeft(2, '0')}';
+              '${birthday.month.toString().padLeft(2, '0')}';
     final isToday = isBirthdayToday(birthday, now);
 
     return Material(
@@ -454,10 +444,7 @@ class _BirthdayClientTile extends StatelessWidget {
               ),
               if (dayMonth != null) ...[
                 const SizedBox(width: 8),
-                Text(
-                  '•',
-                  style: TextStyle(color: AppColors.secondaryText),
-                ),
+                Text('•', style: TextStyle(color: AppColors.secondaryText)),
                 const SizedBox(width: 6),
                 Text(
                   dayMonth,
@@ -517,9 +504,7 @@ class _EmptyHighlight extends StatelessWidget {
         child: Text(
           message,
           textAlign: TextAlign.center,
-          style: AppTextStyles.caption.copyWith(
-            color: AppColors.secondaryText,
-          ),
+          style: AppTextStyles.caption.copyWith(color: AppColors.secondaryText),
         ),
       ),
     );
@@ -546,10 +531,7 @@ class _NoResults extends StatelessWidget {
             color: AppColors.secondaryText,
           ),
           const SizedBox(height: 8),
-          Text(
-            'Nenhum cliente encontrado',
-            style: AppTextStyles.titleSmall,
-          ),
+          Text('Nenhum cliente encontrado', style: AppTextStyles.titleSmall),
           const SizedBox(height: 4),
           Text(
             'Ajuste a busca ou os filtros para ver mais resultados.',

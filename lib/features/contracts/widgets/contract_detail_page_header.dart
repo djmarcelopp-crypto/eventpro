@@ -7,7 +7,7 @@ import '../../../core/theme/app_text_styles.dart';
 
 /// Page header for the contract detail: "← Contrato" back breadcrumb,
 /// "CONTRATOS" eyebrow and "CONTRATO {number}" title on the left, with the
-/// EVENTPRO brand on the right.
+/// OPPERAI brand on the right.
 class ContractDetailPageHeader extends StatelessWidget
     implements PreferredSizeWidget {
   const ContractDetailPageHeader({
@@ -87,7 +87,7 @@ class ContractDetailPageHeader extends StatelessWidget
                     vertical: 2,
                   ),
                   child: Text(
-                    'EVENTPRO',
+                    'OPPERAI',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.primary,
                       fontSize: 13,

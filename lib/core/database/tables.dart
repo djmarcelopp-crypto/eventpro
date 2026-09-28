@@ -173,6 +173,15 @@ class QuoteEventSnapshots extends Table {
   TextColumn get addressSummary => text().nullable()();
   IntColumn get guestCount => integer().nullable()();
 
+  /// Nome do homenageado do evento (aniversariante, debutante, formando…).
+  ///
+  /// Deliberadamente genérico: a tabela, o modelo e a seção de UI continuam
+  /// sendo "Dados do Evento". Este é o primeiro campo específico de
+  /// homenageado e não fecha a porta para outros no futuro.
+  /// Nullable — orçamentos anteriores à v33 e eventos sem homenageado ficam
+  /// com NULL.
+  TextColumn get honoreeName => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {quoteId};
 }
@@ -322,6 +331,11 @@ class FinancialCategories extends Table {
   columns: {#invoiceId},
   unique: true,
 )
+@TableIndex(
+  name: 'idx_financial_entries_reverses_entry',
+  columns: {#reversesEntryId},
+  unique: true,
+)
 class FinancialEntries extends Table {
   TextColumn get id => text()();
   TextColumn get kind => text()();
@@ -355,6 +369,20 @@ class FinancialEntries extends Table {
   /// (1 paid invoice = 1 automatic revenue, never duplicated).
   TextColumn get invoiceId => text().nullable().references(
     Invoices,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+
+  /// Optional link to the original automatic revenue entry this entry
+  /// reverses (invoice estorno). The original entry is never deleted nor
+  /// altered — the reversal is a compensatory `expense` entry that points
+  /// back to it, preserving the full audit trail. `null` means this entry is
+  /// not a reversal. `invoice_id` is intentionally NOT reused on the
+  /// compensatory entry (it would violate the 1:1 `idx_financial_entries_invoice_id`);
+  /// the invoice is reached transitively through the original entry.
+  /// Enforced 1:1 by the unique `idx_financial_entries_reverses_entry`.
+  TextColumn get reversesEntryId => text().nullable().references(
+    FinancialEntries,
     #id,
     onDelete: KeyAction.setNull,
   )();
@@ -769,6 +797,12 @@ class Invoices extends Table {
   IntColumn get issueDate => integer().nullable()();
   IntColumn get dueDate => integer().nullable()();
   IntColumn get paidAt => integer().nullable()();
+
+  /// When the paid invoice was reversed (estorno), as UTC millis. Null until
+  /// the `paid → reversed` transition happens. Kept separate from [paidAt]:
+  /// `paidAt` preserves when the money was actually received, while
+  /// `reversedAt` records when that payment was reverted (audit trail).
+  IntColumn get reversedAt => integer().nullable()();
   IntColumn get subtotalCents => integer()();
   IntColumn get taxCents => integer()();
   IntColumn get discountCents => integer()();
@@ -1020,6 +1054,53 @@ class ContractClauses extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {id};
+}
+
+/// SNAPSHOT DE EVENTO DO CONTRATO — fotografia congelada dos dados do evento
+/// no momento da criação do contrato (1:1 com o contrato).
+///
+/// O orçamento continua sendo a fonte de verdade do evento; o contrato, porém,
+/// não pode mudar depois de enviado/assinado. Este snapshot é gravado UMA vez,
+/// na criação do contrato, e nunca é atualizado — correções posteriores no
+/// orçamento não o alcançam.
+///
+/// Escopo deliberadamente restrito aos dados do evento. Dados comerciais
+/// (itens, valores, condições de pagamento) permanecem fora deste snapshot e
+/// continuam vindo do orçamento.
+@DataClassName('ContractEventSnapshotRow')
+class ContractEventSnapshots extends Table {
+  @override
+  String get tableName => 'contract_event_snapshots';
+
+  /// Contrato dono do snapshot. Chave primária: a relação é 1:1.
+  TextColumn get contractId => text().references(
+    Contracts,
+    #id,
+    onDelete: KeyAction.cascade,
+    onUpdate: KeyAction.cascade,
+  )();
+
+  TextColumn get name => text().nullable()();
+  TextColumn get type => text().nullable()();
+
+  /// Data do evento em ISO (mesma convenção de `quote_event_snapshots`).
+  TextColumn get eventDate => text().nullable()();
+  TextColumn get startTime => text().nullable()();
+  TextColumn get endTime => text().nullable()();
+  TextColumn get venueName => text().nullable()();
+  TextColumn get addressSummary => text().nullable()();
+  IntColumn get guestCount => integer().nullable()();
+
+  /// Nome do homenageado congelado na criação do contrato.
+  TextColumn get honoreeName => text().nullable()();
+
+  /// Quando esta fotografia foi tirada. No backfill da v33 usa o
+  /// `generated_at` do contrato (fallback `created_at`) — nunca "agora",
+  /// para não mentir sobre a data do congelamento.
+  IntColumn get frozenAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {contractId};
 }
 
 /// LOTE OPERACIONAL (FASE 3B) — raiz do lote operacional.
@@ -1374,7 +1455,7 @@ class LotStatusHistory extends Table {
 }
 
 /// WHATSAPP MVP (FASE LOTE BETA — D1) — registro local de interações
-/// WhatsApp processadas pelo EventPRO.
+/// WhatsApp processadas pelo OPPERAI.
 ///
 /// Cada mensagem recebida e cada resposta enviada ficam registradas no SQLite
 /// local (nunca apenas no relé Supabase), permitindo posteriormente histórico,

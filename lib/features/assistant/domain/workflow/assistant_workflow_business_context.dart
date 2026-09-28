@@ -114,32 +114,27 @@ extension AssistantWorkflowBusinessContext on AssistantWorkflowContext {
   AssistantWorkflowContext withEventReference(EventReference reference) =>
       put(AssistantWorkflowBusinessKeys.eventReference, reference);
 
-  AssistantWorkflowContext withContractReference(
-    ContractReference reference,
-  ) =>
+  AssistantWorkflowContext withContractReference(ContractReference reference) =>
       put(AssistantWorkflowBusinessKeys.contractReference, reference);
 
   AssistantWorkflowContext withResolvedCapabilities(
     List<AssistantBusinessCapabilityResolution> resolutions,
-  ) =>
-      put(
-        AssistantWorkflowBusinessKeys.resolvedCapabilities,
-        List<AssistantBusinessCapabilityResolution>.unmodifiable(resolutions),
-      );
+  ) => put(
+    AssistantWorkflowBusinessKeys.resolvedCapabilities,
+    List<AssistantBusinessCapabilityResolution>.unmodifiable(resolutions),
+  );
 
   AssistantWorkflowContext withProducedEntities(
     List<AssistantBusinessReference> entities,
-  ) =>
-      put(
-        AssistantWorkflowBusinessKeys.producedEntities,
-        List<AssistantBusinessReference>.unmodifiable(entities),
-      );
+  ) => put(
+    AssistantWorkflowBusinessKeys.producedEntities,
+    List<AssistantBusinessReference>.unmodifiable(entities),
+  );
 
-  AssistantWorkflowContext withSatisfiedDependencies(Set<String> keys) =>
-      put(
-        AssistantWorkflowBusinessKeys.satisfiedDependencies,
-        Set<String>.unmodifiable(keys),
-      );
+  AssistantWorkflowContext withSatisfiedDependencies(Set<String> keys) => put(
+    AssistantWorkflowBusinessKeys.satisfiedDependencies,
+    Set<String>.unmodifiable(keys),
+  );
 
   AssistantWorkflowContext withSharedOutputs(Map<String, Object?> outputs) =>
       put(
@@ -149,25 +144,22 @@ extension AssistantWorkflowBusinessContext on AssistantWorkflowContext {
 
   AssistantWorkflowContext withResolvedCommands(
     List<AssistantBusinessCommandResolution> resolutions,
-  ) =>
-      put(
-        AssistantWorkflowBusinessKeys.resolvedCommands,
-        List<AssistantBusinessCommandResolution>.unmodifiable(resolutions),
-      );
+  ) => put(
+    AssistantWorkflowBusinessKeys.resolvedCommands,
+    List<AssistantBusinessCommandResolution>.unmodifiable(resolutions),
+  );
 
   AssistantWorkflowContext withCommandExecutionNodes(
     List<CommandExecutionNode> nodes,
-  ) =>
-      put(
-        AssistantWorkflowBusinessKeys.commandExecutionNodes,
-        List<CommandExecutionNode>.unmodifiable(nodes),
-      );
+  ) => put(
+    AssistantWorkflowBusinessKeys.commandExecutionNodes,
+    List<CommandExecutionNode>.unmodifiable(nodes),
+  );
 
   AssistantWorkflowContext withCapabilityExecutionNodes(
     List<CapabilityExecutionNode> nodes,
-  ) =>
-      put(
-        AssistantWorkflowBusinessKeys.capabilityExecutionNodes,
-        List<CapabilityExecutionNode>.unmodifiable(nodes),
-      );
+  ) => put(
+    AssistantWorkflowBusinessKeys.capabilityExecutionNodes,
+    List<CapabilityExecutionNode>.unmodifiable(nodes),
+  );
 }

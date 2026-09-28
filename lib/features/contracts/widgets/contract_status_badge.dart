@@ -20,22 +20,22 @@ class ContractStatusBadge extends StatelessWidget {
   final bool prominent;
 
   Color get _color => switch (status) {
-        ContractStatus.draft => AppColors.secondaryText,
-        ContractStatus.generated => AppColors.primary,
-        ContractStatus.sent => AppColors.warning,
-        ContractStatus.signed => AppColors.success,
-        ContractStatus.cancelled => AppColors.error,
-        ContractStatus.expired => AppColors.secondaryText,
-      };
+    ContractStatus.draft => AppColors.secondaryText,
+    ContractStatus.generated => AppColors.primary,
+    ContractStatus.sent => AppColors.warning,
+    ContractStatus.signed => AppColors.success,
+    ContractStatus.cancelled => AppColors.error,
+    ContractStatus.expired => AppColors.secondaryText,
+  };
 
   String get _label => switch (status) {
-        ContractStatus.draft => 'Rascunho',
-        ContractStatus.generated => 'Gerado',
-        ContractStatus.sent => 'Aguardando assinatura',
-        ContractStatus.signed => 'Assinado',
-        ContractStatus.cancelled => 'Cancelado',
-        ContractStatus.expired => 'Expirado',
-      };
+    ContractStatus.draft => 'Rascunho',
+    ContractStatus.generated => 'Gerado',
+    ContractStatus.sent => 'Aguardando assinatura',
+    ContractStatus.signed => 'Assinado',
+    ContractStatus.cancelled => 'Cancelado',
+    ContractStatus.expired => 'Expirado',
+  };
 
   @override
   Widget build(BuildContext context) {

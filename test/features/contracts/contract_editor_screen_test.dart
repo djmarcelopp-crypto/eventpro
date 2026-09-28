@@ -66,8 +66,9 @@ Future<void> _scrollTo(
 void main() {
   final now = DateTime(2026, 7, 17, 12);
 
-  testWidgets('editor lists real clauses with reorder and remove actions',
-      (tester) async {
+  testWidgets('editor lists real clauses with reorder and remove actions', (
+    tester,
+  ) async {
     await pumpContractsApp(
       tester,
       contracts: [
@@ -104,10 +105,7 @@ void main() {
     expect(find.text('DA CONTRATAÇÃO'), findsOneWidget);
     expect(find.text('DO PRAZO'), findsOneWidget);
     expect(find.text('ESPECÍFICA'), findsNWidgets(2));
-    expect(
-      find.byKey(const Key('contract_clause_edit_cl-1')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('contract_clause_edit_cl-1')), findsOneWidget);
     expect(
       find.byKey(const Key('contract_clause_remove_cl-1')),
       findsOneWidget,
@@ -125,10 +123,7 @@ void main() {
       find.byKey(const Key('contract_editor_add_library')),
       findsOneWidget,
     );
-    expect(
-      find.byKey(const Key('contract_editor_save')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('contract_editor_save')), findsOneWidget);
   });
 
   testWidgets('editor removes a clause after confirmation', (tester) async {
@@ -161,19 +156,21 @@ void main() {
       tester,
       find.byKey(const Key('contract_clause_remove_cl-1')),
     );
-    await tester.tap(
-      find.byKey(const Key('contract_clause_remove_cl-1')),
-    );
+    await tester.tap(find.byKey(const Key('contract_clause_remove_cl-1')));
     await tester.pumpAndSettle();
     expect(find.text('Remover cláusula'), findsOneWidget);
 
-    await tester.tap(
-      find.byKey(const Key('contract_clause_remove_confirm')),
-    );
+    await tester.tap(find.byKey(const Key('contract_clause_remove_confirm')));
     await tester.pumpAndSettle();
 
-    await _scrollTo(tester, find.text('Este contrato ainda não possui cláusulas'));
-    expect(find.text('Este contrato ainda não possui cláusulas'), findsOneWidget);
+    await _scrollTo(
+      tester,
+      find.text('Este contrato ainda não possui cláusulas'),
+    );
+    expect(
+      find.text('Este contrato ainda não possui cláusulas'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('editor adds a specific clause through the form', (tester) async {
@@ -189,16 +186,20 @@ void main() {
       initialLocation: '/contracts/c-1/edit',
     );
 
-    await _scrollTo(tester, find.text('Este contrato ainda não possui cláusulas'));
-    expect(find.text('Este contrato ainda não possui cláusulas'), findsOneWidget);
+    await _scrollTo(
+      tester,
+      find.text('Este contrato ainda não possui cláusulas'),
+    );
+    expect(
+      find.text('Este contrato ainda não possui cláusulas'),
+      findsOneWidget,
+    );
 
     await _scrollTo(
       tester,
       find.byKey(const Key('contract_editor_add_specific')),
     );
-    await tester.tap(
-      find.byKey(const Key('contract_editor_add_specific')),
-    );
+    await tester.tap(find.byKey(const Key('contract_editor_add_specific')));
     await tester.pumpAndSettle();
 
     await tester.enterText(
@@ -217,8 +218,9 @@ void main() {
     expect(find.text('ESPECÍFICA'), findsOneWidget);
   });
 
-  testWidgets('editor applies an active library clause as a copy',
-      (tester) async {
+  testWidgets('editor applies an active library clause as a copy', (
+    tester,
+  ) async {
     await pumpContractsApp(
       tester,
       contracts: [
@@ -246,14 +248,10 @@ void main() {
       tester,
       find.byKey(const Key('contract_editor_add_library')),
     );
-    await tester.tap(
-      find.byKey(const Key('contract_editor_add_library')),
-    );
+    await tester.tap(find.byKey(const Key('contract_editor_add_library')));
     await tester.pumpAndSettle();
 
-    await tester.tap(
-      find.byKey(const Key('contract_library_pick_lib-1')),
-    );
+    await tester.tap(find.byKey(const Key('contract_library_pick_lib-1')));
     await tester.pumpAndSettle();
 
     await _scrollTo(tester, find.text('DA CONTRATAÇÃO E DO OBJETO'));
@@ -262,8 +260,9 @@ void main() {
     expect(find.text('BIBLIOTECA'), findsOneWidget);
   });
 
-  testWidgets('editor shows commercial data from quote as read-only context',
-      (tester) async {
+  testWidgets('editor shows commercial data from quote as read-only context', (
+    tester,
+  ) async {
     await pumpContractsApp(
       tester,
       contracts: [
@@ -299,18 +298,11 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Observação inicial'), findsOneWidget);
-    expect(
-      find.byKey(const Key('contract_editor_notes')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('contract_editor_save')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('contract_editor_notes')), findsOneWidget);
+    expect(find.byKey(const Key('contract_editor_save')), findsOneWidget);
   });
 
-  testWidgets('editor saves observações and returns to detail',
-      (tester) async {
+  testWidgets('editor saves observações and returns to detail', (tester) async {
     await pumpContractsApp(
       tester,
       contracts: [
@@ -337,10 +329,7 @@ void main() {
       find.byKey(const Key('contract_editor_notes')),
       'Notas de teste do contrato',
     );
-    await _scrollTo(
-      tester,
-      find.byKey(const Key('contract_editor_save')),
-    );
+    await _scrollTo(tester, find.byKey(const Key('contract_editor_save')));
     await tester.tap(find.byKey(const Key('contract_editor_save')));
     await tester.pumpAndSettle();
 
@@ -354,8 +343,9 @@ void main() {
     expect(find.text('Notas de teste do contrato'), findsOneWidget);
   });
 
-  testWidgets('signed contract editor is frozen and offers no edits',
-      (tester) async {
+  testWidgets('signed contract editor is frozen and offers no edits', (
+    tester,
+  ) async {
     await pumpContractsApp(
       tester,
       contracts: [
@@ -372,26 +362,14 @@ void main() {
       find.byKey(const Key('contract_editor_frozen_notice')),
       findsOneWidget,
     );
-    expect(
-      find.text('DOCUMENTO CONGELADO'),
-      findsOneWidget,
-    );
+    expect(find.text('DOCUMENTO CONGELADO'), findsOneWidget);
     expect(
       find.text('Alterações futuras somente por aditivo ou revisão.'),
       findsOneWidget,
     );
-    expect(
-      find.byKey(const Key('contract_editor_add_specific')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const Key('contract_editor_add_library')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const Key('contract_editor_save')),
-      findsNothing,
-    );
+    expect(find.byKey(const Key('contract_editor_add_specific')), findsNothing);
+    expect(find.byKey(const Key('contract_editor_add_library')), findsNothing);
+    expect(find.byKey(const Key('contract_editor_save')), findsNothing);
     final notesField = tester.widget<TextFormField>(
       find.descendant(
         of: find.byKey(const Key('contract_editor_notes')),
@@ -414,17 +392,8 @@ void main() {
       initialLocation: '/contracts/c-1/edit',
     );
 
-    expect(
-      find.textContaining('já foi enviado ao cliente'),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('contract_editor_add_specific')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const Key('contract_editor_save')),
-      findsNothing,
-    );
+    expect(find.textContaining('já foi enviado ao cliente'), findsOneWidget);
+    expect(find.byKey(const Key('contract_editor_add_specific')), findsNothing);
+    expect(find.byKey(const Key('contract_editor_save')), findsNothing);
   });
 }

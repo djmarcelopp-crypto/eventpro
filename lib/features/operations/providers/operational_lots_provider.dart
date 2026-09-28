@@ -13,8 +13,7 @@ class OperationalLotsNotifier extends AsyncNotifier<List<OperationalLot>> {
   OperationalLotRepository get _repository =>
       ref.read(operationalLotRepositoryProvider);
 
-  OperationalLotService get _service =>
-      ref.read(operationalLotServiceProvider);
+  OperationalLotService get _service => ref.read(operationalLotServiceProvider);
 
   @override
   Future<List<OperationalLot>> build() async => _repository.listAll();
@@ -60,10 +59,7 @@ class OperationalLotsNotifier extends AsyncNotifier<List<OperationalLot>> {
     if (result.isSuccess && result.lot != null) {
       final current = state.value ?? const <OperationalLot>[];
       state = AsyncValue.data(
-        List<OperationalLot>.unmodifiable([
-          result.lot!,
-          ...current,
-        ]),
+        List<OperationalLot>.unmodifiable([result.lot!, ...current]),
       );
     }
     return result;

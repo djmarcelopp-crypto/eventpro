@@ -23,7 +23,8 @@ void main() {
     AssistantWriteAuditRecord build({
       AssistantWriteOutcomeCategory outcome =
           AssistantWriteOutcomeCategory.success,
-      AssistantIdempotencyStatus? lifecycle = AssistantIdempotencyStatus.completed,
+      AssistantIdempotencyStatus? lifecycle =
+          AssistantIdempotencyStatus.completed,
       bool rollbackAttempted = false,
       bool rollbackSucceeded = false,
       String? draftId = 'asst-quote-abc',
@@ -41,7 +42,9 @@ void main() {
         operation: AssistantWriteOperation.create,
         target: AssistantWriteTarget.quote,
         requestedState: AssistantWriteEntityState.draft,
-        resultingState: draftId == null ? null : AssistantWriteEntityState.draft,
+        resultingState: draftId == null
+            ? null
+            : AssistantWriteEntityState.draft,
         executionMode: AssistantExecutionMode.production,
         policyName: 'QuoteDraftProductionPolicy',
         adapterName: 'QuoteAssistantWriteAdapter',
@@ -54,7 +57,8 @@ void main() {
         transactionStatus: AssistantWriteTransactionStatus.committed,
         failureCode: failureCode,
         createdDraftId: draftId,
-        executed: outcome == AssistantWriteOutcomeCategory.success ||
+        executed:
+            outcome == AssistantWriteOutcomeCategory.success ||
             outcome == AssistantWriteOutcomeCategory.idempotentReplay,
         mutatedErp: outcome == AssistantWriteOutcomeCategory.success,
         rollbackAttempted: rollbackAttempted,
@@ -81,8 +85,9 @@ void main() {
 
     test('sucesso / bloqueio / duplicidade / timeout incerto / rollback', () {
       expect(
-        build(outcome: AssistantWriteOutcomeCategory.success)
-            .toDeterministicMap()['outcome'],
+        build(
+          outcome: AssistantWriteOutcomeCategory.success,
+        ).toDeterministicMap()['outcome'],
         'success',
       );
       expect(
@@ -130,16 +135,22 @@ void main() {
       expect(rollbackFail['rollbackSucceeded'], isFalse);
     });
 
-    test('sem chave bruta nem payload sensível; draft id só quando conhecido', () {
-      final map = build().toDeterministicMap().toString();
-      expect(map, isNot(contains('raw-secret-key')));
-      expect(map, isNot(contains('clientDisplayName')));
-      expect(build(draftId: null).toDeterministicMap()['createdDraftId'], isNull);
-      expect(
-        build(draftId: 'asst-quote-1').toDeterministicMap()['createdDraftId'],
-        'asst-quote-1',
-      );
-    });
+    test(
+      'sem chave bruta nem payload sensível; draft id só quando conhecido',
+      () {
+        final map = build().toDeterministicMap().toString();
+        expect(map, isNot(contains('raw-secret-key')));
+        expect(map, isNot(contains('clientDisplayName')));
+        expect(
+          build(draftId: null).toDeterministicMap()['createdDraftId'],
+          isNull,
+        );
+        expect(
+          build(draftId: 'asst-quote-1').toDeterministicMap()['createdDraftId'],
+          'asst-quote-1',
+        );
+      },
+    );
 
     test('rollbackSucceeded exige rollbackAttempted', () {
       final map = build(

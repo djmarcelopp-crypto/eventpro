@@ -13,7 +13,8 @@ class LocalAssistantConfirmationEngine implements AssistantConfirmationEngine {
     required Set<String> confirmedStepIds,
     required bool requireConfirmationForWrites,
   }) {
-    final needsConfirmation = step.requiresConfirmation ||
+    final needsConfirmation =
+        step.requiresConfirmation ||
         (requireConfirmationForWrites &&
             step.confirmationPolicy ==
                 AssistantConfirmationPolicy.requiredBeforeWrite);

@@ -30,29 +30,34 @@ void main() {
       );
     }
 
-    test('query/filter/sort/pagination/projection genéricos e determinísticos',
-        () {
-      const query = AssistantReadQuery(
-        id: 'q1',
-        requestId: 'r1',
-        module: AssistantReadModules.quote,
-        filters: [
-          AssistantReadFilter(field: 'status', operator: 'eq', value: 'draft'),
-        ],
-        projection: AssistantReadProjection(fields: ['number', 'status']),
-        sorting: [AssistantReadSort(field: 'createdAt', ascending: false)],
-        pagination: AssistantReadPagination(offset: 0, limit: 10),
-        requiredCapabilities: {AssistantReadCapabilities.structuredQuoteRead},
-      );
+    test(
+      'query/filter/sort/pagination/projection genéricos e determinísticos',
+      () {
+        const query = AssistantReadQuery(
+          id: 'q1',
+          requestId: 'r1',
+          module: AssistantReadModules.quote,
+          filters: [
+            AssistantReadFilter(
+              field: 'status',
+              operator: 'eq',
+              value: 'draft',
+            ),
+          ],
+          projection: AssistantReadProjection(fields: ['number', 'status']),
+          sorting: [AssistantReadSort(field: 'createdAt', ascending: false)],
+          pagination: AssistantReadPagination(offset: 0, limit: 10),
+          requiredCapabilities: {AssistantReadCapabilities.structuredQuoteRead},
+        );
 
-      expect(query.module, 'quote');
-      expect(query.pagination.isValid, isTrue);
-      expect(query.toDeterministicMap(), query.toDeterministicMap());
-      expect(
-        query.toDeterministicMap()['requiredCapabilities'],
-        ['structuredQuoteRead'],
-      );
-    });
+        expect(query.module, 'quote');
+        expect(query.pagination.isValid, isTrue);
+        expect(query.toDeterministicMap(), query.toDeterministicMap());
+        expect(query.toDeterministicMap()['requiredCapabilities'], [
+          'structuredQuoteRead',
+        ]);
+      },
+    );
 
     test('pagination clamp e max limit', () {
       expect(
@@ -79,9 +84,7 @@ void main() {
       final single = AssistantReadResult(
         queryId: 'q',
         module: 'quote',
-        records: const [
-          AssistantReadRecord(id: '1', displayName: 'ORC-1'),
-        ],
+        records: const [AssistantReadRecord(id: '1', displayName: 'ORC-1')],
         metadata: meta(),
       );
       final multiple = AssistantReadResult(

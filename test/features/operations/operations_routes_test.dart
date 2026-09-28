@@ -57,8 +57,9 @@ void main() {
       expect(find.text('Algo deu errado'), findsOneWidget);
     });
 
-    testWidgets('lista lotes carregados com número, evento e status',
-        (tester) async {
+    testWidgets('lista lotes carregados com número, evento e status', (
+      tester,
+    ) async {
       lotRepository.insert(
         buildOperationalLot(
           id: 'lot-1',

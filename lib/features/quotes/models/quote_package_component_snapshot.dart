@@ -29,8 +29,9 @@ class QuotePackageComponentSnapshot {
     bool clearCatalogItemId = false,
   }) {
     return QuotePackageComponentSnapshot(
-      catalogItemId:
-          clearCatalogItemId ? null : (catalogItemId ?? this.catalogItemId),
+      catalogItemId: clearCatalogItemId
+          ? null
+          : (catalogItemId ?? this.catalogItemId),
       name: name ?? this.name,
       unit: unit ?? this.unit,
       typeLabel: typeLabel ?? this.typeLabel,

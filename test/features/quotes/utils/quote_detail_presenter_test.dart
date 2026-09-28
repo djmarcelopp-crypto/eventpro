@@ -62,10 +62,7 @@ void main() {
         () => QuoteDetailPresenter.formatPrimaryContact(client),
         returnsNormally,
       );
-      expect(
-        QuoteDetailPresenter.formatPrimaryContact(client),
-        '(12) 345',
-      );
+      expect(QuoteDetailPresenter.formatPrimaryContact(client), '(12) 345');
     });
 
     test('retorna e-mail sem máscara', () {
@@ -147,7 +144,10 @@ void main() {
     });
 
     test('endereço vazio retorna null', () {
-      expect(QuoteDetailPresenter.formatCompanyAddress(const QuoteCompanyAddress()), isNull);
+      expect(
+        QuoteDetailPresenter.formatCompanyAddress(const QuoteCompanyAddress()),
+        isNull,
+      );
     });
 
     test('seção completa oculta campos vazios', () {
@@ -162,10 +162,7 @@ void main() {
       expect(labels, contains('Endereço'));
       expect(labels, contains('Status dos dados'));
       expect(labels, isNot(contains('PIX')));
-      expect(
-        items.any((item) => item.value.contains('pix@')),
-        isFalse,
-      );
+      expect(items.any((item) => item.value.contains('pix@')), isFalse);
     });
 
     test('snapshot incompleto exibe status correto', () {
@@ -183,15 +180,14 @@ void main() {
       final statusItem = items.last;
 
       expect(statusItem.label, 'Status dos dados');
-      expect(
-        statusItem.value,
-        'Dados incompletos no momento da criação',
-      );
+      expect(statusItem.value, 'Dados incompletos no momento da criação');
     });
 
     test('não expõe PIX nem representante legal', () {
       final snapshot = QuoteCompanySnapshot(
-        identification: const QuoteCompanyIdentification(tradeName: 'DJ Marcelo PP'),
+        identification: const QuoteCompanyIdentification(
+          tradeName: 'DJ Marcelo PP',
+        ),
         contact: const QuoteCompanyContact(email: 'contato@djmarcelo.com'),
         address: const QuoteCompanyAddress(),
         legalRepresentative: const QuoteCompanyLegalRepresentative(

@@ -79,10 +79,7 @@ class EquipmentPaginationBar extends StatelessWidget {
 
     return Row(
       children: [
-        Text(
-          counter,
-          style: AppTextStyles.bodyMedium.copyWith(fontSize: 13),
-        ),
+        Text(counter, style: AppTextStyles.bodyMedium.copyWith(fontSize: 13)),
         const SizedBox(width: 12),
         const Spacer(),
         Flexible(child: controls),
@@ -110,11 +107,7 @@ class EquipmentPaginationBar extends StatelessWidget {
 }
 
 class _NavButton extends StatelessWidget {
-  const _NavButton({
-    super.key,
-    required this.label,
-    this.onTap,
-  });
+  const _NavButton({super.key, required this.label, this.onTap});
 
   final String label;
   final VoidCallback? onTap;

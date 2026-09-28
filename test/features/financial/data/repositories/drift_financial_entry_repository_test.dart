@@ -82,46 +82,43 @@ void main() {
       }
     });
 
-    test(
-      'CRUD persists all fields and preserves ordering by date',
-      () async {
-        final later = buildEntry(
-          id: 'entry-later',
-          description: 'Despesa de agosto',
-          date: DateTime(2026, 8, 20),
-        );
-        final earlier = buildEntry(
-          id: 'entry-earlier',
-          description: 'Despesa de julho',
-          date: DateTime(2026, 7, 10),
-        );
+    test('CRUD persists all fields and preserves ordering by date', () async {
+      final later = buildEntry(
+        id: 'entry-later',
+        description: 'Despesa de agosto',
+        date: DateTime(2026, 8, 20),
+      );
+      final earlier = buildEntry(
+        id: 'entry-earlier',
+        description: 'Despesa de julho',
+        date: DateTime(2026, 7, 10),
+      );
 
-        await repository.insert(later);
-        await repository.insert(earlier);
+      await repository.insert(later);
+      await repository.insert(earlier);
 
-        final listed = await repository.listAll();
-        expect(listed.map((entry) => entry.description).toList(), [
-          'Despesa de julho',
-          'Despesa de agosto',
-        ]);
+      final listed = await repository.listAll();
+      expect(listed.map((entry) => entry.description).toList(), [
+        'Despesa de julho',
+        'Despesa de agosto',
+      ]);
 
-        final loaded = await repository.findById('entry-earlier');
-        expect(loaded?.description, 'Despesa de julho');
+      final loaded = await repository.findById('entry-earlier');
+      expect(loaded?.description, 'Despesa de julho');
 
-        final updated = earlier.copyWith(
-          status: FinancialEntryStatus.paid,
-          paidAt: DateTime(2026, 7, 11),
-        );
-        await repository.update(updated);
-        final reloaded = await repository.findById('entry-earlier');
-        expect(reloaded?.status, FinancialEntryStatus.paid);
-        expect(reloaded?.paidAt, DateTime(2026, 7, 11));
+      final updated = earlier.copyWith(
+        status: FinancialEntryStatus.paid,
+        paidAt: DateTime(2026, 7, 11),
+      );
+      await repository.update(updated);
+      final reloaded = await repository.findById('entry-earlier');
+      expect(reloaded?.status, FinancialEntryStatus.paid);
+      expect(reloaded?.paidAt, DateTime(2026, 7, 11));
 
-        await repository.delete('entry-earlier');
-        expect(await repository.findById('entry-earlier'), isNull);
-        expect((await repository.listAll()).single.id, 'entry-later');
-      },
-    );
+      await repository.delete('entry-earlier');
+      expect(await repository.findById('entry-earlier'), isNull);
+      expect((await repository.listAll()).single.id, 'entry-later');
+    });
 
     test('findById returns null for unknown id', () async {
       expect(await repository.findById('missing'), isNull);
@@ -166,44 +163,47 @@ void main() {
     );
 
     group('listByQuoteId', () {
-      test('returns only entries linked to the given quote, ordered by date', () async {
-        await insertSampleQuote('quote-1');
-        await insertSampleQuote('quote-2');
+      test(
+        'returns only entries linked to the given quote, ordered by date',
+        () async {
+          await insertSampleQuote('quote-1');
+          await insertSampleQuote('quote-2');
 
-        await repository.insert(
-          buildEntry(
-            id: 'entry-later',
-            description: 'Buffet',
-            date: DateTime(2026, 8, 20),
-            quoteId: 'quote-1',
-          ),
-        );
-        await repository.insert(
-          buildEntry(
-            id: 'entry-earlier',
-            description: 'Decoração',
-            date: DateTime(2026, 8, 10),
-            quoteId: 'quote-1',
-          ),
-        );
-        await repository.insert(
-          buildEntry(
-            id: 'entry-other-quote',
-            description: 'Outro evento',
-            quoteId: 'quote-2',
-          ),
-        );
-        await repository.insert(
-          buildEntry(id: 'entry-unlinked', description: 'Sem evento'),
-        );
+          await repository.insert(
+            buildEntry(
+              id: 'entry-later',
+              description: 'Buffet',
+              date: DateTime(2026, 8, 20),
+              quoteId: 'quote-1',
+            ),
+          );
+          await repository.insert(
+            buildEntry(
+              id: 'entry-earlier',
+              description: 'Decoração',
+              date: DateTime(2026, 8, 10),
+              quoteId: 'quote-1',
+            ),
+          );
+          await repository.insert(
+            buildEntry(
+              id: 'entry-other-quote',
+              description: 'Outro evento',
+              quoteId: 'quote-2',
+            ),
+          );
+          await repository.insert(
+            buildEntry(id: 'entry-unlinked', description: 'Sem evento'),
+          );
 
-        final linked = await repository.listByQuoteId('quote-1');
+          final linked = await repository.listByQuoteId('quote-1');
 
-        expect(linked.map((entry) => entry.id).toList(), [
-          'entry-earlier',
-          'entry-later',
-        ]);
-      });
+          expect(linked.map((entry) => entry.id).toList(), [
+            'entry-earlier',
+            'entry-later',
+          ]);
+        },
+      );
 
       test('returns an empty list when no entries are linked', () async {
         await insertSampleQuote('quote-1');
@@ -228,7 +228,11 @@ void main() {
     test('quoteId round-trips through insert and findById', () async {
       await insertSampleQuote('quote-1');
       await repository.insert(
-        buildEntry(id: 'entry-linked', description: 'Vinculada', quoteId: 'quote-1'),
+        buildEntry(
+          id: 'entry-linked',
+          description: 'Vinculada',
+          quoteId: 'quote-1',
+        ),
       );
 
       final loaded = await repository.findById('entry-linked');

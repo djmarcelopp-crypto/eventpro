@@ -14,7 +14,7 @@ class LocalAssistantBusinessCapabilityResolver
   LocalAssistantBusinessCapabilityResolver({
     AssistantBusinessCapabilityRegistry? registry,
   }) : _registry =
-            registry ?? LocalAssistantBusinessCapabilityRegistry.defaults();
+           registry ?? LocalAssistantBusinessCapabilityRegistry.defaults();
 
   final AssistantBusinessCapabilityRegistry _registry;
 
@@ -72,7 +72,8 @@ class LocalAssistantBusinessCapabilityResolver
         warnings.add(
           AssistantBusinessCapabilityWarning(
             code: AssistantBusinessCapabilityWarning.unmetConstraint,
-            message: constraint.message ??
+            message:
+                constraint.message ??
                 'Restrição não satisfeita: ${constraint.kind.name}/${constraint.key}.',
           ),
         );
@@ -98,9 +99,7 @@ class LocalAssistantBusinessCapabilityResolver
     Map<String, Map<String, String>> inputsByCapabilityId = const {},
   }) {
     final results = <AssistantBusinessCapabilityResolution>[];
-    final satisfied = <String>{
-      ...initialContext.values.keys,
-    };
+    final satisfied = <String>{...initialContext.values.keys};
     final priorIds = <String>{};
     var context = initialContext;
 
@@ -155,7 +154,7 @@ class LocalAssistantBusinessCapabilityResolver
         return context.containsKey(constraint.key) ||
             satisfiedDependencies.contains(constraint.key);
       case AssistantBusinessCapabilityConstraintKind
-            .requiresSatisfiedDependency:
+          .requiresSatisfiedDependency:
         return satisfiedDependencies.contains(constraint.key) ||
             context.containsKey(constraint.key);
       case AssistantBusinessCapabilityConstraintKind.requiresPriorCapability:

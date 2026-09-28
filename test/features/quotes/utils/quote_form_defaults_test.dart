@@ -18,10 +18,7 @@ void main() {
 
       expect(
         defaults.validUntil,
-        QuoteDateFormatter.addDays(
-          QuoteDateFormatter.dateOnly(fixedClock),
-          7,
-        ),
+        QuoteDateFormatter.addDays(QuoteDateFormatter.dateOnly(fixedClock), 7),
       );
       expect(defaults.validUntil.hour, 0);
       expect(defaults.validUntil.minute, 0);
@@ -43,10 +40,7 @@ void main() {
 
       expect(
         defaults.validUntil,
-        QuoteDateFormatter.addDays(
-          QuoteDateFormatter.dateOnly(fixedClock),
-          14,
-        ),
+        QuoteDateFormatter.addDays(QuoteDateFormatter.dateOnly(fixedClock), 14),
       );
     });
 

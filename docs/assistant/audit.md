@@ -1,4 +1,4 @@
-# Assistente EventPRO — Transaction Audit Trail (AI-015)
+# Assistente OPPERAI — Transaction Audit Trail (AI-015)
 
 Auditoria determinística, append-only e **em memória** do ciclo Safe
 Confirmation (AI-013) + Transaction Execution (AI-014).

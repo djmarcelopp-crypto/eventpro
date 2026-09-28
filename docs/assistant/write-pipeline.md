@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Modelar e validar **intenções de escrita** no Assistente EventPRO **sem** alterar o ERP.
+Modelar e validar **intenções de escrita** no Assistente OPPERAI **sem** alterar o ERP.
 
 Nesta sprint:
 
@@ -94,7 +94,7 @@ Parser → Intent → Drafts → Planner → Consultant
 
 Mensagem explícita quando há preparação:
 
-> A operação foi apenas preparada. Nenhuma alteração foi realizada no EventPRO.
+> A operação foi apenas preparada. Nenhuma alteração foi realizada no OPPERAI.
 
 ## Invariantes
 

@@ -55,7 +55,8 @@ class _FailingInvoiceUpdateRepository implements InvoiceRepository {
 
 void main() {
   group('InvoicePaidRevenueService (Faturamento → Financeiro)', () {
-    const fixedNow = 1785923400000; // instante fixo usado como relógio/data de pagamento
+    const fixedNow =
+        1785923400000; // instante fixo usado como relógio/data de pagamento
     late AppDatabase database;
     late InvoiceRepository invoiceRepository;
     late FinancialCategoryRepository categoryRepository;

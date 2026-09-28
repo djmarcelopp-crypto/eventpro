@@ -46,6 +46,16 @@ class FakeFinancialEntryRepository implements FinancialEntryRepository {
   }
 
   @override
+  Future<FinancialEntry?> findByReversesEntryId(String reversesEntryId) async {
+    for (final entry in _entries) {
+      if (entry.reversesEntryId == reversesEntryId) {
+        return entry;
+      }
+    }
+    return null;
+  }
+
+  @override
   Future<void> insert(FinancialEntry entry) async {
     _failIfRequested();
     _entries.add(entry);

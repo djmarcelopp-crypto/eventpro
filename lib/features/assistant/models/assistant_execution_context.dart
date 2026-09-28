@@ -63,15 +63,15 @@ class AssistantExecutionContext {
 
   @override
   int get hashCode => Object.hash(
-        requestId,
-        token,
-        mode,
-        integrationMode,
-        timestamp,
-        Object.hashAll(confirmedStepIds),
-        plannerVersion,
-        policy,
-      );
+    requestId,
+    token,
+    mode,
+    integrationMode,
+    timestamp,
+    Object.hashAll(confirmedStepIds),
+    plannerVersion,
+    policy,
+  );
 
   static bool _setEquals(Set<String> a, Set<String> b) {
     if (identical(a, b)) return true;

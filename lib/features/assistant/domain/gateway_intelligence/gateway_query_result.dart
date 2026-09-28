@@ -2,13 +2,7 @@ import 'gateway_match.dart';
 import 'gateway_query.dart';
 
 /// Outcome status for a gateway intelligence query.
-enum GatewayQueryStatus {
-  matched,
-  ambiguous,
-  empty,
-  unsupported,
-  failed,
-}
+enum GatewayQueryStatus { matched, ambiguous, empty, unsupported, failed }
 
 extension GatewayQueryStatusX on GatewayQueryStatus {
   Map<String, Object?> toDeterministicMap() => {'status': name};
@@ -16,10 +10,7 @@ extension GatewayQueryStatusX on GatewayQueryStatus {
 
 /// Typed message attached to a result.
 class GatewayQueryMessage {
-  const GatewayQueryMessage({
-    required this.code,
-    required this.message,
-  });
+  const GatewayQueryMessage({required this.code, required this.message});
 
   static const ambiguous = 'gateway.ambiguous';
   static const empty = 'gateway.empty';
@@ -30,9 +21,9 @@ class GatewayQueryMessage {
   final String message;
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code,
-        'message': message,
-      };
+    'code': code,
+    'message': message,
+  };
 }
 
 /// Immutable result of Gateway Intelligence.
@@ -59,12 +50,12 @@ class GatewayQueryResult {
   bool get hasMatch => bestMatch != null;
 
   Map<String, Object?> toDeterministicMap() => {
-        'requestId': requestId,
-        'query': query.toDeterministicMap(),
-        'status': status.name,
-        'matches': matches.map((m) => m.toDeterministicMap()).toList(),
-        'bestMatch': bestMatch?.toDeterministicMap(),
-        'suggestions': suggestions.map((m) => m.toDeterministicMap()).toList(),
-        'messages': messages.map((m) => m.toDeterministicMap()).toList(),
-      };
+    'requestId': requestId,
+    'query': query.toDeterministicMap(),
+    'status': status.name,
+    'matches': matches.map((m) => m.toDeterministicMap()).toList(),
+    'bestMatch': bestMatch?.toDeterministicMap(),
+    'suggestions': suggestions.map((m) => m.toDeterministicMap()).toList(),
+    'messages': messages.map((m) => m.toDeterministicMap()).toList(),
+  };
 }

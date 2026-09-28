@@ -23,6 +23,12 @@ abstract class FinancialEntryRepository {
   /// `invoice_id`.
   Future<FinancialEntry?> findByInvoiceId(String invoiceId);
 
+  /// The single compensatory entry that reverses the original automatic
+  /// revenue identified by [reversesEntryId] (v32 — estorno de invoice paga),
+  /// or `null` when that revenue has not been reversed yet. Enforced 1:1 by
+  /// the unique index on `reverses_entry_id`.
+  Future<FinancialEntry?> findByReversesEntryId(String reversesEntryId);
+
   Future<void> insert(FinancialEntry entry);
 
   Future<void> update(FinancialEntry entry);

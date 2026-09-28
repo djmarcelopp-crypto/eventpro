@@ -33,30 +33,35 @@ class OperationalLotPendingSection extends ConsumerWidget {
         equipment?.where((item) => !item.isFullyChecked).length ?? 0;
     final pendingChecklist =
         checklist?.where((item) => !item.isDone).length ?? 0;
-    final hasDeparture = movements?.any(
+    final hasDeparture =
+        movements?.any(
           (movement) => movement.kind == LotMovementKind.departure,
         ) ??
         false;
-    final pendingDeparture =
-        (vehicles?.isNotEmpty ?? false) && !hasDeparture ? (vehicles?.length ?? 0) : 0;
+    final pendingDeparture = (vehicles?.isNotEmpty ?? false) && !hasDeparture
+        ? (vehicles?.length ?? 0)
+        : 0;
 
     final pendingItems = <({IconData icon, String label, Color color})>[
       if (pendingEquipment > 0)
         (
           icon: Icons.inventory_2_outlined,
-          label: 'EQUIPAMENTOS • ${pendingEquipment == 1 ? '1 item não conferido' : '$pendingEquipment itens não conferidos'}',
+          label:
+              'EQUIPAMENTOS • ${pendingEquipment == 1 ? '1 item não conferido' : '$pendingEquipment itens não conferidos'}',
           color: AppColors.warning,
         ),
       if (pendingChecklist > 0)
         (
           icon: Icons.checklist_rounded,
-          label: 'CHECKLIST • ${pendingChecklist == 1 ? '1 pendência' : '$pendingChecklist pendências'}',
+          label:
+              'CHECKLIST • ${pendingChecklist == 1 ? '1 pendência' : '$pendingChecklist pendências'}',
           color: AppColors.warning,
         ),
       if (pendingDeparture > 0)
         (
           icon: Icons.local_shipping_outlined,
-          label: 'VEÍCULOS • ${pendingDeparture == 1 ? '1 saída pendente' : '$pendingDeparture saídas pendentes'}',
+          label:
+              'VEÍCULOS • ${pendingDeparture == 1 ? '1 saída pendente' : '$pendingDeparture saídas pendentes'}',
           color: AppColors.warning,
         ),
     ];
@@ -74,7 +79,11 @@ class OperationalLotPendingSection extends ConsumerWidget {
             _ReadyIndicator()
           else ...[
             for (final pending in pendingItems) ...[
-              _PendingRow(icon: pending.icon, label: pending.label, color: pending.color),
+              _PendingRow(
+                icon: pending.icon,
+                label: pending.label,
+                color: pending.color,
+              ),
               const SizedBox(height: 8),
             ],
             const SizedBox(height: 2),
@@ -136,11 +145,7 @@ class _ReadyIndicator extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.check_circle_rounded,
-            size: 18,
-            color: AppColors.success,
-          ),
+          Icon(Icons.check_circle_rounded, size: 18, color: AppColors.success),
           const SizedBox(width: 10),
           Text(
             'OPERAÇÃO PRONTA',

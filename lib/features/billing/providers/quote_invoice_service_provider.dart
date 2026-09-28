@@ -4,7 +4,5 @@ import '../utils/quote_invoice_service.dart';
 import 'invoice_service_provider.dart';
 
 final quoteInvoiceServiceProvider = Provider<QuoteInvoiceService>((ref) {
-  return QuoteInvoiceService(
-    invoiceService: ref.watch(invoiceServiceProvider),
-  );
+  return QuoteInvoiceService(invoiceService: ref.watch(invoiceServiceProvider));
 });

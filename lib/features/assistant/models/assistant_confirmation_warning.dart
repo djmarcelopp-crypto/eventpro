@@ -15,9 +15,9 @@ class AssistantConfirmationWarning {
   static const tokenMismatch = 'tokenMismatch';
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code,
-        'message': message,
-      };
+    'code': code,
+    'message': message,
+  };
 
   @override
   bool operator ==(Object other) {

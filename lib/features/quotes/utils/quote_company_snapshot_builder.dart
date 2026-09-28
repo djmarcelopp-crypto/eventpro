@@ -48,8 +48,7 @@ abstract class QuoteCompanySnapshotBuilder {
     return switch (status) {
       CompanyProfileStatus.configured => QuoteCompanyCaptureStatus.configured,
       CompanyProfileStatus.notConfigured ||
-      CompanyProfileStatus.incomplete =>
-        QuoteCompanyCaptureStatus.incomplete,
+      CompanyProfileStatus.incomplete => QuoteCompanyCaptureStatus.incomplete,
     };
   }
 

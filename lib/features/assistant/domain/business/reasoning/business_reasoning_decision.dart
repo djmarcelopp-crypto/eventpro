@@ -30,11 +30,11 @@ class BusinessReasoningDecision {
   final List<BusinessReasoningIssue> issues;
 
   Map<String, Object?> toDeterministicMap() => {
-        'kind': kind.name,
-        'reason': reason,
-        'confidence': confidence.toDeterministicMap(),
-        'appliedRules': appliedRules,
-        'evidence': evidence,
-        'issues': issues.map((i) => i.toDeterministicMap()).toList(),
-      };
+    'kind': kind.name,
+    'reason': reason,
+    'confidence': confidence.toDeterministicMap(),
+    'appliedRules': appliedRules,
+    'evidence': evidence,
+    'issues': issues.map((i) => i.toDeterministicMap()).toList(),
+  };
 }

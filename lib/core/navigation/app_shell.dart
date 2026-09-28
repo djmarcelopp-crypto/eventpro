@@ -32,6 +32,9 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final location = GoRouterState.of(context).uri.path;
     final selectedIndex = appShellSelectedIndex(location);
+    // A Agenda (MASTER REFERENCE) ocupa a largura total: sem menu lateral,
+    // para ganhar área horizontal. Demais rotas inalteradas.
+    final fullBleed = appShellUsesFullBleed(location);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -40,12 +43,13 @@ class _AppShellState extends State<AppShell> {
           return Scaffold(
             body: Row(
               children: [
-                if (_railVisible) ...[
+                if (_railVisible && !fullBleed) ...[
                   NavigationRail(
                     key: const Key('app_shell_rail'),
                     backgroundColor: AppColors.surface,
                     indicatorColor: AppColors.primary,
                     selectedIndex: selectedIndex,
+                    scrollable: true,
                     onDestinationSelected: (index) {
                       context.go(appShellDestinations[index].route);
                     },
@@ -64,9 +68,11 @@ class _AppShellState extends State<AppShell> {
                       color: AppColors.white.withValues(alpha: 0.7),
                     ),
                     destinations: [
-                      for (var index = 0;
-                          index < appShellDestinations.length;
-                          index++)
+                      for (
+                        var index = 0;
+                        index < appShellDestinations.length;
+                        index++
+                      )
                         NavigationRailDestination(
                           icon: AppIcon(
                             appShellDestinations[index].glyph,
@@ -105,7 +111,7 @@ class _AppShellState extends State<AppShell> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                     child: Text(
-                      'EVENTPRO',
+                      'OPPERAI',
                       style: AppTextStyles.titleMedium.copyWith(
                         color: AppColors.primary,
                       ),

@@ -23,6 +23,15 @@ class FinancialEntriesDao extends DatabaseAccessor<AppDatabase>
     )..where((row) => row.invoiceId.equals(invoiceId))).getSingleOrNull();
   }
 
+  /// The single compensatory entry that reverses [reversesEntryId] (the
+  /// original automatic revenue), or `null` when it has not been reversed
+  /// yet. Enforced 1:1 by the unique index on `reverses_entry_id`.
+  Future<FinancialEntryRow?> getByReversesEntryId(String reversesEntryId) {
+    return (select(financialEntries)
+          ..where((row) => row.reversesEntryId.equals(reversesEntryId)))
+        .getSingleOrNull();
+  }
+
   Future<List<FinancialEntryRow>> getAllByQuoteId(String quoteId) {
     return (select(financialEntries)
           ..where((row) => row.quoteId.equals(quoteId))

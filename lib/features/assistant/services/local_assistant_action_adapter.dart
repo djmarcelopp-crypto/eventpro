@@ -14,8 +14,8 @@ class LocalAssistantActionAdapter implements AssistantActionAdapter {
   LocalAssistantActionAdapter({
     DateTime Function()? clock,
     Set<String>? knownEntityIds,
-  })  : _clock = clock ?? DateTime.now,
-        _knownEntityIds = knownEntityIds ?? {};
+  }) : _clock = clock ?? DateTime.now,
+       _knownEntityIds = knownEntityIds ?? {};
 
   final DateTime Function() _clock;
   final Set<String> _knownEntityIds;
@@ -35,8 +35,9 @@ class LocalAssistantActionAdapter implements AssistantActionAdapter {
   @override
   bool supports(AssistantActionRequest request) =>
       request.kind != AssistantActionKind.unknown &&
-      request.requiredCapabilities
-          .contains(AssistantActionCapabilities.smartActions);
+      request.requiredCapabilities.contains(
+        AssistantActionCapabilities.smartActions,
+      );
 
   @override
   Future<AssistantActionResult> execute(AssistantActionRequest request) async {
@@ -81,7 +82,8 @@ class LocalAssistantActionAdapter implements AssistantActionAdapter {
       );
     }
 
-    final needsEntity = request.kind == AssistantActionKind.openClient ||
+    final needsEntity =
+        request.kind == AssistantActionKind.openClient ||
         request.kind == AssistantActionKind.openLastQuote;
     final entityId = request.target.entityId?.trim();
     if (needsEntity && (entityId == null || entityId.isEmpty)) {
@@ -168,9 +170,10 @@ class LocalAssistantActionAdapter implements AssistantActionAdapter {
       AssistantActionKind.openDashboard => 'Abri o Dashboard.',
       AssistantActionKind.openSettings => 'Abri a tela de Configurações.',
       AssistantActionKind.openLastQuote => 'Abri o último orçamento.',
-      AssistantActionKind.openClient => request.target.entityId == null
-          ? 'Abri a tela de Clientes.'
-          : 'Abri o cliente.',
+      AssistantActionKind.openClient =>
+        request.target.entityId == null
+            ? 'Abri a tela de Clientes.'
+            : 'Abri o cliente.',
       AssistantActionKind.unknown => 'Ação desconhecida.',
     };
   }

@@ -15,14 +15,16 @@ import 'local_assistant_read_planner.dart';
 import 'local_assistant_reference_resolver.dart';
 
 /// Follow-up planner: reuses session context to build the next read query.
-class LocalAssistantConversationPlanner implements AssistantConversationPlanner {
+class LocalAssistantConversationPlanner
+    implements AssistantConversationPlanner {
   const LocalAssistantConversationPlanner({
     LocalAssistantReferenceResolver? referenceResolver,
     LocalAssistantReadIntentResolver? intentResolver,
     AssistantReadPlanner? readPlanner,
-  })  : _references = referenceResolver ?? const LocalAssistantReferenceResolver(),
-        _intents = intentResolver ?? const LocalAssistantReadIntentResolver(),
-        _readPlanner = readPlanner ?? const LocalAssistantReadPlanner();
+  }) : _references =
+           referenceResolver ?? const LocalAssistantReferenceResolver(),
+       _intents = intentResolver ?? const LocalAssistantReadIntentResolver(),
+       _readPlanner = readPlanner ?? const LocalAssistantReadPlanner();
 
   final LocalAssistantReferenceResolver _references;
   final LocalAssistantReadIntentResolver _intents;
@@ -84,10 +86,13 @@ class LocalAssistantConversationPlanner implements AssistantConversationPlanner 
 
     switch (reference.kind) {
       case AssistantReferenceKind.client:
-        final client = context.focusedRecord?.attributes['clientDisplayName'] ??
+        final client =
+            context.focusedRecord?.attributes['clientDisplayName'] ??
             context.lastClientName;
         if (client == null || client.trim().isEmpty) {
-          return AssistantConversationPlan.missingContext(missingContextMessage);
+          return AssistantConversationPlan.missingContext(
+            missingContextMessage,
+          );
         }
         return AssistantConversationPlan.answer(
           'O cliente do orçamento '
@@ -99,7 +104,9 @@ class LocalAssistantConversationPlanner implements AssistantConversationPlanner 
       case AssistantReferenceKind.thisOne:
         final id = context.focusedRecord?.id ?? context.lastQuoteId;
         if (id == null) {
-          return AssistantConversationPlan.missingContext(missingContextMessage);
+          return AssistantConversationPlan.missingContext(
+            missingContextMessage,
+          );
         }
         return AssistantConversationPlan(
           kind: reference.kind,
@@ -111,7 +118,9 @@ class LocalAssistantConversationPlanner implements AssistantConversationPlanner 
       case AssistantReferenceKind.last:
         final records = context.lastRecords;
         if (records.isEmpty) {
-          return AssistantConversationPlan.missingContext(missingContextMessage);
+          return AssistantConversationPlan.missingContext(
+            missingContextMessage,
+          );
         }
         final index = records.length - 1;
         return AssistantConversationPlan(
@@ -130,7 +139,9 @@ class LocalAssistantConversationPlanner implements AssistantConversationPlanner 
       case AssistantReferenceKind.ordinal:
         final ordinal = reference.ordinal;
         if (ordinal == null || ordinal < 1) {
-          return AssistantConversationPlan.missingContext(missingContextMessage);
+          return AssistantConversationPlan.missingContext(
+            missingContextMessage,
+          );
         }
         final index = ordinal - 1;
         final records = context.lastRecords;
@@ -148,8 +159,7 @@ class LocalAssistantConversationPlanner implements AssistantConversationPlanner 
         );
 
       case AssistantReferenceKind.nextPage:
-        final page = context.lastPagination ??
-            const AssistantReadPagination();
+        final page = context.lastPagination ?? const AssistantReadPagination();
         final nextOffset = page.offset + page.limit;
         final filters = context.lastFilters;
         final query = AssistantReadQuery(
@@ -176,7 +186,8 @@ class LocalAssistantConversationPlanner implements AssistantConversationPlanner 
         );
 
       case AssistantReferenceKind.filterRefine:
-        final limit = context.lastPagination?.limit ??
+        final limit =
+            context.lastPagination?.limit ??
             AssistantReadPagination.defaultLimit;
         final intent = ReadQuotesIntent(
           statusToken: reference.statusToken,
@@ -205,7 +216,9 @@ class LocalAssistantConversationPlanner implements AssistantConversationPlanner 
         );
 
       case AssistantReferenceKind.none:
-        return const AssistantConversationPlan(kind: AssistantReferenceKind.none);
+        return const AssistantConversationPlan(
+          kind: AssistantReferenceKind.none,
+        );
     }
   }
 

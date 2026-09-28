@@ -9,7 +9,9 @@ import '../domain/business/assistant_business_warning.dart';
 /// In-memory stub handlers — no Drift, HTTP, or ERP rules.
 class _StubFindClientHandler implements AssistantBusinessOperationHandler {
   @override
-  Future<AssistantBusinessResult> handle(AssistantBusinessRequest request) async {
+  Future<AssistantBusinessResult> handle(
+    AssistantBusinessRequest request,
+  ) async {
     final query = request.params['query']?.trim();
     final id = (query != null && query.isNotEmpty)
         ? 'client-stub-${query.toLowerCase().replaceAll(' ', '-')}'
@@ -34,7 +36,9 @@ class _StubFindClientHandler implements AssistantBusinessOperationHandler {
 
 class _StubCreateQuoteHandler implements AssistantBusinessOperationHandler {
   @override
-  Future<AssistantBusinessResult> handle(AssistantBusinessRequest request) async {
+  Future<AssistantBusinessResult> handle(
+    AssistantBusinessRequest request,
+  ) async {
     final client = request.clientReference;
     if (client == null) {
       return AssistantBusinessResult(
@@ -75,12 +79,11 @@ class _StubCreateQuoteHandler implements AssistantBusinessOperationHandler {
 
 class _StubFindEventHandler implements AssistantBusinessOperationHandler {
   @override
-  Future<AssistantBusinessResult> handle(AssistantBusinessRequest request) async {
+  Future<AssistantBusinessResult> handle(
+    AssistantBusinessRequest request,
+  ) async {
     final query = request.params['query']?.trim() ?? 'default';
-    final ref = EventReference(
-      id: 'event-stub-$query',
-      label: 'Evento stub',
-    );
+    final ref = EventReference(id: 'event-stub-$query', label: 'Evento stub');
     return AssistantBusinessResult(
       requestId: request.requestId,
       operation: request.operation,
@@ -100,7 +103,9 @@ class _StubFindEventHandler implements AssistantBusinessOperationHandler {
 
 class _StubOpenEventHandler implements AssistantBusinessOperationHandler {
   @override
-  Future<AssistantBusinessResult> handle(AssistantBusinessRequest request) async {
+  Future<AssistantBusinessResult> handle(
+    AssistantBusinessRequest request,
+  ) async {
     final event = request.eventReference;
     if (event == null) {
       return AssistantBusinessResult(
@@ -137,7 +142,9 @@ class _StubOpenEventHandler implements AssistantBusinessOperationHandler {
 
 class _StubFindQuoteHandler implements AssistantBusinessOperationHandler {
   @override
-  Future<AssistantBusinessResult> handle(AssistantBusinessRequest request) async {
+  Future<AssistantBusinessResult> handle(
+    AssistantBusinessRequest request,
+  ) async {
     final query = request.params['query']?.trim() ?? 'default';
     final ref = QuoteReference(
       id: 'quote-stub-$query',
@@ -162,7 +169,9 @@ class _StubFindQuoteHandler implements AssistantBusinessOperationHandler {
 
 class _StubFindContractHandler implements AssistantBusinessOperationHandler {
   @override
-  Future<AssistantBusinessResult> handle(AssistantBusinessRequest request) async {
+  Future<AssistantBusinessResult> handle(
+    AssistantBusinessRequest request,
+  ) async {
     final quote = request.quoteReference;
     final idSuffix = quote?.id ?? request.params['query']?.trim() ?? 'default';
     final ref = ContractReference(
@@ -189,9 +198,8 @@ class _StubFindContractHandler implements AssistantBusinessOperationHandler {
 
 /// Map-based business registry — operations registered without a giant switch.
 class LocalAssistantBusinessRegistry implements AssistantBusinessRegistry {
-  LocalAssistantBusinessRegistry([
-    Map<String, _Entry>? entries,
-  ]) : _entries = Map.unmodifiable(entries ?? const {});
+  LocalAssistantBusinessRegistry([Map<String, _Entry>? entries])
+    : _entries = Map.unmodifiable(entries ?? const {});
 
   final Map<String, _Entry> _entries;
 

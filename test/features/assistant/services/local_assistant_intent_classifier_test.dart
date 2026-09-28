@@ -14,15 +14,17 @@ void main() {
     final now = DateTime(2026, 7, 18);
 
     AssistantRequest req(String text) => AssistantRequest(
-          id: 'r1',
-          rawText: text,
-          locale: 'pt_BR',
-          timezone: 'America/Sao_Paulo',
-          timestamp: now,
-          origin: AssistantInputOrigin.pastedText,
-        );
+      id: 'r1',
+      rawText: text,
+      locale: 'pt_BR',
+      timezone: 'America/Sao_Paulo',
+      timestamp: now,
+      origin: AssistantInputOrigin.pastedText,
+    );
 
     test('classifies availability schedule client and update intents', () {
+      // C5.11 — equipment availability is a stock read, not the generic
+      // checkAvailability intent.
       expect(
         classifier
             .classify(
@@ -31,7 +33,7 @@ void main() {
             )
             .first
             .type,
-        AssistantIntentType.checkAvailability,
+        AssistantIntentType.equipmentRead,
       );
       expect(
         classifier
@@ -124,48 +126,51 @@ void main() {
       expect(intents.first.confidence.score, greaterThanOrEqualTo(0.95));
     });
 
-    test('RC-FIX-003 status / bare ORC / lowercase / invalid ORC are readQuote', () {
-      expect(
-        classifier
-            .classify(
-              request: req('status do orçamento ORC-2026-0001'),
-              parseResult: const AssistantParseResult(entities: []),
-            )
-            .first
-            .type,
-        AssistantIntentType.readQuote,
-      );
-      expect(
-        classifier
-            .classify(
-              request: req('orçamento ORC-2026-0001'),
-              parseResult: const AssistantParseResult(entities: []),
-            )
-            .first
-            .type,
-        AssistantIntentType.readQuote,
-      );
-      expect(
-        classifier
-            .classify(
-              request: req('mostre o orçamento orc-2026-0001'),
-              parseResult: const AssistantParseResult(entities: []),
-            )
-            .first
-            .type,
-        AssistantIntentType.readQuote,
-      );
-      expect(
-        classifier
-            .classify(
-              request: req('Mostre o orçamento ORC-26-1'),
-              parseResult: const AssistantParseResult(entities: []),
-            )
-            .first
-            .type,
-        AssistantIntentType.readQuote,
-      );
-    });
+    test(
+      'RC-FIX-003 status / bare ORC / lowercase / invalid ORC are readQuote',
+      () {
+        expect(
+          classifier
+              .classify(
+                request: req('status do orçamento ORC-2026-0001'),
+                parseResult: const AssistantParseResult(entities: []),
+              )
+              .first
+              .type,
+          AssistantIntentType.readQuote,
+        );
+        expect(
+          classifier
+              .classify(
+                request: req('orçamento ORC-2026-0001'),
+                parseResult: const AssistantParseResult(entities: []),
+              )
+              .first
+              .type,
+          AssistantIntentType.readQuote,
+        );
+        expect(
+          classifier
+              .classify(
+                request: req('mostre o orçamento orc-2026-0001'),
+                parseResult: const AssistantParseResult(entities: []),
+              )
+              .first
+              .type,
+          AssistantIntentType.readQuote,
+        );
+        expect(
+          classifier
+              .classify(
+                request: req('Mostre o orçamento ORC-26-1'),
+                parseResult: const AssistantParseResult(entities: []),
+              )
+              .first
+              .type,
+          AssistantIntentType.readQuote,
+        );
+      },
+    );
 
     test('RC-FIX-003 explicit create beats ORC token', () {
       expect(
@@ -314,6 +319,142 @@ void main() {
             .type,
         AssistantIntentType.readQuote,
       );
+    });
+
+    test('C5.9 quote read vs create — leitura vira quoteStatusRead', () {
+      for (final text in [
+        'Tenho algum orçamento pendente?',
+        'Quais orçamentos estão aguardando aprovação?',
+        'Qual foi o último orçamento?',
+        'Tem orçamento vencido?',
+        'Quais orçamentos foram enviados?',
+        'Qual orçamento está aprovado?',
+        'Liste os orçamentos recentes',
+        'Quantos orçamentos abertos?',
+      ]) {
+        expect(
+          classifier
+              .classify(
+                request: req(text),
+                parseResult: const AssistantParseResult(entities: []),
+              )
+              .first
+              .type,
+          AssistantIntentType.quoteStatusRead,
+          reason: text,
+        );
+      }
+    });
+
+    test('C5.9 quote read vs create — escrita continua createQuote', () {
+      for (final text in [
+        'Crie um orçamento.',
+        'Quero gerar um orçamento para o casamento.',
+        'Criar orçamento para festa ORC-2026-0001',
+        'novo orçamento para casamento',
+      ]) {
+        expect(
+          classifier
+              .classify(
+                request: req(text),
+                parseResult: const AssistantParseResult(entities: []),
+              )
+              .first
+              .type,
+          AssistantIntentType.createQuote,
+          reason: text,
+        );
+      }
+    });
+
+    group('C5.11 classificação leitura × escrita de Estoque', () {
+      test('leitura — agregação em manutenção', () {
+        for (final text in [
+          'Tem algum equipamento em manutenção?',
+          'Quais equipamentos estão em manutenção?',
+          'Quantos equipamentos estão em manutenção?',
+        ]) {
+          expect(
+            classifier
+                .classify(
+                  request: req(text),
+                  parseResult: const AssistantParseResult(entities: []),
+                )
+                .first
+                .type,
+            AssistantIntentType.equipmentRead,
+            reason: text,
+          );
+        }
+      });
+
+      test('leitura — disponibilidade agregada e item específico', () {
+        for (final text in [
+          'Quais equipamentos estão disponíveis?',
+          'Quais equipamentos estão indisponíveis?',
+          'Quais equipamentos estão alugados?',
+          'O QSC 12.2 está disponível?',
+          'Esse equipamento está em manutenção?',
+          'Quais equipamentos estão livres para o próximo evento?',
+        ]) {
+          expect(
+            classifier
+                .classify(
+                  request: req(text),
+                  parseResult: const AssistantParseResult(entities: []),
+                )
+                .first
+                .type,
+            AssistantIntentType.equipmentRead,
+            reason: text,
+          );
+        }
+      });
+
+      test('escrita explícita nunca vira equipmentRead', () {
+        for (final text in [
+          'Coloca o QSC em manutenção.',
+          'Marca esse equipamento como indisponível.',
+          'Registra manutenção no equipamento.',
+          'Baixa esse equipamento do estoque.',
+          'Reserva o QSC para sábado.',
+        ]) {
+          final types = classifier
+              .classify(
+                request: req(text),
+                parseResult: const AssistantParseResult(entities: []),
+              )
+              .map((i) => i.type)
+              .toList();
+          expect(
+            types,
+            isNot(contains(AssistantIntentType.equipmentRead)),
+            reason: text,
+          );
+        }
+      });
+
+      test('perguntas de Agenda/Cliente/casuais não viram equipmentRead', () {
+        for (final text in [
+          'Bom dia.',
+          'Tenho evento amanhã?',
+          'Quem é Ana Souza?',
+          'Como está minha agenda no sábado?',
+        ]) {
+          final types = classifier
+              .classify(
+                request: req(text),
+                parseResult: const AssistantParseResult(entities: []),
+              )
+              .map((i) => i.type)
+              .toList();
+          expect(
+            types,
+            isNot(contains(AssistantIntentType.equipmentRead)),
+            reason: text,
+          );
+        }
+      });
     });
   });
 }

@@ -20,7 +20,10 @@ void main() {
       ),
     );
 
-    expect(find.byKey(const Key('catalog_select_photo_button')), findsOneWidget);
+    expect(
+      find.byKey(const Key('catalog_select_photo_button')),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('catalog_replace_photo_button')), findsNothing);
     expect(find.byKey(const Key('catalog_remove_photo_button')), findsNothing);
   });
@@ -43,7 +46,13 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const Key('catalog_select_photo_button')), findsNothing);
-    expect(find.byKey(const Key('catalog_replace_photo_button')), findsOneWidget);
-    expect(find.byKey(const Key('catalog_remove_photo_button')), findsOneWidget);
+    expect(
+      find.byKey(const Key('catalog_replace_photo_button')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('catalog_remove_photo_button')),
+      findsOneWidget,
+    );
   });
 }

@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_date_field.dart';
+import '../../../core/widgets/feedback/app_snackbar.dart';
 import '../models/lot_movement_kind.dart';
 import '../models/lot_movement_operation_result.dart';
 import '../models/lot_vehicle.dart';
@@ -47,19 +48,21 @@ class _OperationalLotActionsBarState
     }
     setState(() => _busy = false);
     if (result.isSuccess) {
-      _showSnack(
-        'Status atualizado: ${to.label}',
-        AppColors.success,
-      );
+      AppSnackbar.success('Status atualizado: ${to.label}');
     } else {
-      _showSnack(
+      AppSnackbar.error(
         result.message ?? 'Não foi possível atualizar o status.',
-        AppColors.error,
       );
     }
   }
 
   Future<void> _cancel() async {
+    if (!await _confirmCancel()) {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
     setState(() => _busy = true);
     final result = await ref
         .read(operationalLotDetailProvider(widget.lotId).notifier)
@@ -69,13 +72,51 @@ class _OperationalLotActionsBarState
     }
     setState(() => _busy = false);
     if (result.isSuccess) {
-      _showSnack('Lote cancelado.', AppColors.success);
+      AppSnackbar.success('Lote cancelado.');
     } else {
-      _showSnack(
+      AppSnackbar.error(
         result.message ?? 'Não foi possível cancelar o lote.',
-        AppColors.error,
       );
     }
+  }
+
+  /// Confirms the irreversible cancellation. The domain rule for *which*
+  /// states may be cancelled stays in [OperationalLotStatusTransitions] —
+  /// this dialog only prevents an accidental tap.
+  Future<bool> _confirmCancel() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: Text(
+            'Cancelar lote?',
+            style: AppTextStyles.titleMedium.copyWith(color: AppColors.error),
+          ),
+          content: const Text(
+            'Esta operação não poderá ser desfeita.',
+            style: TextStyle(color: AppColors.white),
+          ),
+          actions: [
+            TextButton(
+              key: const Key('operational_lot_cancel_dialog_dismiss'),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('CANCELAR'),
+            ),
+            FilledButton(
+              key: const Key('operational_lot_cancel_dialog_confirm'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.error,
+                foregroundColor: AppColors.white,
+              ),
+              child: const Text('CONFIRMAR CANCELAMENTO'),
+            ),
+          ],
+        );
+      },
+    );
+    return confirmed == true;
   }
 
   /// Warns before registering a departure when unchecked equipment exists.
@@ -142,14 +183,14 @@ class _OperationalLotActionsBarState
     }
 
     final now = ref.read(operationsClockProvider)();
-    final result = await showDialog<({String? vehicleId, DateTime? occurredAt, String? notes})>(
-      context: context,
-      builder: (dialogContext) => _MovementDialog(
-        kind: kind,
-        vehicles: vehicles,
-        now: now,
-      ),
-    );
+    final result =
+        await showDialog<
+          ({String? vehicleId, DateTime? occurredAt, String? notes})
+        >(
+          context: context,
+          builder: (dialogContext) =>
+              _MovementDialog(kind: kind, vehicles: vehicles, now: now),
+        );
     if (result == null || !mounted) {
       return;
     }
@@ -216,25 +257,13 @@ class _OperationalLotActionsBarState
     LotMovementOperationResult result,
   ) {
     if (result.isSuccess) {
-      _showSnack(
-        '${kind.label} registrada com sucesso.',
-        AppColors.success,
-      );
+      AppSnackbar.success('${kind.label} registrada com sucesso.');
       return;
     }
     final message = result.errors.isNotEmpty
         ? result.errors.first
         : (result.message ?? 'Não foi possível registrar o movimento.');
-    _showSnack(message, AppColors.error);
-  }
-
-  void _showSnack(String message, Color color) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message, style: const TextStyle(color: AppColors.white)),
-        backgroundColor: color,
-      ),
-    );
+    AppSnackbar.error(message);
   }
 
   @override
@@ -257,12 +286,17 @@ class _OperationalLotActionsBarState
         alignment: WrapAlignment.end,
         children: [
           for (final action in actions)
-            action.build(context, _busy, onTap: switch (action.kind) {
-              _ActionKind.transition => () => _transition(action.target!),
-              _ActionKind.cancel => _cancel,
-              _ActionKind.movement =>
-                () => _openMovementDialog(action.movementKind!),
-            }),
+            action.build(
+              context,
+              _busy,
+              onTap: switch (action.kind) {
+                _ActionKind.transition => () => _transition(action.target!),
+                _ActionKind.cancel => _cancel,
+                _ActionKind.movement => () => _openMovementDialog(
+                  action.movementKind!,
+                ),
+              },
+            ),
         ],
       ),
     );
@@ -414,15 +448,13 @@ class _MovementDialogState extends State<_MovementDialog> {
         time.$2,
       );
     }
-    Navigator.of(context).pop(
-      (
-        vehicleId: _vehicleId,
-        occurredAt: occurredAt,
-        notes: _notesController.text.trim().isEmpty
-            ? null
-            : _notesController.text.trim(),
-      ),
-    );
+    Navigator.of(context).pop((
+      vehicleId: _vehicleId,
+      occurredAt: occurredAt,
+      notes: _notesController.text.trim().isEmpty
+          ? null
+          : _notesController.text.trim(),
+    ));
   }
 
   @override
@@ -530,11 +562,7 @@ class _LotAction {
   }
 
   factory _LotAction.cancel({required String label}) {
-    return _LotAction._(
-      label: label,
-      kind: _ActionKind.cancel,
-      isDanger: true,
-    );
+    return _LotAction._(label: label, kind: _ActionKind.cancel, isDanger: true);
   }
 
   factory _LotAction.movement({

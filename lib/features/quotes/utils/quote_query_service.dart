@@ -7,10 +7,7 @@ import '../models/quote_status.dart';
 /// Uses [QuoteRepository] only — never DAO. List operations reuse [listAll]
 /// with mandatory pagination and an explicit hard scan cap.
 class QuoteQueryService {
-  QuoteQueryService(
-    this._repository, {
-    this.maxScan = defaultMaxScan,
-  });
+  QuoteQueryService(this._repository, {this.maxScan = defaultMaxScan});
 
   static const int defaultMaxScan = 500;
 
@@ -29,6 +26,9 @@ class QuoteQueryService {
     QuoteStatus? status,
     Set<QuoteStatus>? statuses,
     String? clientDisplayNameContains,
+    String? clientSourceIdEquals,
+    DateTime? eventDateFrom,
+    DateTime? eventDateTo,
     required int offset,
     required int limit,
     String sortField = 'createdAt',
@@ -36,10 +36,9 @@ class QuoteQueryService {
   }) async {
     final safeOffset = offset < 0 ? 0 : offset;
     final safeLimit = limit < 1 ? 1 : limit;
-    final statusSet = {
-      ?status,
-      ...?statuses,
-    };
+    final statusSet = {?status, ...?statuses};
+    final windowFrom = _dayOnly(eventDateFrom);
+    final windowTo = _dayOnly(eventDateTo);
 
     if (id != null && id.trim().isNotEmpty) {
       final quote = await _repository.findById(id.trim());
@@ -51,9 +50,12 @@ class QuoteQueryService {
               numberContains: numberContains,
               statusSet: statusSet,
               clientDisplayNameContains: clientDisplayNameContains,
+              clientSourceIdEquals: clientSourceIdEquals,
+              eventDateFrom: windowFrom,
+              eventDateTo: windowTo,
             )
-              ? [quote]
-              : const <Quote>[];
+          ? [quote]
+          : const <Quote>[];
       return QuoteQueryPage(
         items: matched,
         totalMatched: matched.length,
@@ -74,13 +76,18 @@ class QuoteQueryService {
             numberContains: numberContains,
             statusSet: statusSet,
             clientDisplayNameContains: clientDisplayNameContains,
+            clientSourceIdEquals: clientSourceIdEquals,
+            eventDateFrom: windowFrom,
+            eventDateTo: windowTo,
           ),
         )
         .toList(growable: false);
     _sortInPlace(matched, sortField: sortField, ascending: ascending);
 
-    final page =
-        matched.skip(safeOffset).take(safeLimit).toList(growable: false);
+    final page = matched
+        .skip(safeOffset)
+        .take(safeLimit)
+        .toList(growable: false);
     return QuoteQueryPage(
       items: page,
       totalMatched: matched.length,
@@ -89,12 +96,20 @@ class QuoteQueryService {
     );
   }
 
+  static DateTime? _dayOnly(DateTime? date) {
+    if (date == null) return null;
+    return DateTime(date.year, date.month, date.day);
+  }
+
   static bool _matches(
     Quote quote, {
     String? number,
     bool numberContains = false,
     required Set<QuoteStatus> statusSet,
     String? clientDisplayNameContains,
+    String? clientSourceIdEquals,
+    DateTime? eventDateFrom,
+    DateTime? eventDateTo,
   }) {
     if (number != null && number.trim().isNotEmpty) {
       final needle = number.trim().toLowerCase();
@@ -114,6 +129,18 @@ class QuoteQueryService {
       if (!quote.clientSnapshot.displayName.toLowerCase().contains(needle)) {
         return false;
       }
+    }
+    if (clientSourceIdEquals != null && clientSourceIdEquals.isNotEmpty) {
+      if (quote.clientSnapshot.sourceClientId != clientSourceIdEquals) {
+        return false;
+      }
+    }
+    if (eventDateFrom != null || eventDateTo != null) {
+      final eventDate = quote.eventSnapshot.date;
+      if (eventDate == null) return false;
+      final day = DateTime(eventDate.year, eventDate.month, eventDate.day);
+      if (eventDateFrom != null && day.isBefore(eventDateFrom)) return false;
+      if (eventDateTo != null && day.isAfter(eventDateTo)) return false;
     }
     return true;
   }

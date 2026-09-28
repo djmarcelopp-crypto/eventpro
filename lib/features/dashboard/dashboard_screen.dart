@@ -70,6 +70,8 @@ class DashboardScreen extends ConsumerWidget {
         context.go(AppRoutes.operationsLots);
       case DashboardModuleId.logistics:
         context.go(AppRoutes.vehicles);
+      case DashboardModuleId.visualPreview:
+        context.go(AppRoutes.visualPreview);
       case DashboardModuleId.contracts:
         context.go(AppRoutes.contracts);
       case DashboardModuleId.settings:
@@ -117,9 +119,9 @@ class DashboardScreen extends ConsumerWidget {
                             style: AppTextStyles.headlineMedium,
                           ),
                           Image.asset(
-                            'assets/branding/eventpro_logo.png',
+                            'assets/branding/operai/operai_wordmark.png',
                             key: const Key('eventpro_brand_logo_dashboard'),
-                            width: 260,
+                            width: 220,
                             fit: BoxFit.contain,
                             excludeFromSemantics: true,
                           ),

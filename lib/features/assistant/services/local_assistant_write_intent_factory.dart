@@ -44,7 +44,8 @@ class LocalAssistantWriteIntentFactory {
         granted: true,
         requiresUserConfirmation: true,
         allowedCapabilities: {shape.capability},
-        reason: 'Intenção de escrita preparada — execução condicionada ao pipeline',
+        reason:
+            'Intenção de escrita preparada — execução condicionada ao pipeline',
       ),
     );
   }
@@ -53,7 +54,8 @@ class LocalAssistantWriteIntentFactory {
     AssistantWriteOperation operation,
     AssistantWriteTarget target,
     AssistantWriteCapability capability,
-  })? _shapeForIntent(AssistantIntentType type) {
+  })?
+  _shapeForIntent(AssistantIntentType type) {
     switch (type) {
       case AssistantIntentType.createEvent:
         return (
@@ -77,6 +79,8 @@ class LocalAssistantWriteIntentFactory {
       case AssistantIntentType.checkAvailability:
       case AssistantIntentType.searchClient:
       case AssistantIntentType.readQuote:
+      case AssistantIntentType.quoteStatusRead:
+      case AssistantIntentType.equipmentRead:
       case AssistantIntentType.consultativeCommercialContext:
       case AssistantIntentType.consultativeMultimodalAnalysis:
       case AssistantIntentType.unknown:

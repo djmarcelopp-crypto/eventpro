@@ -11,13 +11,13 @@ class LocalCompanyLogoStorageService implements CompanyLogoStorageService {
     required AppImageMemoryCache cache,
     Future<Directory> Function()? documentsDirectoryProvider,
   }) : _delegate = LocalAppImageStorageService(
-          cache: cache,
-          stagedReferencePrefix: stagedPrefix,
-          committedReferencePrefix: committedPrefix,
-          stagedDirectoryName: 'settings_logo_staged',
-          committedDirectoryName: 'settings_logo',
-          documentsDirectoryProvider: documentsDirectoryProvider,
-        );
+         cache: cache,
+         stagedReferencePrefix: stagedPrefix,
+         committedReferencePrefix: committedPrefix,
+         stagedDirectoryName: 'settings_logo_staged',
+         committedDirectoryName: 'settings_logo',
+         documentsDirectoryProvider: documentsDirectoryProvider,
+       );
 
   static const stagedPrefix = 'settings/logo/staged/';
   static const committedPrefix = 'settings/logo/';

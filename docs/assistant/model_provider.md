@@ -1,4 +1,4 @@
-# Assistente EventPRO — LLM Provider Abstraction (AI-025)
+# Assistente OPPERAI — LLM Provider Abstraction (AI-025)
 
 Camada de **abstração de provedores de modelo**.
 

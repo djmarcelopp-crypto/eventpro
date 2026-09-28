@@ -17,16 +17,16 @@ enum LotChecklistCategory {
 
 extension LotChecklistCategoryLabels on LotChecklistCategory {
   String get label => switch (this) {
-        LotChecklistCategory.equipment => 'Equipamentos',
-        LotChecklistCategory.cables => 'Cabos',
-        LotChecklistCategory.accessories => 'Acessórios',
-        LotChecklistCategory.lighting => 'Iluminação',
-        LotChecklistCategory.structure => 'Estrutura',
-        LotChecklistCategory.documentation => 'Documentação',
-        LotChecklistCategory.vehicle => 'Veículo',
-        LotChecklistCategory.team => 'Equipe',
-        LotChecklistCategory.finalCheck => 'Conferência final',
-      };
+    LotChecklistCategory.equipment => 'Equipamentos',
+    LotChecklistCategory.cables => 'Cabos',
+    LotChecklistCategory.accessories => 'Acessórios',
+    LotChecklistCategory.lighting => 'Iluminação',
+    LotChecklistCategory.structure => 'Estrutura',
+    LotChecklistCategory.documentation => 'Documentação',
+    LotChecklistCategory.vehicle => 'Veículo',
+    LotChecklistCategory.team => 'Equipe',
+    LotChecklistCategory.finalCheck => 'Conferência final',
+  };
 
   static LotChecklistCategory? fromNameOrNull(String? name) {
     if (name == null || name.isEmpty) {

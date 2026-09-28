@@ -25,10 +25,7 @@ void main() {
     });
 
     test('usa máscara de celular quando terceiro dígito é 9', () {
-      expect(
-        BrazilianPhoneInputFormatter.formatFromDigits('679'),
-        '(67) 9',
-      );
+      expect(BrazilianPhoneInputFormatter.formatFromDigits('679'), '(67) 9');
     });
   });
 }

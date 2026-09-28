@@ -99,8 +99,7 @@ final demoSeederProvider = Provider<DemoSeeder>((ref) {
     vehicleRepository: ref.watch(vehicleRepositoryProvider),
     financialCategoryService: ref.watch(financialCategoryServiceProvider),
     financialEntryService: ref.watch(financialEntryServiceProvider),
-    financialCategoryRepository:
-        ref.watch(financialCategoryRepositoryProvider),
+    financialCategoryRepository: ref.watch(financialCategoryRepositoryProvider),
     financialEntryRepository: ref.watch(financialEntryRepositoryProvider),
     agendaBlockRepository: ref.watch(agendaBlockRepositoryProvider),
     manifestStore: ref.watch(demoManifestStoreProvider),
@@ -139,10 +138,7 @@ class DemoEnvironmentNotifier extends AsyncNotifier<DemoEnvironmentState> {
       return true;
     } catch (error) {
       state = AsyncValue.data(
-        current.copyWith(
-          isBusy: false,
-          lastError: error.toString(),
-        ),
+        current.copyWith(isBusy: false, lastError: error.toString()),
       );
       return false;
     }
@@ -160,10 +156,7 @@ class DemoEnvironmentNotifier extends AsyncNotifier<DemoEnvironmentState> {
       return true;
     } catch (error) {
       state = AsyncValue.data(
-        current.copyWith(
-          isBusy: false,
-          lastError: error.toString(),
-        ),
+        current.copyWith(isBusy: false, lastError: error.toString()),
       );
       return false;
     }
@@ -191,5 +184,5 @@ class DemoEnvironmentNotifier extends AsyncNotifier<DemoEnvironmentState> {
 
 final demoEnvironmentProvider =
     AsyncNotifierProvider<DemoEnvironmentNotifier, DemoEnvironmentState>(
-  DemoEnvironmentNotifier.new,
-);
+      DemoEnvironmentNotifier.new,
+    );

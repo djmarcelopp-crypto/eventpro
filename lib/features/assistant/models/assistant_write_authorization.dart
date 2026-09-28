@@ -43,11 +43,11 @@ class AssistantWriteAuthorization {
 
   @override
   int get hashCode => Object.hash(
-        granted,
-        reason,
-        Object.hashAll(allowedCapabilities),
-        requiresUserConfirmation,
-      );
+    granted,
+    reason,
+    Object.hashAll(allowedCapabilities),
+    requiresUserConfirmation,
+  );
 
   static bool _setEquals(
     Set<AssistantWriteCapability> a,

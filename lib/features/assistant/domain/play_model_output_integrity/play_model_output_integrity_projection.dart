@@ -214,8 +214,7 @@ class PlayModelOutputIntegrityProjection {
     'scalarCountEqual': declaredScalarCount == recomputedScalarCount,
     'declaredScalarCount': declaredScalarCount,
     'recomputedScalarCount': recomputedScalarCount,
-    'receiptKeyEqual':
-        expectedConsumedReceiptKey == actualConsumedReceiptKey,
+    'receiptKeyEqual': expectedConsumedReceiptKey == actualConsumedReceiptKey,
     'providerInvokedEqual': expectedProviderInvoked == actualProviderInvoked,
     'consentConsumedEqual': expectedConsentConsumed == actualConsentConsumed,
     'timeoutEqual': expectedTimeout == actualTimeout,

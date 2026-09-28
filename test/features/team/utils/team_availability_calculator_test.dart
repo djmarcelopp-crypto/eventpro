@@ -183,17 +183,17 @@ void main() {
       );
 
       expect(result.conflicts, hasLength(2));
-      expect(
-        result.conflicts.map((c) => c.quoteId).toSet(),
-        {'q1', 'q2'},
-      );
+      expect(result.conflicts.map((c) => c.quoteId).toSet(), {'q1', 'q2'});
       expect(
         result.conflicts.every(
           (c) => c.reason == TeamAvailabilityCalculator.totalOverlapReason,
         ),
         isTrue,
       );
-      expect(result.conflicts.every((c) => c.teamMemberId == 'member-1'), isTrue);
+      expect(
+        result.conflicts.every((c) => c.teamMemberId == 'member-1'),
+        isTrue,
+      );
     });
 
     test('partial overlap creates schedule conflicts', () {
@@ -246,11 +246,7 @@ void main() {
           link(id: 'l2', quoteId: 'q2', teamMemberId: 'member-1'),
           link(id: 'l3', quoteId: 'q3', teamMemberId: 'member-1'),
         ],
-        quotesById: {
-          'q1': approved,
-          'q2': cancelled,
-          'q3': rejected,
-        },
+        quotesById: {'q1': approved, 'q2': cancelled, 'q3': rejected},
       );
 
       expect(result.consumingQuotes.map((c) => c.quoteId), ['q1']);

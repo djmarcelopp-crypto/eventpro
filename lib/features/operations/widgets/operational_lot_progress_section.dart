@@ -159,11 +159,7 @@ class _ProgressRow extends StatelessWidget {
 }
 
 class _PlainCountRow extends StatelessWidget {
-  const _PlainCountRow({
-    super.key,
-    required this.label,
-    required this.value,
-  });
+  const _PlainCountRow({super.key, required this.label, required this.value});
 
   final String label;
   final String value;

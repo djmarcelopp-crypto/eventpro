@@ -13,10 +13,7 @@ void main() {
     });
 
     test('tryParse aceita texto já formatado', () {
-      expect(
-        BrazilianDateFormat.tryParse('30/07/2026'),
-        DateTime(2026, 7, 30),
-      );
+      expect(BrazilianDateFormat.tryParse('30/07/2026'), DateTime(2026, 7, 30));
     });
 
     test('tryParse rejeita texto parcial (ano incompleto)', () {
@@ -40,10 +37,13 @@ void main() {
       expect(BrazilianDateFormat.tryParse('29/02/2026'), isNull);
     });
 
-    test('hasCompleteDigits reconhece 8 dígitos independente de separadores', () {
-      expect(BrazilianDateFormat.hasCompleteDigits('30072026'), isTrue);
-      expect(BrazilianDateFormat.hasCompleteDigits('30/07/2026'), isTrue);
-      expect(BrazilianDateFormat.hasCompleteDigits('30/07'), isFalse);
-    });
+    test(
+      'hasCompleteDigits reconhece 8 dígitos independente de separadores',
+      () {
+        expect(BrazilianDateFormat.hasCompleteDigits('30072026'), isTrue);
+        expect(BrazilianDateFormat.hasCompleteDigits('30/07/2026'), isTrue);
+        expect(BrazilianDateFormat.hasCompleteDigits('30/07'), isFalse);
+      },
+    );
   });
 }

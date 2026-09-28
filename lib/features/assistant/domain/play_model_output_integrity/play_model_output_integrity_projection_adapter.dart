@@ -20,11 +20,7 @@ class PlayModelOutputIntegrityProjectionAdapter {
         );
       }
       return PlayModelOutputIntegrityProjectionAvailable(
-        _build(
-          messageId: messageId,
-          execution: execution,
-          context: context,
-        ),
+        _build(messageId: messageId, execution: execution, context: context),
       );
     } catch (e) {
       return PlayModelOutputIntegrityProjectionUnavailable(
@@ -90,8 +86,7 @@ class PlayModelOutputIntegrityProjectionAdapter {
         expectedProviderInvoked = true;
         expectedConsentConsumed = true;
         expectedTimeout = false;
-        expectedOutcomeKind =
-            PlayAuthorizedLocalPortOutcomeKind.completed.name;
+        expectedOutcomeKind = PlayAuthorizedLocalPortOutcomeKind.completed.name;
         expectedRequestDigest = context.requestContentDigest;
         actualRequestDigest = out.requestContentDigest;
         declaredContentDigest = out.contentDigest;
@@ -110,8 +105,9 @@ class PlayModelOutputIntegrityProjectionAdapter {
               )
             : sanitized;
         recomputedScalarCount = textForDigest.runes.length;
-        recomputedContentDigest =
-            playAuthorizedLocalContentDigest(textForDigest);
+        recomputedContentDigest = playAuthorizedLocalContentDigest(
+          textForDigest,
+        );
         sanitizedMatches =
             !containsForbiddenControls && out.text == textForDigest;
         outputTruncated = out.truncated;
@@ -167,8 +163,7 @@ class PlayModelOutputIntegrityProjectionAdapter {
       case PlayAuthorizedLocalExecutionStatus.timedOut:
         expectedProviderInvoked = true;
         expectedTimeout = true;
-        expectedOutcomeKind =
-            PlayAuthorizedLocalPortOutcomeKind.timedOut.name;
+        expectedOutcomeKind = PlayAuthorizedLocalPortOutcomeKind.timedOut.name;
         expectedConsentConsumed = record!.consentConsumed;
         expectedConsumedReceiptKey =
             context.consumedReceiptKey ?? actualConsumedReceiptKey;
@@ -227,8 +222,9 @@ class PlayModelOutputIntegrityProjectionAdapter {
       actualBudgetScalars: PlayAuthorizedLocalExecutionPolicy.maxOutputScalars,
       sanitizedMatches: sanitizedMatches,
       containsForbiddenControls: containsForbiddenControls,
-      recomputedOutputKey:
-          playModelOutputIntegrityOutputKey(rawRecomputedOutputId),
+      recomputedOutputKey: playModelOutputIntegrityOutputKey(
+        rawRecomputedOutputId,
+      ),
       outputTruncated: outputTruncated,
       expectsRecord: expectsRecord,
       expectsOutput: expectsOutput,

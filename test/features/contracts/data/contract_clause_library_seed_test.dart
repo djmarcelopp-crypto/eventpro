@@ -49,32 +49,34 @@ void main() {
       expect(titles, containsAll(expected));
     });
 
-    test('professional event-services wording is parameterized with variables',
-        () {
-      const variables = [
-        '{{cliente}}',
-        '{{contratada}}',
-        '{{evento}}',
-        '{{data_evento}}',
-        '{{local_evento}}',
-        '{{valor_total}}',
-        '{{numero_contrato}}',
-        '{{numero_orcamento}}',
-        '{{forma_pagamento}}',
-      ];
-      final allContent = ContractClauseLibrarySeed.items
-          .map((item) => item.content)
-          .join('\n');
+    test(
+      'professional event-services wording is parameterized with variables',
+      () {
+        const variables = [
+          '{{cliente}}',
+          '{{contratada}}',
+          '{{evento}}',
+          '{{data_evento}}',
+          '{{local_evento}}',
+          '{{valor_total}}',
+          '{{numero_contrato}}',
+          '{{numero_orcamento}}',
+          '{{forma_pagamento}}',
+        ];
+        final allContent = ContractClauseLibrarySeed.items
+            .map((item) => item.content)
+            .join('\n');
 
-      // As variáveis devem aparecer no seed (não é um texto fixo por evento).
-      for (final variable in variables) {
-        expect(
-          allContent.contains(variable),
-          isTrue,
-          reason: 'variável $variable deveria aparecer no seed',
-        );
-      }
-    });
+        // As variáveis devem aparecer no seed (não é um texto fixo por evento).
+        for (final variable in variables) {
+          expect(
+            allContent.contains(variable),
+            isTrue,
+            reason: 'variável $variable deveria aparecer no seed',
+          );
+        }
+      },
+    );
 
     test('no fictitious event/client names are baked into the seed', () {
       const forbidden = [

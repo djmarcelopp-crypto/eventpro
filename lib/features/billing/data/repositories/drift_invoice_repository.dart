@@ -52,4 +52,9 @@ class DriftInvoiceRepository implements InvoiceRepository {
       throw StateError('Invoice not found for delete: $id');
     }
   }
+
+  @override
+  Future<int> reserveNextNumber(int year) {
+    return _database.invoiceNumberSequencesDao.reserveNext(year);
+  }
 }

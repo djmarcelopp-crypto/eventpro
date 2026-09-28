@@ -9,6 +9,12 @@ enum InvoiceOperationStatus {
   invalidTransition,
   cannotPayCancelled,
   cannotCancelPaid,
+  cannotEditNonDraft,
+  cannotDeletePaid,
+  cannotDeleteReversed,
+  cannotReverseNonPaid,
+  alreadyReversed,
+  noAutomaticRevenue,
   failure,
 }
 
@@ -66,6 +72,46 @@ class InvoiceOperationResult {
   factory InvoiceOperationResult.cannotCancelPaid() {
     return const InvoiceOperationResult._(
       status: InvoiceOperationStatus.cannotCancelPaid,
+    );
+  }
+
+  factory InvoiceOperationResult.cannotEditNonDraft() {
+    return const InvoiceOperationResult._(
+      status: InvoiceOperationStatus.cannotEditNonDraft,
+    );
+  }
+
+  factory InvoiceOperationResult.cannotDeletePaid() {
+    return const InvoiceOperationResult._(
+      status: InvoiceOperationStatus.cannotDeletePaid,
+    );
+  }
+
+  factory InvoiceOperationResult.cannotDeleteReversed() {
+    return const InvoiceOperationResult._(
+      status: InvoiceOperationStatus.cannotDeleteReversed,
+    );
+  }
+
+  /// Estorno attempted on an invoice that is not `paid`.
+  factory InvoiceOperationResult.cannotReverseNonPaid() {
+    return const InvoiceOperationResult._(
+      status: InvoiceOperationStatus.cannotReverseNonPaid,
+    );
+  }
+
+  /// Estorno attempted on an invoice that was already reversed (idempotency).
+  factory InvoiceOperationResult.alreadyReversed() {
+    return const InvoiceOperationResult._(
+      status: InvoiceOperationStatus.alreadyReversed,
+    );
+  }
+
+  /// Estorno blocked for a historical paid invoice with no linked automatic
+  /// revenue (legado pre-integração) — no backfill, no retroactive revenue.
+  factory InvoiceOperationResult.noAutomaticRevenue() {
+    return const InvoiceOperationResult._(
+      status: InvoiceOperationStatus.noAutomaticRevenue,
     );
   }
 

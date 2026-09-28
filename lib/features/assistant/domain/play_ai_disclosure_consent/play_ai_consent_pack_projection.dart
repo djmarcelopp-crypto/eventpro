@@ -220,7 +220,10 @@ class PlayAiConsentPackProjection {
     return isPlayAiConsentHex16(value.substring(prefix.length));
   }
 
-  static void _validateHistogram<T extends Enum>(Map<T, int> hist, String field) {
+  static void _validateHistogram<T extends Enum>(
+    Map<T, int> hist,
+    String field,
+  ) {
     for (final e in hist.entries) {
       if (e.value < 0) {
         throw ArgumentError.value(e.value, field, 'negative count');

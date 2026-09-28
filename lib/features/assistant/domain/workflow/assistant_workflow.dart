@@ -38,19 +38,22 @@ class AssistantWorkflow {
   final List<CommandExecutionNode> commandExecutionNodes;
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id.value,
-        'requestId': requestId,
-        'recipe': recipe,
-        'steps': steps.map((s) => s.toDeterministicMap()).toList(),
-        'metadata': metadata.toDeterministicMap(),
-        'resolvedCapabilities':
-            resolvedCapabilities.map((r) => r.toDeterministicMap()).toList(),
-        'capabilityExecutionNodes': capabilityExecutionNodes
-            .map((n) => n.toDeterministicMap())
-            .toList(),
-        'resolvedCommands':
-            resolvedCommands.map((r) => r.toDeterministicMap()).toList(),
-        'commandExecutionNodes':
-            commandExecutionNodes.map((n) => n.toDeterministicMap()).toList(),
-      };
+    'id': id.value,
+    'requestId': requestId,
+    'recipe': recipe,
+    'steps': steps.map((s) => s.toDeterministicMap()).toList(),
+    'metadata': metadata.toDeterministicMap(),
+    'resolvedCapabilities': resolvedCapabilities
+        .map((r) => r.toDeterministicMap())
+        .toList(),
+    'capabilityExecutionNodes': capabilityExecutionNodes
+        .map((n) => n.toDeterministicMap())
+        .toList(),
+    'resolvedCommands': resolvedCommands
+        .map((r) => r.toDeterministicMap())
+        .toList(),
+    'commandExecutionNodes': commandExecutionNodes
+        .map((n) => n.toDeterministicMap())
+        .toList(),
+  };
 }

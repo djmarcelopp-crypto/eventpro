@@ -12,8 +12,8 @@ class AssistantAuditTarget {
   final String? referenceId;
 
   Map<String, Object?> toDeterministicMap() => {
-        'kind': kind,
-        'operationKind': operationKind,
-        'referenceId': referenceId,
-      };
+    'kind': kind,
+    'operationKind': operationKind,
+    'referenceId': referenceId,
+  };
 }

@@ -3,11 +3,15 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
+import '../../domain/play_agenda_tools/play_agenda_tools.dart';
+import '../../domain/play_agenda_actions/play_agenda_actions.dart';
+import '../../domain/play_module_query/play_module_query.dart';
 import '../../domain/play_local_photo/play_local_photo.dart';
 import '../../domain/play_local_speech/play_local_speech.dart';
 import '../../domain/play_quote_summary/play_quote_summary.dart';
 import '../../services/assistant_capabilities.dart';
 import '../../services/play_local_photo_ingest_service.dart';
+import '../../services/play_model_orchestrator.dart';
 import 'play_widgets.dart';
 
 /// Public PLAY entry page hosted by [AppShell] at `/assistant`.
@@ -15,14 +19,23 @@ import 'play_widgets.dart';
 /// FEATURE-003 — wires [PlayWorkspacePanel] with [AssistantCapabilities.localPlayUi]
 /// without depending on the parallel AssistantShell (INT-023) experience.
 ///
+/// C5.6 — the approved initial screen keeps its AppBar exactly as homologated
+/// (title + subtitle). Once the conversation starts, the AppBar becomes a
+/// minimal header (only "DJ PRO AI") so the chat gets the whole vertical
+/// space, mimicking a premium ChatGPT-like conversation.
+///
 /// Ports are injected by the app composition root (router); this page never
 /// imports `app/providers` or `features/quotes`.
-class PlayPage extends StatelessWidget {
+class PlayPage extends StatefulWidget {
   const PlayPage({
     super.key,
     this.capabilities,
     this.quoteSummaryPort,
+    this.moduleQueryPort,
+    this.agendaTools,
+    this.agendaActions,
     this.aiConsentDestination,
+    this.modelOrchestrator,
     this.photoPicker,
     this.photoStore,
     this.photoIngest,
@@ -36,8 +49,18 @@ class PlayPage extends StatelessWidget {
   /// Optional ERP quote-summary port (production injects via router).
   final PlayQuoteSummaryPort? quoteSummaryPort;
 
+  /// Optional C2 multi-module query port (production injects via router).
+  final PlayModuleQueryPort? moduleQueryPort;
+  final PlayAgendaToolPort? agendaTools;
+
+  /// CAMADA 2 — optional Agenda mutation port (production injects via router).
+  final PlayAgendaActionPort? agendaActions;
+
   /// Optional AI consent destination (production injects localMock via router).
   final PlayAiConsentDestination? aiConsentDestination;
+
+  /// Optional C5.3/C5.4 AI Orchestrator (production injects via router).
+  final PlayModelOrchestrator? modelOrchestrator;
 
   final PlayLocalPhotoPickerPort? photoPicker;
   final PlayLocalPhotoStorePort? photoStore;
@@ -46,8 +69,23 @@ class PlayPage extends StatelessWidget {
   final PlayLocalSpeechPort? speechPort;
 
   @override
+  State<PlayPage> createState() => _PlayPageState();
+}
+
+class _PlayPageState extends State<PlayPage> {
+  /// True once the user starts the conversation (first message or voice
+  /// capture). Drives the minimal header; cleared back to the approved
+  /// initial state when the conversation is cleared.
+  bool _conversationActive = false;
+
+  void _onActiveConversationChanged(bool active) {
+    if (active == _conversationActive) return;
+    setState(() => _conversationActive = active);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final caps = capabilities ?? AssistantCapabilities.localPlayUi();
+    final caps = widget.capabilities ?? AssistantCapabilities.localPlayUi();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -58,24 +96,33 @@ class PlayPage extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text('DJ PRO AI', style: AppTextStyles.titleMedium),
-            Text(
-              'Assistente inteligente do EventPRO',
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.secondaryText,
+            // C5.6 — the subtitle stays exactly as approved on the initial
+            // screen and is dropped only while a conversation is active,
+            // freeing vertical space for the chat.
+            if (!_conversationActive)
+              Text(
+                'Inteligência integrada à OPPERAI',
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.secondaryText,
+                ),
               ),
-            ),
           ],
         ),
       ),
       body: PlayWorkspacePanel(
         capabilities: caps,
-        quoteSummaryPort: quoteSummaryPort,
-        aiConsentDestination: aiConsentDestination,
-        photoPicker: photoPicker,
-        photoStore: photoStore,
-        photoIngest: photoIngest,
-        photoIdGenerator: photoIdGenerator,
-        speechPort: speechPort,
+        quoteSummaryPort: widget.quoteSummaryPort,
+        moduleQueryPort: widget.moduleQueryPort,
+        agendaTools: widget.agendaTools,
+        agendaActions: widget.agendaActions,
+        aiConsentDestination: widget.aiConsentDestination,
+        modelOrchestrator: widget.modelOrchestrator,
+        photoPicker: widget.photoPicker,
+        photoStore: widget.photoStore,
+        photoIngest: widget.photoIngest,
+        photoIdGenerator: widget.photoIdGenerator,
+        speechPort: widget.speechPort,
+        onActiveConversationChanged: _onActiveConversationChanged,
       ),
     );
   }

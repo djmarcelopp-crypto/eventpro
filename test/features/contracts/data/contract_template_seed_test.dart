@@ -50,14 +50,17 @@ void main() {
       expect(templates, hasLength(6));
 
       final names = templates.map((t) => t.name).toSet();
-      expect(names, containsAll([
-        'Prestação de Serviços — Geral',
-        'Casamento',
-        'Aniversário / 15 Anos',
-        'Evento Corporativo',
-        'Show / Produção de Evento',
-        'Formatura',
-      ]));
+      expect(
+        names,
+        containsAll([
+          'Prestação de Serviços — Geral',
+          'Casamento',
+          'Aniversário / 15 Anos',
+          'Evento Corporativo',
+          'Show / Produção de Evento',
+          'Formatura',
+        ]),
+      );
     });
 
     test('seed is idempotent and never duplicates on repeated calls', () async {
@@ -108,8 +111,8 @@ void main() {
           expect(clause.position, greaterThanOrEqualTo(1));
         }
         // Posições contíguas começando em 1.
-        final positions =
-            template.clauses.map((c) => c.position).toList()..sort();
+        final positions = template.clauses.map((c) => c.position).toList()
+          ..sort();
         expect(positions, [
           for (var i = 1; i <= template.clauses.length; i++) i,
         ]);
@@ -134,8 +137,9 @@ void main() {
       }
 
       // Cláusula 14 presente apenas em Casamento, 15 Anos e Formatura.
-      final casamento = templates
-          .firstWhere((t) => t.category == ContractTemplateCategory.casamento);
+      final casamento = templates.firstWhere(
+        (t) => t.category == ContractTemplateCategory.casamento,
+      );
       expect(
         casamento.clauses
             .firstWhere((c) => c.libraryClauseId == 'seed-clause-14')
@@ -144,75 +148,81 @@ void main() {
       );
     });
 
-    test('seedIfMissing realigns clause 14 to optional in existing templates',
-        () async {
-      await service.seedIfMissing();
+    test(
+      'seedIfMissing realigns clause 14 to optional in existing templates',
+      () async {
+        await service.seedIfMissing();
 
-      // Simula um modelo antigo com cláusula 14 obrigatória.
-      final casamento = await templateRepository.findById(
-        'seed-template-casamento',
-      );
-      final before = casamento!.clauses
-          .firstWhere((c) => c.libraryClauseId == 'seed-clause-14');
-      expect(before.isMandatory, isFalse);
+        // Simula um modelo antigo com cláusula 14 obrigatória.
+        final casamento = await templateRepository.findById(
+          'seed-template-casamento',
+        );
+        final before = casamento!.clauses.firstWhere(
+          (c) => c.libraryClauseId == 'seed-clause-14',
+        );
+        expect(before.isMandatory, isFalse);
 
-      final reverted = casamento.copyWith(
-        clauses: [
-          for (final clause in casamento.clauses)
-            clause.libraryClauseId == 'seed-clause-14'
-                ? clause.copyWith(isMandatory: true)
-                : clause,
-        ],
-      );
-      await templateRepository.update(reverted);
+        final reverted = casamento.copyWith(
+          clauses: [
+            for (final clause in casamento.clauses)
+              clause.libraryClauseId == 'seed-clause-14'
+                  ? clause.copyWith(isMandatory: true)
+                  : clause,
+          ],
+        );
+        await templateRepository.update(reverted);
 
-      await service.seedIfMissing();
+        await service.seedIfMissing();
 
-      final after = (await templateRepository.findById(
-        'seed-template-casamento',
-      ))!.clauses.firstWhere((c) => c.libraryClauseId == 'seed-clause-14');
-      expect(after.isMandatory, isFalse);
-    });
+        final after = (await templateRepository.findById(
+          'seed-template-casamento',
+        ))!.clauses.firstWhere((c) => c.libraryClauseId == 'seed-clause-14');
+        expect(after.isMandatory, isFalse);
+      },
+    );
 
-    test('seed defines composition/order and never duplicates clause text',
-        () async {
-      await service.seedIfMissing();
+    test(
+      'seed defines composition/order and never duplicates clause text',
+      () async {
+        await service.seedIfMissing();
 
-      final templates = await templateRepository.listAll();
-      final library = await libraryRepository.listAll();
-      final byId = {for (final item in library) item.id: item};
+        final templates = await templateRepository.listAll();
+        final library = await libraryRepository.listAll();
+        final byId = {for (final item in library) item.id: item};
 
-      // O modelo NÃO carrega texto — apenas referências à biblioteca.
-      for (final template in templates) {
-        for (final clause in template.clauses) {
-          expect(byId[clause.libraryClauseId], isNotNull);
+        // O modelo NÃO carrega texto — apenas referências à biblioteca.
+        for (final template in templates) {
+          for (final clause in template.clauses) {
+            expect(byId[clause.libraryClauseId], isNotNull);
+          }
         }
-      }
 
-      // Geral segue a composição oficial (14 cláusulas, sem Montagem/Imagem).
-      final geral =
-          templates.firstWhere((t) => t.category == ContractTemplateCategory.geral);
-      expect(geral.clauses, hasLength(14));
-      expect(
-        geral.clauses.map((c) => byId[c.libraryClauseId]!.title).toList(),
-        [
-          'OBJETO DO CONTRATO',
-          'SERVIÇOS CONTRATADOS',
-          'VALOR E CONDIÇÕES DE PAGAMENTO',
-          'PRAZO E VALIDADE',
-          'RESPONSABILIDADES DA CONTRATADA',
-          'RESPONSABILIDADES DO CONTRATANTE',
-          'ALTERAÇÕES NO EVENTO',
-          'CANCELAMENTO E RESCISÃO',
-          'ATRASOS OU INADIMPLÊNCIA',
-          'DANOS A EQUIPAMENTOS',
-          'INFRAESTRUTURA E ACESSO AO LOCAL',
-          'FORÇA MAIOR',
-          'DISPOSIÇÕES GERAIS',
-          'FORO',
-        ],
-      );
-    });
+        // Geral segue a composição oficial (14 cláusulas, sem Montagem/Imagem).
+        final geral = templates.firstWhere(
+          (t) => t.category == ContractTemplateCategory.geral,
+        );
+        expect(geral.clauses, hasLength(14));
+        expect(
+          geral.clauses.map((c) => byId[c.libraryClauseId]!.title).toList(),
+          [
+            'OBJETO DO CONTRATO',
+            'SERVIÇOS CONTRATADOS',
+            'VALOR E CONDIÇÕES DE PAGAMENTO',
+            'PRAZO E VALIDADE',
+            'RESPONSABILIDADES DA CONTRATADA',
+            'RESPONSABILIDADES DO CONTRATANTE',
+            'ALTERAÇÕES NO EVENTO',
+            'CANCELAMENTO E RESCISÃO',
+            'ATRASOS OU INADIMPLÊNCIA',
+            'DANOS A EQUIPAMENTOS',
+            'INFRAESTRUTURA E ACESSO AO LOCAL',
+            'FORÇA MAIOR',
+            'DISPOSIÇÕES GERAIS',
+            'FORO',
+          ],
+        );
+      },
+    );
 
     test('seed never creates templates when library has no clauses', () async {
       libraryRepository = FakeContractClauseLibraryRepository();
@@ -237,10 +247,7 @@ void main() {
 
       final ordered = await templateRepository.listAll();
       for (var i = 1; i < ordered.length; i++) {
-        expect(
-          ordered[i - 1].sortOrder <= ordered[i].sortOrder,
-          isTrue,
-        );
+        expect(ordered[i - 1].sortOrder <= ordered[i].sortOrder, isTrue);
       }
     });
   });

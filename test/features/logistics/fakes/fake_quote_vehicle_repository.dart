@@ -3,13 +3,12 @@ import 'package:eventpro/features/logistics/data/repositories/quote_vehicle_repo
 
 class FakeQuoteVehicleRepository implements QuoteVehicleRepository {
   FakeQuoteVehicleRepository({List<QuoteVehicle>? initialItems})
-      : _items = List<QuoteVehicle>.from(initialItems ?? const []);
+    : _items = List<QuoteVehicle>.from(initialItems ?? const []);
 
   final List<QuoteVehicle> _items;
 
   @override
-  Future<List<QuoteVehicle>> listAll() async =>
-      List.unmodifiable(_items);
+  Future<List<QuoteVehicle>> listAll() async => List.unmodifiable(_items);
 
   @override
   Future<QuoteVehicle?> findById(String id) async {
@@ -21,9 +20,8 @@ class FakeQuoteVehicleRepository implements QuoteVehicleRepository {
 
   @override
   Future<List<QuoteVehicle>> listByQuoteId(String quoteId) async {
-    final matches =
-        _items.where((item) => item.quoteId == quoteId).toList()
-          ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final matches = _items.where((item) => item.quoteId == quoteId).toList()
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     return List.unmodifiable(matches);
   }
 

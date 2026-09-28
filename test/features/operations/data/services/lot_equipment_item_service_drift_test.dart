@@ -63,10 +63,7 @@ void main() {
       );
       expect(departure.status, LotEquipmentItemOperationStatus.success);
 
-      final returned = await service.recordReturn(
-        itemId: 'lei-1',
-        quantity: 8,
-      );
+      final returned = await service.recordReturn(itemId: 'lei-1', quantity: 8);
       expect(returned.status, LotEquipmentItemOperationStatus.success);
 
       final persisted = await itemRepository.findById('lei-1');

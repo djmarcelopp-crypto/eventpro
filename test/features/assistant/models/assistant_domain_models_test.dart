@@ -131,17 +131,26 @@ void main() {
       expect(response.writeValidation, isNull);
       expect(response.writeAuthorization, isNull);
       expect(response.writeWarnings, isEmpty);
-      expect(
-        response.copyWith(friendlyMessage: 'ok').friendlyMessage,
-        'ok',
-      );
+      expect(response.copyWith(friendlyMessage: 'ok').friendlyMessage, 'ok');
     });
 
     test('input origin and intent enums expose multimodal-ready values', () {
-      expect(AssistantInputOrigin.values, contains(AssistantInputOrigin.audioTranscript));
-      expect(AssistantInputOrigin.values, contains(AssistantInputOrigin.whatsappConversation));
-      expect(AssistantIntentType.values, contains(AssistantIntentType.checkAvailability));
-      expect(AssistantIntentType.values, contains(AssistantIntentType.readQuote));
+      expect(
+        AssistantInputOrigin.values,
+        contains(AssistantInputOrigin.audioTranscript),
+      );
+      expect(
+        AssistantInputOrigin.values,
+        contains(AssistantInputOrigin.whatsappConversation),
+      );
+      expect(
+        AssistantIntentType.values,
+        contains(AssistantIntentType.checkAvailability),
+      );
+      expect(
+        AssistantIntentType.values,
+        contains(AssistantIntentType.readQuote),
+      );
       expect(AssistantIntentType.values, contains(AssistantIntentType.unknown));
     });
   });

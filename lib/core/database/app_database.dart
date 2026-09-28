@@ -28,6 +28,7 @@ part 'daos/contract_template_clauses_dao.dart';
 part 'daos/contracts_dao.dart';
 part 'daos/contract_clause_library_dao.dart';
 part 'daos/contract_clauses_dao.dart';
+part 'daos/contract_event_snapshots_dao.dart';
 part 'daos/invoices_dao.dart';
 part 'daos/invoice_items_dao.dart';
 part 'daos/user_feedbacks_dao.dart';
@@ -75,6 +76,7 @@ part 'daos/invoice_number_sequences_dao.dart';
     Contracts,
     ContractClauseLibrary,
     ContractClauses,
+    ContractEventSnapshots,
     Invoices,
     InvoiceItems,
     UserFeedbacks,
@@ -112,6 +114,7 @@ part 'daos/invoice_number_sequences_dao.dart';
     ContractsDao,
     ContractClauseLibraryDao,
     ContractClausesDao,
+    ContractEventSnapshotsDao,
     InvoicesDao,
     InvoiceItemsDao,
     UserFeedbacksDao,
@@ -140,7 +143,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 31;
+  int get schemaVersion => 33;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -163,6 +166,32 @@ class AppDatabase extends _$AppDatabase {
         final names = {for (final row in columns) row.read<String>('name')};
         if (!names.contains(column.name)) {
           await migrator.addColumn(table, column);
+        }
+      }
+
+      // Salvaguarda idempotente genérica para índices: cria o índice SOMENTE
+      // se ele ainda não existir.
+      //
+      // Cobre exatamente o mesmo cenário já tratado por `ensureColumn` acima —
+      // bancos com `user_version` ATRASADO que já possuem artefatos de versões
+      // superiores aplicados (é o caso do banco real do PO, em
+      // `user_version = 30`, que já contém a coluna e o índice únicos da v31 e
+      // da v32). Um `createIndex` cego falha com
+      // "index idx_... already exists", aborta o `onUpgrade`, faz o
+      // `beforeOpen` lançar e, com isso, TODO acesso ao banco falha — o app
+      // fica preso no estado de erro do bootstrap.
+      //
+      // A inspeção em `sqlite_master` garante que o índice é criado quando
+      // ausente e ignorado quando já presente. Não há `catch` genérico: apenas
+      // a existência é verificada, de modo que qualquer outro erro real da
+      // migração continua propagando normalmente.
+      Future<void> ensureIndex(Index index) async {
+        final existing = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'index' AND name = ?",
+          variables: [Variable<String>(index.entityName)],
+        ).get();
+        if (existing.isEmpty) {
+          await migrator.createIndex(index);
         }
       }
 
@@ -577,7 +606,113 @@ class AppDatabase extends _$AppDatabase {
         // domínio nos testes podem não ter a tabela — aí não há o que migrar.
         if (hasFinancialEntriesTable.isNotEmpty) {
           await ensureColumn(financialEntries, financialEntries.invoiceId);
-          await migrator.createIndex(idxFinancialEntriesInvoiceId);
+          await ensureIndex(idxFinancialEntriesInvoiceId);
+        }
+      }
+      // ESTORNO DE INVOICE PAGA (v32): Invoice `paid → reversed` com
+      // reversão financeira compensatória. Aditivo:
+      // 1. `invoices.reversed_at` — quando o pagamento foi estornado (auditoria),
+      //    espelhando `paid_at`;
+      // 2. `financial_entries.reverses_entry_id` — link do lançamento
+      //    compensatório de estorno para a receita automática original, com
+      //    índice único garantindo 1 estorno por receita original (múltiplos
+      //    NULL permanecem livres para lançamentos comuns).
+      // Nenhum dado histórico é alterado: linhas atuais ficam com NULL.
+      if (from <= 31 && to >= 32) {
+        final hasInvoicesTable = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'invoices'",
+        ).get();
+        if (hasInvoicesTable.isNotEmpty) {
+          await ensureColumn(invoices, invoices.reversedAt);
+        }
+        final hasFinancialEntriesTable = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'financial_entries'",
+        ).get();
+        if (hasFinancialEntriesTable.isNotEmpty) {
+          await ensureColumn(
+            financialEntries,
+            financialEntries.reversesEntryId,
+          );
+          await ensureIndex(idxFinancialEntriesReversesEntry);
+        }
+      }
+      // DADOS DO EVENTO (v33) — `honoree_name` no orçamento e o snapshot de
+      // evento congelado no contrato. Aditivo e não destrutivo:
+      // 1. `quote_event_snapshots.honoree_name` (nullable) — origem do dado;
+      // 2. `contract_event_snapshots` (1:1 com o contrato) — fotografia dos
+      //    dados do evento tirada na criação do contrato;
+      // 3. backfill dos contratos existentes a partir do orçamento de origem.
+      //
+      // `from <= 32` cobre quem salta de versões anteriores direto para a v33
+      // (as colunas/tabela vêm da definição atual).
+      if (from <= 32 && to >= 33) {
+        // Bancos legados muito antigos (pré-v5) ou fotografias parciais de
+        // domínio nos testes podem não ter as tabelas — aí não há o que
+        // migrar nem de onde ler o backfill.
+        final hasQuoteEventSnapshotsTable = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'quote_event_snapshots'",
+        ).get();
+        final hasContractsTable = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'contracts'",
+        ).get();
+
+        if (hasQuoteEventSnapshotsTable.isNotEmpty) {
+          await ensureColumn(
+            quoteEventSnapshots,
+            quoteEventSnapshots.honoreeName,
+          );
+        }
+
+        await migrator.createTable(contractEventSnapshots);
+
+        // Backfill idempotente: cada contrato existente recebe a fotografia do
+        // evento do seu orçamento. O `INSERT OR IGNORE` (PK = contract_id) faz
+        // a re-execução ser no-op e NUNCA sobrescreve um snapshot já gravado —
+        // essencial porque, a partir da v33, o snapshot é imutável.
+        //
+        // `frozen_at` usa `generated_at` com fallback para `created_at`.
+        // Nunca "agora": o registro precisa refletir quando a fotografia foi
+        // efetivamente tirada, senão mente sobre a data do congelamento.
+        if (hasContractsTable.isNotEmpty &&
+            hasQuoteEventSnapshotsTable.isNotEmpty) {
+          final rows = await customSelect('''
+            SELECT c.id AS contract_id,
+                   COALESCE(c.generated_at, c.created_at) AS frozen_at,
+                   e.name AS name,
+                   e.type AS type,
+                   e.event_date AS event_date,
+                   e.start_time AS start_time,
+                   e.end_time AS end_time,
+                   e.venue_name AS venue_name,
+                   e.address_summary AS address_summary,
+                   e.guest_count AS guest_count,
+                   e.honoree_name AS honoree_name
+            FROM contracts c
+            JOIN quote_event_snapshots e ON e.quote_id = c.quote_id
+          ''').get();
+
+          for (final row in rows) {
+            await into(contractEventSnapshots).insert(
+              ContractEventSnapshotsCompanion.insert(
+                contractId: row.read<String>('contract_id'),
+                frozenAt: row.read<int>('frozen_at'),
+                name: Value(row.read<String?>('name')),
+                type: Value(row.read<String?>('type')),
+                eventDate: Value(row.read<String?>('event_date')),
+                startTime: Value(row.read<String?>('start_time')),
+                endTime: Value(row.read<String?>('end_time')),
+                venueName: Value(row.read<String?>('venue_name')),
+                addressSummary: Value(row.read<String?>('address_summary')),
+                guestCount: Value(row.read<int?>('guest_count')),
+                honoreeName: Value(row.read<String?>('honoree_name')),
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+          }
         }
       }
     },

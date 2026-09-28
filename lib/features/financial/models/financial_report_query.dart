@@ -23,9 +23,7 @@ class FinancialReportQuery {
   }) {
     return FinancialReportQuery(
       kind: kind ?? this.kind,
-      customStart: clearCustomStart
-          ? null
-          : (customStart ?? this.customStart),
+      customStart: clearCustomStart ? null : (customStart ?? this.customStart),
       customEnd: clearCustomEnd ? null : (customEnd ?? this.customEnd),
     );
   }

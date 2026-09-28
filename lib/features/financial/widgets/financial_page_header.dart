@@ -8,7 +8,7 @@ import '../../../core/utils/count_formatter.dart';
 
 /// Page header for the financial list following the approved premium
 /// navigation pattern of the Clients module: "FINANCEIRO" eyebrow,
-/// "FINANCEIRO • N" title, back affordance on the left, and the EVENTPRO
+/// "FINANCEIRO • N" title, back affordance on the left, and the OPPERAI
 /// brand with the "+ Nova movimentação" action on the right.
 class FinancialPageHeader extends StatelessWidget
     implements PreferredSizeWidget {
@@ -86,7 +86,7 @@ class FinancialPageHeader extends StatelessWidget
                     vertical: 2,
                   ),
                   child: Text(
-                    'EVENTPRO',
+                    'OPPERAI',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.primary,
                       fontSize: 13,

@@ -69,11 +69,11 @@ class AssistantModuleResponse {
 
   @override
   int get hashCode => Object.hash(
-        requestId,
-        capability,
-        availability,
-        dataSource,
-        result,
-        error,
-      );
+    requestId,
+    capability,
+    availability,
+    dataSource,
+    result,
+    error,
+  );
 }

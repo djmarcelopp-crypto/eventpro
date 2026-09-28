@@ -1,9 +1,6 @@
 /// Structured audit warning (codes only — no stack traces to the user).
 class AssistantAuditWarning {
-  const AssistantAuditWarning({
-    required this.code,
-    required this.message,
-  });
+  const AssistantAuditWarning({required this.code, required this.message});
 
   static const appendFailed = 'auditAppendFailed';
   static const appendFailedBeforeExecution = 'auditAppendFailedBeforeExecution';
@@ -15,7 +12,7 @@ class AssistantAuditWarning {
   final String message;
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code,
-        'message': message,
-      };
+    'code': code,
+    'message': message,
+  };
 }

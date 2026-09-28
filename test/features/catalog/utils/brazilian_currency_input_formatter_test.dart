@@ -32,8 +32,14 @@ void main() {
 
     test('mantém cursor ao digitar 10,50 incrementalmente', () {
       var value = apply(
-        const TextEditingValue(text: '', selection: TextSelection.collapsed(offset: 0)),
-        const TextEditingValue(text: '1', selection: TextSelection.collapsed(offset: 1)),
+        const TextEditingValue(
+          text: '',
+          selection: TextSelection.collapsed(offset: 0),
+        ),
+        const TextEditingValue(
+          text: '1',
+          selection: TextSelection.collapsed(offset: 1),
+        ),
       );
       expectValue(value, '1', 1);
 
@@ -52,8 +58,14 @@ void main() {
 
     test('permite digitação incremental de inteiros', () {
       var value = apply(
-        const TextEditingValue(text: '', selection: TextSelection.collapsed(offset: 0)),
-        const TextEditingValue(text: '1', selection: TextSelection.collapsed(offset: 1)),
+        const TextEditingValue(
+          text: '',
+          selection: TextSelection.collapsed(offset: 0),
+        ),
+        const TextEditingValue(
+          text: '1',
+          selection: TextSelection.collapsed(offset: 1),
+        ),
       );
       expectValue(value, '1', 1);
 
@@ -69,8 +81,14 @@ void main() {
 
     test('permite digitar vírgula e centavos manualmente', () {
       var value = apply(
-        const TextEditingValue(text: '', selection: TextSelection.collapsed(offset: 0)),
-        const TextEditingValue(text: '1', selection: TextSelection.collapsed(offset: 1)),
+        const TextEditingValue(
+          text: '',
+          selection: TextSelection.collapsed(offset: 0),
+        ),
+        const TextEditingValue(
+          text: '1',
+          selection: TextSelection.collapsed(offset: 1),
+        ),
       );
       value = typeChar(value, '0');
       value = typeChar(value, ',');
@@ -85,7 +103,10 @@ void main() {
 
     test('aceita 200,00', () {
       final value = apply(
-        const TextEditingValue(text: '', selection: TextSelection.collapsed(offset: 0)),
+        const TextEditingValue(
+          text: '',
+          selection: TextSelection.collapsed(offset: 0),
+        ),
         const TextEditingValue(
           text: '200,00',
           selection: TextSelection.collapsed(offset: 6),
@@ -96,7 +117,10 @@ void main() {
 
     test('aceita 1.500,75', () {
       final value = apply(
-        const TextEditingValue(text: '', selection: TextSelection.collapsed(offset: 0)),
+        const TextEditingValue(
+          text: '',
+          selection: TextSelection.collapsed(offset: 0),
+        ),
         const TextEditingValue(
           text: '1.500,75',
           selection: TextSelection.collapsed(offset: 8),
@@ -108,16 +132,28 @@ void main() {
     test('converte ponto decimal do teclado numérico em vírgula', () {
       expectValue(
         apply(
-          const TextEditingValue(text: '', selection: TextSelection.collapsed(offset: 0)),
-          const TextEditingValue(text: '10.5', selection: TextSelection.collapsed(offset: 4)),
+          const TextEditingValue(
+            text: '',
+            selection: TextSelection.collapsed(offset: 0),
+          ),
+          const TextEditingValue(
+            text: '10.5',
+            selection: TextSelection.collapsed(offset: 4),
+          ),
         ),
         '10,5',
         4,
       );
       expectValue(
         apply(
-          const TextEditingValue(text: '10', selection: TextSelection.collapsed(offset: 2)),
-          const TextEditingValue(text: '10.', selection: TextSelection.collapsed(offset: 3)),
+          const TextEditingValue(
+            text: '10',
+            selection: TextSelection.collapsed(offset: 2),
+          ),
+          const TextEditingValue(
+            text: '10.',
+            selection: TextSelection.collapsed(offset: 3),
+          ),
         ),
         '10,',
         3,
@@ -127,7 +163,10 @@ void main() {
     test('reformata valor colado', () {
       expectValue(
         apply(
-          const TextEditingValue(text: '', selection: TextSelection.collapsed(offset: 0)),
+          const TextEditingValue(
+            text: '',
+            selection: TextSelection.collapsed(offset: 0),
+          ),
           const TextEditingValue(
             text: 'R\$ 2.500,50',
             selection: TextSelection.collapsed(offset: 12),
@@ -138,7 +177,10 @@ void main() {
       );
       expectValue(
         apply(
-          const TextEditingValue(text: '', selection: TextSelection.collapsed(offset: 0)),
+          const TextEditingValue(
+            text: '',
+            selection: TextSelection.collapsed(offset: 0),
+          ),
           const TextEditingValue(
             text: '1500',
             selection: TextSelection.collapsed(offset: 4),
@@ -152,16 +194,28 @@ void main() {
     test('permite backspace durante digitação', () {
       expectValue(
         apply(
-          const TextEditingValue(text: '1.500', selection: TextSelection.collapsed(offset: 5)),
-          const TextEditingValue(text: '150', selection: TextSelection.collapsed(offset: 3)),
+          const TextEditingValue(
+            text: '1.500',
+            selection: TextSelection.collapsed(offset: 5),
+          ),
+          const TextEditingValue(
+            text: '150',
+            selection: TextSelection.collapsed(offset: 3),
+          ),
         ),
         '150',
         3,
       );
       expectValue(
         apply(
-          const TextEditingValue(text: '10,50', selection: TextSelection.collapsed(offset: 5)),
-          const TextEditingValue(text: '10,5', selection: TextSelection.collapsed(offset: 4)),
+          const TextEditingValue(
+            text: '10,50',
+            selection: TextSelection.collapsed(offset: 5),
+          ),
+          const TextEditingValue(
+            text: '10,5',
+            selection: TextSelection.collapsed(offset: 4),
+          ),
         ),
         '10,5',
         4,
@@ -170,16 +224,28 @@ void main() {
 
     test('preserva edição no meio do texto', () {
       final value = apply(
-        const TextEditingValue(text: '10,50', selection: TextSelection.collapsed(offset: 1)),
-        const TextEditingValue(text: '15,50', selection: TextSelection.collapsed(offset: 2)),
+        const TextEditingValue(
+          text: '10,50',
+          selection: TextSelection.collapsed(offset: 1),
+        ),
+        const TextEditingValue(
+          text: '15,50',
+          selection: TextSelection.collapsed(offset: 2),
+        ),
       );
       expectValue(value, '15,50', 2);
     });
 
     test('bloqueia duas vírgulas', () {
       final value = apply(
-        const TextEditingValue(text: '10,5', selection: TextSelection.collapsed(offset: 4)),
-        const TextEditingValue(text: '10,5,0', selection: TextSelection.collapsed(offset: 6)),
+        const TextEditingValue(
+          text: '10,5',
+          selection: TextSelection.collapsed(offset: 4),
+        ),
+        const TextEditingValue(
+          text: '10,5,0',
+          selection: TextSelection.collapsed(offset: 6),
+        ),
       );
       expect(value.text, '10,5');
       expect(value.selection.baseOffset, 4);
@@ -187,8 +253,14 @@ void main() {
 
     test('bloqueia mais de duas casas decimais', () {
       final value = apply(
-        const TextEditingValue(text: '10,50', selection: TextSelection.collapsed(offset: 5)),
-        const TextEditingValue(text: '10,505', selection: TextSelection.collapsed(offset: 6)),
+        const TextEditingValue(
+          text: '10,50',
+          selection: TextSelection.collapsed(offset: 5),
+        ),
+        const TextEditingValue(
+          text: '10,505',
+          selection: TextSelection.collapsed(offset: 6),
+        ),
       );
       expect(value.text, '10,50');
       expect(value.selection.baseOffset, 5);
@@ -197,16 +269,28 @@ void main() {
     test('remove letras e sinais negativos', () {
       expectValue(
         apply(
-          const TextEditingValue(text: '', selection: TextSelection.collapsed(offset: 0)),
-          const TextEditingValue(text: 'R\$abc1500', selection: TextSelection.collapsed(offset: 10)),
+          const TextEditingValue(
+            text: '',
+            selection: TextSelection.collapsed(offset: 0),
+          ),
+          const TextEditingValue(
+            text: 'R\$abc1500',
+            selection: TextSelection.collapsed(offset: 10),
+          ),
         ),
         '1.500',
         5,
       );
       expectValue(
         apply(
-          const TextEditingValue(text: '', selection: TextSelection.collapsed(offset: 0)),
-          const TextEditingValue(text: '-10,50', selection: TextSelection.collapsed(offset: 6)),
+          const TextEditingValue(
+            text: '',
+            selection: TextSelection.collapsed(offset: 0),
+          ),
+          const TextEditingValue(
+            text: '-10,50',
+            selection: TextSelection.collapsed(offset: 6),
+          ),
         ),
         '10,50',
         5,

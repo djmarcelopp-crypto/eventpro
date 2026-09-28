@@ -25,15 +25,14 @@ class AssistantBusinessCommand {
   final List<AssistantBusinessCommandParameter> parameters;
   final List<AssistantBusinessCommandResult> results;
 
-  String get operationCode =>
-      metadata.operationCode ?? id.value.toUpperCase();
+  String get operationCode => metadata.operationCode ?? id.value.toUpperCase();
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id.toDeterministicMap(),
-        'version': version.toDeterministicMap(),
-        'category': category.name,
-        'metadata': metadata.toDeterministicMap(),
-        'parameters': parameters.map((p) => p.toDeterministicMap()).toList(),
-        'results': results.map((r) => r.toDeterministicMap()).toList(),
-      };
+    'id': id.toDeterministicMap(),
+    'version': version.toDeterministicMap(),
+    'category': category.name,
+    'metadata': metadata.toDeterministicMap(),
+    'parameters': parameters.map((p) => p.toDeterministicMap()).toList(),
+    'results': results.map((r) => r.toDeterministicMap()).toList(),
+  };
 }

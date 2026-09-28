@@ -9,9 +9,9 @@ class AssistantInsightSummary {
   final List<String> highlights;
 
   Map<String, Object?> toDeterministicMap() => {
-        'text': text,
-        'highlights': highlights,
-      };
+    'text': text,
+    'highlights': highlights,
+  };
 
   @override
   bool operator ==(Object other) {

@@ -199,7 +199,7 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
     AssistantConfirmationPlanner? confirmationPlanner,
     AssistantConfirmationFormatter? confirmationFormatter,
     LocalAssistantTransactionExecutionIntentResolver?
-        transactionExecutionIntentResolver,
+    transactionExecutionIntentResolver,
     AssistantTransactionExecutionPlanner? transactionExecutionPlanner,
     AssistantTransactionExecutionGateway? transactionExecutionGateway,
     AssistantTransactionExecutionFormatter? transactionExecutionFormatter,
@@ -229,165 +229,184 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
     this._executionMode = AssistantExecutionMode.dryRun,
     Set<String> confirmedStepIds = const {},
     DateTime Function()? clock,
-  })  : _writeGateway = writeGateway,
-        _readGateway = readGateway,
-        _insightGateway = insightGateway,
-        _actionGateway = actionGateway ??
-            LocalAssistantActionGateway(clock: clock),
-        _capabilities = capabilities ?? AssistantCapabilities.localDefaults(),
-        _inputPipeline = inputPipeline ?? LocalAssistantInputPipeline(),
-        _persistentMemory = persistentMemory ??
-            ((capabilities ?? const AssistantCapabilities())
-                    .canUsePersistentMemory
-                ? LocalAssistantPersistentMemory(clock: clock)
-                : null),
-        _providerRegistry = providerRegistry ??
-            ((capabilities ?? const AssistantCapabilities()).canUseModelProvider
-                ? () {
-                    final registry = LocalAssistantProviderRegistry();
-                    registry.register(LocalMockProvider.registration(
-                      port: LocalMockProvider(clock: clock),
-                    ));
-                    return registry;
-                  }()
-                : LocalAssistantProviderRegistry()),
-        _providerSelector =
-            providerSelector ?? const LocalAssistantProviderSelector(),
-        _visionRouter = visionRouter ??
-            ((capabilities ?? const AssistantCapabilities()).canUseVisionEngine
-                ? () {
-                    final router = LocalAssistantVisionRouter();
-                    router.register(
-                      LocalMockVisionEngine.registration(
-                        port: LocalMockVisionEngine(clock: clock),
-                      ),
-                    );
-                    return router;
-                  }()
-                : LocalAssistantVisionRouter()),
-        _voiceRouter = voiceRouter ??
-            ((capabilities ?? const AssistantCapabilities()).canUseVoiceEngine
-                ? () {
-                    final router = LocalAssistantVoiceRouter();
-                    router.register(
-                      LocalMockVoiceEngine.registration(
-                        port: LocalMockVoiceEngine(clock: clock),
-                      ),
-                    );
-                    return router;
-                  }()
-                : LocalAssistantVoiceRouter()),
-        _toolRegistry = toolRegistry ??
-            ((capabilities ?? const AssistantCapabilities()).canUseToolFramework
-                ? LocalAssistantToolRegistry.withMockDefaults(clock: clock)
-                : LocalAssistantToolRegistry()),
-        _toolRouter = toolRouter ?? const LocalAssistantToolRouter(),
-        _gatewayIntelligence = gatewayIntelligence ??
-            LocalAssistantGatewayIntelligence(gateway: gateway),
-        _businessReasoning =
-            businessReasoning ?? const LocalAssistantBusinessReasoning(),
-        _confirmedStepIds = Set.unmodifiable(confirmedStepIds),
-        _clock = clock ?? DateTime.now,
-        _parser = parser ?? LocalAssistantParser(clock: clock),
-        _intentClassifier =
-            intentClassifier ?? LocalAssistantIntentClassifier(),
-        _responseBuilder =
-            responseBuilder ?? LocalAssistantResponseBuilder(),
-        _executionPlanner = executionPlanner ??
-            LocalAssistantExecutionPlanner(
-              capabilities:
-                  capabilities ?? AssistantCapabilities.localDefaults(),
-            ),
-        _moduleConsultant = moduleConsultant ??
-            AssistantModuleConsultant(
-              capabilities:
-                  capabilities ?? AssistantCapabilities.localDefaults(),
-              gateway: gateway,
-            ),
-        _executionDispatcher = executionDispatcher ??
-            LocalAssistantExecutionDispatcher(
-              capabilities:
-                  capabilities ?? AssistantCapabilities.localDefaults(),
-            ),
-        _writeCoordinator = writeCoordinator ??
-            LocalAssistantWriteCoordinator(
-              idempotencyService:
-                  idempotencyService ?? LocalAssistantIdempotencyService(),
-              observer: writeObserver,
-              clock: clock,
-            ),
-        _writeIntentFactory =
-            writeIntentFactory ?? const LocalAssistantWriteIntentFactory(),
-        _readCoordinator = readCoordinator ??
-            LocalAssistantReadCoordinator(clock: clock),
-        _readQueryFactory =
-            readQueryFactory ?? const LocalAssistantReadQueryFactory(),
-        _readFormatter = readFormatter ?? const LocalAssistantReadFormatter(),
-        _conversationSessions = conversationSessions ??
-            AssistantConversationSessionRegistry(clock: clock),
-        _conversationPlanner = conversationPlanner ??
-            const LocalAssistantConversationPlanner(),
-        _insightIntentResolver = insightIntentResolver ??
-            const LocalAssistantInsightIntentResolver(),
-        _insightPlanner =
-            insightPlanner ?? const LocalAssistantInsightPlanner(),
-        _insightFormatter =
-            insightFormatter ?? const LocalAssistantInsightFormatter(),
-        _actionIntentResolver = actionIntentResolver ??
-            const LocalAssistantActionIntentResolver(),
-        _actionPlanner = actionPlanner ?? const LocalAssistantActionPlanner(),
-        _actionFormatter =
-            actionFormatter ?? const LocalAssistantActionFormatter(),
-        _confirmationSessions = confirmationSessions ??
-            AssistantConfirmationSessionRegistry(clock: clock),
-        _confirmationIntentResolver = confirmationIntentResolver ??
-            const LocalAssistantSafeConfirmationIntentResolver(),
-        _confirmationPlanner = confirmationPlanner ??
-            LocalAssistantConfirmationPlanner(clock: clock),
-        _confirmationFormatter = confirmationFormatter ??
-            const LocalAssistantConfirmationFormatter(),
-        _transactionExecutionIntentResolver =
-            transactionExecutionIntentResolver ??
-                const LocalAssistantTransactionExecutionIntentResolver(),
-        _transactionExecutionPlanner = transactionExecutionPlanner ??
-            LocalAssistantTransactionExecutionPlanner(clock: clock),
-        _transactionExecutionGateway = transactionExecutionGateway,
-        _transactionExecutionFormatter = transactionExecutionFormatter ??
-            const LocalAssistantTransactionExecutionFormatter(),
-        _auditGateway = auditGateway ?? LocalAssistantAuditGateway(),
-        _auditEventFactory = auditEventFactory ??
-            LocalAssistantAuditEventFactory(
-              clock: clock,
-              tokenFingerprinter: auditTokenFingerprinter,
-            ),
-        _auditIntentResolver =
-            auditIntentResolver ?? const LocalAssistantAuditIntentResolver(),
-        _auditFormatter =
-            auditFormatter ?? const LocalAssistantAuditFormatter(),
-        _workflowIntentResolver = workflowIntentResolver ??
-            const LocalAssistantWorkflowIntentResolver(),
-        _workflowPlanner =
-            workflowPlanner ?? LocalAssistantWorkflowPlanner(clock: clock),
-        _workflowFormatter =
-            workflowFormatter ?? const LocalAssistantWorkflowFormatter() {
-    _contextPipeline = contextPipeline ??
-        LocalAssistantContextPipeline(
-          persistentMemory: _persistentMemory,
-        );
-    _resolvedTransactionExecutionGateway = transactionExecutionGateway ??
+  }) : _writeGateway = writeGateway,
+       _readGateway = readGateway,
+       _insightGateway = insightGateway,
+       _actionGateway =
+           actionGateway ?? LocalAssistantActionGateway(clock: clock),
+       _capabilities = capabilities ?? AssistantCapabilities.localDefaults(),
+       _inputPipeline = inputPipeline ?? LocalAssistantInputPipeline(),
+       _persistentMemory =
+           persistentMemory ??
+           ((capabilities ?? const AssistantCapabilities())
+                   .canUsePersistentMemory
+               ? LocalAssistantPersistentMemory(clock: clock)
+               : null),
+       _providerRegistry =
+           providerRegistry ??
+           ((capabilities ?? const AssistantCapabilities()).canUseModelProvider
+               ? () {
+                   final registry = LocalAssistantProviderRegistry();
+                   registry.register(
+                     LocalMockProvider.registration(
+                       port: LocalMockProvider(clock: clock),
+                     ),
+                   );
+                   return registry;
+                 }()
+               : LocalAssistantProviderRegistry()),
+       _providerSelector =
+           providerSelector ?? const LocalAssistantProviderSelector(),
+       _visionRouter =
+           visionRouter ??
+           ((capabilities ?? const AssistantCapabilities()).canUseVisionEngine
+               ? () {
+                   final router = LocalAssistantVisionRouter();
+                   router.register(
+                     LocalMockVisionEngine.registration(
+                       port: LocalMockVisionEngine(clock: clock),
+                     ),
+                   );
+                   return router;
+                 }()
+               : LocalAssistantVisionRouter()),
+       _voiceRouter =
+           voiceRouter ??
+           ((capabilities ?? const AssistantCapabilities()).canUseVoiceEngine
+               ? () {
+                   final router = LocalAssistantVoiceRouter();
+                   router.register(
+                     LocalMockVoiceEngine.registration(
+                       port: LocalMockVoiceEngine(clock: clock),
+                     ),
+                   );
+                   return router;
+                 }()
+               : LocalAssistantVoiceRouter()),
+       _toolRegistry =
+           toolRegistry ??
+           ((capabilities ?? const AssistantCapabilities()).canUseToolFramework
+               ? LocalAssistantToolRegistry.withMockDefaults(clock: clock)
+               : LocalAssistantToolRegistry()),
+       _toolRouter = toolRouter ?? const LocalAssistantToolRouter(),
+       _gatewayIntelligence =
+           gatewayIntelligence ??
+           LocalAssistantGatewayIntelligence(gateway: gateway),
+       _businessReasoning =
+           businessReasoning ?? const LocalAssistantBusinessReasoning(),
+       _confirmedStepIds = Set.unmodifiable(confirmedStepIds),
+       _clock = clock ?? DateTime.now,
+       _parser = parser ?? LocalAssistantParser(clock: clock),
+       _intentClassifier = intentClassifier ?? LocalAssistantIntentClassifier(),
+       _responseBuilder = responseBuilder ?? LocalAssistantResponseBuilder(),
+       _executionPlanner =
+           executionPlanner ??
+           LocalAssistantExecutionPlanner(
+             capabilities:
+                 capabilities ?? AssistantCapabilities.localDefaults(),
+           ),
+       _moduleConsultant =
+           moduleConsultant ??
+           AssistantModuleConsultant(
+             capabilities:
+                 capabilities ?? AssistantCapabilities.localDefaults(),
+             gateway: gateway,
+           ),
+       _executionDispatcher =
+           executionDispatcher ??
+           LocalAssistantExecutionDispatcher(
+             capabilities:
+                 capabilities ?? AssistantCapabilities.localDefaults(),
+           ),
+       _writeCoordinator =
+           writeCoordinator ??
+           LocalAssistantWriteCoordinator(
+             idempotencyService:
+                 idempotencyService ?? LocalAssistantIdempotencyService(),
+             observer: writeObserver,
+             clock: clock,
+           ),
+       _writeIntentFactory =
+           writeIntentFactory ?? const LocalAssistantWriteIntentFactory(),
+       _readCoordinator =
+           readCoordinator ?? LocalAssistantReadCoordinator(clock: clock),
+       _readQueryFactory =
+           readQueryFactory ?? const LocalAssistantReadQueryFactory(),
+       _readFormatter = readFormatter ?? const LocalAssistantReadFormatter(),
+       _conversationSessions =
+           conversationSessions ??
+           AssistantConversationSessionRegistry(clock: clock),
+       _conversationPlanner =
+           conversationPlanner ?? const LocalAssistantConversationPlanner(),
+       _insightIntentResolver =
+           insightIntentResolver ?? const LocalAssistantInsightIntentResolver(),
+       _insightPlanner = insightPlanner ?? const LocalAssistantInsightPlanner(),
+       _insightFormatter =
+           insightFormatter ?? const LocalAssistantInsightFormatter(),
+       _actionIntentResolver =
+           actionIntentResolver ?? const LocalAssistantActionIntentResolver(),
+       _actionPlanner = actionPlanner ?? const LocalAssistantActionPlanner(),
+       _actionFormatter =
+           actionFormatter ?? const LocalAssistantActionFormatter(),
+       _confirmationSessions =
+           confirmationSessions ??
+           AssistantConfirmationSessionRegistry(clock: clock),
+       _confirmationIntentResolver =
+           confirmationIntentResolver ??
+           const LocalAssistantSafeConfirmationIntentResolver(),
+       _confirmationPlanner =
+           confirmationPlanner ??
+           LocalAssistantConfirmationPlanner(clock: clock),
+       _confirmationFormatter =
+           confirmationFormatter ?? const LocalAssistantConfirmationFormatter(),
+       _transactionExecutionIntentResolver =
+           transactionExecutionIntentResolver ??
+           const LocalAssistantTransactionExecutionIntentResolver(),
+       _transactionExecutionPlanner =
+           transactionExecutionPlanner ??
+           LocalAssistantTransactionExecutionPlanner(clock: clock),
+       _transactionExecutionGateway = transactionExecutionGateway,
+       _transactionExecutionFormatter =
+           transactionExecutionFormatter ??
+           const LocalAssistantTransactionExecutionFormatter(),
+       _auditGateway = auditGateway ?? LocalAssistantAuditGateway(),
+       _auditEventFactory =
+           auditEventFactory ??
+           LocalAssistantAuditEventFactory(
+             clock: clock,
+             tokenFingerprinter: auditTokenFingerprinter,
+           ),
+       _auditIntentResolver =
+           auditIntentResolver ?? const LocalAssistantAuditIntentResolver(),
+       _auditFormatter = auditFormatter ?? const LocalAssistantAuditFormatter(),
+       _workflowIntentResolver =
+           workflowIntentResolver ??
+           const LocalAssistantWorkflowIntentResolver(),
+       _workflowPlanner =
+           workflowPlanner ?? LocalAssistantWorkflowPlanner(clock: clock),
+       _workflowFormatter =
+           workflowFormatter ?? const LocalAssistantWorkflowFormatter() {
+    _contextPipeline =
+        contextPipeline ??
+        LocalAssistantContextPipeline(persistentMemory: _persistentMemory);
+    _resolvedTransactionExecutionGateway =
+        transactionExecutionGateway ??
         LocalAssistantTransactionExecutionGateway(
           writeCoordinator: _writeCoordinator,
           writeGateway: writeGateway,
           clock: clock,
         );
-    _auditEmitter = auditEmitter ??
+    _auditEmitter =
+        auditEmitter ??
         LocalAssistantAuditEmitter(
           gateway: _auditGateway,
           factory: _auditEventFactory,
         );
-    _auditQueryService = auditQueryService ??
+    _auditQueryService =
+        auditQueryService ??
         LocalAssistantAuditQueryService(gateway: _auditGateway);
-    _workflowExecutor = workflowExecutor ??
+    _workflowExecutor =
+        workflowExecutor ??
         LocalAssistantWorkflowExecutor(
           registry: const LocalAssistantWorkflowBridge().buildRegistry(
             confirmationPlanner: _confirmationPlanner,
@@ -442,16 +461,16 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
   final AssistantActionFormatter _actionFormatter;
   final AssistantConfirmationSessionRegistry _confirmationSessions;
   final LocalAssistantSafeConfirmationIntentResolver
-      _confirmationIntentResolver;
+  _confirmationIntentResolver;
   final AssistantConfirmationPlanner _confirmationPlanner;
   final AssistantConfirmationFormatter _confirmationFormatter;
   final LocalAssistantTransactionExecutionIntentResolver
-      _transactionExecutionIntentResolver;
+  _transactionExecutionIntentResolver;
   final AssistantTransactionExecutionPlanner _transactionExecutionPlanner;
   final AssistantTransactionExecutionGateway? _transactionExecutionGateway;
   final AssistantTransactionExecutionFormatter _transactionExecutionFormatter;
   late final AssistantTransactionExecutionGateway
-      _resolvedTransactionExecutionGateway;
+  _resolvedTransactionExecutionGateway;
   final AssistantAuditGateway _auditGateway;
   final AssistantAuditEventFactory _auditEventFactory;
   late final LocalAssistantAuditEmitter _auditEmitter;
@@ -513,15 +532,12 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
             'visionConfidence:${vision.confidence.name}',
             'visionDocType:${vision.document.documentType.name}',
             'visionEntities:${vision.entities.length}',
-            for (final s in vision.signals.take(6))
-              'visionSignal:${s.code}',
+            for (final s in vision.signals.take(6)) 'visionSignal:${s.code}',
             if (vision.error != null) 'visionError:${vision.error!.code.name}',
           ];
           effectiveRequest = effectiveRequest.copyWith(
-            context:
-                (effectiveRequest.context ?? const AssistantContext()).copyWith(
-              hints: hints,
-            ),
+            context: (effectiveRequest.context ?? const AssistantContext())
+                .copyWith(hints: hints),
           );
         }
       }
@@ -551,10 +567,8 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
             if (audio.error != null) 'voiceError:${audio.error!.code.name}',
           ];
           effectiveRequest = effectiveRequest.copyWith(
-            context:
-                (effectiveRequest.context ?? const AssistantContext()).copyWith(
-              hints: hints,
-            ),
+            context: (effectiveRequest.context ?? const AssistantContext())
+                .copyWith(hints: hints),
           );
         }
       }
@@ -564,8 +578,7 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
       // AR-002: conversationId shares sessionId when present; never invents
       // sessionId for AI-010 (see AssistantConversationOwnership).
       final identity = AssistantTurnIdentity.resolve(effectiveRequest);
-      final conversationId =
-          AssistantConversationId(identity.conversationId);
+      final conversationId = AssistantConversationId(identity.conversationId);
       final contextResult = _contextPipeline.run(
         AssistantContextPipelineRequest(
           conversationId: conversationId,
@@ -594,9 +607,8 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
           'summary:${contextResult.conversation.summary.text}',
       ];
       effectiveRequest = effectiveRequest.copyWith(
-        context: (effectiveRequest.context ?? const AssistantContext()).copyWith(
-          hints: hints,
-        ),
+        context: (effectiveRequest.context ?? const AssistantContext())
+            .copyWith(hints: hints),
       );
     } else if (_capabilities.canUsePersistentMemory &&
         _persistentMemory != null) {
@@ -624,12 +636,10 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
           'mem:${e.key}:${e.value ?? ''}:${e.metadata.confidence.toStringAsFixed(2)}',
       ];
       effectiveRequest = effectiveRequest.copyWith(
-        context: (effectiveRequest.context ?? const AssistantContext()).copyWith(
-          hints: [
-            ...?effectiveRequest.context?.hints,
-            ...memHints,
-          ],
-        ),
+        context: (effectiveRequest.context ?? const AssistantContext())
+            .copyWith(
+              hints: [...?effectiveRequest.context?.hints, ...memHints],
+            ),
       );
     }
 
@@ -654,10 +664,8 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
               'giCandidate:${m.reference.kind.name}:${m.reference.id}:${m.reference.label ?? ''}:${m.confidence.toStringAsFixed(2)}',
           ];
           effectiveRequest = effectiveRequest.copyWith(
-            context:
-                (effectiveRequest.context ?? const AssistantContext()).copyWith(
-              hints: hints,
-            ),
+            context: (effectiveRequest.context ?? const AssistantContext())
+                .copyWith(hints: hints),
           );
         }
       }
@@ -668,29 +676,27 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
       parseResult: parseResult,
     );
     final primary = intents.first;
-    final List<AssistantIntent> alternatives =
-        intents.length > 1 ? intents.sublist(1) : const <AssistantIntent>[];
+    final List<AssistantIntent> alternatives = intents.length > 1
+        ? intents.sublist(1)
+        : const <AssistantIntent>[];
 
     if (_capabilities.canUseBusinessReasoning) {
       final reasoningRequest = _buildBusinessReasoningRequest(
         request: effectiveRequest,
         intentLabel: primary.type.name,
       );
-      final reasoning =
-          await _businessReasoning.evaluate(reasoningRequest);
+      final reasoning = await _businessReasoning.evaluate(reasoningRequest);
       final hints = <String>[
         ...?effectiveRequest.context?.hints,
         'businessReasoning:${reasoning.decision.kind.name}',
         'businessReasoningConfidence:${reasoning.decision.confidence.name}',
         for (final s in reasoning.suggestions.take(3))
           'brSuggestion:${s.code}:${s.message}',
-        for (final line in reasoning.explanations.take(4))
-          'brExplain:$line',
+        for (final line in reasoning.explanations.take(4)) 'brExplain:$line',
       ];
       effectiveRequest = effectiveRequest.copyWith(
-        context: (effectiveRequest.context ?? const AssistantContext()).copyWith(
-          hints: hints,
-        ),
+        context: (effectiveRequest.context ?? const AssistantContext())
+            .copyWith(hints: hints),
       );
     }
 
@@ -702,13 +708,10 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
       );
       if (toolHints.isNotEmpty) {
         effectiveRequest = effectiveRequest.copyWith(
-          context:
-              (effectiveRequest.context ?? const AssistantContext()).copyWith(
-            hints: [
-              ...?effectiveRequest.context?.hints,
-              ...toolHints,
-            ],
-          ),
+          context: (effectiveRequest.context ?? const AssistantContext())
+              .copyWith(
+                hints: [...?effectiveRequest.context?.hints, ...toolHints],
+              ),
         );
       }
     }
@@ -750,10 +753,8 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
             'modelCapability:${c.name}',
         ];
         effectiveRequest = effectiveRequest.copyWith(
-          context:
-              (effectiveRequest.context ?? const AssistantContext()).copyWith(
-            hints: hints,
-          ),
+          context: (effectiveRequest.context ?? const AssistantContext())
+              .copyWith(hints: hints),
         );
       }
     }
@@ -851,8 +852,7 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
 
     // AI-014 transaction execution takes the turn when execute intent matches.
     AssistantTransactionExecutionResult? transactionExecutionResult;
-    AssistantTransactionExecutionPresentation?
-        transactionExecutionPresentation;
+    AssistantTransactionExecutionPresentation? transactionExecutionPresentation;
     final auditWarnings = <AssistantAuditWarning>[];
     final auditEnabled = _capabilities.canExecuteAuditTrail;
     final transactionIntent = _transactionExecutionIntentResolver.resolve(
@@ -869,9 +869,9 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
       final proposedAttributes = (approved != null && approved.isNotEmpty)
           ? approved
           : (writeRequest?.attributes.isNotEmpty == true
-              ? writeRequest!.attributes
-              : AssistantTransactionPlanFingerprint
-                  .defaultQuoteDraftAttributes);
+                ? writeRequest!.attributes
+                : AssistantTransactionPlanFingerprint
+                      .defaultQuoteDraftAttributes);
 
       var blockedByAudit = false;
       final pending = confirmationSession?.pending;
@@ -894,8 +894,7 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
             outcome: AssistantTransactionExecutionOutcome.invalidConfirmation,
             valid: false,
             executed: false,
-            summary:
-                'Execução bloqueada: falha ao registrar auditoria prévia.',
+            summary: 'Execução bloqueada: falha ao registrar auditoria prévia.',
             warnings: const [],
             metadata: AssistantTransactionExecutionMetadata(
               requestId: effectiveRequest.id,
@@ -919,7 +918,8 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
         if (planned.rejection != null) {
           transactionExecutionResult = planned.rejection;
           if (auditEnabled && sessionId != null && sessionId.isNotEmpty) {
-            final raw = confirmationSession?.pending?.token.value ??
+            final raw =
+                confirmationSession?.pending?.token.value ??
                 planned.rejection!.metadata.token;
             final warn = _auditEmitter.emitExecutionRejected(
               planned.rejection!,
@@ -949,8 +949,8 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
       }
 
       if (transactionExecutionResult != null) {
-        transactionExecutionPresentation =
-            _transactionExecutionFormatter.format(transactionExecutionResult);
+        transactionExecutionPresentation = _transactionExecutionFormatter
+            .format(transactionExecutionResult);
       }
     }
 
@@ -959,13 +959,14 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
     AssistantWritePreparation? writePreparation;
     final skipPipelineQuoteWrite =
         _capabilities.canExecuteTransactionExecution &&
-            writeRequest != null &&
-            writeRequest.isAi006QuoteDraft;
+        writeRequest != null &&
+        writeRequest.isAi006QuoteDraft;
     if (writeRequest != null &&
         !skipPipelineQuoteWrite &&
         workflowPresentation == null &&
         transactionExecutionPresentation == null) {
-      final confirmationSatisfied = writeRequest.relatedStepId != null &&
+      final confirmationSatisfied =
+          writeRequest.relatedStepId != null &&
           _confirmedStepIds.contains(writeRequest.relatedStepId);
       writePreparation = await _writeCoordinator.prepareAndMaybeExecute(
         request: writeRequest,
@@ -1007,8 +1008,9 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
           request: confirmationRequest,
           session: confirmationSession,
         );
-        confirmationPresentation =
-            _confirmationFormatter.format(confirmationResult);
+        confirmationPresentation = _confirmationFormatter.format(
+          confirmationResult,
+        );
         if (auditEnabled && sessionId != null && sessionId.isNotEmpty) {
           final warn = _auditEmitter.emitConfirmation(
             confirmationResult,
@@ -1033,8 +1035,9 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
           ctx['confirmationResult'] as AssistantConfirmationResult?;
       if (liftedConfirmation != null) {
         confirmationResult = liftedConfirmation;
-        confirmationPresentation =
-            _confirmationFormatter.format(liftedConfirmation);
+        confirmationPresentation = _confirmationFormatter.format(
+          liftedConfirmation,
+        );
       }
       final liftedAudit = ctx['auditResult'] as AssistantAuditResult?;
       if (liftedAudit != null) {
@@ -1158,7 +1161,8 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
 
       if (conversationPlan.missingContext) {
         conversationPresentation = AssistantConversationPresentation(
-          naturalLanguage: conversationPlan.missingContextMessage ??
+          naturalLanguage:
+              conversationPlan.missingContextMessage ??
               LocalAssistantConversationPlanner.missingContextMessage,
           isFollowUp: true,
           missingContext: true,
@@ -1174,7 +1178,8 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
         );
       } else if (conversationPlan.shouldExecuteRead) {
         final readIntent = conversationPlan.intent!;
-        final readQuery = conversationPlan.query ??
+        final readQuery =
+            conversationPlan.query ??
             _readQueryFactory.planIntent(
               readIntent,
               requestId: effectiveRequest.id,
@@ -1206,7 +1211,8 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
     }
 
     final txWrite = transactionExecutionResult?.writeResult;
-    final mutated = writePreparation?.writeResult.mutatedErp == true ||
+    final mutated =
+        writePreparation?.writeResult.mutatedErp == true ||
         txWrite?.mutatedErp == true;
     final enrichedReport = report.copyWith(
       mutatedErp: mutated,
@@ -1325,8 +1331,7 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
     AssistantInsightPresentation? insightPresentation,
     AssistantActionPresentation? actionPresentation,
     AssistantConfirmationPresentation? confirmationPresentation,
-    AssistantTransactionExecutionPresentation?
-        transactionExecutionPresentation,
+    AssistantTransactionExecutionPresentation? transactionExecutionPresentation,
     AssistantAuditPresentation? auditPresentation,
     AssistantWorkflowPresentation? workflowPresentation,
     List<AssistantAuditWarning> auditWarnings = const [],
@@ -1376,14 +1381,14 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
     } else if (mode == AssistantExecutionMode.dryRun ||
         mode == AssistantExecutionMode.simulation) {
       parts.add(
-        'O assistente simulou a execução. Nenhuma alteração foi realizada no EventPRO.',
+        'O assistente simulou a execução. Nenhuma alteração foi realizada no OPPERAI.',
       );
       if (writePreparation != null &&
           transactionExecutionPresentation == null &&
           workflowPresentation == null) {
         parts.add(
           'A operação foi apenas preparada. '
-          'Nenhuma alteração foi realizada no EventPRO.',
+          'Nenhuma alteração foi realizada no OPPERAI.',
         );
       }
     } else if (transactionExecutionPresentation == null &&
@@ -1391,7 +1396,7 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
         workflowPresentation == null) {
       parts.add(
         writePreparation?.writeResult.summary ??
-            'Nenhuma alteração foi realizada no EventPRO.',
+            'Nenhuma alteração foi realizada no OPPERAI.',
       );
     }
     return parts.join(' ');
@@ -1418,7 +1423,8 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
     }
 
     final raw = request.rawText.trim();
-    final looksVisual = raw.contains('.') ||
+    final looksVisual =
+        raw.contains('.') ||
         raw.toLowerCase().contains('contrato') ||
         raw.toLowerCase().contains('orcamento') ||
         raw.toLowerCase().contains('orçamento') ||
@@ -1496,7 +1502,8 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
 
     final raw = request.rawText.trim();
     final lower = raw.toLowerCase();
-    final looksAudio = (mimeType?.startsWith('audio/') ?? false) ||
+    final looksAudio =
+        (mimeType?.startsWith('audio/') ?? false) ||
         lower.endsWith('.mp3') ||
         lower.endsWith('.wav') ||
         lower.endsWith('.m4a') ||
@@ -1514,7 +1521,12 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
     if (!looksAudio &&
         !lower.contains('cliente') &&
         !lower.contains('pagamento') &&
-        !(hints.any((h) => h.startsWith('audioRef:') || h.startsWith('voiceRef:') || h.startsWith('audioFileName:')))) {
+        !(hints.any(
+          (h) =>
+              h.startsWith('audioRef:') ||
+              h.startsWith('voiceRef:') ||
+              h.startsWith('audioFileName:'),
+        ))) {
       // Allow keyword filenames only when explicitly marked as audio via hint
       // or audio-like extension; avoid colliding with vision "contrato.pdf".
       return null;
@@ -1679,9 +1691,11 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
         .map((h) => h.substring('giCandidate:'.length).split(':'))
         .where((p) => p.isNotEmpty)
         .toList(growable: false);
-    final clientCandidates =
-        giCandidates.where((p) => p.first == 'client').toList(growable: false);
-    final ambiguous = hints.any((h) => h.startsWith('gatewayIntelligence:')) &&
+    final clientCandidates = giCandidates
+        .where((p) => p.first == 'client')
+        .toList(growable: false);
+    final ambiguous =
+        hints.any((h) => h.startsWith('gatewayIntelligence:')) &&
         clientCandidates.length > 1;
 
     return BusinessReasoningRequest(
@@ -1689,11 +1703,12 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
       intentLabel: intentLabel,
       clientCandidateCount: clientCandidates.length,
       clientFound: clientCandidates.length == 1,
-      clientId: clientCandidates.length == 1 && clientCandidates.first.length > 1
+      clientId:
+          clientCandidates.length == 1 && clientCandidates.first.length > 1
           ? clientCandidates.first[1]
           : null,
-      clientLabel: clientCandidates.length == 1 &&
-              clientCandidates.first.length > 2
+      clientLabel:
+          clientCandidates.length == 1 && clientCandidates.first.length > 2
           ? clientCandidates.first[2]
           : null,
       gatewayAmbiguous: ambiguous,
@@ -1722,8 +1737,7 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
         .map((e) => e.rawValue.trim())
         .where((v) => v.isNotEmpty)
         .toList(growable: false);
-    final clientEntity =
-        clientEntities.isEmpty ? null : clientEntities.first;
+    final clientEntity = clientEntities.isEmpty ? null : clientEntities.first;
 
     if (clientEntity != null) {
       kinds.add(GatewayEntityKind.client);

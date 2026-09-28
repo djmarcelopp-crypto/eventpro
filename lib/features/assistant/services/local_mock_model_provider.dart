@@ -14,9 +14,9 @@ class LocalMockProvider implements AssistantModelProviderPort {
     AssistantModelProviderObserver? observer,
     DateTime Function()? clock,
     String Function()? idFactory,
-  })  : _observer = observer ?? const NoopAssistantModelProviderObserver(),
-        _clock = clock ?? DateTime.now,
-        _idFactory = idFactory ?? _defaultIdFactory;
+  }) : _observer = observer ?? const NoopAssistantModelProviderObserver(),
+       _clock = clock ?? DateTime.now,
+       _idFactory = idFactory ?? _defaultIdFactory;
 
   static const defaultProviderId = 'local.mock';
   static const defaultModelId = 'mock-text-v1';
@@ -65,18 +65,13 @@ class LocalMockProvider implements AssistantModelProviderPort {
   }) {
     final resolved = port ?? LocalMockProvider();
     return AssistantProviderRegistration(
-      provider: descriptor(
-        id: resolved.providerId,
-        priority: priority,
-      ),
+      provider: descriptor(id: resolved.providerId, priority: priority),
       port: resolved,
     );
   }
 
   @override
-  Future<AssistantModelResponse> complete(
-    AssistantModelRequest request,
-  ) async {
+  Future<AssistantModelResponse> complete(AssistantModelRequest request) async {
     final started = _clock().toUtc();
     final tokens = _estimateTokens(request);
     final content = _deterministicContent(request);

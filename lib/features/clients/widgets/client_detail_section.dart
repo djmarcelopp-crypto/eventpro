@@ -32,10 +32,7 @@ class ClientDetailSection extends StatelessWidget {
           if (items.isNotEmpty) ...[
             const SizedBox(height: 12),
             for (final item in items)
-              ClientDetailRow(
-                label: item.label,
-                value: item.value,
-              ),
+              ClientDetailRow(label: item.label, value: item.value),
           ],
           if (footer != null) ...[
             if (items.isNotEmpty) const SizedBox(height: 4),

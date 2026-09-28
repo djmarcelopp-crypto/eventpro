@@ -6,16 +6,15 @@ class UserFeedbacksDao extends DatabaseAccessor<AppDatabase>
   UserFeedbacksDao(super.db);
 
   Future<List<UserFeedbackRow>> getAllNewestFirst() {
-    return (select(userFeedbacks)..orderBy([
-          (row) => OrderingTerm.desc(row.createdAt),
-        ]))
-        .get();
+    return (select(
+      userFeedbacks,
+    )..orderBy([(row) => OrderingTerm.desc(row.createdAt)])).get();
   }
 
   Future<List<UserFeedbackRow>> getByContextNewestFirst(String contextKey) {
     return (select(userFeedbacks)
-      ..where((row) => row.contextKey.equals(contextKey))
-      ..orderBy([(row) => OrderingTerm.desc(row.createdAt)]))
+          ..where((row) => row.contextKey.equals(contextKey))
+          ..orderBy([(row) => OrderingTerm.desc(row.createdAt)]))
         .get();
   }
 

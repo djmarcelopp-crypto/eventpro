@@ -17,10 +17,10 @@ class VehicleTypesScreen extends ConsumerWidget {
     WidgetRef ref, {
     VehicleType? existing,
   }) async {
-    final nameController =
-        TextEditingController(text: existing?.name ?? '');
-    final descriptionController =
-        TextEditingController(text: existing?.description ?? '');
+    final nameController = TextEditingController(text: existing?.name ?? '');
+    final descriptionController = TextEditingController(
+      text: existing?.description ?? '',
+    );
     final saved = await showDialog<bool>(
       context: context,
       builder: (context) {
@@ -141,8 +141,7 @@ class VehicleTypesScreen extends ConsumerWidget {
                     ),
                     IconButton(
                       icon: const Icon(Icons.edit_outlined),
-                      onPressed: () =>
-                          _openForm(context, ref, existing: type),
+                      onPressed: () => _openForm(context, ref, existing: type),
                     ),
                     IconButton(
                       icon: Icon(
@@ -175,9 +174,7 @@ class VehicleTypesScreen extends ConsumerWidget {
                           );
                         } else {
                           LogisticsFeedbackPresenter.showError(
-                            LogisticsFeedbackPresenter.typeDeleteError(
-                              result,
-                            ),
+                            LogisticsFeedbackPresenter.typeDeleteError(result),
                           );
                         }
                       },

@@ -1,9 +1,11 @@
 import 'package:eventpro/features/quotes/data/repositories/quote_repository.dart';
 import 'package:eventpro/features/quotes/models/quote.dart';
+import 'package:eventpro/features/quotes/models/quote_status.dart';
 import 'package:uuid/uuid.dart';
 
 import '../data/repositories/contract_clause_library_repository.dart';
 import '../data/repositories/contract_clause_repository.dart';
+import '../data/repositories/contract_event_snapshot_repository.dart';
 import '../data/repositories/contract_repository.dart';
 import '../data/repositories/contract_template_repository.dart';
 import '../models/contract.dart';
@@ -11,8 +13,10 @@ import '../models/contract_clause.dart';
 import '../models/contract_operation_result.dart';
 import '../models/contract_status.dart';
 import '../models/contract_template.dart';
+import 'contract_event_snapshot_freezer.dart';
 import 'contract_recommended_clauses_resolver.dart';
 import 'contract_validator.dart';
+import 'contract_write_transaction.dart';
 
 /// Contract write/read orchestration without workflow transition rules.
 ///
@@ -20,6 +24,10 @@ import 'contract_validator.dart';
 /// [ContractWorkflowService]. Methods here validate existence/integrity,
 /// preserve [Contract.createdAt], stamp [Contract.updatedAt] via the clock,
 /// and persist through the repository.
+///
+/// A criação do contrato é ATÔMICA: contrato, fotografia do evento e cópia das
+/// cláusulas acontecem na mesma transação, de modo que uma falha em qualquer
+/// etapa não deixa um contrato parcialmente criado.
 class ContractService {
   ContractService({
     required this._contractRepository,
@@ -27,7 +35,10 @@ class ContractService {
     required this._quoteRepository,
     required this._clauseRepository,
     required this._libraryRepository,
+    required this._eventSnapshotRepository,
+    required this._runInTransaction,
     ContractRecommendedClausesResolver? recommendedClausesResolver,
+    ContractEventSnapshotFreezer? eventSnapshotFreezer,
     DateTime Function()? clock,
   }) : _recommendedClausesResolver =
            recommendedClausesResolver ??
@@ -35,6 +46,8 @@ class ContractService {
              templateRepository: _templateRepository,
              libraryRepository: _libraryRepository,
            ),
+       _eventSnapshotFreezer =
+           eventSnapshotFreezer ?? const ContractEventSnapshotFreezer(),
        _clock = clock ?? DateTime.now;
 
   static const _uuid = Uuid();
@@ -44,7 +57,15 @@ class ContractService {
   final QuoteRepository _quoteRepository;
   final ContractClauseRepository _clauseRepository;
   final ContractClauseLibraryRepository _libraryRepository;
+  final ContractEventSnapshotRepository _eventSnapshotRepository;
   final ContractRecommendedClausesResolver _recommendedClausesResolver;
+  final ContractEventSnapshotFreezer _eventSnapshotFreezer;
+
+  /// Delimita a transação de criação do contrato. Obrigatória e explícita em
+  /// todos os pontos de construção: é o que garante que ninguém monte o serviço
+  /// "sem transação" por descuido.
+  final ContractWriteTransaction _runInTransaction;
+
   final DateTime Function() _clock;
 
   Future<ContractOperationResult> create({
@@ -57,6 +78,15 @@ class ContractService {
     final quote = await _quoteRepository.findById(quoteId);
     if (quote == null) {
       return ContractOperationResult.quoteNotFound();
+    }
+
+    if (quote.status != QuoteStatus.approved) {
+      return ContractOperationResult.quoteNotApproved();
+    }
+
+    final activeContracts = await _contractRepository.listByQuoteId(quoteId);
+    if (activeContracts.any((c) => c.status.isActive)) {
+      return ContractOperationResult.duplicateActiveContract();
     }
 
     ContractTemplate? template;
@@ -97,10 +127,24 @@ class ContractService {
       updatedAt: now,
     );
 
+    // CONGELAMENTO + CÓPIA NA MESMA TRANSAÇÃO DO CONTRATO.
+    //
+    // Contrato, fotografia do evento e cláusulas formam uma unidade: se
+    // qualquer etapa falhar, o rollback desfaz tudo e nenhum contrato
+    // parcialmente criado sobra no banco.
     try {
-      await _contractRepository.insert(contract);
-      await _copyApplicableClauses(contract, template, quote, now);
-      return ContractOperationResult.success(contract);
+      return await _runInTransaction(() async {
+        await _contractRepository.insert(contract);
+        await _eventSnapshotRepository.insert(
+          _eventSnapshotFreezer.freeze(
+            contractId: contract.id,
+            event: quote.eventSnapshot,
+            frozenAt: now,
+          ),
+        );
+        await _copyApplicableClauses(contract, template, quote, now);
+        return ContractOperationResult.success(contract);
+      });
     } catch (_) {
       return ContractOperationResult.failure();
     }
@@ -288,6 +332,43 @@ class ContractService {
         createdAt: existing.createdAt,
       ),
     );
+  }
+
+  /// Exclui um contrato descartável seguindo a política oficial de exclusão.
+  ///
+  /// Regra:
+  /// - PODE excluir: `draft`, `generated`, `cancelled`;
+  /// - NÃO PODE excluir: `sent`;
+  /// - NUNCA pode excluir: `signed`;
+  /// - NÃO pode excluir nesta fase: `expired`.
+  ///
+  /// A exclusão respeita o FK `ON DELETE CASCADE` da tabela
+  /// `contract_clauses` (cláusulas vinculadas são removidas junto).
+  Future<ContractOperationResult> delete(String id) async {
+    final existing = await _contractRepository.findById(id);
+    if (existing == null) {
+      return ContractOperationResult.notFound();
+    }
+
+    switch (existing.status) {
+      case ContractStatus.sent:
+        return ContractOperationResult.cannotDeleteSent();
+      case ContractStatus.signed:
+        return ContractOperationResult.cannotDeleteSigned();
+      case ContractStatus.expired:
+        return ContractOperationResult.cannotDeleteExpired();
+      case ContractStatus.draft:
+      case ContractStatus.generated:
+      case ContractStatus.cancelled:
+        break;
+    }
+
+    try {
+      await _contractRepository.delete(id);
+      return ContractOperationResult.deleted();
+    } catch (_) {
+      return ContractOperationResult.failure();
+    }
   }
 
   Future<Contract?> findById(String id) => _contractRepository.findById(id);

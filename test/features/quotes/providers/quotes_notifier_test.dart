@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:eventpro/features/quotes/data/repositories/quote_deletion_result.dart';
 import 'package:eventpro/features/quotes/models/quote.dart';
 import 'package:eventpro/features/quotes/models/quote_client_snapshot.dart';
 import 'package:eventpro/features/quotes/models/quote_company_capture_status.dart';
@@ -12,6 +13,7 @@ import 'package:eventpro/features/quotes/providers/quotes_provider.dart';
 import 'package:eventpro/features/quotes/utils/quote_company_snapshot_builder.dart';
 import 'package:eventpro/features/settings/providers/company_profile_provider.dart';
 import '../../settings/fakes/company_profile_repository_test_overrides.dart';
+import '../fakes/fake_quote_repository.dart';
 import '../fakes/quote_repository_test_overrides.dart';
 import '../quotes_test_helpers.dart';
 
@@ -182,23 +184,26 @@ void main() {
       expect(notifier.findById('quote-3')?.status, QuoteStatus.sent);
     });
 
-    test('approvedAt preenchido na aprovação e preservado ao cancelar', () async {
-      final notifier = container.read(quotesProvider.notifier);
-      await notifier.addQuote(sampleQuoteDraft(id: 'quote-4'));
-      await notifier.transitionStatus('quote-4', QuoteStatus.sent);
-      await notifier.transitionStatus('quote-4', QuoteStatus.approved);
+    test(
+      'approvedAt preenchido na aprovação e preservado ao cancelar',
+      () async {
+        final notifier = container.read(quotesProvider.notifier);
+        await notifier.addQuote(sampleQuoteDraft(id: 'quote-4'));
+        await notifier.transitionStatus('quote-4', QuoteStatus.sent);
+        await notifier.transitionStatus('quote-4', QuoteStatus.approved);
 
-      final approved = notifier.findById('quote-4')!;
-      expect(approved.approvedAt, isNotNull);
-      expect(approved.isApprovedForContract, isTrue);
+        final approved = notifier.findById('quote-4')!;
+        expect(approved.approvedAt, isNotNull);
+        expect(approved.isApprovedForContract, isTrue);
 
-      final approvedAt = approved.approvedAt;
-      await notifier.transitionStatus('quote-4', QuoteStatus.cancelled);
+        final approvedAt = approved.approvedAt;
+        await notifier.transitionStatus('quote-4', QuoteStatus.cancelled);
 
-      final cancelled = notifier.findById('quote-4')!;
-      expect(cancelled.status, QuoteStatus.cancelled);
-      expect(cancelled.approvedAt, approvedAt);
-    });
+        final cancelled = notifier.findById('quote-4')!;
+        expect(cancelled.status, QuoteStatus.cancelled);
+        expect(cancelled.approvedAt, approvedAt);
+      },
+    );
 
     test('reabrir aprovado limpa approvedAt e preserva dados', () async {
       final notifier = container.read(quotesProvider.notifier);
@@ -429,10 +434,7 @@ void main() {
           'quote-reopen-snap',
           QuoteStatus.approved,
         );
-        await notifier.transitionStatus(
-          'quote-reopen-snap',
-          QuoteStatus.draft,
-        );
+        await notifier.transitionStatus('quote-reopen-snap', QuoteStatus.draft);
 
         final reopened = notifier.findById('quote-reopen-snap')!;
         expect(reopened.status, QuoteStatus.draft);
@@ -501,6 +503,67 @@ void main() {
           expect(quote.notes, 'Só notas mudam');
         },
       );
+    });
+
+    group('deleteQuote (D0)', () {
+      ProviderContainer containerWithFake(FakeQuoteRepository fake) {
+        return ProviderContainer(
+          overrides: [
+            quoteClockProvider.overrideWithValue(() => fixedNow),
+            ...quoteRepositoryOverrides(repository: fake),
+          ],
+        );
+      }
+
+      test(
+        'remove o orçamento do estado quando a exclusão é permitida',
+        () async {
+          final fake = FakeQuoteRepository();
+          final local = containerWithFake(fake);
+          addTearDown(local.dispose);
+
+          final notifier = local.read(quotesProvider.notifier);
+          await notifier.addQuote(sampleQuoteDraft(id: 'quote-1'));
+          await notifier.addQuote(sampleQuoteDraft(id: 'quote-2'));
+
+          final result = await notifier.deleteQuote('quote-1');
+
+          expect(result.isDeleted, isTrue);
+          expect(notifier.findById('quote-1'), isNull);
+          expect(notifier.findById('quote-2'), isNotNull);
+          expect(local.read(quotesProvider), hasLength(1));
+        },
+      );
+
+      test('preserva o estado quando a exclusão é bloqueada', () async {
+        final fake = FakeQuoteRepository()
+          ..blockedDeletionIds.add('quote-bloq');
+        final local = containerWithFake(fake);
+        addTearDown(local.dispose);
+
+        final notifier = local.read(quotesProvider.notifier);
+        await notifier.addQuote(sampleQuoteDraft(id: 'quote-bloq'));
+
+        final result = await notifier.deleteQuote('quote-bloq');
+
+        expect(result.status, QuoteDeletionStatus.blocked);
+        expect(result.blockReasons, isNotEmpty);
+        expect(notifier.findById('quote-bloq'), isNotNull);
+      });
+
+      test('orçamento inexistente → notFound sem alterar o estado', () async {
+        final fake = FakeQuoteRepository();
+        final local = containerWithFake(fake);
+        addTearDown(local.dispose);
+
+        final notifier = local.read(quotesProvider.notifier);
+        await notifier.addQuote(sampleQuoteDraft(id: 'quote-1'));
+
+        final result = await notifier.deleteQuote('ghost');
+
+        expect(result.status, QuoteDeletionStatus.notFound);
+        expect(notifier.findById('quote-1'), isNotNull);
+      });
     });
   });
 }

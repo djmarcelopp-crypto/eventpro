@@ -3,10 +3,28 @@ import 'package:eventpro/features/billing/models/invoice.dart';
 
 class FakeInvoiceRepository implements InvoiceRepository {
   FakeInvoiceRepository({List<Invoice>? initialInvoices})
-      : _invoices = List<Invoice>.from(initialInvoices ?? const []);
+    : _invoices = List<Invoice>.from(initialInvoices ?? const []) {
+    // Seed the per-year watermark from any initial auto-numbered invoices so
+    // numbering never regresses, even after those invoices are deleted.
+    for (final invoice in _invoices) {
+      _consumeWatermarkFrom(invoice.invoiceNumber);
+    }
+  }
 
   final List<Invoice> _invoices;
+  final Map<int, int> _watermark = {};
   var shouldFailOnNextOperation = false;
+
+  void _consumeWatermarkFrom(String number) {
+    final match = RegExp(
+      r'^INV-(\d{4})-(\d+)$',
+    ).firstMatch(number.trim().toUpperCase());
+    if (match == null) return;
+    final year = int.parse(match.group(1)!);
+    final sequence = int.parse(match.group(2)!);
+    final current = _watermark[year] ?? 0;
+    if (sequence > current) _watermark[year] = sequence;
+  }
 
   @override
   Future<List<Invoice>> listAll() async {
@@ -53,6 +71,14 @@ class FakeInvoiceRepository implements InvoiceRepository {
     if (_invoices.length == lengthBefore) {
       throw StateError('Invoice not found for delete: $id');
     }
+  }
+
+  @override
+  Future<int> reserveNextNumber(int year) async {
+    _failIfRequested();
+    final next = (_watermark[year] ?? 0) + 1;
+    _watermark[year] = next;
+    return next;
   }
 
   void _failIfRequested() {

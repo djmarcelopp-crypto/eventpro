@@ -57,8 +57,7 @@ class QuoteTeamService {
       return QuoteTeamWriteResult.roleInactive();
     }
 
-    final existingLines =
-        await _quoteTeamRepository.listByQuoteId(quoteId);
+    final existingLines = await _quoteTeamRepository.listByQuoteId(quoteId);
     final duplicate = existingLines.any(
       (line) => line.teamMemberId == teamMemberId,
     );
@@ -99,13 +98,9 @@ class QuoteTeamService {
 
     try {
       await _quoteTeamRepository.delete(id);
-      return const QuoteTeamDeleteResult(
-        status: QuoteTeamDeleteStatus.deleted,
-      );
+      return const QuoteTeamDeleteResult(status: QuoteTeamDeleteStatus.deleted);
     } catch (_) {
-      return const QuoteTeamDeleteResult(
-        status: QuoteTeamDeleteStatus.failure,
-      );
+      return const QuoteTeamDeleteResult(status: QuoteTeamDeleteStatus.failure);
     }
   }
 

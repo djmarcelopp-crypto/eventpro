@@ -20,7 +20,9 @@ void main() {
       tempDir = await Directory.systemTemp.createTemp('invoice_mapper_');
       dbFile = File('${tempDir.path}/eventpro.sqlite');
       database = AppDatabase.forTesting(dbFile);
-      await database.into(database.quotes).insert(
+      await database
+          .into(database.quotes)
+          .insert(
             QuotesCompanion.insert(
               id: 'quote-1',
               number: 'ORC-1',
@@ -58,12 +60,12 @@ void main() {
         createdAt: now,
         updatedAt: now,
       );
-      await database.into(database.invoices).insert(
-            InvoiceMapper.toInsertCompanion(invoice),
-          );
-      final invoiceRow = await (database.select(database.invoices)
-            ..where((tbl) => tbl.id.equals('inv-1')))
-          .getSingle();
+      await database
+          .into(database.invoices)
+          .insert(InvoiceMapper.toInsertCompanion(invoice));
+      final invoiceRow = await (database.select(
+        database.invoices,
+      )..where((tbl) => tbl.id.equals('inv-1'))).getSingle();
       expect(InvoiceMapper.toDomain(invoiceRow), invoice);
 
       final item = InvoiceItem(
@@ -74,12 +76,12 @@ void main() {
         unitPriceCents: 1000,
         totalPriceCents: 1500,
       );
-      await database.into(database.invoiceItems).insert(
-            InvoiceItemMapper.toInsertCompanion(item),
-          );
-      final itemRow = await (database.select(database.invoiceItems)
-            ..where((tbl) => tbl.id.equals('item-1')))
-          .getSingle();
+      await database
+          .into(database.invoiceItems)
+          .insert(InvoiceItemMapper.toInsertCompanion(item));
+      final itemRow = await (database.select(
+        database.invoiceItems,
+      )..where((tbl) => tbl.id.equals('item-1'))).getSingle();
       expect(InvoiceItemMapper.toDomain(itemRow), item);
     });
   });

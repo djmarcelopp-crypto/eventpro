@@ -19,9 +19,9 @@ void main() {
         createdAt: createdAt,
       );
 
-      final labels = CatalogDetailPresenter.detailItems(item)
-          .map((entry) => entry.label)
-          .toList();
+      final labels = CatalogDetailPresenter.detailItems(
+        item,
+      ).map((entry) => entry.label).toList();
 
       expect(labels, isNot(contains('Descrição')));
       expect(labels, contains('Preço'));
@@ -41,7 +41,9 @@ void main() {
       );
 
       final items = CatalogDetailPresenter.detailItems(item);
-      final description = items.firstWhere((entry) => entry.label == 'Descrição');
+      final description = items.firstWhere(
+        (entry) => entry.label == 'Descrição',
+      );
 
       expect(description.value, 'Com rider técnico');
       expect(CatalogDetailPresenter.statusLabel(item), 'Ativo');
@@ -60,10 +62,7 @@ void main() {
       );
 
       expect(CatalogDetailPresenter.statusLabel(item), 'Inativo');
-      expect(
-        CatalogDetailPresenter.formattedCreatedAt(item),
-        '05/março/2024',
-      );
+      expect(CatalogDetailPresenter.formattedCreatedAt(item), '05/março/2024');
     });
   });
 }

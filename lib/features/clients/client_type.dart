@@ -1,4 +1,1 @@
-enum ClientType {
-  individual,
-  company,
-}
+enum ClientType { individual, company }

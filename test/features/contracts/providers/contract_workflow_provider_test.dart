@@ -24,9 +24,7 @@ void main() {
             ),
           ],
         ),
-        quoteRepository: FakeQuoteRepository(
-          initialQuotes: [buildTestQuote()],
-        ),
+        quoteRepository: FakeQuoteRepository(initialQuotes: [buildTestQuote()]),
         clock: () => now,
       ),
     );
@@ -44,8 +42,9 @@ void main() {
     expect(sent.isSuccess, isTrue);
 
     await container.read(contractProvider.notifier).reload();
-    final afterSent =
-        container.read(contractWorkflowSummaryProvider('c-1')).value!;
+    final afterSent = container
+        .read(contractWorkflowSummaryProvider('c-1'))
+        .value!;
     expect(afterSent.canSign, isTrue);
     expect(afterSent.canMarkSent, isFalse);
   });

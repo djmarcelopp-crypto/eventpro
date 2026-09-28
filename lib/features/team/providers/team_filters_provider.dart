@@ -8,17 +8,11 @@ class TeamFiltersNotifier extends Notifier<TeamFilters> {
   TeamFilters build() => TeamFilters.empty;
 
   void setRoleId(String? roleId) {
-    state = state.copyWith(
-      roleId: roleId,
-      clearRoleId: roleId == null,
-    );
+    state = state.copyWith(roleId: roleId, clearRoleId: roleId == null);
   }
 
   void setStatus(TeamMemberStatus? status) {
-    state = state.copyWith(
-      status: status,
-      clearStatus: status == null,
-    );
+    state = state.copyWith(status: status, clearStatus: status == null);
   }
 
   void setNameQuery(String query) {
@@ -30,5 +24,6 @@ class TeamFiltersNotifier extends Notifier<TeamFilters> {
   }
 }
 
-final teamFiltersProvider =
-    NotifierProvider<TeamFiltersNotifier, TeamFilters>(TeamFiltersNotifier.new);
+final teamFiltersProvider = NotifierProvider<TeamFiltersNotifier, TeamFilters>(
+  TeamFiltersNotifier.new,
+);

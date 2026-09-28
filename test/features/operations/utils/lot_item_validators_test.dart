@@ -230,9 +230,7 @@ void main() {
       expect(result.isValid, isFalse);
       expect(
         result.errors,
-        contains(
-          LotMovementValidator.vehicleRequiredWhenLotHasVehiclesError,
-        ),
+        contains(LotMovementValidator.vehicleRequiredWhenLotHasVehiclesError),
       );
     });
 

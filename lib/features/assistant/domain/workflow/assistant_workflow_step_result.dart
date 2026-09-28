@@ -20,13 +20,13 @@ class AssistantWorkflowStepResult {
   final List<AssistantWorkflowWarning> warnings;
 
   Map<String, Object?> toDeterministicMap() => {
-        'step': step.toDeterministicMap(),
-        'success': success,
-        'interrupt': interrupt,
-        'outputs': outputs,
-        'message': message,
-        'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
-      };
+    'step': step.toDeterministicMap(),
+    'success': success,
+    'interrupt': interrupt,
+    'outputs': outputs,
+    'message': message,
+    'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
+  };
 }
 
 /// Backward-compatible alias used by existing handlers/tests.

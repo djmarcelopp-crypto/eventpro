@@ -2,7 +2,9 @@ import '../models/assistant_execution_request.dart';
 
 /// Validates a controlled execution request before confirmation/dispatch.
 abstract class AssistantExecutionValidator {
-  AssistantExecutionValidationResult validate(AssistantExecutionRequest request);
+  AssistantExecutionValidationResult validate(
+    AssistantExecutionRequest request,
+  );
 }
 
 class AssistantExecutionValidationResult {

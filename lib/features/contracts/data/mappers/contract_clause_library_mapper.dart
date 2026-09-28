@@ -11,9 +11,7 @@ abstract class ContractClauseLibraryMapper {
       title: row.title,
       content: row.content,
       summary: row.summary,
-      applicability: ContractClauseApplicability.fromStorage(
-        row.applicability,
-      ),
+      applicability: ContractClauseApplicability.fromStorage(row.applicability),
       active: row.active,
       position: row.position,
       createdAt: TimestampConverter.fromUtcMillis(row.createdAt),

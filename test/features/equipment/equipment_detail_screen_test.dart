@@ -33,8 +33,9 @@ void main() {
       );
     }
 
-    testWidgets('shows hero name, category, status badge and quantity chips',
-        (tester) async {
+    testWidgets('shows hero name, category, status badge and quantity chips', (
+      tester,
+    ) async {
       final equipment = buildEquipment();
 
       await pumpEquipmentApp(
@@ -46,9 +47,15 @@ void main() {
       expect(find.text('MESA M32'), findsOneWidget);
       expect(find.text('Som'), findsNWidgets(2)); // hero + coluna Informações
       expect(find.text('Disponível'), findsNWidgets(2)); // badge + Informações
-      expect(find.byKey(const Key('equipment_detail_total_qty')), findsOneWidget);
+      expect(
+        find.byKey(const Key('equipment_detail_total_qty')),
+        findsOneWidget,
+      );
       expect(find.text('3'), findsWidgets);
-      expect(find.byKey(const Key('equipment_detail_edit_button')), findsOneWidget);
+      expect(
+        find.byKey(const Key('equipment_detail_edit_button')),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const Key('equipment_detail_back_button')),
         findsOneWidget,
@@ -56,29 +63,32 @@ void main() {
       expect(find.text('DETALHE DO EQUIPAMENTO'), findsOneWidget);
     });
 
-    testWidgets('shows premium placeholder and add photo action without photo',
-        (tester) async {
-      final equipment = buildEquipment();
+    testWidgets(
+      'shows premium placeholder and add photo action without photo',
+      (tester) async {
+        final equipment = buildEquipment();
 
-      await pumpEquipmentApp(
-        tester,
-        equipment: [equipment],
-        initialLocation: '/equipment/eq-1',
-      );
+        await pumpEquipmentApp(
+          tester,
+          equipment: [equipment],
+          initialLocation: '/equipment/eq-1',
+        );
 
-      expect(
-        find.byKey(const Key('equipment_image_placeholder')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('equipment_add_photo_button')),
-        findsOneWidget,
-      );
-      expect(find.text('Adicionar foto'), findsOneWidget);
-    });
+        expect(
+          find.byKey(const Key('equipment_image_placeholder')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('equipment_add_photo_button')),
+          findsOneWidget,
+        );
+        expect(find.text('Adicionar foto'), findsOneWidget);
+      },
+    );
 
-    testWidgets('shows availability column when service data is available',
-        (tester) async {
+    testWidgets('shows availability column when service data is available', (
+      tester,
+    ) async {
       final equipment = buildEquipment();
 
       await pumpEquipmentApp(
@@ -104,7 +114,9 @@ void main() {
       expect(find.text('7891234567890'), findsOneWidget);
     });
 
-    testWidgets('hides barcode row when the equipment has none', (tester) async {
+    testWidgets('hides barcode row when the equipment has none', (
+      tester,
+    ) async {
       final equipment = buildEquipment(barcode: null);
 
       await pumpEquipmentApp(
@@ -116,8 +128,9 @@ void main() {
       expect(find.text('Código de barras'), findsNothing);
     });
 
-    testWidgets('opens delete dialog and exercises permanent delete path',
-        (tester) async {
+    testWidgets('opens delete dialog and exercises permanent delete path', (
+      tester,
+    ) async {
       final equipment = buildEquipment();
       final container = await pumpEquipmentApp(
         tester,

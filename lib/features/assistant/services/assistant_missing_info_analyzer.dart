@@ -17,7 +17,8 @@ abstract class AssistantMissingInfoAnalyzer {
     final questions = <AssistantQuestion>[];
 
     // Create intents need event shape; readQuote and other reads do not.
-    final needsEventShape = intent == AssistantIntentType.createEvent ||
+    final needsEventShape =
+        intent == AssistantIntentType.createEvent ||
         intent == AssistantIntentType.createQuote;
 
     if (!needsEventShape) return const [];

@@ -23,12 +23,12 @@ class AssistantInputPipelineResult {
   String get correlationId => input.effectiveCorrelationId;
 
   Map<String, Object?> toDeterministicMap() => {
-        'inputId': inputId,
-        'correlationId': correlationId,
-        'readyForInterpretation': readyForInterpretation,
-        'normalization': normalization.toDeterministicMap(),
-        'processing': processing?.toDeterministicMap(),
-      };
+    'inputId': inputId,
+    'correlationId': correlationId,
+    'readyForInterpretation': readyForInterpretation,
+    'normalization': normalization.toDeterministicMap(),
+    'processing': processing?.toDeterministicMap(),
+  };
 }
 
 /// Orchestrates validation → processor resolution → normalization.

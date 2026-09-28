@@ -10,10 +10,7 @@ import 'catalog_section_header.dart';
 /// reference: COMPOSIÇÃO title, component name + quantity on the right and the
 /// "N itens • M unidades" summary at the end.
 class CatalogPackageDetailComponents extends StatelessWidget {
-  const CatalogPackageDetailComponents({
-    super.key,
-    required this.components,
-  });
+  const CatalogPackageDetailComponents({super.key, required this.components});
 
   final List<CatalogPackageComponent> components;
 
@@ -27,8 +24,9 @@ class CatalogPackageDetailComponents extends StatelessWidget {
       0,
       (sum, component) => sum + component.quantityPerPackage,
     );
-    final countText =
-        components.length == 1 ? '1 item' : '${components.length} itens';
+    final countText = components.length == 1
+        ? '1 item'
+        : '${components.length} itens';
     final totalText = CatalogQuantityParser.formatForInput(total);
     final unitText = total == 1 ? 'unidade' : 'unidades';
 

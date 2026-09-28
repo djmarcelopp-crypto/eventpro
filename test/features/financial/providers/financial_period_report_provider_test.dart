@@ -59,7 +59,9 @@ void main() {
 
       container = ProviderContainer(
         overrides: financialRepositoryOverrides(
-          entryRepository: FakeFinancialEntryRepository(initialEntries: entries),
+          entryRepository: FakeFinancialEntryRepository(
+            initialEntries: entries,
+          ),
           categoryRepository: FakeFinancialCategoryRepository(
             initialCategories: categories,
           ),
@@ -97,7 +99,9 @@ void main() {
     });
 
     test('applies a custom period', () {
-      container.read(financialReportQueryProvider.notifier).setCustomPeriod(
+      container
+          .read(financialReportQueryProvider.notifier)
+          .setCustomPeriod(
             start: DateTime(2026, 7, 1),
             end: DateTime(2026, 7, 31),
           );

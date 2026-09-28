@@ -58,11 +58,7 @@ class InvoiceSummaryCards extends StatelessWidget {
 }
 
 class _Card extends StatelessWidget {
-  const _Card({
-    super.key,
-    required this.label,
-    required this.value,
-  });
+  const _Card({super.key, required this.label, required this.value});
 
   final String label;
   final String value;

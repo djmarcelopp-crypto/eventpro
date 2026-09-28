@@ -14,7 +14,9 @@ void main() {
       dbFile = File('${tempDir.path}/eventpro.sqlite');
       database = AppDatabase.forTesting(dbFile);
 
-      await database.into(database.quotes).insert(
+      await database
+          .into(database.quotes)
+          .insert(
             QuotesCompanion.insert(
               id: 'quote-1',
               number: 'ORC-2026-0001',
@@ -27,7 +29,9 @@ void main() {
               updatedAt: 1_700_000_000_000,
             ),
           );
-      await database.into(database.equipmentCategories).insert(
+      await database
+          .into(database.equipmentCategories)
+          .insert(
             EquipmentCategoriesCompanion.insert(
               id: 'cat-1',
               name: 'Som',
@@ -36,7 +40,9 @@ void main() {
               updatedAt: 1_700_000_000_000,
             ),
           );
-      await database.into(database.equipments).insert(
+      await database
+          .into(database.equipments)
+          .insert(
             EquipmentsCompanion.insert(
               id: 'eq-1',
               name: 'Caixa',

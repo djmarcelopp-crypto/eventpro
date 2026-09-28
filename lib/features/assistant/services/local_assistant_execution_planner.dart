@@ -21,8 +21,8 @@ class LocalAssistantExecutionPlanner implements AssistantExecutionPlanner {
   LocalAssistantExecutionPlanner({
     AssistantCapabilities? capabilities,
     Set<String> confirmedStepIds = const {},
-  })  : _capabilities = capabilities ?? AssistantCapabilities.localDefaults(),
-        _confirmedStepIds = Set.unmodifiable(confirmedStepIds);
+  }) : _capabilities = capabilities ?? AssistantCapabilities.localDefaults(),
+       _confirmedStepIds = Set.unmodifiable(confirmedStepIds);
 
   final AssistantCapabilities _capabilities;
 
@@ -92,27 +92,27 @@ class LocalAssistantExecutionPlanner implements AssistantExecutionPlanner {
   List<AssistantExecutionStep> _buildSteps(AssistantResponse response) {
     return switch (response.primaryIntent.type) {
       AssistantIntentType.createEvent ||
-      AssistantIntentType.createQuote =>
-        _buildCreateFlow(response),
-      AssistantIntentType.checkAvailability =>
-        _buildAvailabilityFlow(response),
+      AssistantIntentType.createQuote => _buildCreateFlow(response),
+      AssistantIntentType.checkAvailability => _buildAvailabilityFlow(response),
       AssistantIntentType.checkSchedule => _buildScheduleFlow(),
       AssistantIntentType.searchClient => _buildSearchClientFlow(response),
       AssistantIntentType.updateEvent => _buildUpdateEventFlow(response),
       AssistantIntentType.readQuote ||
+      AssistantIntentType.quoteStatusRead ||
+      AssistantIntentType.equipmentRead ||
       AssistantIntentType.consultativeCommercialContext ||
       AssistantIntentType.consultativeMultimodalAnalysis ||
-      AssistantIntentType.unknown =>
-        const [],
+      AssistantIntentType.unknown => const [],
     };
   }
 
   List<AssistantExecutionStep> _buildCreateFlow(AssistantResponse response) {
     final dateOk = response.eventDraft?.date != null;
-    final timeOk = response.eventDraft?.startTime != null &&
+    final timeOk =
+        response.eventDraft?.startTime != null &&
         response.eventDraft?.endTime != null;
-    final placeOk = response.eventDraft?.city != null ||
-        response.eventDraft?.venue != null;
+    final placeOk =
+        response.eventDraft?.city != null || response.eventDraft?.venue != null;
 
     final dateReq = AssistantExecutionRequirement(
       id: 'req-date',
@@ -135,8 +135,7 @@ class LocalAssistantExecutionPlanner implements AssistantExecutionPlanner {
       if (!timeOk) 'horário ausente',
       if (!placeOk) 'local ausente',
     ];
-    final gapReason =
-        missing.isEmpty ? null : _capitalize(missing.join('; '));
+    final gapReason = missing.isEmpty ? null : _capitalize(missing.join('; '));
     final createPreconditionsMet = dateOk && timeOk && placeOk;
 
     final eventResolved = _resolve(
@@ -242,7 +241,8 @@ class LocalAssistantExecutionPlanner implements AssistantExecutionPlanner {
   List<AssistantExecutionStep> _buildAvailabilityFlow(
     AssistantResponse response,
   ) {
-    final dateOk = response.eventDraft?.date != null ||
+    final dateOk =
+        response.eventDraft?.date != null ||
         response.entities.any((e) => e.type == AssistantEntityType.date);
     final dateReq = AssistantExecutionRequirement(
       id: 'req-date',
@@ -318,9 +318,9 @@ class LocalAssistantExecutionPlanner implements AssistantExecutionPlanner {
   List<AssistantExecutionStep> _buildSearchClientFlow(
     AssistantResponse response,
   ) {
-    final hasClient = (response.eventDraft?.clientName?.isNotEmpty ?? false) ||
-        response.entities
-            .any((e) => e.type == AssistantEntityType.clientName);
+    final hasClient =
+        (response.eventDraft?.clientName?.isNotEmpty ?? false) ||
+        response.entities.any((e) => e.type == AssistantEntityType.clientName);
     final req = AssistantExecutionRequirement(
       id: 'req-client',
       description: 'Nome do cliente informado',

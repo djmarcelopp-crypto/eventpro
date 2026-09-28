@@ -3,7 +3,7 @@ import 'package:eventpro/features/team/models/team_member.dart';
 
 class FakeTeamMemberRepository implements TeamMemberRepository {
   FakeTeamMemberRepository({List<TeamMember>? initialMembers})
-      : _members = List<TeamMember>.from(initialMembers ?? const []);
+    : _members = List<TeamMember>.from(initialMembers ?? const []);
 
   final List<TeamMember> _members;
 

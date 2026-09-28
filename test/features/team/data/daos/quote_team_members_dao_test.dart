@@ -13,7 +13,9 @@ void main() {
       tempDir = await Directory.systemTemp.createTemp('quote_team_dao_');
       dbFile = File('${tempDir.path}/eventpro.sqlite');
       database = AppDatabase.forTesting(dbFile);
-      await database.into(database.quotes).insert(
+      await database
+          .into(database.quotes)
+          .insert(
             QuotesCompanion.insert(
               id: 'quote-1',
               number: 'ORC-2026-0001',
@@ -26,7 +28,9 @@ void main() {
               updatedAt: 1_700_000_000_000,
             ),
           );
-      await database.into(database.teamRoles).insert(
+      await database
+          .into(database.teamRoles)
+          .insert(
             TeamRolesCompanion.insert(
               id: 'role-1',
               name: 'DJ',
@@ -35,7 +39,9 @@ void main() {
               updatedAt: 1_700_000_000_000,
             ),
           );
-      await database.into(database.teamMembers).insert(
+      await database
+          .into(database.teamMembers)
+          .insert(
             TeamMembersCompanion.insert(
               id: 'member-1',
               name: 'Ana',

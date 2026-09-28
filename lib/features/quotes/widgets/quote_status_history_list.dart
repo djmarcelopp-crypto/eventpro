@@ -9,10 +9,7 @@ import '../models/quote_status_history_entry.dart';
 import '../utils/quote_detail_presenter.dart';
 
 class QuoteStatusHistoryList extends StatefulWidget {
-  const QuoteStatusHistoryList({
-    super.key,
-    required this.entries,
-  });
+  const QuoteStatusHistoryList({super.key, required this.entries});
 
   final List<QuoteStatusHistoryEntry> entries;
 
@@ -73,11 +70,7 @@ class _HistoryEntryRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          Icons.history,
-          size: 18,
-          color: entry.newStatus.color,
-        ),
+        Icon(Icons.history, size: 18, color: entry.newStatus.color),
         const SizedBox(width: 12),
         Expanded(
           child: Column(

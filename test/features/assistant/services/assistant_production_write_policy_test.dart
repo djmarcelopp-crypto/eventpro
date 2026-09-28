@@ -57,8 +57,7 @@ void main() {
         capability: capability,
         relatedStepId: 'step',
         requestedState: state,
-        idempotencyKey:
-            key == null ? null : AssistantWriteIdempotencyKey(key),
+        idempotencyKey: key == null ? null : AssistantWriteIdempotencyKey(key),
         attributes: const {'clientDisplayName': 'X'},
         authorization: AssistantWriteAuthorization(
           granted: granted,
@@ -199,10 +198,7 @@ void main() {
     test('gates anteriores continuam obrigatórios', () {
       final policy = const QuoteDraftProductionPolicy();
       expect(
-        policy
-            .evaluate(policyCtx(confirmationSatisfied: false))
-            .failure
-            ?.code,
+        policy.evaluate(policyCtx(confirmationSatisfied: false)).failure?.code,
         AssistantWriteFailureCode.confirmationRequired,
       );
       expect(
@@ -223,10 +219,7 @@ void main() {
         AssistantWriteFailureCode.adapterUnavailable,
       );
       expect(
-        policy
-            .evaluate(policyCtx(req: request(key: null)))
-            .failure
-            ?.code,
+        policy.evaluate(policyCtx(req: request(key: null))).failure?.code,
         AssistantWriteFailureCode.missingIdempotencyKey,
       );
     });

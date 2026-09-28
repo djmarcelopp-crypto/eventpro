@@ -41,8 +41,11 @@ class QuoteAssistantReadAdapter implements AssistantReadAdapter {
     final warnings = <String>[];
 
     final id = _filterValue(query.filters, 'id', operators: const {'eq'});
-    final numberEq =
-        _filterValue(query.filters, 'number', operators: const {'eq'});
+    final numberEq = _filterValue(
+      query.filters,
+      'number',
+      operators: const {'eq'},
+    );
     final numberContains = _filterValue(
       query.filters,
       'number',
@@ -51,10 +54,16 @@ class QuoteAssistantReadAdapter implements AssistantReadAdapter {
     final number = numberEq ?? numberContains;
     final numberIsContains = numberEq == null && numberContains != null;
 
-    final statusEq =
-        _filterValue(query.filters, 'status', operators: const {'eq'});
-    final statusIn =
-        _filterValue(query.filters, 'status', operators: const {'in'});
+    final statusEq = _filterValue(
+      query.filters,
+      'status',
+      operators: const {'eq'},
+    );
+    final statusIn = _filterValue(
+      query.filters,
+      'status',
+      operators: const {'in'},
+    );
     final statuses = <QuoteStatus>{};
     if (statusEq != null) {
       final parsed = _parseStatus(statusEq);
@@ -81,6 +90,15 @@ class QuoteAssistantReadAdapter implements AssistantReadAdapter {
       operators: const {'eq', 'contains'},
     );
 
+    final fromIso = _filterValue(
+      query.filters,
+      'from',
+      operators: const {'gte'},
+    );
+    final toIso = _filterValue(query.filters, 'to', operators: const {'lte'});
+    final eventDateFrom = _tryParseDay(fromIso);
+    final eventDateTo = _tryParseDay(toIso);
+
     final sort = query.sorting.isEmpty ? null : query.sorting.first;
     final sortField = sort?.field.trim().isNotEmpty == true
         ? sort!.field.trim()
@@ -93,6 +111,8 @@ class QuoteAssistantReadAdapter implements AssistantReadAdapter {
       numberContains: numberIsContains,
       statuses: statuses,
       clientDisplayNameContains: clientName,
+      eventDateFrom: eventDateFrom,
+      eventDateTo: eventDateTo,
       offset: pagination.offset,
       limit: pagination.limit,
       sortField: sortField,
@@ -156,6 +176,13 @@ class QuoteAssistantReadAdapter implements AssistantReadAdapter {
     return null;
   }
 
+  static DateTime? _tryParseDay(String? iso) {
+    if (iso == null || iso.trim().isEmpty) return null;
+    final parsed = DateTime.tryParse(iso.trim());
+    if (parsed == null) return null;
+    return DateTime(parsed.year, parsed.month, parsed.day);
+  }
+
   static AssistantReadRecord _toRecord(Quote quote, List<String> projection) {
     final all = <String, String>{
       'id': quote.id,
@@ -195,15 +222,19 @@ class QuoteAssistantReadAdapter implements AssistantReadAdapter {
     if (type != null && type.isNotEmpty) out['eventType'] = type;
     final eventDate = event.date;
     if (eventDate != null) {
-      out['eventDateIso'] =
-          DateTime(eventDate.year, eventDate.month, eventDate.day)
-              .toIso8601String();
+      out['eventDateIso'] = DateTime(
+        eventDate.year,
+        eventDate.month,
+        eventDate.day,
+      ).toIso8601String();
     }
     final validUntil = quote.validUntil;
     if (validUntil != null) {
-      out['validUntilIso'] =
-          DateTime(validUntil.year, validUntil.month, validUntil.day)
-              .toIso8601String();
+      out['validUntilIso'] = DateTime(
+        validUntil.year,
+        validUntil.month,
+        validUntil.day,
+      ).toIso8601String();
     }
     return out;
   }

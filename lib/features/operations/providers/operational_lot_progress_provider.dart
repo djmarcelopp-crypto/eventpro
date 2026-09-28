@@ -8,27 +8,24 @@ import 'lot_equipment_items_controller.dart';
 /// exposed through the domain's [OperationalLotProgress] model (the same
 /// derived object used by tests/domain, not re-implemented in the UI).
 final operationalLotProgressProvider =
-    FutureProvider.family<OperationalLotProgress, String>(
-      (ref, lotId) async {
-        final equipment = await ref.watch(
-          lotEquipmentItemsProvider(lotId).future,
-        );
-        final checklist = await ref.watch(
-          lotChecklistItemsProvider(lotId).future,
-        );
+    FutureProvider.family<OperationalLotProgress, String>((ref, lotId) async {
+      final equipment = await ref.watch(
+        lotEquipmentItemsProvider(lotId).future,
+      );
+      final checklist = await ref.watch(
+        lotChecklistItemsProvider(lotId).future,
+      );
 
-        return OperationalLotProgress(
-          equipmentTotal: equipment.length,
-          equipmentSeparated: equipment
-              .where((item) => item.isFullySeparated)
-              .length,
-          equipmentChecked:
-              equipment.where((item) => item.isFullyChecked).length,
-          equipmentReturned: equipment
-              .where((item) => !item.hasReturnDiscrepancy)
-              .length,
-          checklistTotal: checklist.length,
-          checklistDone: checklist.where((item) => item.isDone).length,
-        );
-      },
-    );
+      return OperationalLotProgress(
+        equipmentTotal: equipment.length,
+        equipmentSeparated: equipment
+            .where((item) => item.isFullySeparated)
+            .length,
+        equipmentChecked: equipment.where((item) => item.isFullyChecked).length,
+        equipmentReturned: equipment
+            .where((item) => !item.hasReturnDiscrepancy)
+            .length,
+        checklistTotal: checklist.length,
+        checklistDone: checklist.where((item) => item.isDone).length,
+      );
+    });

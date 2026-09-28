@@ -22,9 +22,7 @@ class TeamAvailabilityService {
   final QuoteTeamRepository _quoteTeamRepository;
   final QuoteRepository _quoteRepository;
 
-  Future<List<TeamAvailability>> listAll({
-    TeamEventPeriod? queryPeriod,
-  }) async {
+  Future<List<TeamAvailability>> listAll({TeamEventPeriod? queryPeriod}) async {
     final members = await _memberRepository.listAll();
     final quoteTeamMembers = await _quoteTeamRepository.listAll();
     final quotes = await _quoteRepository.listAll();
@@ -49,9 +47,7 @@ class TeamAvailabilityService {
     return TeamAvailabilityCalculator.calculateForMember(
       member: member,
       quoteTeamMembers: quoteTeamMembers,
-      quotesById: <String, Quote>{
-        for (final quote in quotes) quote.id: quote,
-      },
+      quotesById: <String, Quote>{for (final quote in quotes) quote.id: quote},
       queryPeriod: queryPeriod,
     );
   }

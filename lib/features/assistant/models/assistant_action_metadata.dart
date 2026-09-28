@@ -15,12 +15,12 @@ class AssistantActionMetadata {
   final String? sessionId;
 
   Map<String, Object?> toDeterministicMap() => {
-        'timestamp': timestamp.toUtc().toIso8601String(),
-        'kind': kind,
-        'executionTimeMs': executionTimeMs,
-        'idempotentReplay': idempotentReplay,
-        'sessionId': sessionId,
-      };
+    'timestamp': timestamp.toUtc().toIso8601String(),
+    'kind': kind,
+    'executionTimeMs': executionTimeMs,
+    'idempotentReplay': idempotentReplay,
+    'sessionId': sessionId,
+  };
 
   @override
   bool operator ==(Object other) {
@@ -35,10 +35,10 @@ class AssistantActionMetadata {
 
   @override
   int get hashCode => Object.hash(
-        timestamp,
-        kind,
-        executionTimeMs,
-        idempotentReplay,
-        sessionId,
-      );
+    timestamp,
+    kind,
+    executionTimeMs,
+    idempotentReplay,
+    sessionId,
+  );
 }

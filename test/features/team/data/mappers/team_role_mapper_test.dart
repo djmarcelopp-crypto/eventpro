@@ -31,9 +31,9 @@ void main() {
       await database
           .into(database.teamRoles)
           .insert(TeamRoleMapper.toInsertCompanion(role));
-      final row = await (database.select(database.teamRoles)
-            ..where((tbl) => tbl.id.equals(role.id)))
-          .getSingle();
+      final row = await (database.select(
+        database.teamRoles,
+      )..where((tbl) => tbl.id.equals(role.id))).getSingle();
       return TeamRoleMapper.toDomain(row);
     }
 

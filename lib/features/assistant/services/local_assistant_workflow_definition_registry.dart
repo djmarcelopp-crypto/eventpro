@@ -19,63 +19,64 @@ class LocalAssistantWorkflowDefinitionRegistry
     return LocalAssistantWorkflowDefinitionRegistry({
       AssistantWorkflowRecipe.confirmationStatusThenAudit.name:
           const AssistantWorkflowDefinition(
-        id: 'confirmationStatusThenAudit',
-        label: 'Status da confirmação + auditoria',
-        steps: [
-          AssistantWorkflowStep(
-            id: 'step-confirmation-status',
-            kind: AssistantWorkflowStepKind.confirmation,
-            label: 'Status da confirmação',
-            params: {'intentKind': 'status'},
+            id: 'confirmationStatusThenAudit',
+            label: 'Status da confirmação + auditoria',
+            steps: [
+              AssistantWorkflowStep(
+                id: 'step-confirmation-status',
+                kind: AssistantWorkflowStepKind.confirmation,
+                label: 'Status da confirmação',
+                params: {'intentKind': 'status'},
+              ),
+              AssistantWorkflowStep(
+                id: 'step-audit',
+                kind: AssistantWorkflowStepKind.audit,
+                label: 'Histórico de auditoria',
+                params: {'intentKind': 'status'},
+              ),
+            ],
           ),
-          AssistantWorkflowStep(
-            id: 'step-audit',
-            kind: AssistantWorkflowStepKind.audit,
-            label: 'Histórico de auditoria',
-            params: {'intentKind': 'status'},
-          ),
-        ],
-      ),
       AssistantWorkflowRecipe.confirmationCreateThenAudit.name:
           const AssistantWorkflowDefinition(
-        id: 'confirmationCreateThenAudit',
-        label: 'Criar confirmação + auditoria',
-        steps: [
-          AssistantWorkflowStep(
-            id: 'step-confirmation-create',
-            kind: AssistantWorkflowStepKind.confirmation,
-            label: 'Criar confirmação',
-            params: {'intentKind': 'create'},
+            id: 'confirmationCreateThenAudit',
+            label: 'Criar confirmação + auditoria',
+            steps: [
+              AssistantWorkflowStep(
+                id: 'step-confirmation-create',
+                kind: AssistantWorkflowStepKind.confirmation,
+                label: 'Criar confirmação',
+                params: {'intentKind': 'create'},
+              ),
+              AssistantWorkflowStep(
+                id: 'step-audit',
+                kind: AssistantWorkflowStepKind.audit,
+                label: 'Histórico de auditoria',
+                params: {'intentKind': 'status'},
+              ),
+            ],
           ),
-          AssistantWorkflowStep(
-            id: 'step-audit',
-            kind: AssistantWorkflowStepKind.audit,
-            label: 'Histórico de auditoria',
-            params: {'intentKind': 'status'},
-          ),
-        ],
-      ),
       AssistantWorkflowRecipe.reviewQuotesThenOpenLast.name:
           const AssistantWorkflowDefinition(
-        id: 'reviewQuotesThenOpenLast',
-        label: 'Revisar orçamentos e abrir o último',
-        steps: [
-          AssistantWorkflowStep(
-            id: 'step-insight-last',
-            kind: AssistantWorkflowStepKind.insight,
-            label: 'Último orçamento',
-            params: {'insight': 'lastQuote'},
+            id: 'reviewQuotesThenOpenLast',
+            label: 'Revisar orçamentos e abrir o último',
+            steps: [
+              AssistantWorkflowStep(
+                id: 'step-insight-last',
+                kind: AssistantWorkflowStepKind.insight,
+                label: 'Último orçamento',
+                params: {'insight': 'lastQuote'},
+              ),
+              AssistantWorkflowStep(
+                id: 'step-action-open-last',
+                kind: AssistantWorkflowStepKind.action,
+                label: 'Abrir último orçamento',
+                params: {'action': 'openLastQuote'},
+              ),
+            ],
           ),
-          AssistantWorkflowStep(
-            id: 'step-action-open-last',
-            kind: AssistantWorkflowStepKind.action,
-            label: 'Abrir último orçamento',
-            params: {'action': 'openLastQuote'},
-          ),
-        ],
-      ),
-      AssistantWorkflowRecipe.findClientThenCreateQuote.name:
-          const AssistantWorkflowDefinition(
+      AssistantWorkflowRecipe
+          .findClientThenCreateQuote
+          .name: const AssistantWorkflowDefinition(
         id: 'findClientThenCreateQuote',
         label: 'Buscar cliente e criar orçamento',
         steps: [
@@ -92,14 +93,13 @@ class LocalAssistantWorkflowDefinitionRegistry
             id: 'step-create-quote',
             kind: AssistantWorkflowStepKind.business,
             label: 'Criar orçamento',
-            params: {
-              'operation': AssistantBusinessOperationCodes.createQuote,
-            },
+            params: {'operation': AssistantBusinessOperationCodes.createQuote},
           ),
         ],
       ),
-      AssistantWorkflowRecipe.findEventThenOpenEvent.name:
-          const AssistantWorkflowDefinition(
+      AssistantWorkflowRecipe
+          .findEventThenOpenEvent
+          .name: const AssistantWorkflowDefinition(
         id: 'findEventThenOpenEvent',
         label: 'Buscar evento e abrir',
         steps: [
@@ -116,14 +116,13 @@ class LocalAssistantWorkflowDefinitionRegistry
             id: 'step-open-event',
             kind: AssistantWorkflowStepKind.business,
             label: 'Abrir evento',
-            params: {
-              'operation': AssistantBusinessOperationCodes.openEvent,
-            },
+            params: {'operation': AssistantBusinessOperationCodes.openEvent},
           ),
         ],
       ),
-      AssistantWorkflowRecipe.findQuoteThenFindContract.name:
-          const AssistantWorkflowDefinition(
+      AssistantWorkflowRecipe
+          .findQuoteThenFindContract
+          .name: const AssistantWorkflowDefinition(
         id: 'findQuoteThenFindContract',
         label: 'Buscar orçamento e contrato',
         steps: [
@@ -140,9 +139,7 @@ class LocalAssistantWorkflowDefinitionRegistry
             id: 'step-find-contract',
             kind: AssistantWorkflowStepKind.business,
             label: 'Buscar contrato',
-            params: {
-              'operation': AssistantBusinessOperationCodes.findContract,
-            },
+            params: {'operation': AssistantBusinessOperationCodes.findContract},
           ),
         ],
       ),

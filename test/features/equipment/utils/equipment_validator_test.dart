@@ -36,10 +36,7 @@ void main() {
         status: EquipmentStatus.available,
       );
 
-      expect(
-        result.errors,
-        contains(EquipmentValidator.categoryRequiredError),
-      );
+      expect(result.errors, contains(EquipmentValidator.categoryRequiredError));
     });
 
     test('rejects quantity less than or equal to zero', () {

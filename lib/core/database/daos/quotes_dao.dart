@@ -25,8 +25,9 @@ class QuotesDao extends DatabaseAccessor<AppDatabase> with _$QuotesDaoMixin {
   }
 
   Future<QuoteRow?> getQuoteById(String id) {
-    return (select(quotes)..where((row) => row.id.equals(id)))
-        .getSingleOrNull();
+    return (select(
+      quotes,
+    )..where((row) => row.id.equals(id))).getSingleOrNull();
   }
 
   Future<List<QuoteClientSnapshotRow>> getAllClientSnapshots() {
@@ -53,9 +54,7 @@ class QuotesDao extends DatabaseAccessor<AppDatabase> with _$QuotesDaoMixin {
     return select(quoteCompanySnapshots).get();
   }
 
-  Future<QuoteCompanySnapshotRow?> getCompanySnapshotByQuoteId(
-    String quoteId,
-  ) {
+  Future<QuoteCompanySnapshotRow?> getCompanySnapshotByQuoteId(String quoteId) {
     return (select(
       quoteCompanySnapshots,
     )..where((row) => row.quoteId.equals(quoteId))).getSingleOrNull();
@@ -76,8 +75,7 @@ class QuotesDao extends DatabaseAccessor<AppDatabase> with _$QuotesDaoMixin {
         .get();
   }
 
-  Future<List<QuoteLinePackageComponentRow>>
-  getAllPackageComponentsOrdered() {
+  Future<List<QuoteLinePackageComponentRow>> getAllPackageComponentsOrdered() {
     return (select(quoteLinePackageComponents)..orderBy([
           (row) => OrderingTerm.asc(row.lineItemId),
           (row) => OrderingTerm.asc(row.sortOrder),
@@ -192,9 +190,7 @@ class QuotesDao extends DatabaseAccessor<AppDatabase> with _$QuotesDaoMixin {
         return false;
       }
 
-      await into(
-        quoteClientSnapshots,
-      ).insertOnConflictUpdate(clientSnapshot);
+      await into(quoteClientSnapshots).insertOnConflictUpdate(clientSnapshot);
       await into(quoteEventSnapshots).insertOnConflictUpdate(eventSnapshot);
       if (companySnapshot != null) {
         await into(
@@ -228,6 +224,17 @@ class QuotesDao extends DatabaseAccessor<AppDatabase> with _$QuotesDaoMixin {
 
       return true;
     });
+  }
+
+  /// Physically removes the quote row. With foreign keys enabled, the
+  /// `CASCADE` rules remove the ephemeral graph (snapshots, line items,
+  /// package components, status history, revision changes, equipment, team
+  /// and vehicles). Returns `false` when no row matched.
+  Future<bool> deleteById(String id) async {
+    final deleted = await (delete(
+      quotes,
+    )..where((row) => row.id.equals(id))).go();
+    return deleted > 0;
   }
 
   Future<String> _reserveNextNumber(int year) async {

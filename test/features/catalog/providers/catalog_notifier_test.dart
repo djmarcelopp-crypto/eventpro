@@ -46,10 +46,7 @@ void main() {
 
     test('hydrate substitui o state pela lista informada', () {
       final container = _createContainer();
-      final items = [
-        _sampleItem(id: 'item-1'),
-        _sampleItem(id: 'item-2'),
-      ];
+      final items = [_sampleItem(id: 'item-1'), _sampleItem(id: 'item-2')];
 
       container.read(catalogProvider.notifier).hydrate(items);
 
@@ -200,37 +197,41 @@ void main() {
       );
 
       final items = container.read(catalogProvider);
-      expect(
-        items.map((item) => item.id).toList(),
-        ['item-1', 'item-2', 'item-3'],
-      );
+      expect(items.map((item) => item.id).toList(), [
+        'item-1',
+        'item-2',
+        'item-3',
+      ]);
       expect(items.first.name, 'Caixa atualizada');
     });
 
-    test('deleteItem remove somente o item indicado preservando ordem', () async {
-      final container = _createContainer();
-      final notifier = container.read(catalogProvider.notifier);
-      await notifier.addItem(_sampleItem(id: 'item-1'));
-      await notifier.addItem(
-        CatalogItem.fromForm(
-          type: CatalogItemType.service,
-          name: 'DJ',
-          category: CatalogCategory.dj,
-          unit: 'hora',
-          price: 500,
-          id: 'item-2',
-          createdAt: DateTime(2024, 2, 1),
-        ),
-      );
+    test(
+      'deleteItem remove somente o item indicado preservando ordem',
+      () async {
+        final container = _createContainer();
+        final notifier = container.read(catalogProvider.notifier);
+        await notifier.addItem(_sampleItem(id: 'item-1'));
+        await notifier.addItem(
+          CatalogItem.fromForm(
+            type: CatalogItemType.service,
+            name: 'DJ',
+            category: CatalogCategory.dj,
+            unit: 'hora',
+            price: 500,
+            id: 'item-2',
+            createdAt: DateTime(2024, 2, 1),
+          ),
+        );
 
-      final result = await notifier.deleteItem('item-1');
+        final result = await notifier.deleteItem('item-1');
 
-      expect(result.status, CatalogDeleteStatus.deleted);
-      expect(
-        container.read(catalogProvider).map((item) => item.id).toList(),
-        ['item-2'],
-      );
-    });
+        expect(result.status, CatalogDeleteStatus.deleted);
+        expect(
+          container.read(catalogProvider).map((item) => item.id).toList(),
+          ['item-2'],
+        );
+      },
+    );
 
     test('deleteItem retorna notFound para ID inexistente', () async {
       final container = _createContainer();

@@ -15,10 +15,10 @@ class AssistantConversationPresentation {
   final int contextVersion;
 
   Map<String, Object?> toDeterministicMap() => {
-        'naturalLanguage': naturalLanguage,
-        'isFollowUp': isFollowUp,
-        'missingContext': missingContext,
-        'sessionId': sessionId,
-        'contextVersion': contextVersion,
-      };
+    'naturalLanguage': naturalLanguage,
+    'isFollowUp': isFollowUp,
+    'missingContext': missingContext,
+    'sessionId': sessionId,
+    'contextVersion': contextVersion,
+  };
 }

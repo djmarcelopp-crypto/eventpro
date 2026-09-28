@@ -16,7 +16,7 @@ class LocalAppImageStorageService implements AppImageStorageService {
     required this.committedDirectoryName,
     Future<Directory> Function()? documentsDirectoryProvider,
   }) : _documentsDirectoryProvider =
-            documentsDirectoryProvider ?? getApplicationDocumentsDirectory;
+           documentsDirectoryProvider ?? getApplicationDocumentsDirectory;
 
   final AppImageMemoryCache cache;
   final String stagedReferencePrefix;
@@ -31,7 +31,8 @@ class LocalAppImageStorageService implements AppImageStorageService {
     required String extension,
   }) async {
     final normalizedExtension = _normalizeExtension(extension);
-    final fileName = '${DateTime.now().microsecondsSinceEpoch}.$normalizedExtension';
+    final fileName =
+        '${DateTime.now().microsecondsSinceEpoch}.$normalizedExtension';
     final stagedReference = '$stagedReferencePrefix$fileName';
     final file = await _resolveFile(stagedReference, isStaged: true);
     await file.parent.create(recursive: true);
@@ -51,9 +52,13 @@ class LocalAppImageStorageService implements AppImageStorageService {
     }
 
     final extension = p.extension(stagedFile.path).replaceFirst('.', '');
-    final committedName = '${ownerId}_${DateTime.now().microsecondsSinceEpoch}.$extension';
+    final committedName =
+        '${ownerId}_${DateTime.now().microsecondsSinceEpoch}.$extension';
     final committedReference = '$committedReferencePrefix$committedName';
-    final committedFile = await _resolveFile(committedReference, isStaged: false);
+    final committedFile = await _resolveFile(
+      committedReference,
+      isStaged: false,
+    );
 
     await committedFile.parent.create(recursive: true);
     await stagedFile.rename(committedFile.path);
@@ -123,13 +128,22 @@ class LocalAppImageStorageService implements AppImageStorageService {
     return imageReference.startsWith(stagedReferencePrefix);
   }
 
-  Future<File> _resolveFile(String imageReference, {required bool isStaged}) async {
+  Future<File> _resolveFile(
+    String imageReference, {
+    required bool isStaged,
+  }) async {
     final documentsDirectory = await _documentsDirectoryProvider();
-    final relativePath = _referenceToRelativePath(imageReference, isStaged: isStaged);
+    final relativePath = _referenceToRelativePath(
+      imageReference,
+      isStaged: isStaged,
+    );
     return File(p.join(documentsDirectory.path, relativePath));
   }
 
-  String _referenceToRelativePath(String imageReference, {required bool isStaged}) {
+  String _referenceToRelativePath(
+    String imageReference, {
+    required bool isStaged,
+  }) {
     if (isStaged) {
       final fileName = imageReference.substring(stagedReferencePrefix.length);
       return p.join(stagedDirectoryName, fileName);

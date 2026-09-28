@@ -23,9 +23,7 @@ void main() {
 
     setUp(() async {
       memberRepository = FakeTeamMemberRepository();
-      roleRepository = FakeTeamRoleRepository(
-        initialRoles: [buildTestRole()],
-      );
+      roleRepository = FakeTeamRoleRepository(initialRoles: [buildTestRole()]);
       container = ProviderContainer(
         overrides: teamRepositoryOverrides(
           memberRepository: memberRepository,
@@ -40,7 +38,9 @@ void main() {
     tearDown(() => container.dispose());
 
     test('addMember persists via service and updates state', () async {
-      final result = await container.read(teamMemberProvider.notifier).addMember(
+      final result = await container
+          .read(teamMemberProvider.notifier)
+          .addMember(
             TeamMember(
               id: '',
               name: 'Bruno',
@@ -96,11 +96,7 @@ void main() {
           name: 'Bruno Som',
           status: TeamMemberStatus.unavailable,
         ),
-        buildTestMember(
-          id: '3',
-          name: 'Ana Luz',
-          roleId: 'other',
-        ),
+        buildTestMember(id: '3', name: 'Ana Luz', roleId: 'other'),
       ]);
 
       container.read(teamFiltersProvider.notifier).setNameQuery('ana');

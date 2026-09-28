@@ -7,7 +7,7 @@ import 'vehicle_provider.dart';
 
 final filteredVehiclesProvider = Provider<AsyncValue<List<Vehicle>>>((ref) {
   final filters = ref.watch(vehicleFiltersProvider);
-  return ref.watch(vehicleProvider).whenData(
-        (vehicles) => VehicleListFilter.apply(vehicles, filters),
-      );
+  return ref
+      .watch(vehicleProvider)
+      .whenData((vehicles) => VehicleListFilter.apply(vehicles, filters));
 });

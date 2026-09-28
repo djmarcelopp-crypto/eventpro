@@ -7,10 +7,7 @@ import 'package:eventpro/features/settings/utils/company_profile_form_validators
 void main() {
   group('CompanyProfileFormValidators', () {
     test('exige nome comercial', () {
-      expect(
-        CompanyProfileFormValidators.validateTradeName(''),
-        isNotNull,
-      );
+      expect(CompanyProfileFormValidators.validateTradeName(''), isNotNull);
       expect(
         CompanyProfileFormValidators.validateTradeName('DJ Marcelo'),
         isNull,
@@ -148,15 +145,18 @@ void main() {
       );
     });
 
-    test('PIX não é exigido quando apenas condições de pagamento são preenchidas', () {
-      expect(
-        CompanyProfileFormValidators.validatePix(
-          pixKeyType: null,
-          pixKey: '',
-        ),
-        isNull,
-      );
-    });
+    test(
+      'PIX não é exigido quando apenas condições de pagamento são preenchidas',
+      () {
+        expect(
+          CompanyProfileFormValidators.validatePix(
+            pixKeyType: null,
+            pixKey: '',
+          ),
+          isNull,
+        );
+      },
+    );
 
     test('PIX exige tipo e chave quando um deles é preenchido', () {
       expect(

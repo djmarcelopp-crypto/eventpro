@@ -69,8 +69,9 @@ void main() {
     test('lote sem equipamentos retorna lista vazia', () async {
       lotRepository.insert(buildOperationalLot(id: 'lot-1'));
 
-      final items =
-          await container.read(lotEquipmentItemsProvider('lot-1').future);
+      final items = await container.read(
+        lotEquipmentItemsProvider('lot-1').future,
+      );
 
       expect(items, isEmpty);
     });
@@ -85,8 +86,10 @@ void main() {
           .recordSeparation(itemId: 'lei-1', quantity: 6);
 
       expect(result.isSuccess, isTrue);
-      final item =
-          container.read(lotEquipmentItemsProvider('lot-1')).value!.first;
+      final item = container
+          .read(lotEquipmentItemsProvider('lot-1'))
+          .value!
+          .first;
       expect(item.separatedQuantity, 6);
       expect(
         (await equipmentItemRepository.findById('lei-1'))!.separatedQuantity,
@@ -104,7 +107,10 @@ void main() {
       expect(result.status, LotEquipmentItemOperationStatus.validationFailed);
       expect(result.errors, isNotEmpty);
       expect(
-        container.read(lotEquipmentItemsProvider('lot-1')).value!.first
+        container
+            .read(lotEquipmentItemsProvider('lot-1'))
+            .value!
+            .first
             .separatedQuantity,
         0,
       );
@@ -119,7 +125,10 @@ void main() {
 
       expect(result.status, LotEquipmentItemOperationStatus.validationFailed);
       expect(
-        container.read(lotEquipmentItemsProvider('lot-1')).value!.first
+        container
+            .read(lotEquipmentItemsProvider('lot-1'))
+            .value!
+            .first
             .checkedQuantity,
         0,
       );
@@ -144,7 +153,10 @@ void main() {
 
       expect(result.isSuccess, isTrue);
       expect(
-        container.read(lotEquipmentItemsProvider('lot-1')).value!.first
+        container
+            .read(lotEquipmentItemsProvider('lot-1'))
+            .value!
+            .first
             .departureQuantity,
         3,
       );
@@ -163,7 +175,10 @@ void main() {
 
       expect(result.status, LotEquipmentItemOperationStatus.validationFailed);
       expect(
-        container.read(lotEquipmentItemsProvider('lot-1')).value!.first
+        container
+            .read(lotEquipmentItemsProvider('lot-1'))
+            .value!
+            .first
             .returnQuantity,
         0,
       );
@@ -182,7 +197,10 @@ void main() {
 
       expect(result.isSuccess, isTrue);
       expect(
-        container.read(lotEquipmentItemsProvider('lot-1')).value!.first
+        container
+            .read(lotEquipmentItemsProvider('lot-1'))
+            .value!
+            .first
             .returnQuantity,
         3,
       );
@@ -248,8 +266,9 @@ void main() {
           .read(lotEquipmentItemsProvider('lot-1').notifier)
           .recordCheck(itemId: 'lei-1', quantity: 10);
 
-      final progress =
-          await container.read(operationalLotProgressProvider('lot-1').future);
+      final progress = await container.read(
+        operationalLotProgressProvider('lot-1').future,
+      );
 
       expect(progress.equipmentChecked, 1);
       expect(progress.equipmentTotal, 1);

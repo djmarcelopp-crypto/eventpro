@@ -16,10 +16,7 @@ class LocalAssistantWorkflowStepRegistry
     AssistantWorkflowStepKind kind,
     AssistantWorkflowStepHandler handler,
   ) {
-    return LocalAssistantWorkflowStepRegistry({
-      ..._handlers,
-      kind: handler,
-    });
+    return LocalAssistantWorkflowStepRegistry({..._handlers, kind: handler});
   }
 
   Iterable<AssistantWorkflowStepKind> get registeredKinds => _handlers.keys;

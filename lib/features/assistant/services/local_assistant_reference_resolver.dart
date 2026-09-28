@@ -23,9 +23,9 @@ class LocalAssistantReferenceResolver {
     String rawText, {
     required AssistantConversationContext context,
   }) {
-    final folded = AssistantReadStatusLexicon.fold(rawText)
-        .replaceAll(RegExp(r'[?!.]+$'), '')
-        .trim();
+    final folded = AssistantReadStatusLexicon.fold(
+      rawText,
+    ).replaceAll(RegExp(r'[?!.]+$'), '').trim();
 
     if (_isClient(folded)) {
       return const AssistantResolvedReference(
@@ -151,7 +151,8 @@ class LocalAssistantReferenceResolver {
   }
 
   static String? _extractStatusRefine(String folded) {
-    final refineCue = folded.contains('apenas') ||
+    final refineCue =
+        folded.contains('apenas') ||
         folded.contains('so os') ||
         folded.contains('somente') ||
         folded.contains('agora') ||

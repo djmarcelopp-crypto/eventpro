@@ -31,15 +31,15 @@ class AssistantAudioReference {
   }
 
   Map<String, Object?> toDeterministicMap() => {
-        'uri': uri,
-        'fileName': fileName,
-        'mimeType': mimeType,
-        'sizeBytes': sizeBytes,
-        'durationMs': durationMs,
-        'sampleRateHz': sampleRateHz,
-        'channels': channels,
-        'encoding': encoding,
-      };
+    'uri': uri,
+    'fileName': fileName,
+    'mimeType': mimeType,
+    'sizeBytes': sizeBytes,
+    'durationMs': durationMs,
+    'sampleRateHz': sampleRateHz,
+    'channels': channels,
+    'encoding': encoding,
+  };
 }
 
 /// Immutable audio input descriptor.
@@ -55,10 +55,10 @@ class AssistantAudioInput {
   final String? language;
 
   Map<String, Object?> toDeterministicMap() => {
-        'type': type.name,
-        'reference': reference.toDeterministicMap(),
-        'language': language,
-      };
+    'type': type.name,
+    'reference': reference.toDeterministicMap(),
+    'language': language,
+  };
 }
 
 /// Request metadata for voice/audio analysis.
@@ -84,15 +84,15 @@ class AssistantAudioMetadata {
   final List<String> tags;
 
   Map<String, Object?> toDeterministicMap() => {
-        'correlationId': correlationId,
-        'sessionId': sessionId,
-        'requestId': requestId,
-        'origin': origin,
-        'locale': locale,
-        'language': language,
-        'timestamp': timestamp?.toUtc().toIso8601String(),
-        'tags': tags,
-      };
+    'correlationId': correlationId,
+    'sessionId': sessionId,
+    'requestId': requestId,
+    'origin': origin,
+    'locale': locale,
+    'language': language,
+    'timestamp': timestamp?.toUtc().toIso8601String(),
+    'tags': tags,
+  };
 }
 
 /// Structured audio/voice error.
@@ -110,11 +110,11 @@ class AssistantAudioError {
   final List<String> details;
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code.name,
-        'message': message,
-        'retryable': retryable,
-        'details': details,
-      };
+    'code': code.name,
+    'message': message,
+    'retryable': retryable,
+    'details': details,
+  };
 }
 
 /// Privacy metadata attached to audio results.
@@ -134,12 +134,12 @@ class AssistantAudioPrivacyMetadata {
   final String? notes;
 
   Map<String, Object?> toDeterministicMap() => {
-        'sensitivity': sensitivity.name,
-        'containsPersonalData': containsPersonalData,
-        'containsFinancialData': containsFinancialData,
-        'redacted': redacted,
-        'notes': notes,
-      };
+    'sensitivity': sensitivity.name,
+    'containsPersonalData': containsPersonalData,
+    'containsFinancialData': containsFinancialData,
+    'redacted': redacted,
+    'notes': notes,
+  };
 }
 
 /// Retention policy contract (no persistence implementation).
@@ -163,9 +163,9 @@ class AssistantAudioRetentionPolicy {
   );
 
   Map<String, Object?> toDeterministicMap() => {
-        'retainUntil': retainUntil?.toUtc().toIso8601String(),
-        'maxAgeMs': maxAge?.inMilliseconds,
-        'purgeOnForget': purgeOnForget,
-        'policyId': policyId,
-      };
+    'retainUntil': retainUntil?.toUtc().toIso8601String(),
+    'maxAgeMs': maxAge?.inMilliseconds,
+    'purgeOnForget': purgeOnForget,
+    'policyId': policyId,
+  };
 }

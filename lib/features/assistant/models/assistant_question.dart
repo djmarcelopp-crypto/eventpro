@@ -42,6 +42,5 @@ class AssistantQuestion {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, prompt, relatedEntityType, required);
+  int get hashCode => Object.hash(id, prompt, relatedEntityType, required);
 }

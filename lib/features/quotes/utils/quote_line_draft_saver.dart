@@ -5,10 +5,7 @@ import 'quote_money_display.dart';
 import 'quote_quantity_parser.dart';
 
 class QuoteLineDraftSaverResult {
-  const QuoteLineDraftSaverResult({
-    this.items,
-    this.errorMessage,
-  });
+  const QuoteLineDraftSaverResult({this.items, this.errorMessage});
 
   final List<QuoteLineItem>? items;
   final String? errorMessage;
@@ -35,8 +32,9 @@ abstract class QuoteLineDraftSaver {
       if (draft.isExistingLine) {
         result.add(
           QuoteLineItem(
-            catalogItemId:
-                draft.catalogItemId.isEmpty ? null : draft.catalogItemId,
+            catalogItemId: draft.catalogItemId.isEmpty
+                ? null
+                : draft.catalogItemId,
             name: draft.name,
             description: draft.description,
             unit: draft.unit,
@@ -52,8 +50,7 @@ abstract class QuoteLineDraftSaver {
       final item = findCatalogItem(draft.catalogItemId);
       if (item == null) {
         return QuoteLineDraftSaverResult(
-          errorMessage:
-              'O item "${draft.name}" não está mais disponível.',
+          errorMessage: 'O item "${draft.name}" não está mais disponível.',
         );
       }
 

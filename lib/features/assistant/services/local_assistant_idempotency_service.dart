@@ -13,8 +13,10 @@ import 'local_assistant_idempotency_store.dart';
 ///
 /// Returns a completed record when the ERP already holds the resource — preserves
 /// AI-006 Drafts across process restarts without a dedicated idempotency table.
-typedef AssistantIdempotencyCompletedLookup = Future<AssistantIdempotencyRecord?>
-    Function(AssistantWriteIdempotencyKey key);
+typedef AssistantIdempotencyCompletedLookup =
+    Future<AssistantIdempotencyRecord?> Function(
+      AssistantWriteIdempotencyKey key,
+    );
 
 /// Local idempotency service: process-local claims + optional persistent replay.
 class LocalAssistantIdempotencyService implements AssistantIdempotencyService {
@@ -22,9 +24,9 @@ class LocalAssistantIdempotencyService implements AssistantIdempotencyService {
     AssistantIdempotencyStore? store,
     AssistantIdempotencyCompletedLookup? completedLookup,
     DateTime Function()? clock,
-  })  : _store = store ?? LocalAssistantIdempotencyStore(),
-        _completedLookup = completedLookup,
-        _clock = clock ?? DateTime.now;
+  }) : _store = store ?? LocalAssistantIdempotencyStore(),
+       _completedLookup = completedLookup,
+       _clock = clock ?? DateTime.now;
 
   final AssistantIdempotencyStore _store;
   final AssistantIdempotencyCompletedLookup? _completedLookup;
@@ -34,7 +36,9 @@ class LocalAssistantIdempotencyService implements AssistantIdempotencyService {
   final Map<String, Completer<AssistantIdempotencyRecord>> _inflight = {};
 
   @override
-  Future<AssistantIdempotencyResult> begin(AssistantWriteIdempotencyKey key) async {
+  Future<AssistantIdempotencyResult> begin(
+    AssistantWriteIdempotencyKey key,
+  ) async {
     if (!key.isValid) {
       throw ArgumentError('Idempotency key inválida');
     }

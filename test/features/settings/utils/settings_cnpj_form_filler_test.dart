@@ -63,8 +63,7 @@ void main() {
         legalName: 'Razão Atual',
       );
 
-      final conflicts =
-          SettingsCnpjFormFiller.findConflicts(current, fullData);
+      final conflicts = SettingsCnpjFormFiller.findConflicts(current, fullData);
 
       expect(conflicts, isNotEmpty);
       expect(conflicts.first.fieldLabel, 'Nome fantasia');

@@ -17,9 +17,9 @@ class LocalAssistantInputPipeline implements AssistantInputPipeline {
   LocalAssistantInputPipeline({
     AssistantInputNormalizer? normalizer,
     AssistantInputProcessorRegistry? processorRegistry,
-  })  : _normalizer = normalizer ?? const LocalAssistantInputNormalizer(),
-        _processors = processorRegistry ??
-            LocalAssistantInputProcessorRegistry.defaults();
+  }) : _normalizer = normalizer ?? const LocalAssistantInputNormalizer(),
+       _processors =
+           processorRegistry ?? LocalAssistantInputProcessorRegistry.defaults();
 
   final AssistantInputNormalizer _normalizer;
   final AssistantInputProcessorRegistry _processors;
@@ -33,7 +33,10 @@ class LocalAssistantInputPipeline implements AssistantInputPipeline {
       final processor = _processors.findByType(AssistantInputType.text);
       if (processor != null) {
         processing = await processor.process(
-          AssistantInputProcessingRequest(input: input, processorId: processor.id),
+          AssistantInputProcessingRequest(
+            input: input,
+            processorId: processor.id,
+          ),
         );
         if (processing.status == AssistantInputProcessingStatus.failed) {
           return AssistantInputPipelineResult(
@@ -70,7 +73,8 @@ class LocalAssistantInputPipeline implements AssistantInputPipeline {
     } else {
       // Media: try processor by type / mime; absence → requiresProcessing later.
       final mime = input.content.attachment?.mimeType;
-      final processor = _processors.findByType(input.type) ??
+      final processor =
+          _processors.findByType(input.type) ??
           (mime != null ? _processors.findByMimeType(mime) : null);
       if (processor != null) {
         processing = await processor.process(
@@ -90,9 +94,11 @@ class LocalAssistantInputPipeline implements AssistantInputPipeline {
             id: input.id,
             type: AssistantInputType.text,
             content: AssistantInputContent(
-              text: processing.content!.normalizedText ??
+              text:
+                  processing.content!.normalizedText ??
                   processing.content!.text,
-              normalizedText: processing.content!.normalizedText ??
+              normalizedText:
+                  processing.content!.normalizedText ??
                   processing.content!.text,
               attachment: input.content.attachment,
             ),
@@ -100,8 +106,7 @@ class LocalAssistantInputPipeline implements AssistantInputPipeline {
             receivedAt: input.receivedAt,
             correlationId: input.correlationId,
           );
-        } else if (processing.status ==
-            AssistantInputProcessingStatus.failed) {
+        } else if (processing.status == AssistantInputProcessingStatus.failed) {
           return AssistantInputPipelineResult(
             input: input,
             processing: processing,

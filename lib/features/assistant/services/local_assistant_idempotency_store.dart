@@ -19,7 +19,9 @@ class LocalAssistantIdempotencyStore implements AssistantIdempotencyStore {
   final Map<String, Future<void>> _locks = {};
 
   @override
-  Future<AssistantIdempotencyRecord?> findByFingerprint(String fingerprint) async {
+  Future<AssistantIdempotencyRecord?> findByFingerprint(
+    String fingerprint,
+  ) async {
     return _records[fingerprint];
   }
 
@@ -62,6 +64,7 @@ class LocalAssistantIdempotencyStore implements AssistantIdempotencyStore {
   Map<String, AssistantIdempotencyRecord> get debugSnapshot =>
       Map.unmodifiable(_records);
 
-  bool get hasPending =>
-      _records.values.any((r) => r.status == AssistantIdempotencyStatus.pending);
+  bool get hasPending => _records.values.any(
+    (r) => r.status == AssistantIdempotencyStatus.pending,
+  );
 }

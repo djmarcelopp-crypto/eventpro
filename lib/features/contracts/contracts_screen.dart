@@ -12,13 +12,17 @@ import '../../core/widgets/feedback/app_empty_state.dart';
 import '../../core/widgets/feedback/app_error_state.dart';
 import '../../core/widgets/feedback/app_loading_state.dart';
 import '../quotes/providers/quotes_provider.dart';
+import '../quotes/models/quote_status.dart';
+import '../quotes/providers/quote_repository_provider.dart';
 import '../quotes/utils/quote_date_formatter.dart';
 import 'models/contract_list_summary.dart';
 import 'models/contract_status.dart';
 import 'providers/contract_filters_provider.dart';
 import 'providers/contract_list_summary_provider.dart';
+import 'providers/contract_provider.dart';
 import 'providers/filtered_contracts_provider.dart';
 import 'utils/contract_quote_presenter.dart';
+import 'widgets/approved_quotes_picker_sheet.dart';
 import 'widgets/contract_filters_bar.dart';
 import 'widgets/contract_status_badge.dart';
 import 'widgets/contract_summary_cards.dart';
@@ -26,6 +30,45 @@ import 'widgets/contracts_page_header.dart';
 
 class ContractsScreen extends ConsumerWidget {
   const ContractsScreen({super.key});
+
+  Future<void> _openGenerateContract(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    // Fonte REAL de orçamentos no momento do clique. Não depender do estado
+    // efêmero do `quotesProvider` (build() => [] até o bootstrap hidratar):
+    // a tela Contratos pode ser aberta sem os orçamentos ainda hidratados,
+    // o que faria `eligible` ficar vazio ("Não há orçamentos...") e impedir
+    // a geração mesmo com orçamentos aprovados reais.
+    final allQuotes = await ref.read(quoteRepositoryProvider).listAll();
+    final quotes = allQuotes.where((q) => q.status == QuoteStatus.approved);
+    final contracts = ref.read(contractProvider).value ?? const [];
+    final occupiedQuoteIds = {
+      for (final c in contracts)
+        if (c.status.isActive) c.quoteId,
+    };
+    final eligible = quotes
+        .where((q) => !occupiedQuoteIds.contains(q.id))
+        .toList();
+
+    if (eligible.isEmpty) {
+      if (!context.mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Não há orçamentos aprovados sem contrato ativo no momento.',
+          ),
+        ),
+      );
+      return;
+    }
+    if (!context.mounted) {
+      return;
+    }
+    ApprovedQuotesPickerSheet.show(context, eligible);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,6 +89,12 @@ class ContractsScreen extends ConsumerWidget {
           }
         },
         actions: [
+          AppHeaderAction(
+            key: const Key('contract_generate_button'),
+            glyph: AppIconGlyph.add,
+            tooltip: 'Gerar contrato',
+            onPressed: () => _openGenerateContract(context, ref),
+          ),
           AppHeaderAction(
             key: const Key('contract_clauses_library_button'),
             glyph: AppIconGlyph.library,
@@ -90,7 +139,7 @@ class ContractsScreen extends ConsumerWidget {
                 ),
               ),
               if (items.isEmpty)
-                const SliverToBoxAdapter(
+                SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(24, 32, 24, 32),
                     child: AppEmptyState(
@@ -102,6 +151,12 @@ class ContractsScreen extends ConsumerWidget {
                         size: 48,
                         color: AppColors.primary,
                       ),
+                      primaryActionLabel: 'Gerar contrato',
+                      primaryActionKey: const Key(
+                        'contracts_empty_generate_button',
+                      ),
+                      onPrimaryAction: () =>
+                          _openGenerateContract(context, ref),
                     ),
                   ),
                 )

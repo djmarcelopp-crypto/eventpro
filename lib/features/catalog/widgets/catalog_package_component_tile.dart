@@ -99,18 +99,14 @@ class CatalogPackageComponentTile extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'Este item está inativo no catálogo. Você pode mantê-lo ou removê-lo.',
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.warning,
-              ),
+              style: AppTextStyles.caption.copyWith(color: AppColors.warning),
             ),
           ],
           if (isMissing) ...[
             const SizedBox(height: 8),
             Text(
               'Componente removido do catálogo. Remova-o para salvar.',
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.error,
-              ),
+              style: AppTextStyles.caption.copyWith(color: AppColors.error),
             ),
           ],
           const SizedBox(height: 8),
@@ -132,11 +128,7 @@ class CatalogPackageComponentTile extends StatelessWidget {
 }
 
 class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({
-    super.key,
-    required this.label,
-    required this.color,
-  });
+  const _StatusBadge({super.key, required this.label, required this.color});
 
   final String label;
   final Color color;
@@ -150,10 +142,7 @@ class _StatusBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.border),
       ),
-      child: Text(
-        label,
-        style: AppTextStyles.caption.copyWith(color: color),
-      ),
+      child: Text(label, style: AppTextStyles.caption.copyWith(color: color)),
     );
   }
 }

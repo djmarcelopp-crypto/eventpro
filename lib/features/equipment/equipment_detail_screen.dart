@@ -136,17 +136,16 @@ class EquipmentDetailScreen extends ConsumerWidget {
   }
 
   Color _statusColor(EquipmentStatus status) => switch (status) {
-        EquipmentStatus.available => AppColors.success,
-        EquipmentStatus.reserved => AppColors.primary,
-        EquipmentStatus.maintenance => AppColors.warning,
-        EquipmentStatus.inactive => AppColors.secondaryText,
-      };
+    EquipmentStatus.available => AppColors.success,
+    EquipmentStatus.reserved => AppColors.primary,
+    EquipmentStatus.maintenance => AppColors.warning,
+    EquipmentStatus.inactive => AppColors.secondaryText,
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final equipmentAsync = ref.watch(equipmentProvider);
-    final categories =
-        ref.watch(equipmentCategoryProvider).value ?? const [];
+    final categories = ref.watch(equipmentCategoryProvider).value ?? const [];
     final availabilityAsync = ref.watch(equipmentAvailabilityProvider);
 
     return Scaffold(
@@ -192,8 +191,7 @@ class EquipmentDetailScreen extends ConsumerWidget {
             key: const Key('equipment_edit_button'),
             icon: const Icon(Icons.edit_outlined),
             tooltip: 'Editar',
-            onPressed: () =>
-                context.push(AppRoutes.equipmentEdit(equipmentId)),
+            onPressed: () => context.push(AppRoutes.equipmentEdit(equipmentId)),
           ),
           IconButton(
             key: const Key('equipment_delete_button'),
@@ -205,7 +203,7 @@ class EquipmentDetailScreen extends ConsumerWidget {
             padding: const EdgeInsets.only(right: 24),
             child: Center(
               child: Text(
-                'EVENTPRO',
+                'OPPERAI',
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.primary,
                   fontSize: 12,
@@ -218,10 +216,7 @@ class EquipmentDetailScreen extends ConsumerWidget {
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(
-            height: 1,
-            color: AppColors.border,
-          ),
+          child: Container(height: 1, color: AppColors.border),
         ),
       ),
       body: equipmentAsync.when(
@@ -237,7 +232,8 @@ class EquipmentDetailScreen extends ConsumerWidget {
               ),
             );
           }
-          final categoryName = categories
+          final categoryName =
+              categories
                   .where((category) => category.id == equipment.categoryId)
                   .map((category) => category.name)
                   .firstOrNull ??
@@ -250,8 +246,7 @@ class EquipmentDetailScreen extends ConsumerWidget {
           return _EquipmentDetailBody(
             equipment: equipment,
             categoryName: categoryName,
-            availabilityAvailableQuantity:
-                availability?.availableQuantity,
+            availabilityAvailableQuantity: availability?.availableQuantity,
             availabilityReservedQuantity: availability?.reservedQuantity,
             statusColor: _statusColor(equipment.status),
             onAddPhoto: () => _addPhoto(context, ref, equipment),
@@ -357,9 +352,8 @@ class _EquipmentDetailBody extends StatelessWidget {
                         equipment: equipment,
                         categoryName: categoryName,
                         description: description,
-                        onEdit: () => context.push(
-                          AppRoutes.equipmentEdit(equipment.id),
-                        ),
+                        onEdit: () =>
+                            context.push(AppRoutes.equipmentEdit(equipment.id)),
                       );
                       final availability = _AvailabilityColumn(
                         totalQuantity: equipment.totalQuantity,
@@ -423,10 +417,7 @@ class _StatusBadge extends StatelessWidget {
               shape: BoxShape.circle,
               color: color,
               boxShadow: [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.5),
-                  blurRadius: 6,
-                ),
+                BoxShadow(color: color.withValues(alpha: 0.5), blurRadius: 6),
               ],
             ),
           ),
@@ -446,10 +437,7 @@ class _StatusBadge extends StatelessWidget {
 }
 
 class _QuantityChips extends StatelessWidget {
-  const _QuantityChips({
-    required this.totalQuantity,
-    this.availableQuantity,
-  });
+  const _QuantityChips({required this.totalQuantity, this.availableQuantity});
 
   final int totalQuantity;
   final int? availableQuantity;
@@ -564,11 +552,15 @@ class _InformationsColumn extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
               ],
-              if (equipment.barcode != null && equipment.barcode!.isNotEmpty) ...[
+              if (equipment.barcode != null &&
+                  equipment.barcode!.isNotEmpty) ...[
                 _InfoRow(label: 'Código de barras', value: equipment.barcode!),
                 const SizedBox(height: 18),
               ],
-              _InfoRow(label: 'Quantidade total', value: '${equipment.totalQuantity}'),
+              _InfoRow(
+                label: 'Quantidade total',
+                value: '${equipment.totalQuantity}',
+              ),
               const SizedBox(height: 18),
               _InfoRow(label: 'Status', value: equipment.status.label),
             ],
@@ -620,9 +612,7 @@ class _InfoRow extends StatelessWidget {
         Expanded(
           child: Text(
             value,
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.white,
-            ),
+            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.white),
           ),
         ),
       ],

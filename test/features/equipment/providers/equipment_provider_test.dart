@@ -70,9 +70,7 @@ void main() {
 
       final updated = await container
           .read(equipmentProvider.notifier)
-          .updateEquipment(
-            equipment.copyWith(barcode: '1234567890128'),
-          );
+          .updateEquipment(equipment.copyWith(barcode: '1234567890128'));
       expect(updated.isSuccess, isTrue);
       expect(
         container.read(equipmentProvider).value!.first.barcode,
@@ -95,10 +93,7 @@ void main() {
             ),
           );
       expect(updated.isSuccess, isTrue);
-      expect(
-        container.read(equipmentProvider).value!.first.name,
-        'LED Bar',
-      );
+      expect(container.read(equipmentProvider).value!.first.name, 'LED Bar');
 
       final deleted = await container
           .read(equipmentProvider.notifier)
@@ -115,16 +110,10 @@ void main() {
           name: 'Microfone B',
           status: EquipmentStatus.maintenance,
         ),
-        buildTestEquipment(
-          id: '3',
-          name: 'Caixa C',
-          categoryId: 'other',
-        ),
+        buildTestEquipment(id: '3', name: 'Caixa C', categoryId: 'other'),
       ]);
 
-      container
-          .read(equipmentFiltersProvider.notifier)
-          .setNameQuery('caixa');
+      container.read(equipmentFiltersProvider.notifier).setNameQuery('caixa');
       expect(
         container.read(filteredEquipmentProvider).value!.map((e) => e.id),
         ['1', '3'],

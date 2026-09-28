@@ -69,8 +69,7 @@ class Contract {
       templateId: clearTemplateId ? null : (templateId ?? this.templateId),
       contractNumber: contractNumber ?? this.contractNumber,
       status: status ?? this.status,
-      generatedAt:
-          clearGeneratedAt ? null : (generatedAt ?? this.generatedAt),
+      generatedAt: clearGeneratedAt ? null : (generatedAt ?? this.generatedAt),
       sentAt: clearSentAt ? null : (sentAt ?? this.sentAt),
       signedAt: clearSignedAt ? null : (signedAt ?? this.signedAt),
       expiresAt: clearExpiresAt ? null : (expiresAt ?? this.expiresAt),
@@ -102,18 +101,18 @@ class Contract {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        quoteId,
-        templateId,
-        contractNumber,
-        status,
-        generatedAt,
-        sentAt,
-        signedAt,
-        expiresAt,
-        filePath,
-        notes,
-        createdAt,
-        updatedAt,
-      );
+    id,
+    quoteId,
+    templateId,
+    contractNumber,
+    status,
+    generatedAt,
+    sentAt,
+    signedAt,
+    expiresAt,
+    filePath,
+    notes,
+    createdAt,
+    updatedAt,
+  );
 }

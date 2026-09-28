@@ -93,18 +93,20 @@ void main() {
       expect((await repository.listAll()).single.id, 'm-z');
     });
 
-    test('FK restrict blocks orphan insert and role delete while in use',
-        () async {
-      await repository.insert(buildMember(id: 'm-1', name: 'Ana'));
+    test(
+      'FK restrict blocks orphan insert and role delete while in use',
+      () async {
+        await repository.insert(buildMember(id: 'm-1', name: 'Ana'));
 
-      final orphan = buildMember(
-        id: 'm-bad',
-        name: 'Sem role',
-        roleId: 'missing-role',
-      );
-      await expectLater(repository.insert(orphan), throwsA(anything));
-      await expectLater(roleRepository.delete('role-1'), throwsA(anything));
-    });
+        final orphan = buildMember(
+          id: 'm-bad',
+          name: 'Sem role',
+          roleId: 'missing-role',
+        );
+        await expectLater(repository.insert(orphan), throwsA(anything));
+        await expectLater(roleRepository.delete('role-1'), throwsA(anything));
+      },
+    );
 
     test('update and delete throw when member does not exist', () async {
       final missing = buildMember(id: 'missing', name: 'Fantasma');
@@ -120,10 +122,7 @@ void main() {
       addTearDown(reopenedDb.close);
       final reopenedRepository = DriftTeamMemberRepository(reopenedDb);
 
-      expect(
-        (await reopenedRepository.listAll()).single.name,
-        'Persistido',
-      );
+      expect((await reopenedRepository.listAll()).single.name, 'Persistido');
     });
 
     test('persists photo, payment and rating through close/reopen', () async {
@@ -164,10 +163,7 @@ void main() {
       expect(loaded?.agency, '1234-5');
       expect(loaded?.account, '98765-4');
       expect(loaded?.accountType, TeamMemberAccountType.checking);
-      expect(
-        loaded?.accountHolderType,
-        TeamMemberAccountHolderType.individual,
-      );
+      expect(loaded?.accountHolderType, TeamMemberAccountHolderType.individual);
       expect(loaded?.professionalRating, 4);
       expect(loaded?.hasPaymentData, isTrue);
     });
@@ -195,10 +191,7 @@ void main() {
       expect(loaded?.pixHolderName, 'Bruno Reis');
       expect(loaded?.bank, 'Itaú');
       expect(loaded?.accountType, TeamMemberAccountType.savings);
-      expect(
-        loaded?.accountHolderType,
-        TeamMemberAccountHolderType.legal,
-      );
+      expect(loaded?.accountHolderType, TeamMemberAccountHolderType.legal);
       expect(loaded?.professionalRating, 5);
 
       final cleared = withData.copyWith(

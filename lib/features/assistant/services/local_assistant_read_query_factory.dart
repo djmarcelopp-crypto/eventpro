@@ -14,8 +14,8 @@ class LocalAssistantReadQueryFactory {
   const LocalAssistantReadQueryFactory({
     LocalAssistantReadIntentResolver? resolver,
     AssistantReadPlanner? planner,
-  })  : _resolver = resolver ?? const LocalAssistantReadIntentResolver(),
-        _planner = planner ?? const LocalAssistantReadPlanner();
+  }) : _resolver = resolver ?? const LocalAssistantReadIntentResolver(),
+       _planner = planner ?? const LocalAssistantReadPlanner();
 
   final LocalAssistantReadIntentResolver _resolver;
   final AssistantReadPlanner _planner;
@@ -25,10 +25,7 @@ class LocalAssistantReadQueryFactory {
     required AssistantRequest request,
     required AssistantCapabilities capabilities,
   }) {
-    return _resolver.resolve(
-      request: request,
-      capabilities: capabilities,
-    );
+    return _resolver.resolve(request: request, capabilities: capabilities);
   }
 
   AssistantReadQuery? fromPipeline({
@@ -36,10 +33,7 @@ class LocalAssistantReadQueryFactory {
     required AssistantResponse response,
     required AssistantCapabilities capabilities,
   }) {
-    final intent = resolveIntent(
-      request: request,
-      capabilities: capabilities,
-    );
+    final intent = resolveIntent(request: request, capabilities: capabilities);
     if (intent == null) return null;
     return _planner.plan(intent, requestId: request.id);
   }

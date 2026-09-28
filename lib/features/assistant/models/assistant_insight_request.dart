@@ -34,16 +34,16 @@ class AssistantInsightRequest {
   final Set<String> requiredCapabilities;
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id,
-        'requestId': requestId,
-        'module': module,
-        'kind': kind.name,
-        'statusToken': statusToken,
-        'groupBy': groupBy,
-        'entityField': entityField,
-        'referenceTimestamp': referenceTimestamp?.toUtc().toIso8601String(),
-        'requiredCapabilities': requiredCapabilities.toList()..sort(),
-      };
+    'id': id,
+    'requestId': requestId,
+    'module': module,
+    'kind': kind.name,
+    'statusToken': statusToken,
+    'groupBy': groupBy,
+    'entityField': entityField,
+    'referenceTimestamp': referenceTimestamp?.toUtc().toIso8601String(),
+    'requiredCapabilities': requiredCapabilities.toList()..sort(),
+  };
 }
 
 /// Well-known insight module identifiers (strings only — no ERP imports).

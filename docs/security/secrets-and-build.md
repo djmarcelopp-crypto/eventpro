@@ -11,7 +11,7 @@ para conviver com ele com segurança.
 
 ## 1. Contexto
 
-O EventPRO distribui configuração de runtime para o app via
+O OPPERAI distribui configuração de runtime para o app via
 `--dart-define-from-file`, alimentado por `env.beta.json` (arquivo local,
 **não versionado**). O mecanismo é usado por:
 
@@ -42,7 +42,7 @@ processo local do mesmo usuário**:
 - `pgrep -l` / `pgrep -fl`
 - monitores de processo, plugins de IDE e ferramentas similares
 
-Não é um defeito do Flutter nem do EventPRO: é o comportamento inerente ao
+Não é um defeito do Flutter nem do OPPERAI: é o comportamento inerente ao
 `argv`. A mitigação é **operacional**.
 
 ### 2.1 Evidência real

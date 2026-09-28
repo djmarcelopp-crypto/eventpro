@@ -42,14 +42,9 @@ void main() {
       find.byKey(const Key('team_form_pix_holder')),
       'Carlos Demo',
     );
-    await tester.enterText(
-      find.byKey(const Key('team_form_bank')),
-      'Nubank',
-    );
+    await tester.enterText(find.byKey(const Key('team_form_bank')), 'Nubank');
 
-    await tester.ensureVisible(
-      find.byKey(const Key('team_form_account_type')),
-    );
+    await tester.ensureVisible(find.byKey(const Key('team_form_account_type')));
     await tester.tap(find.byKey(const Key('team_form_account_type')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Corrente').last);
@@ -81,10 +76,7 @@ void main() {
     expect(member.pixHolderName, 'Carlos Demo');
     expect(member.bank, 'Nubank');
     expect(member.accountType, TeamMemberAccountType.checking);
-    expect(
-      member.accountHolderType,
-      TeamMemberAccountHolderType.individual,
-    );
+    expect(member.accountHolderType, TeamMemberAccountHolderType.individual);
     expect(member.professionalRating, 3);
     expect(member.photoReference, isNull);
   });
@@ -116,10 +108,7 @@ void main() {
       find.byKey(const Key('team_form_pix_holder')),
       'João da Silva',
     );
-    await tester.enterText(
-      find.byKey(const Key('team_form_agency')),
-      '1234-5',
-    );
+    await tester.enterText(find.byKey(const Key('team_form_agency')), '1234-5');
 
     await tester.ensureVisible(
       find.byKey(const Key('team_form_account_holder_type')),
@@ -143,10 +132,7 @@ void main() {
     expect(updated?.pix, 'ana@example.com');
     expect(updated?.pixHolderName, 'João da Silva');
     expect(updated?.agency, '1234-5');
-    expect(
-      updated?.accountHolderType,
-      TeamMemberAccountHolderType.legal,
-    );
+    expect(updated?.accountHolderType, TeamMemberAccountHolderType.legal);
     expect(updated?.professionalRating, 5);
     expect(updated?.name, 'Ana Silva');
   });
@@ -185,10 +171,7 @@ void main() {
 
     final updated = await repository.findById('m-1');
     expect(updated?.accountType, TeamMemberAccountType.checking);
-    expect(
-      updated?.accountHolderType,
-      TeamMemberAccountHolderType.legal,
-    );
+    expect(updated?.accountHolderType, TeamMemberAccountHolderType.legal);
     expect(updated?.pix, '71817344153');
   });
 
@@ -239,9 +222,7 @@ void main() {
       await tester.ensureVisible(
         find.byKey(const Key('team_form_account_holder_type')),
       );
-      await tester.tap(
-        find.byKey(const Key('team_form_account_holder_type')),
-      );
+      await tester.tap(find.byKey(const Key('team_form_account_holder_type')));
       await tester.pumpAndSettle();
       await tester.tap(find.text(holderType.label).last);
       await tester.pumpAndSettle();

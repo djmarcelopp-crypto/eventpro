@@ -25,13 +25,13 @@ class AssistantAuditResult {
   final bool valid;
 
   Map<String, Object?> toDeterministicMap() => {
-        'requestId': requestId,
-        'totalMatched': totalMatched,
-        'returnedCount': returnedCount,
-        'valid': valid,
-        'summary': summary,
-        'query': query.toDeterministicMap(),
-        'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
-        'events': events.map((e) => e.toDeterministicMap()).toList(),
-      };
+    'requestId': requestId,
+    'totalMatched': totalMatched,
+    'returnedCount': returnedCount,
+    'valid': valid,
+    'summary': summary,
+    'query': query.toDeterministicMap(),
+    'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
+    'events': events.map((e) => e.toDeterministicMap()).toList(),
+  };
 }

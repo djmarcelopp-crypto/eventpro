@@ -29,10 +29,12 @@ class AssistantContext {
   }) {
     return AssistantContext(
       sessionId: clearSessionId ? null : (sessionId ?? this.sessionId),
-      activeClientId:
-          clearActiveClientId ? null : (activeClientId ?? this.activeClientId),
-      activeQuoteId:
-          clearActiveQuoteId ? null : (activeQuoteId ?? this.activeQuoteId),
+      activeClientId: clearActiveClientId
+          ? null
+          : (activeClientId ?? this.activeClientId),
+      activeQuoteId: clearActiveQuoteId
+          ? null
+          : (activeQuoteId ?? this.activeQuoteId),
       activeEventDate: clearActiveEventDate
           ? null
           : (activeEventDate ?? this.activeEventDate),
@@ -53,12 +55,12 @@ class AssistantContext {
 
   @override
   int get hashCode => Object.hash(
-        sessionId,
-        activeClientId,
-        activeQuoteId,
-        activeEventDate,
-        Object.hashAll(hints),
-      );
+    sessionId,
+    activeClientId,
+    activeQuoteId,
+    activeEventDate,
+    Object.hashAll(hints),
+  );
 
   static bool _sameHints(List<String> a, List<String> b) {
     if (identical(a, b)) return true;

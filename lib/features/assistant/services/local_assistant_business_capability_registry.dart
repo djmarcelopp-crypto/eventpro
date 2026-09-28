@@ -23,126 +23,119 @@ class LocalAssistantBusinessCapabilityRegistry
     return LocalAssistantBusinessCapabilityRegistry({
       AssistantBusinessCapabilityIds.findClient.value:
           const AssistantBusinessCapability(
-        id: AssistantBusinessCapabilityIds.findClient,
-        version: AssistantBusinessCapabilityVersion.v1,
-        category: AssistantBusinessCapabilityCategory.lookup,
-        metadata: AssistantBusinessCapabilityMetadata(
-          label: 'Buscar cliente',
-          description: 'Resolve ClientReference a partir de uma consulta.',
-          operationCode: AssistantBusinessOperationCodes.findClient,
-          tags: ['client', 'lookup'],
-        ),
-        inputs: [
-          AssistantBusinessCapabilityInput(
-            key: 'query',
-            required: false,
-            description: 'Texto de busca do cliente',
+            id: AssistantBusinessCapabilityIds.findClient,
+            version: AssistantBusinessCapabilityVersion.v1,
+            category: AssistantBusinessCapabilityCategory.lookup,
+            metadata: AssistantBusinessCapabilityMetadata(
+              label: 'Buscar cliente',
+              description: 'Resolve ClientReference a partir de uma consulta.',
+              operationCode: AssistantBusinessOperationCodes.findClient,
+              tags: ['client', 'lookup'],
+            ),
+            inputs: [
+              AssistantBusinessCapabilityInput(
+                key: 'query',
+                required: false,
+                description: 'Texto de busca do cliente',
+              ),
+            ],
+            outputs: [
+              AssistantBusinessCapabilityOutput(
+                key: AssistantWorkflowBusinessKeys.clientReference,
+                description: 'Referência opaca do cliente',
+              ),
+            ],
           ),
-        ],
-        outputs: [
-          AssistantBusinessCapabilityOutput(
-            key: AssistantWorkflowBusinessKeys.clientReference,
-            description: 'Referência opaca do cliente',
-          ),
-        ],
-      ),
       AssistantBusinessCapabilityIds.createQuote.value:
           const AssistantBusinessCapability(
-        id: AssistantBusinessCapabilityIds.createQuote,
-        version: AssistantBusinessCapabilityVersion.v1,
-        category: AssistantBusinessCapabilityCategory.create,
-        metadata: AssistantBusinessCapabilityMetadata(
-          label: 'Criar orçamento',
-          description: 'Produz QuoteReference a partir de um cliente.',
-          operationCode: AssistantBusinessOperationCodes.createQuote,
-          tags: ['quote', 'create'],
-        ),
-        outputs: [
-          AssistantBusinessCapabilityOutput(
-            key: AssistantWorkflowBusinessKeys.quoteReference,
-            description: 'Referência opaca do orçamento',
+            id: AssistantBusinessCapabilityIds.createQuote,
+            version: AssistantBusinessCapabilityVersion.v1,
+            category: AssistantBusinessCapabilityCategory.create,
+            metadata: AssistantBusinessCapabilityMetadata(
+              label: 'Criar orçamento',
+              description: 'Produz QuoteReference a partir de um cliente.',
+              operationCode: AssistantBusinessOperationCodes.createQuote,
+              tags: ['quote', 'create'],
+            ),
+            outputs: [
+              AssistantBusinessCapabilityOutput(
+                key: AssistantWorkflowBusinessKeys.quoteReference,
+                description: 'Referência opaca do orçamento',
+              ),
+            ],
+            constraints: [
+              AssistantBusinessCapabilityConstraint(
+                kind: AssistantBusinessCapabilityConstraintKind
+                    .requiresSatisfiedDependency,
+                key: AssistantWorkflowBusinessKeys.clientReference,
+                message: 'CREATE_QUOTE exige clientReference satisfeito.',
+              ),
+            ],
           ),
-        ],
-        constraints: [
-          AssistantBusinessCapabilityConstraint(
-            kind: AssistantBusinessCapabilityConstraintKind
-                .requiresSatisfiedDependency,
-            key: AssistantWorkflowBusinessKeys.clientReference,
-            message: 'CREATE_QUOTE exige clientReference satisfeito.',
-          ),
-        ],
-      ),
       AssistantBusinessCapabilityIds.findEvent.value:
           const AssistantBusinessCapability(
-        id: AssistantBusinessCapabilityIds.findEvent,
-        version: AssistantBusinessCapabilityVersion.v1,
-        category: AssistantBusinessCapabilityCategory.lookup,
-        metadata: AssistantBusinessCapabilityMetadata(
-          label: 'Buscar evento',
-          description: 'Resolve EventReference.',
-          operationCode: AssistantBusinessOperationCodes.findEvent,
-          tags: ['event', 'lookup'],
-        ),
-        inputs: [
-          AssistantBusinessCapabilityInput(
-            key: 'query',
-            required: false,
+            id: AssistantBusinessCapabilityIds.findEvent,
+            version: AssistantBusinessCapabilityVersion.v1,
+            category: AssistantBusinessCapabilityCategory.lookup,
+            metadata: AssistantBusinessCapabilityMetadata(
+              label: 'Buscar evento',
+              description: 'Resolve EventReference.',
+              operationCode: AssistantBusinessOperationCodes.findEvent,
+              tags: ['event', 'lookup'],
+            ),
+            inputs: [
+              AssistantBusinessCapabilityInput(key: 'query', required: false),
+            ],
+            outputs: [
+              AssistantBusinessCapabilityOutput(
+                key: AssistantWorkflowBusinessKeys.eventReference,
+              ),
+            ],
           ),
-        ],
-        outputs: [
-          AssistantBusinessCapabilityOutput(
-            key: AssistantWorkflowBusinessKeys.eventReference,
-          ),
-        ],
-      ),
       AssistantBusinessCapabilityIds.openEvent.value:
           const AssistantBusinessCapability(
-        id: AssistantBusinessCapabilityIds.openEvent,
-        version: AssistantBusinessCapabilityVersion.v1,
-        category: AssistantBusinessCapabilityCategory.open,
-        metadata: AssistantBusinessCapabilityMetadata(
-          label: 'Abrir evento',
-          description: 'Abre um evento previamente resolvido.',
-          operationCode: AssistantBusinessOperationCodes.openEvent,
-          tags: ['event', 'open'],
-        ),
-        constraints: [
-          AssistantBusinessCapabilityConstraint(
-            kind: AssistantBusinessCapabilityConstraintKind
-                .requiresSatisfiedDependency,
-            key: AssistantWorkflowBusinessKeys.eventReference,
-            message: 'OPEN_EVENT exige eventReference satisfeito.',
+            id: AssistantBusinessCapabilityIds.openEvent,
+            version: AssistantBusinessCapabilityVersion.v1,
+            category: AssistantBusinessCapabilityCategory.open,
+            metadata: AssistantBusinessCapabilityMetadata(
+              label: 'Abrir evento',
+              description: 'Abre um evento previamente resolvido.',
+              operationCode: AssistantBusinessOperationCodes.openEvent,
+              tags: ['event', 'open'],
+            ),
+            constraints: [
+              AssistantBusinessCapabilityConstraint(
+                kind: AssistantBusinessCapabilityConstraintKind
+                    .requiresSatisfiedDependency,
+                key: AssistantWorkflowBusinessKeys.eventReference,
+                message: 'OPEN_EVENT exige eventReference satisfeito.',
+              ),
+            ],
+            outputs: [AssistantBusinessCapabilityOutput(key: 'opened')],
           ),
-        ],
-        outputs: [
-          AssistantBusinessCapabilityOutput(key: 'opened'),
-        ],
-      ),
       AssistantBusinessCapabilityIds.findQuote.value:
           const AssistantBusinessCapability(
-        id: AssistantBusinessCapabilityIds.findQuote,
-        version: AssistantBusinessCapabilityVersion.v1,
-        category: AssistantBusinessCapabilityCategory.lookup,
-        metadata: AssistantBusinessCapabilityMetadata(
-          label: 'Buscar orçamento',
-          description: 'Resolve QuoteReference.',
-          operationCode: AssistantBusinessOperationCodes.findQuote,
-          tags: ['quote', 'lookup'],
-        ),
-        inputs: [
-          AssistantBusinessCapabilityInput(
-            key: 'query',
-            required: false,
+            id: AssistantBusinessCapabilityIds.findQuote,
+            version: AssistantBusinessCapabilityVersion.v1,
+            category: AssistantBusinessCapabilityCategory.lookup,
+            metadata: AssistantBusinessCapabilityMetadata(
+              label: 'Buscar orçamento',
+              description: 'Resolve QuoteReference.',
+              operationCode: AssistantBusinessOperationCodes.findQuote,
+              tags: ['quote', 'lookup'],
+            ),
+            inputs: [
+              AssistantBusinessCapabilityInput(key: 'query', required: false),
+            ],
+            outputs: [
+              AssistantBusinessCapabilityOutput(
+                key: AssistantWorkflowBusinessKeys.quoteReference,
+              ),
+            ],
           ),
-        ],
-        outputs: [
-          AssistantBusinessCapabilityOutput(
-            key: AssistantWorkflowBusinessKeys.quoteReference,
-          ),
-        ],
-      ),
-      AssistantBusinessCapabilityIds.findContract.value:
-          const AssistantBusinessCapability(
+      AssistantBusinessCapabilityIds
+          .findContract
+          .value: const AssistantBusinessCapability(
         id: AssistantBusinessCapabilityIds.findContract,
         version: AssistantBusinessCapabilityVersion.v1,
         category: AssistantBusinessCapabilityCategory.lookup,
@@ -193,8 +186,7 @@ class LocalAssistantBusinessCapabilityRegistry
   /// Capabilities filtered by formal [category] (extensible, no switch).
   Iterable<AssistantBusinessCapability> findByCategory(
     AssistantBusinessCapabilityCategory category,
-  ) =>
-      _byId.values.where((c) => c.category == category);
+  ) => _byId.values.where((c) => c.category == category);
 
   @override
   bool contains(AssistantBusinessCapabilityId id) =>

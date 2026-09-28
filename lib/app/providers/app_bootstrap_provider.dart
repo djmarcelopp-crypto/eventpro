@@ -19,10 +19,14 @@ class AppBootstrapNotifier extends AsyncNotifier<void> {
   @override
   Future<void> build() async {
     final clientsFuture = ref.read(clientRepositoryProvider).listAll();
-    final companyProfileFuture = ref.read(companyProfileRepositoryProvider).get();
+    final companyProfileFuture = ref
+        .read(companyProfileRepositoryProvider)
+        .get();
     final catalogFuture = ref.read(catalogRepositoryProvider).listAll();
     final quotesFuture = ref.read(quoteRepositoryProvider).listAll();
-    final agendaBlocksFuture = ref.read(agendaBlockRepositoryProvider).listAll();
+    final agendaBlocksFuture = ref
+        .read(agendaBlockRepositoryProvider)
+        .listAll();
 
     await Future.wait([
       clientsFuture,
@@ -33,7 +37,9 @@ class AppBootstrapNotifier extends AsyncNotifier<void> {
     ]);
 
     ref.read(clientsProvider.notifier).hydrate(await clientsFuture);
-    ref.read(companyProfileProvider.notifier).hydrate(await companyProfileFuture);
+    ref
+        .read(companyProfileProvider.notifier)
+        .hydrate(await companyProfileFuture);
     ref.read(catalogProvider.notifier).hydrate(await catalogFuture);
     ref.read(quotesProvider.notifier).hydrate(await quotesFuture);
 

@@ -95,8 +95,7 @@ final class MacOsOnDeviceSpeechAdapter implements PlayLocalSpeechPort {
         supported: map['supported'] == true,
         localeId: '${map['localeId'] ?? PlayLocalSpeechLimits.localeId}',
         recognizerAvailable: map['recognizerAvailable'] == true,
-        supportsOnDeviceRecognition:
-            map['supportsOnDeviceRecognition'] == true,
+        supportsOnDeviceRecognition: map['supportsOnDeviceRecognition'] == true,
         speechAuth: '${map['speechAuth'] ?? 'unknown'}',
         micAuth: '${map['micAuth'] ?? 'unknown'}',
       );

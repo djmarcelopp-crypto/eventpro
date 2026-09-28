@@ -1,3 +1,4 @@
+import 'package:eventpro/features/billing/edit_invoice_screen.dart';
 import 'package:eventpro/features/billing/invoice_detail_screen.dart';
 import 'package:eventpro/features/billing/invoices_screen.dart';
 import 'package:eventpro/features/billing/models/invoice.dart';
@@ -72,6 +73,7 @@ Invoice buildTestInvoice({
   int totalCents = 10000,
   DateTime? issueDate,
   DateTime? paidAt,
+  DateTime? reversedAt,
 }) {
   final now = DateTime(2026, 7, 17, 12);
   return Invoice(
@@ -86,6 +88,7 @@ Invoice buildTestInvoice({
     totalCents: totalCents,
     issueDate: issueDate,
     paidAt: paidAt,
+    reversedAt: reversedAt,
     createdAt: now,
     updatedAt: now,
   );
@@ -162,17 +165,22 @@ Future<ProviderContainer> pumpBillingApp(
           ),
           GoRoute(
             path: ':id',
-            builder: (context, state) => InvoiceDetailScreen(
-              invoiceId: state.pathParameters['id']!,
-            ),
+            builder: (context, state) =>
+                InvoiceDetailScreen(invoiceId: state.pathParameters['id']!),
+            routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (context, state) =>
+                    EditInvoiceScreen(invoiceId: state.pathParameters['id']!),
+              ),
+            ],
           ),
         ],
       ),
       GoRoute(
         path: '/quotes/:id/invoices',
-        builder: (context, state) => QuoteInvoicesScreen(
-          quoteId: state.pathParameters['id']!,
-        ),
+        builder: (context, state) =>
+            QuoteInvoicesScreen(quoteId: state.pathParameters['id']!),
       ),
     ],
   );

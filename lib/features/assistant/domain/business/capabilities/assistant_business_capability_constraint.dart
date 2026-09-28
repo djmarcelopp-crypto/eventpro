@@ -25,8 +25,8 @@ class AssistantBusinessCapabilityConstraint {
   final String? message;
 
   Map<String, Object?> toDeterministicMap() => {
-        'kind': kind.name,
-        'key': key,
-        'message': message,
-      };
+    'kind': kind.name,
+    'key': key,
+    'message': message,
+  };
 }

@@ -38,10 +38,7 @@ void main() {
           displayName: 'Cliente',
           phone: '67999990000',
         ),
-        eventSnapshot: QuoteEventSnapshot(
-          name: 'Evento $id',
-          date: eventDate,
-        ),
+        eventSnapshot: QuoteEventSnapshot(name: 'Evento $id', date: eventDate),
         items: const [],
         subtotalCents: 0,
         discountCents: 0,
@@ -80,47 +77,52 @@ void main() {
       );
     });
 
-    test('listAll and summary with no links keep eligible vehicles available',
-        () async {
-      final items = await service.listAll();
-      expect(items, hasLength(3));
-      expect(
-        items.where((item) => item.isAvailable).map((item) => item.vehicleId),
-        ['free', 'busy'],
-      );
-      expect(
-        items.singleWhere((item) => item.vehicleId == 'maint').status,
-        VehicleAvailabilityStatus.unavailable,
-      );
+    test(
+      'listAll and summary with no links keep eligible vehicles available',
+      () async {
+        final items = await service.listAll();
+        expect(items, hasLength(3));
+        expect(
+          items.where((item) => item.isAvailable).map((item) => item.vehicleId),
+          ['free', 'busy'],
+        );
+        expect(
+          items.singleWhere((item) => item.vehicleId == 'maint').status,
+          VehicleAvailabilityStatus.unavailable,
+        );
 
-      final summary = await service.summary();
-      expect(summary.availableCount, 2);
-      expect(summary.unavailableCount, 1);
-    });
+        final summary = await service.summary();
+        expect(summary.availableCount, 2);
+        expect(summary.unavailableCount, 1);
+      },
+    );
 
-    test('forVehicle returns occupied vehicle and planSummary freight', () async {
-      final q1 = consumingQuote(id: 'q1', eventDate: DateTime(2026, 8, 1));
-      await quoteRepository.insert(q1);
-      await quoteVehicleRepository.insert(
-        QuoteVehicle(
-          id: 'qv-1',
-          quoteId: 'q1',
-          vehicleId: 'busy',
-          freightCostCents: 12_500,
-          createdAt: now,
-          updatedAt: now,
-        ),
-      );
+    test(
+      'forVehicle returns occupied vehicle and planSummary freight',
+      () async {
+        final q1 = consumingQuote(id: 'q1', eventDate: DateTime(2026, 8, 1));
+        await quoteRepository.insert(q1);
+        await quoteVehicleRepository.insert(
+          QuoteVehicle(
+            id: 'qv-1',
+            quoteId: 'q1',
+            vehicleId: 'busy',
+            freightCostCents: 12_500,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
 
-      final busy = await service.forVehicle('busy');
-      expect(busy, isNotNull);
-      expect(busy!.status, VehicleAvailabilityStatus.unavailable);
-      expect(busy.consumingQuotes, hasLength(1));
+        final busy = await service.forVehicle('busy');
+        expect(busy, isNotNull);
+        expect(busy!.status, VehicleAvailabilityStatus.unavailable);
+        expect(busy.consumingQuotes, hasLength(1));
 
-      final plan = await service.planSummary();
-      expect(plan.plannedFreightCostCents, 12_500);
-      expect(plan.maintenanceCount, 1);
-      expect(plan.availableCount, 1);
-    });
+        final plan = await service.planSummary();
+        expect(plan.plannedFreightCostCents, 12_500);
+        expect(plan.maintenanceCount, 1);
+        expect(plan.availableCount, 1);
+      },
+    );
   });
 }

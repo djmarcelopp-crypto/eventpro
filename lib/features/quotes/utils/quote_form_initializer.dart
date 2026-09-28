@@ -18,6 +18,7 @@ class QuoteFormInitializerValues {
     required this.eventVenueName,
     required this.eventAddress,
     required this.guestCountText,
+    required this.honoreeName,
     required this.notes,
     required this.internalNotes,
     this.validUntil,
@@ -37,6 +38,7 @@ class QuoteFormInitializerValues {
   final String eventVenueName;
   final String eventAddress;
   final String guestCountText;
+  final String honoreeName;
   final String notes;
   final String internalNotes;
 }
@@ -49,10 +51,7 @@ abstract class QuoteFormInitializer {
       selectedClientId: quote.clientSnapshot.sourceClientId,
       lines: [
         for (var i = 0; i < quote.items.length; i++)
-          lineDraftFromItem(
-            quote.items[i],
-            draftId: 'line_${i + 1}',
-          ),
+          lineDraftFromItem(quote.items[i], draftId: 'line_${i + 1}'),
       ],
       discountText: quote.discountCents > 0
           ? QuoteMoneyDisplay.formatForInput(quote.discountCents)
@@ -68,8 +67,10 @@ abstract class QuoteFormInitializer {
       eventEndTimeText: event.endTime ?? '',
       eventVenueName: event.venueName ?? '',
       eventAddress: event.addressSummary ?? '',
-      guestCountText:
-          event.guestCount == null ? '' : event.guestCount.toString(),
+      guestCountText: event.guestCount == null
+          ? ''
+          : event.guestCount.toString(),
+      honoreeName: event.honoreeName ?? '',
       notes: quote.notes ?? '',
       internalNotes: quote.internalNotes ?? '',
     );
@@ -93,11 +94,7 @@ abstract class QuoteFormInitializer {
   }
 }
 
-enum QuoteLineCatalogAvailability {
-  active,
-  inactive,
-  missing,
-}
+enum QuoteLineCatalogAvailability { active, inactive, missing }
 
 abstract class QuoteLineCatalogStatus {
   static QuoteLineCatalogAvailability resolve({
@@ -119,11 +116,11 @@ abstract class QuoteLineCatalogStatus {
       QuoteLineCatalogAvailability.active => null,
       QuoteLineCatalogAvailability.inactive =>
         'Item inativo no catálogo. Você pode manter, editar valores ou remover '
-        'manualmente. Para atualizar pelo catálogo, remova e adicione novamente.',
+            'manualmente. Para atualizar pelo catálogo, remova e adicione novamente.',
       QuoteLineCatalogAvailability.missing =>
         'Item não encontrado no catálogo. Você pode manter, editar valores ou '
-        'remover manualmente. Para atualizar pelo catálogo, remova e adicione '
-        'novamente.',
+            'remover manualmente. Para atualizar pelo catálogo, remova e adicione '
+            'novamente.',
     };
   }
 }

@@ -236,18 +236,26 @@ void main() {
         );
         final result = await buildService().createFromQuote(quoteId: 'quote-1');
 
+        expect(result.status, OperationalLotCreationStatus.validationFailed);
         expect(
-          result.status,
-          OperationalLotCreationStatus.validationFailed,
+          result.errors,
+          contains(OperationalLotService.quoteNotApprovedError),
         );
-        expect(result.errors, contains(OperationalLotService.quoteNotApprovedError));
         expect(await lotRepository.listAll(), isEmpty);
       }
     });
 
     test('gera número LOT-YYYY-NNNN sequencial e sem duplicação', () async {
-      await seedFullQuote(quoteId: 'quote-1', withTeam: false, withVehicles: false);
-      await seedFullQuote(quoteId: 'quote-2', withTeam: false, withVehicles: false);
+      await seedFullQuote(
+        quoteId: 'quote-1',
+        withTeam: false,
+        withVehicles: false,
+      );
+      await seedFullQuote(
+        quoteId: 'quote-2',
+        withTeam: false,
+        withVehicles: false,
+      );
       final service = buildService();
 
       final first = await service.createFromQuote(quoteId: 'quote-1');
@@ -329,33 +337,36 @@ void main() {
           'Conferência final antes da saída',
         ]),
       );
-      expect(items.map((item) => item.category).toSet(),
-          contains(LotChecklistCategory.equipment));
+      expect(
+        items.map((item) => item.category).toSet(),
+        contains(LotChecklistCategory.equipment),
+      );
       expect(items.every((item) => item.id != 'generated-1'), isTrue);
     });
 
-    test('falha durante a criação provoca rollback (nenhum dado parcial)', () async {
-      await seedFullQuote();
-      final service = buildService();
-      lotRepository.shouldFailOnNextOperation = true;
+    test(
+      'falha durante a criação provoca rollback (nenhum dado parcial)',
+      () async {
+        await seedFullQuote();
+        final service = buildService();
+        lotRepository.shouldFailOnNextOperation = true;
 
-      final result = await service.createFromQuote(quoteId: 'quote-1');
+        final result = await service.createFromQuote(quoteId: 'quote-1');
 
-      expect(result.status, OperationalLotCreationStatus.failure);
-      expect(await lotRepository.listAll(), isEmpty);
-      expect(await lotRepository.listByQuoteId('quote-1'), isEmpty);
+        expect(result.status, OperationalLotCreationStatus.failure);
+        expect(await lotRepository.listAll(), isEmpty);
+        expect(await lotRepository.listByQuoteId('quote-1'), isEmpty);
 
-      // A sequência não avança com a falha: o próximo lote recebe o 0001.
-      final retry = await service.createFromQuote(quoteId: 'quote-1');
-      expect(retry.isSuccess, isTrue);
-      expect(retry.lot!.number, 'LOT-2026-0001');
-    });
+        // A sequência não avança com a falha: o próximo lote recebe o 0001.
+        final retry = await service.createFromQuote(quoteId: 'quote-1');
+        expect(retry.isSuccess, isTrue);
+        expect(retry.lot!.number, 'LOT-2026-0001');
+      },
+    );
 
     test('permite criar lote com data de evento no passado', () async {
       quoteRepository = FakeQuoteRepository(
-        initialQuotes: [
-          buildQuote(eventDate: DateTime(2020, 5, 1)),
-        ],
+        initialQuotes: [buildQuote(eventDate: DateTime(2020, 5, 1))],
       );
       await seedFullQuote(quoteId: 'quote-1');
 
@@ -371,14 +382,17 @@ void main() {
       expect(result.status, OperationalLotCreationStatus.quoteNotFound);
     });
 
-    test('orçamento com lote ativo existente retorna duplicateActiveLot', () async {
-      await seedFullQuote();
-      await buildService().createFromQuote(quoteId: 'quote-1');
+    test(
+      'orçamento com lote ativo existente retorna duplicateActiveLot',
+      () async {
+        await seedFullQuote();
+        await buildService().createFromQuote(quoteId: 'quote-1');
 
-      final result = await buildService().createFromQuote(quoteId: 'quote-1');
+        final result = await buildService().createFromQuote(quoteId: 'quote-1');
 
-      expect(result.status, OperationalLotCreationStatus.duplicateActiveLot);
-    });
+        expect(result.status, OperationalLotCreationStatus.duplicateActiveLot);
+      },
+    );
 
     test('orçamento com lote cancelado permite nova criação', () async {
       await seedFullQuote();
@@ -400,15 +414,18 @@ void main() {
       );
 
       expect(result.status, OperationalLotCreationStatus.validationFailed);
-      expect(result.errors, contains(OperationalLotService.responsibleNotFoundError));
+      expect(
+        result.errors,
+        contains(OperationalLotService.responsibleNotFoundError),
+      );
     });
 
     test('responsável inativo rejeita a criação', () async {
       await seedFullQuote();
       await teamMemberRepository.update(
-        (await teamMemberRepository.findById('member-1'))!.copyWith(
-          status: TeamMemberStatus.inactive,
-        ),
+        (await teamMemberRepository.findById(
+          'member-1',
+        ))!.copyWith(status: TeamMemberStatus.inactive),
       );
 
       final result = await buildService().createFromQuote(
@@ -439,8 +456,10 @@ void main() {
       final result = await buildService().createFromQuote(quoteId: 'quote-1');
 
       expect(result.status, OperationalLotCreationStatus.validationFailed);
-      expect(result.errors.join('\n'),
-          contains(OperationalLotService.quoteEquipmentMissingError));
+      expect(
+        result.errors.join('\n'),
+        contains(OperationalLotService.quoteEquipmentMissingError),
+      );
       expect(await lotRepository.listAll(), isEmpty);
     });
 
@@ -461,8 +480,10 @@ void main() {
       final result = await buildService().createFromQuote(quoteId: 'quote-1');
 
       expect(result.status, OperationalLotCreationStatus.validationFailed);
-      expect(result.errors.join('\n'),
-          contains(OperationalLotService.quoteTeamMemberMissingError));
+      expect(
+        result.errors.join('\n'),
+        contains(OperationalLotService.quoteTeamMemberMissingError),
+      );
     });
 
     test('função do orçamento sem cadastro rejeita a criação', () async {
@@ -494,8 +515,10 @@ void main() {
       final result = await buildService().createFromQuote(quoteId: 'quote-1');
 
       expect(result.status, OperationalLotCreationStatus.validationFailed);
-      expect(result.errors.join('\n'),
-          contains(OperationalLotService.quoteTeamRoleMissingError));
+      expect(
+        result.errors.join('\n'),
+        contains(OperationalLotService.quoteTeamRoleMissingError),
+      );
     });
 
     test('veículo do orçamento sem cadastro rejeita a criação', () async {
@@ -514,33 +537,37 @@ void main() {
       final result = await buildService().createFromQuote(quoteId: 'quote-1');
 
       expect(result.status, OperationalLotCreationStatus.validationFailed);
-      expect(result.errors.join('\n'),
-          contains(OperationalLotService.quoteVehicleMissingError));
+      expect(
+        result.errors.join('\n'),
+        contains(OperationalLotService.quoteVehicleMissingError),
+      );
     });
 
-    test('orçamento sem equipamentos/equipe/veículos cria lote com checklist básico',
-        () async {
-      await seedFullQuote(
-        withEquipment: false,
-        withTeam: false,
-        withVehicles: false,
-      );
-      final result = await buildService().createFromQuote(quoteId: 'quote-1');
+    test(
+      'orçamento sem equipamentos/equipe/veículos cria lote com checklist básico',
+      () async {
+        await seedFullQuote(
+          withEquipment: false,
+          withTeam: false,
+          withVehicles: false,
+        );
+        final result = await buildService().createFromQuote(quoteId: 'quote-1');
 
-      expect(result.isSuccess, isTrue);
-      final items = lotRepository.checklistItemsOf(result.lot!.id);
-      expect(
-        items.map((item) => item.title).toList(),
-        containsAll([
-          'Documentação do evento conferida',
-          'Conferência final antes da saída',
-        ]),
-      );
-      expect(
-        items.map((item) => item.title).toList(),
-        isNot(contains('Equipamentos separados e conferidos')),
-      );
-    });
+        expect(result.isSuccess, isTrue);
+        final items = lotRepository.checklistItemsOf(result.lot!.id);
+        expect(
+          items.map((item) => item.title).toList(),
+          containsAll([
+            'Documentação do evento conferida',
+            'Conferência final antes da saída',
+          ]),
+        );
+        expect(
+          items.map((item) => item.title).toList(),
+          isNot(contains('Equipamentos separados e conferidos')),
+        );
+      },
+    );
 
     test('número usa o ano do evento; sem data usa o ano do relógio', () async {
       await seedFullQuote(
@@ -570,16 +597,19 @@ void main() {
       expect(withoutDate.lot!.number, 'LOT-2026-0002');
     });
 
-    test('lote sem veículos permite responsável informado e é criado', () async {
-      await seedFullQuote(withVehicles: false);
-      final result = await buildService().createFromQuote(
-        quoteId: 'quote-1',
-        responsibleTeamMemberId: 'member-1',
-      );
+    test(
+      'lote sem veículos permite responsável informado e é criado',
+      () async {
+        await seedFullQuote(withVehicles: false);
+        final result = await buildService().createFromQuote(
+          quoteId: 'quote-1',
+          responsibleTeamMemberId: 'member-1',
+        );
 
-      expect(result.isSuccess, isTrue);
-      expect(result.lot!.responsibleTeamMemberId, 'member-1');
-    });
+        expect(result.isSuccess, isTrue);
+        expect(result.lot!.responsibleTeamMemberId, 'member-1');
+      },
+    );
   });
 
   group('transition', () {
@@ -597,8 +627,15 @@ void main() {
         final startIndex = flow.indexOf(OperationalLotStatus.planned);
         final targetIndex = flow.indexOf(status);
         for (var i = startIndex + 1; i <= targetIndex; i++) {
-          final result = await buildService().transition(id: lot.id, to: flow[i]);
-          expect(result.isSuccess, isTrue, reason: 'falha ao chegar em $status');
+          final result = await buildService().transition(
+            id: lot.id,
+            to: flow[i],
+          );
+          expect(
+            result.isSuccess,
+            isTrue,
+            reason: 'falha ao chegar em $status',
+          );
           lot = result.lot!;
         }
       }
@@ -620,8 +657,11 @@ void main() {
       var current = id;
       for (final step in steps) {
         final result = await buildService().transition(id: current, to: step);
-        expect(result.isSuccess, isTrue,
-            reason: 'transição para ${step.name} falhou');
+        expect(
+          result.isSuccess,
+          isTrue,
+          reason: 'transição para ${step.name} falhou',
+        );
         expect(result.from, isNotNull);
         expect(result.to, step);
         current = result.lot!.id;
@@ -672,8 +712,11 @@ void main() {
       for (final entry in scenarios.entries) {
         final id = await seedLot(status: entry.key, quoteId: entry.value);
         final result = await buildService().cancel(id);
-        expect(result.status, OperationalLotTransitionStatus.invalidTransition,
-            reason: 'cancelamento deveria falhar a partir de ${entry.key.name}');
+        expect(
+          result.status,
+          OperationalLotTransitionStatus.invalidTransition,
+          reason: 'cancelamento deveria falhar a partir de ${entry.key.name}',
+        );
       }
     });
 

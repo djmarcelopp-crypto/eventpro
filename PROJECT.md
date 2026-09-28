@@ -151,6 +151,23 @@ DJ Marcelo PP Festas e Eventos
 
 **Fase MASTER concluída — PDF Premium aprovado e fechado pelo PO.** Documento final: `docs/tasks/TASK-031-MASTER.md`. Regras: `docs/business-rules/contracts.md`.
 
+### TASK-033 — Dados do Evento: `honoreeName` no orçamento e snapshot congelado no contrato
+
+| Checkpoint | Descrição | Status |
+|------------|-----------|--------|
+| **CP-A** | Schema: `honoreeName` em `QuoteEventSnapshots`, tabela `ContractEventSnapshots`, migração **v32→v33** com backfill | ✅ Concluído |
+| **CP-B** | Camada Dart do snapshot: modelo, mapper, DAO/repositório, providers, hidratação no formulário | ✅ Concluído |
+| **CP-C** | Congelamento: `ContractEventSnapshot` criado atomicamente com o contrato | ✅ Concluído |
+| **CP-D1** | Domínio da revisão pós-aprovação: `eventDataChanged`, allowlist, before/after | ✅ Concluído |
+| **CP-D2** | UI do modo revisão em `/quotes/:id/edit` | ✅ Concluído |
+| **CP-E** | PDF do contrato lendo o `ContractEventSnapshot` + `ANIVERSARIANTE` + `{{aniversariante}}` | ✅ Concluído |
+| **CP-F** | Testes completos e homologação da suíte | ✅ Concluído |
+| **CP-G** | Validação final e Review Pack | ⏳ Pendente |
+
+**TASK-033 implementada até CP-F.** Regras: `docs/business-rules/quotes.md` (Revisão de dados do evento) e `docs/business-rules/contracts.md` (snapshot congelado).
+
+**Estado do banco real (Beta):** migração **v32→v33 já aplicada** em 23/09/2026, precedida do backup `eventpro_beta_v32_pre_v33_event_snapshot_20260923_085421.sqlite`. Backfill confirmado: 3 contratos (`CTR-2026-0001/0002/0003`) com `contract_event_snapshots` criado e `frozen_at` = `generated_at`. `honoree_name` permanece `NULL` nos snapshots antigos — esperado, pois os orçamentos de origem nunca tiveram o campo. Commits aguardam aprovação do PO/CTO.
+
 ### TASK-032 — Faturamento & Documentos Fiscais
 
 | Checkpoint | Descrição | Status |

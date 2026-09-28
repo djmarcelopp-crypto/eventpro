@@ -16,9 +16,7 @@ void main() {
 
     test('resolve retorna label predefinida', () {
       expect(
-        CatalogBillingUnitResolver.resolve(
-          unit: CatalogBillingUnit.daily,
-        ),
+        CatalogBillingUnitResolver.resolve(unit: CatalogBillingUnit.daily),
         'Diária',
       );
     });

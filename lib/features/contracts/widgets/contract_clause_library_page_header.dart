@@ -7,7 +7,7 @@ import '../../../core/theme/app_text_styles.dart';
 
 /// Page header for the clause library: "← Contratos" back breadcrumb,
 /// "JURÍDICO" eyebrow and "BIBLIOTECA DE CLÁUSULAS • N" title, with the
-/// EVENTPRO brand on the right.
+/// OPPERAI brand on the right.
 class ContractClauseLibraryPageHeader extends StatelessWidget
     implements PreferredSizeWidget {
   const ContractClauseLibraryPageHeader({
@@ -87,7 +87,7 @@ class ContractClauseLibraryPageHeader extends StatelessWidget
                     vertical: 2,
                   ),
                   child: Text(
-                    'EVENTPRO',
+                    'OPPERAI',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.primary,
                       fontSize: 13,

@@ -40,7 +40,10 @@ void main() {
     test('create rejects blank title/content', () async {
       final result = await service.create(title: '', content: ' ');
 
-      expect(result.status, ContractClauseLibraryOperationStatus.validationFailed);
+      expect(
+        result.status,
+        ContractClauseLibraryOperationStatus.validationFailed,
+      );
       expect(await repository.listAll(), isEmpty);
     });
 
@@ -80,8 +83,14 @@ void main() {
     });
 
     test('search filters by title and content', () async {
-      await service.create(title: 'DA CONTRATAÇÃO', content: 'Objeto do contrato');
-      await service.create(title: 'DO CANCELAMENTO', content: 'Rescisão antecipada');
+      await service.create(
+        title: 'DA CONTRATAÇÃO',
+        content: 'Objeto do contrato',
+      );
+      await service.create(
+        title: 'DO CANCELAMENTO',
+        content: 'Rescisão antecipada',
+      );
 
       final byTitle = await service.search('CONTRATAÇÃO');
       expect(byTitle, hasLength(1));
@@ -153,7 +162,10 @@ void main() {
         ),
       ];
       repository = FakeContractClauseLibraryRepository(initialItems: items);
-      service = ContractClauseLibraryService(repository: repository, clock: () => now);
+      service = ContractClauseLibraryService(
+        repository: repository,
+        clock: () => now,
+      );
 
       final all = await service.listAll();
       expect(all.map((item) => item.id), ['b', 'c', 'a']);
@@ -213,56 +225,60 @@ void main() {
       expect(updated.id, created.id);
     });
 
-    test('listByApplicability filters by category and keeps all for todos',
-        () async {
-      await service.create(
-        title: 'Geral',
-        content: '1',
-        applicability: ContractClauseApplicability.todos,
-      );
-      await service.create(
-        title: 'Casamento',
-        content: '2',
-        applicability: ContractClauseApplicability.casamento,
-      );
-      await service.create(
-        title: 'Corporativo',
-        content: '3',
-        applicability: ContractClauseApplicability.corporativo,
-      );
+    test(
+      'listByApplicability filters by category and keeps all for todos',
+      () async {
+        await service.create(
+          title: 'Geral',
+          content: '1',
+          applicability: ContractClauseApplicability.todos,
+        );
+        await service.create(
+          title: 'Casamento',
+          content: '2',
+          applicability: ContractClauseApplicability.casamento,
+        );
+        await service.create(
+          title: 'Corporativo',
+          content: '3',
+          applicability: ContractClauseApplicability.corporativo,
+        );
 
-      final all = await service.listByApplicability(null);
-      expect(all, hasLength(3));
+        final all = await service.listByApplicability(null);
+        expect(all, hasLength(3));
 
-      final allViaTodos = await service.listByApplicability(
-        ContractClauseApplicability.todos,
-      );
-      expect(allViaTodos, hasLength(3));
+        final allViaTodos = await service.listByApplicability(
+          ContractClauseApplicability.todos,
+        );
+        expect(allViaTodos, hasLength(3));
 
-      final weddings = await service.listByApplicability(
-        ContractClauseApplicability.casamento,
-      );
-      expect(weddings.map((item) => item.title), ['Casamento']);
+        final weddings = await service.listByApplicability(
+          ContractClauseApplicability.casamento,
+        );
+        expect(weddings.map((item) => item.title), ['Casamento']);
 
-      final none = await service.listByApplicability(
-        ContractClauseApplicability.formatura,
-      );
-      expect(none, isEmpty);
-    });
+        final none = await service.listByApplicability(
+          ContractClauseApplicability.formatura,
+        );
+        expect(none, isEmpty);
+      },
+    );
 
-    test('seedIfEmpty seeds the 16 initial clauses once (idempotent)',
-        () async {
-      await service.seedIfEmpty();
-      final seeded = await repository.listAll();
-      expect(seeded, hasLength(16));
-      expect(seeded.first.position, 1);
-      expect(seeded.last.position, 16);
-      expect(seeded.map((item) => item.id).toSet(), hasLength(16));
+    test(
+      'seedIfEmpty seeds the 16 initial clauses once (idempotent)',
+      () async {
+        await service.seedIfEmpty();
+        final seeded = await repository.listAll();
+        expect(seeded, hasLength(16));
+        expect(seeded.first.position, 1);
+        expect(seeded.last.position, 16);
+        expect(seeded.map((item) => item.id).toSet(), hasLength(16));
 
-      // Segunda chamada não duplica nem altera.
-      await service.seedIfEmpty();
-      expect(await repository.listAll(), hasLength(16));
-    });
+        // Segunda chamada não duplica nem altera.
+        await service.seedIfEmpty();
+        expect(await repository.listAll(), hasLength(16));
+      },
+    );
 
     test('seedIfEmpty skips when the library already has clauses', () async {
       await service.create(title: 'Custom', content: 'Conteúdo');

@@ -14,10 +14,7 @@ import 'quote_status_badge.dart';
 /// approved reference: status, quick-read fields (cliente, evento, data,
 /// local, validade) and creation/update timestamps.
 class QuoteSummaryCard extends StatelessWidget {
-  const QuoteSummaryCard({
-    super.key,
-    required this.quote,
-  });
+  const QuoteSummaryCard({super.key, required this.quote});
 
   final Quote quote;
 
@@ -27,7 +24,8 @@ class QuoteSummaryCard extends StatelessWidget {
     final items = <(String, String)>[
       ('Cliente', quote.clientSnapshot.displayName),
       if (_has(event.name)) ('Evento', event.name!),
-      if (event.date != null) ('Data', QuoteDetailPresenter.formatDate(event.date)),
+      if (event.date != null)
+        ('Data', QuoteDetailPresenter.formatDate(event.date)),
       if (_has(event.venueName)) ('Local', event.venueName!),
       if (quote.validUntil != null)
         ('Validade', QuoteDetailPresenter.formatDate(quote.validUntil)),
@@ -113,10 +111,7 @@ class _SummaryGrid extends StatelessWidget {
                 for (var j = 0; j < chunk.length; j++) ...[
                   if (j > 0) const SizedBox(width: 24),
                   Expanded(
-                    child: _SummaryCell(
-                      label: chunk[j].$1,
-                      value: chunk[j].$2,
-                    ),
+                    child: _SummaryCell(label: chunk[j].$1, value: chunk[j].$2),
                   ),
                 ],
                 for (var j = chunk.length; j < columns; j++)
@@ -140,10 +135,7 @@ class _SummaryGrid extends StatelessWidget {
 }
 
 class _SummaryCell extends StatelessWidget {
-  const _SummaryCell({
-    required this.label,
-    required this.value,
-  });
+  const _SummaryCell({required this.label, required this.value});
 
   final String label;
   final String value;

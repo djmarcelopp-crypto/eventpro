@@ -7,10 +7,7 @@ import 'package:eventpro/features/catalog/models/catalog_package_component.dart'
 import 'package:eventpro/features/catalog/utils/catalog_package_validator.dart';
 
 void main() {
-  CatalogItem equipment({
-    String id = 'eq-1',
-    bool active = true,
-  }) {
+  CatalogItem equipment({String id = 'eq-1', bool active = true}) {
     return CatalogItem.fromForm(
       type: CatalogItemType.equipment,
       name: 'Caixa de som',
@@ -23,10 +20,7 @@ void main() {
     );
   }
 
-  CatalogPackageComponent component({
-    String id = 'eq-1',
-    double quantity = 1,
-  }) {
+  CatalogPackageComponent component({String id = 'eq-1', double quantity = 1}) {
     return CatalogPackageComponent(
       catalogItemId: id,
       nameSnapshot: 'Caixa de som',
@@ -79,10 +73,7 @@ void main() {
         id: 'pkg-2',
         createdAt: DateTime(2024, 1, 1),
       );
-      final items = {
-        'eq-1': equipment(),
-        'pkg-2': nestedPackage,
-      };
+      final items = {'eq-1': equipment(), 'pkg-2': nestedPackage};
 
       final result = CatalogPackageValidator.validate(
         item: package(

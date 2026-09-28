@@ -9,6 +9,7 @@ import 'package:eventpro/features/team/providers/team_role_repository_provider.d
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../utils/operational_lot_service.dart';
+import 'lot_status_history_repository_provider.dart';
 import 'operational_lot_repository_provider.dart';
 import 'operations_clock_provider.dart';
 
@@ -27,5 +28,6 @@ final operationalLotServiceProvider = Provider<OperationalLotService>((ref) {
     quoteVehicleRepository: ref.watch(quoteVehicleRepositoryProvider),
     vehicleRepository: ref.watch(vehicleRepositoryProvider),
     clock: ref.watch(operationsClockProvider),
+    historyRepository: ref.watch(lotStatusHistoryRepositoryProvider),
   );
 });

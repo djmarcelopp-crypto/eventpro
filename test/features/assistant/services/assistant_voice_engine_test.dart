@@ -93,21 +93,21 @@ void main() {
     test('keyword rules for evento contrato palco', () async {
       final engine = LocalMockVoiceEngine(clock: clock);
       expect(
-        (await engine.analyzeAudio(req('briefing-evento.mp3')))
-            .signals
-            .map((s) => s.code),
+        (await engine.analyzeAudio(
+          req('briefing-evento.mp3'),
+        )).signals.map((s) => s.code),
         contains('event_mentioned'),
       );
       expect(
-        (await engine.analyzeAudio(req('revisao-contrato.mp3')))
-            .signals
-            .map((s) => s.code),
+        (await engine.analyzeAudio(
+          req('revisao-contrato.mp3'),
+        )).signals.map((s) => s.code),
         contains('contract_mentioned'),
       );
       expect(
-        (await engine.analyzeAudio(req('check-palco.mp3')))
-            .signals
-            .map((s) => s.code),
+        (await engine.analyzeAudio(
+          req('check-palco.mp3'),
+        )).signals.map((s) => s.code),
         contains('equipment_mentioned'),
       );
     });
@@ -154,10 +154,7 @@ void main() {
           ),
         ),
       );
-      expect(
-        restricted.error?.code,
-        AssistantAudioErrorCode.privacyRestricted,
-      );
+      expect(restricted.error?.code, AssistantAudioErrorCode.privacyRestricted);
     });
 
     test('router selects by capability and priority', () {
@@ -230,10 +227,7 @@ void main() {
     });
 
     test('capability factory and enums', () {
-      expect(
-        AssistantCapabilities.localDefaults().canUseVoiceEngine,
-        isFalse,
-      );
+      expect(AssistantCapabilities.localDefaults().canUseVoiceEngine, isFalse);
       expect(
         AssistantCapabilities.localVoiceEngine().canUseVoiceEngine,
         isTrue,

@@ -3,7 +3,7 @@ import 'package:eventpro/features/team/models/team_role.dart';
 
 class FakeTeamRoleRepository implements TeamRoleRepository {
   FakeTeamRoleRepository({List<TeamRole>? initialRoles})
-      : _roles = List<TeamRole>.from(initialRoles ?? const []);
+    : _roles = List<TeamRole>.from(initialRoles ?? const []);
 
   final List<TeamRole> _roles;
 

@@ -44,9 +44,7 @@ class EquipmentAvailabilityService {
     return EquipmentAvailabilityCalculator.calculateForEquipment(
       equipment: equipment,
       quoteEquipment: quoteEquipment,
-      quotesById: <String, Quote>{
-        for (final quote in quotes) quote.id: quote,
-      },
+      quotesById: <String, Quote>{for (final quote in quotes) quote.id: quote},
     );
   }
 

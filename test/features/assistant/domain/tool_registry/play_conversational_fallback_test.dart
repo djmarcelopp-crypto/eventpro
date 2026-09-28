@@ -234,4 +234,98 @@ void main() {
       }
     });
   });
+
+  group('CP-1 — o anunciado corresponde exatamente ao registry', () {
+    const registry = PlayToolRegistry();
+
+    /// Configurações reais de produto, não só a cheia e a vazia.
+    final configs = <String, AssistantCapabilities>{
+      'nada ligado': const AssistantCapabilities(),
+      'só agenda': const AssistantCapabilities(
+        canExecuteStructuredAgendaRead: true,
+      ),
+      'agenda + orçamento': const AssistantCapabilities(
+        canExecuteStructuredAgendaRead: true,
+        canExecuteStructuredQuoteRead: true,
+      ),
+      'sem estoque': caps.copyWith(canExecuteStructuredEquipmentRead: false),
+      'com escrita': capsWithWrite,
+      'tudo': caps,
+    };
+
+    test('nunca anuncia módulo que não está habilitado — e vice-versa', () {
+      configs.forEach((nome, c) {
+        final anunciado = registry.readAbilitiesSentence(c);
+        final habilitados = registry
+            .enabledFor(c)
+            .where((t) => !t.kind.isWrite)
+            .map((t) => t.module)
+            .toSet();
+
+        for (final module in PlayModule.values) {
+          final frase = PlayToolRegistry.moduleObjectPhrase(module);
+          expect(
+            anunciado.contains(frase),
+            habilitados.contains(module),
+            reason:
+                'config "$nome": módulo ${module.name} — anunciado='
+                '${anunciado.contains(frase)}, habilitado='
+                '${habilitados.contains(module)} | "$anunciado"',
+          );
+        }
+      });
+    });
+
+    test('módulo ainda não conectado nunca é anunciado como consultável', () {
+      // Palavras que só apareceriam se um módulo pendente fosse prometido.
+      const proibidas = [
+        'financeiro',
+        'contratos',
+        'faturamento',
+        'operações',
+        'logística',
+        'nota fiscal',
+      ];
+      configs.forEach((nome, c) {
+        final anunciado = registry.readAbilitiesSentence(c).toLowerCase();
+        for (final palavra in proibidas) {
+          expect(
+            anunciado,
+            isNot(contains(palavra)),
+            reason: 'config "$nome" prometeu "$palavra": $anunciado',
+          );
+        }
+      });
+    });
+
+    test('o registry não declara ferramenta sem caminho real', () {
+      // Invariante do checkpoint: tool no catálogo ⇒ existe módulo de negócio
+      // por trás. Se alguém adicionar Financeiro ao catálogo antes de conectá-lo,
+      // este teste falha.
+      const conectados = {
+        PlayModule.agenda,
+        PlayModule.quote,
+        PlayModule.client,
+        PlayModule.equipment,
+      };
+      for (final tool in PlayToolRegistry.tools) {
+        expect(
+          conectados,
+          contains(tool.module),
+          reason: '${tool.id} aponta para módulo não conectado',
+        );
+      }
+    });
+
+    test('todo módulo pendente está fora do catálogo', () {
+      final noCatalogo = PlayToolRegistry.tools.map((t) => t.module).toSet();
+      for (final module in PlayToolRegistry.pendingTopics.keys) {
+        expect(
+          noCatalogo,
+          isNot(contains(module)),
+          reason: '${module.name} está pendente e não pode estar no catálogo',
+        );
+      }
+    });
+  });
 }

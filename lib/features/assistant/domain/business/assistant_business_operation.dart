@@ -1,18 +1,12 @@
 /// Declared business operation (catalog entry — no ERP logic).
 class AssistantBusinessOperation {
-  const AssistantBusinessOperation({
-    required this.code,
-    this.label,
-  });
+  const AssistantBusinessOperation({required this.code, this.label});
 
   /// Stable operation code (e.g. FIND_CLIENT).
   final String code;
   final String? label;
 
-  Map<String, Object?> toDeterministicMap() => {
-        'code': code,
-        'label': label,
-      };
+  Map<String, Object?> toDeterministicMap() => {'code': code, 'label': label};
 }
 
 /// Built-in operation codes for AI-017 stubs.

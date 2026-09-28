@@ -163,10 +163,7 @@ void main() {
         resolver.resolve('E o segundo?', context: context).kind,
         AssistantReferenceKind.ordinal,
       );
-      expect(
-        resolver.resolve('E o segundo?', context: context).ordinal,
-        2,
-      );
+      expect(resolver.resolve('E o segundo?', context: context).ordinal, 2);
       expect(
         resolver.resolve('Mostre os detalhes.', context: context).kind,
         AssistantReferenceKind.details,
@@ -176,9 +173,7 @@ void main() {
         AssistantReferenceKind.client,
       );
       expect(
-        resolver
-            .resolve('Agora apenas os abertos.', context: context)
-            .kind,
+        resolver.resolve('Agora apenas os abertos.', context: context).kind,
         AssistantReferenceKind.filterRefine,
       );
       expect(
@@ -190,10 +185,7 @@ void main() {
       // Fresh AI-009 phrasing must not be hijacked as refine.
       expect(
         resolver
-            .resolve(
-              'Quantos orçamentos estão em aberto?',
-              context: context,
-            )
+            .resolve('Quantos orçamentos estão em aberto?', context: context)
             .kind,
         AssistantReferenceKind.none,
       );
@@ -253,10 +245,7 @@ void main() {
       );
       expect(refine.isFollowUp, isTrue);
       expect(refine.query, isNotNull);
-      expect(
-        refine.query!.filters.any((f) => f.field == 'status'),
-        isTrue,
-      );
+      expect(refine.query!.filters.any((f) => f.field == 'status'), isTrue);
 
       final client = planner.plan(
         request: req('Quem é o cliente?', sessionId: 's1'),
@@ -330,10 +319,7 @@ void main() {
       expect(open.conversationPresentation!.isFollowUp, isTrue);
       expect(open.readResult, isNotNull);
       for (final record in open.readResult!.records) {
-        expect(
-          record.attributes['status'],
-          anyOf('draft', 'sent'),
-        );
+        expect(record.attributes['status'], anyOf('draft', 'sent'));
       }
 
       final second = await orch.handle(
@@ -415,9 +401,7 @@ void main() {
         req('Mostre os últimos cinco.', sessionId: sid, id: 'r1'),
       );
 
-      final last = await orch.handle(
-        req('o último', sessionId: sid, id: 'r2'),
-      );
+      final last = await orch.handle(req('o último', sessionId: sid, id: 'r2'));
       expect(last.readResult!.records, hasLength(1));
 
       await orch.handle(
@@ -438,9 +422,7 @@ void main() {
       );
       expect(listAgain.readResult!.records.length, greaterThanOrEqualTo(2));
       sessions.find(sid)!.focusIndex(1);
-      final esse = await orch.handle(
-        req('esse', sessionId: sid, id: 'r6'),
-      );
+      final esse = await orch.handle(req('esse', sessionId: sid, id: 'r6'));
       expect(esse.readResult!.records.single.id, isNotEmpty);
       expect(esse.conversationPresentation!.isFollowUp, isTrue);
     });

@@ -75,8 +75,7 @@ class AssistantExecutionStep {
       dependencyStepIds: dependencyStepIds ?? this.dependencyStepIds,
       risks: risks ?? this.risks,
       confirmationPolicy: confirmationPolicy ?? this.confirmationPolicy,
-      blockReason:
-          clearBlockReason ? null : (blockReason ?? this.blockReason),
+      blockReason: clearBlockReason ? null : (blockReason ?? this.blockReason),
     );
   }
 
@@ -99,18 +98,18 @@ class AssistantExecutionStep {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        order,
-        moduleTarget,
-        intendedAction,
-        description,
-        status,
-        Object.hashAll(preconditions),
-        Object.hashAll(dependencyStepIds),
-        Object.hashAll(risks),
-        confirmationPolicy,
-        blockReason,
-      );
+    id,
+    order,
+    moduleTarget,
+    intendedAction,
+    description,
+    status,
+    Object.hashAll(preconditions),
+    Object.hashAll(dependencyStepIds),
+    Object.hashAll(risks),
+    confirmationPolicy,
+    blockReason,
+  );
 
   static bool _listEquals<T>(List<T> a, List<T> b) {
     if (identical(a, b)) return true;

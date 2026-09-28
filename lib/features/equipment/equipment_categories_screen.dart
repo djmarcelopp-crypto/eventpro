@@ -62,10 +62,7 @@ class EquipmentCategoriesScreen extends ConsumerWidget {
     });
   }
 
-  Future<void> _toggleActive(
-    WidgetRef ref,
-    EquipmentCategory category,
-  ) async {
+  Future<void> _toggleActive(WidgetRef ref, EquipmentCategory category) async {
     final result = await ref
         .read(equipmentCategoryProvider.notifier)
         .updateCategory(category.copyWith(active: !category.active));

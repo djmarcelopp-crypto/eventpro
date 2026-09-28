@@ -26,11 +26,14 @@ class QuoteAssistantInsightAdapter implements AssistantInsightAdapter {
   @override
   bool supports(AssistantInsightRequest request) =>
       request.module == AssistantInsightModules.quote &&
-      request.requiredCapabilities
-          .contains(AssistantInsightCapabilities.quoteInsights);
+      request.requiredCapabilities.contains(
+        AssistantInsightCapabilities.quoteInsights,
+      );
 
   @override
-  Future<AssistantInsightResult> execute(AssistantInsightRequest request) async {
+  Future<AssistantInsightResult> execute(
+    AssistantInsightRequest request,
+  ) async {
     final started = _clock();
     final computation = await _service.compute(request);
     final finished = _clock();

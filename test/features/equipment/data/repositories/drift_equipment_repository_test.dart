@@ -97,22 +97,27 @@ void main() {
       expect((await repository.listAll()).single.id, 'eq-z');
     });
 
-    test('FK restrict blocks orphan insert and category delete while in use',
-        () async {
-      await repository.insert(buildEquipment(id: 'eq-1', name: 'Caixa'));
+    test(
+      'FK restrict blocks orphan insert and category delete while in use',
+      () async {
+        await repository.insert(buildEquipment(id: 'eq-1', name: 'Caixa'));
 
-      final orphan = Equipment(
-        id: 'eq-bad',
-        name: 'Sem categoria',
-        categoryId: 'missing-cat',
-        totalQuantity: 1,
-        status: EquipmentStatus.available,
-        createdAt: createdAt,
-        updatedAt: updatedAt,
-      );
-      await expectLater(repository.insert(orphan), throwsA(anything));
-      await expectLater(categoryRepository.delete('cat-1'), throwsA(anything));
-    });
+        final orphan = Equipment(
+          id: 'eq-bad',
+          name: 'Sem categoria',
+          categoryId: 'missing-cat',
+          totalQuantity: 1,
+          status: EquipmentStatus.available,
+          createdAt: createdAt,
+          updatedAt: updatedAt,
+        );
+        await expectLater(repository.insert(orphan), throwsA(anything));
+        await expectLater(
+          categoryRepository.delete('cat-1'),
+          throwsA(anything),
+        );
+      },
+    );
 
     test('update and delete throw when equipment does not exist', () async {
       final missing = buildEquipment(id: 'missing', name: 'Fantasma');
@@ -130,10 +135,7 @@ void main() {
       addTearDown(reopenedDb.close);
       final reopenedRepository = DriftEquipmentRepository(reopenedDb);
 
-      expect(
-        (await reopenedRepository.listAll()).single.name,
-        'Persistido',
-      );
+      expect((await reopenedRepository.listAll()).single.name, 'Persistido');
     });
   });
 }

@@ -69,9 +69,9 @@ void main() {
       });
     });
 
-    test('greeting informa que o atendimento EventPRO está disponível', () {
+    test('greeting informa que o atendimento OPPERAI está disponível', () {
       final text = _builder.greeting();
-      expect(text, contains('EventPRO'));
+      expect(text, contains('OPPERAI'));
       expect(text, contains('orçamento'));
     });
 

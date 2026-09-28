@@ -4,7 +4,9 @@ import 'package:eventpro/core/database/app_database.dart';
 /// Seeds the parent rows required by the lote operacional FK constraints.
 /// Shared by repository tests of the operations feature.
 Future<void> seedOperationalParents(AppDatabase database) async {
-  await database.into(database.quotes).insert(
+  await database
+      .into(database.quotes)
+      .insert(
         QuotesCompanion.insert(
           id: 'quote-1',
           number: 'ORC-2026-0001',
@@ -18,7 +20,9 @@ Future<void> seedOperationalParents(AppDatabase database) async {
           approvedAt: const Value(1_700_000_000_000),
         ),
       );
-  await database.into(database.quotes).insert(
+  await database
+      .into(database.quotes)
+      .insert(
         QuotesCompanion.insert(
           id: 'quote-2',
           number: 'ORC-2026-0002',
@@ -32,7 +36,9 @@ Future<void> seedOperationalParents(AppDatabase database) async {
           approvedAt: const Value(1_700_000_000_000),
         ),
       );
-  await database.into(database.equipmentCategories).insert(
+  await database
+      .into(database.equipmentCategories)
+      .insert(
         EquipmentCategoriesCompanion.insert(
           id: 'eq-cat-1',
           name: 'Som',
@@ -41,7 +47,9 @@ Future<void> seedOperationalParents(AppDatabase database) async {
           updatedAt: 1_700_000_000_000,
         ),
       );
-  await database.into(database.equipments).insert(
+  await database
+      .into(database.equipments)
+      .insert(
         EquipmentsCompanion.insert(
           id: 'eq-1',
           name: 'Caixa de Som',
@@ -53,7 +61,9 @@ Future<void> seedOperationalParents(AppDatabase database) async {
           updatedAt: 1_700_000_000_000,
         ),
       );
-  await database.into(database.equipments).insert(
+  await database
+      .into(database.equipments)
+      .insert(
         EquipmentsCompanion.insert(
           id: 'eq-2',
           name: 'Mesa de Som',
@@ -65,7 +75,9 @@ Future<void> seedOperationalParents(AppDatabase database) async {
           updatedAt: 1_700_000_000_000,
         ),
       );
-  await database.into(database.teamRoles).insert(
+  await database
+      .into(database.teamRoles)
+      .insert(
         TeamRolesCompanion.insert(
           id: 'role-1',
           name: 'Técnico de Áudio',
@@ -74,7 +86,9 @@ Future<void> seedOperationalParents(AppDatabase database) async {
           updatedAt: 1_700_000_000_000,
         ),
       );
-  await database.into(database.teamRoles).insert(
+  await database
+      .into(database.teamRoles)
+      .insert(
         TeamRolesCompanion.insert(
           id: 'role-2',
           name: 'Motorista',
@@ -83,7 +97,9 @@ Future<void> seedOperationalParents(AppDatabase database) async {
           updatedAt: 1_700_000_000_000,
         ),
       );
-  await database.into(database.teamMembers).insert(
+  await database
+      .into(database.teamMembers)
+      .insert(
         TeamMembersCompanion.insert(
           id: 'member-1',
           name: 'João Souza',
@@ -95,7 +111,9 @@ Future<void> seedOperationalParents(AppDatabase database) async {
           updatedAt: 1_700_000_000_000,
         ),
       );
-  await database.into(database.teamMembers).insert(
+  await database
+      .into(database.teamMembers)
+      .insert(
         TeamMembersCompanion.insert(
           id: 'member-2',
           name: 'Ana Lima',
@@ -107,7 +125,9 @@ Future<void> seedOperationalParents(AppDatabase database) async {
           updatedAt: 1_700_000_000_000,
         ),
       );
-  await database.into(database.vehicleTypes).insert(
+  await database
+      .into(database.vehicleTypes)
+      .insert(
         VehicleTypesCompanion.insert(
           id: 'veh-type-1',
           name: 'Van',
@@ -116,7 +136,9 @@ Future<void> seedOperationalParents(AppDatabase database) async {
           updatedAt: 1_700_000_000_000,
         ),
       );
-  await database.into(database.vehicles).insert(
+  await database
+      .into(database.vehicles)
+      .insert(
         VehiclesCompanion.insert(
           id: 'veh-1',
           plate: 'ABC1D23',
@@ -138,7 +160,9 @@ Future<String> seedOperationalLot(
   String number = 'LOT-2026-0001',
   String status = 'planned',
 }) async {
-  await database.into(database.operationalLots).insert(
+  await database
+      .into(database.operationalLots)
+      .insert(
         OperationalLotsCompanion.insert(
           id: id,
           quoteId: 'quote-1',

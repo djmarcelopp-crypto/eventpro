@@ -49,10 +49,7 @@ class LocalAssistantBusinessReasoning implements AssistantBusinessReasoning {
   Future<BusinessReasoningResult> validate(
     BusinessReasoningRequest request,
   ) async {
-    final issues = [
-      ..._missingIssues(request),
-      ..._lifecycleIssues(request),
-    ];
+    final issues = [..._missingIssues(request), ..._lifecycleIssues(request)];
     final decision = _decide(request, issues);
     return BusinessReasoningResult(
       requestId: request.requestId,
@@ -141,7 +138,8 @@ class LocalAssistantBusinessReasoning implements AssistantBusinessReasoning {
         ),
       );
     }
-    final needsClient = r.commandIds.any(
+    final needsClient =
+        r.commandIds.any(
           (c) =>
               c.contains('create_quote') ||
               c.contains('CREATE_QUOTE') ||
@@ -213,7 +211,9 @@ class LocalAssistantBusinessReasoning implements AssistantBusinessReasoning {
     final needsEvent = r.commandIds.any(
       (c) => c.contains('OPEN_EVENT') || c.contains('open_event'),
     );
-    if (needsEvent && !r.eventFound && (r.eventId == null || r.eventId!.isEmpty)) {
+    if (needsEvent &&
+        !r.eventFound &&
+        (r.eventId == null || r.eventId!.isEmpty)) {
       out.add(
         const BusinessReasoningIssue(
           code: BusinessReasoningIssueCode.eventNotFound,
@@ -311,15 +311,14 @@ class LocalAssistantBusinessReasoning implements AssistantBusinessReasoning {
     BusinessReasoningRequest request,
     List<BusinessReasoningIssue> issues,
   ) {
-    final rules = issues
-        .map((i) => i.ruleId)
-        .whereType<String>()
-        .toSet()
-        .toList()
-      ..sort();
+    final rules =
+        issues.map((i) => i.ruleId).whereType<String>().toSet().toList()
+          ..sort();
     final evidence = issues.expand((i) => i.evidence).toList();
 
-    if (issues.any((i) => i.severity == BusinessReasoningIssueSeverity.blocker)) {
+    if (issues.any(
+      (i) => i.severity == BusinessReasoningIssueSeverity.blocker,
+    )) {
       return BusinessReasoningDecision(
         kind: BusinessReasoningDecisionKind.block,
         reason: 'Bloqueado por regra de negócio.',
@@ -329,7 +328,9 @@ class LocalAssistantBusinessReasoning implements AssistantBusinessReasoning {
         issues: issues,
       );
     }
-    if (issues.any((i) => i.code == BusinessReasoningIssueCode.clientAmbiguous)) {
+    if (issues.any(
+      (i) => i.code == BusinessReasoningIssueCode.clientAmbiguous,
+    )) {
       return BusinessReasoningDecision(
         kind: BusinessReasoningDecisionKind.resolveAmbiguity,
         reason: 'Ambiguidade de entidade — escolha do usuário necessária.',
@@ -339,7 +340,9 @@ class LocalAssistantBusinessReasoning implements AssistantBusinessReasoning {
         issues: issues,
       );
     }
-    if (issues.any((i) => i.code == BusinessReasoningIssueCode.pendingDependency)) {
+    if (issues.any(
+      (i) => i.code == BusinessReasoningIssueCode.pendingDependency,
+    )) {
       return BusinessReasoningDecision(
         kind: BusinessReasoningDecisionKind.satisfyDependency,
         reason: 'Dependências pendentes devem ser resolvidas antes.',

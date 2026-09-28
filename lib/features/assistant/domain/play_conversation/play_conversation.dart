@@ -20,5 +20,6 @@ library;
 
 export 'play_conversational_intent.dart';
 export 'play_limitation_phraser.dart';
+export 'play_positioning_context.dart';
 export 'play_social_reply.dart';
 export 'play_technical_copy_phraser.dart';

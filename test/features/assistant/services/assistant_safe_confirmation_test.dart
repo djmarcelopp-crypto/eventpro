@@ -45,115 +45,120 @@ void main() {
       );
     }
 
-    test('planner: criação, confirmação, cancelamento, inexistente, expiração',
-        () {
-      final registry = AssistantConfirmationSessionRegistry(clock: clock);
-      final planner = LocalAssistantConfirmationPlanner(
-        clock: clock,
-        ttl: const Duration(minutes: 5),
-        tokenFactory: () => 'fixed-token',
-      );
-      final session = registry.getOrCreate('s1');
+    test(
+      'planner: criação, confirmação, cancelamento, inexistente, expiração',
+      () {
+        final registry = AssistantConfirmationSessionRegistry(clock: clock);
+        final planner = LocalAssistantConfirmationPlanner(
+          clock: clock,
+          ttl: const Duration(minutes: 5),
+          tokenFactory: () => 'fixed-token',
+        );
+        final session = registry.getOrCreate('s1');
 
-      final createReq = planner.planRequest(
-        const CreateConfirmationIntent(),
-        requestId: 'c1',
-        sessionId: 's1',
-      );
-      final created = planner.process(request: createReq, session: session);
-      expect(created.outcome, AssistantConfirmationOutcome.previewCreated);
-      expect(created.pending?.token.value, 'fixed-token');
-      expect(created.preview, contains('Draft'));
-
-      final confirmReq = planner.planRequest(
-        const ConfirmPendingIntent(),
-        requestId: 'c2',
-        sessionId: 's1',
-      );
-      final confirmed = planner.process(request: confirmReq, session: session);
-      expect(confirmed.outcome, AssistantConfirmationOutcome.confirmed);
-      expect(confirmed.summary, contains('Nenhuma escrita'));
-
-      // After confirm, new confirm → missing/invalid
-      final again = planner.process(request: confirmReq, session: session);
-      expect(
-        again.outcome,
-        anyOf(
-          AssistantConfirmationOutcome.missing,
-          AssistantConfirmationOutcome.invalid,
-        ),
-      );
-
-      // Fresh pending then cancel
-      planner.process(
-        request: planner.planRequest(
+        final createReq = planner.planRequest(
           const CreateConfirmationIntent(),
-          requestId: 'c3',
+          requestId: 'c1',
           sessionId: 's1',
-        ),
-        session: session,
-      );
-      final cancelled = planner.process(
-        request: planner.planRequest(
-          const CancelPendingIntent(),
-          requestId: 'c4',
-          sessionId: 's1',
-        ),
-        session: session,
-      );
-      expect(cancelled.outcome, AssistantConfirmationOutcome.cancelled);
+        );
+        final created = planner.process(request: createReq, session: session);
+        expect(created.outcome, AssistantConfirmationOutcome.previewCreated);
+        expect(created.pending?.token.value, 'fixed-token');
+        expect(created.preview, contains('Draft'));
 
-      // Missing
-      final missing = planner.process(
-        request: planner.planRequest(
+        final confirmReq = planner.planRequest(
           const ConfirmPendingIntent(),
-          requestId: 'c5',
+          requestId: 'c2',
           sessionId: 's1',
-        ),
-        session: session,
-      );
-      expect(missing.outcome, AssistantConfirmationOutcome.missing);
-      expect(
-        missing.warnings.any(
-          (w) => w.code == AssistantConfirmationWarning.missingPending,
-        ),
-        isTrue,
-      );
+        );
+        final confirmed = planner.process(
+          request: confirmReq,
+          session: session,
+        );
+        expect(confirmed.outcome, AssistantConfirmationOutcome.confirmed);
+        expect(confirmed.summary, contains('Nenhuma escrita'));
 
-      // Expiry
-      planner.process(
-        request: planner.planRequest(
-          const CreateConfirmationIntent(),
-          requestId: 'c6',
-          sessionId: 's1',
-        ),
-        session: session,
-      );
-      now = now.add(const Duration(minutes: 6));
-      final expired = planner.process(
-        request: planner.planRequest(
-          const ConfirmPendingIntent(),
-          requestId: 'c7',
-          sessionId: 's1',
-        ),
-        session: session,
-      );
-      expect(expired.outcome, AssistantConfirmationOutcome.expired);
+        // After confirm, new confirm → missing/invalid
+        final again = planner.process(request: confirmReq, session: session);
+        expect(
+          again.outcome,
+          anyOf(
+            AssistantConfirmationOutcome.missing,
+            AssistantConfirmationOutcome.invalid,
+          ),
+        );
 
-      // Reset
-      now = DateTime.utc(2026, 7, 19, 22);
-      planner.process(
-        request: planner.planRequest(
-          const CreateConfirmationIntent(),
-          requestId: 'c8',
-          sessionId: 's1',
-        ),
-        session: session,
-      );
-      expect(session.pending, isNotNull);
-      session.reset();
-      expect(session.pending, isNull);
-    });
+        // Fresh pending then cancel
+        planner.process(
+          request: planner.planRequest(
+            const CreateConfirmationIntent(),
+            requestId: 'c3',
+            sessionId: 's1',
+          ),
+          session: session,
+        );
+        final cancelled = planner.process(
+          request: planner.planRequest(
+            const CancelPendingIntent(),
+            requestId: 'c4',
+            sessionId: 's1',
+          ),
+          session: session,
+        );
+        expect(cancelled.outcome, AssistantConfirmationOutcome.cancelled);
+
+        // Missing
+        final missing = planner.process(
+          request: planner.planRequest(
+            const ConfirmPendingIntent(),
+            requestId: 'c5',
+            sessionId: 's1',
+          ),
+          session: session,
+        );
+        expect(missing.outcome, AssistantConfirmationOutcome.missing);
+        expect(
+          missing.warnings.any(
+            (w) => w.code == AssistantConfirmationWarning.missingPending,
+          ),
+          isTrue,
+        );
+
+        // Expiry
+        planner.process(
+          request: planner.planRequest(
+            const CreateConfirmationIntent(),
+            requestId: 'c6',
+            sessionId: 's1',
+          ),
+          session: session,
+        );
+        now = now.add(const Duration(minutes: 6));
+        final expired = planner.process(
+          request: planner.planRequest(
+            const ConfirmPendingIntent(),
+            requestId: 'c7',
+            sessionId: 's1',
+          ),
+          session: session,
+        );
+        expect(expired.outcome, AssistantConfirmationOutcome.expired);
+
+        // Reset
+        now = DateTime.utc(2026, 7, 19, 22);
+        planner.process(
+          request: planner.planRequest(
+            const CreateConfirmationIntent(),
+            requestId: 'c8',
+            sessionId: 's1',
+          ),
+          session: session,
+        );
+        expect(session.pending, isNotNull);
+        session.reset();
+        expect(session.pending, isNull);
+      },
+    );
 
     test('múltiplas sessões isoladas + formatter', () {
       final registry = AssistantConfirmationSessionRegistry(clock: clock);
@@ -196,10 +201,7 @@ void main() {
         isA<CreateConfirmationIntent>(),
       );
       expect(
-        resolver.resolve(
-          request: req('Confirmar'),
-          capabilities: caps,
-        ),
+        resolver.resolve(request: req('Confirmar'), capabilities: caps),
         isA<ConfirmPendingIntent>(),
       );
       expect(
@@ -210,10 +212,7 @@ void main() {
         isA<CancelPendingIntent>(),
       );
       expect(
-        resolver.resolve(
-          request: req('Abra orçamentos'),
-          capabilities: caps,
-        ),
+        resolver.resolve(request: req('Abra orçamentos'), capabilities: caps),
         isNull,
       );
 
@@ -236,8 +235,9 @@ void main() {
 
     test('pipeline E2E + compatibilidade AI-012', () async {
       now = DateTime.utc(2026, 7, 19, 22);
-      final confirmationSessions =
-          AssistantConfirmationSessionRegistry(clock: clock);
+      final confirmationSessions = AssistantConfirmationSessionRegistry(
+        clock: clock,
+      );
       final orch = LocalAssistantOrchestrator(
         clock: clock,
         capabilities: AssistantCapabilities.localSafeConfirmation(),
@@ -273,8 +273,10 @@ void main() {
         confirmed.confirmationResult!.outcome,
         AssistantConfirmationOutcome.confirmed,
       );
-      expect(confirmed.confirmationPresentation!.naturalLanguage,
-          contains('Nenhuma escrita'));
+      expect(
+        confirmed.confirmationPresentation!.naturalLanguage,
+        contains('Nenhuma escrita'),
+      );
 
       // AI-012 action still works when not a confirmation phrase.
       final action = await orch.handle(
@@ -282,8 +284,10 @@ void main() {
       );
       expect(action.confirmationResult, isNull);
       expect(action.actionResult, isNotNull);
-      expect(action.actionResult!.actions.single.kind,
-          AssistantActionKind.openQuotes);
+      expect(
+        action.actionResult!.actions.single.kind,
+        AssistantActionKind.openQuotes,
+      );
     });
   });
 }

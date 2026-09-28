@@ -43,7 +43,9 @@ class CompanyProfileSummaryCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CompanyLogoView(
-                key: ValueKey('settings_summary_logo_${profile?.logoReference}'),
+                key: ValueKey(
+                  'settings_summary_logo_${profile?.logoReference}',
+                ),
                 imageReference: profile?.logoReference,
                 width: 72,
                 height: 72,

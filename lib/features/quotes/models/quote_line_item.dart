@@ -16,8 +16,8 @@ class QuoteLineItem {
     required this.lineTotalCents,
     List<QuotePackageComponentSnapshot>? packageComponents,
   }) : packageComponents = packageComponents == null
-            ? null
-            : List.unmodifiable(packageComponents);
+           ? null
+           : List.unmodifiable(packageComponents);
 
   final String? catalogItemId;
   final String name;
@@ -76,8 +76,9 @@ class QuoteLineItem {
         : (packageComponents ?? this.packageComponents);
 
     return QuoteLineItem(
-      catalogItemId:
-          clearCatalogItemId ? null : (catalogItemId ?? this.catalogItemId),
+      catalogItemId: clearCatalogItemId
+          ? null
+          : (catalogItemId ?? this.catalogItemId),
       name: name ?? this.name,
       description: clearDescription ? null : (description ?? this.description),
       unit: unit ?? this.unit,

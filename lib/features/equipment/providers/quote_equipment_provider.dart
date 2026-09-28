@@ -15,8 +15,7 @@ class QuoteEquipmentNotifier extends AsyncNotifier<List<QuoteEquipment>> {
 
   final String quoteId;
 
-  QuoteEquipmentService get _service =>
-      ref.read(quoteEquipmentServiceProvider);
+  QuoteEquipmentService get _service => ref.read(quoteEquipmentServiceProvider);
 
   @override
   Future<List<QuoteEquipment>> build() async {
@@ -87,11 +86,12 @@ class QuoteEquipmentNotifier extends AsyncNotifier<List<QuoteEquipment>> {
   }
 }
 
-final quoteEquipmentProvider = AsyncNotifierProvider.family<
-  QuoteEquipmentNotifier,
-  List<QuoteEquipment>,
-  String
->(QuoteEquipmentNotifier.new);
+final quoteEquipmentProvider =
+    AsyncNotifierProvider.family<
+      QuoteEquipmentNotifier,
+      List<QuoteEquipment>,
+      String
+    >(QuoteEquipmentNotifier.new);
 
 final quoteEquipmentSummaryProvider =
     Provider.family<AsyncValue<QuoteEquipmentSummary>, String>((ref, quoteId) {

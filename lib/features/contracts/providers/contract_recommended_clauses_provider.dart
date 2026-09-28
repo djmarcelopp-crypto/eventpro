@@ -6,8 +6,8 @@ import 'contract_template_repository_provider.dart';
 
 final contractRecommendedClausesResolverProvider =
     Provider<ContractRecommendedClausesResolver>((ref) {
-  return ContractRecommendedClausesResolver(
-    templateRepository: ref.watch(contractTemplateRepositoryProvider),
-    libraryRepository: ref.watch(contractClauseLibraryRepositoryProvider),
-  );
-});
+      return ContractRecommendedClausesResolver(
+        templateRepository: ref.watch(contractTemplateRepositoryProvider),
+        libraryRepository: ref.watch(contractClauseLibraryRepositoryProvider),
+      );
+    });

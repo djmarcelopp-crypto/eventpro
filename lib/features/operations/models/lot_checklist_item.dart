@@ -58,9 +58,7 @@ class LotChecklistItem {
       category: category ?? this.category,
       sortOrder: sortOrder ?? this.sortOrder,
       isDone: isDone ?? this.isDone,
-      completedAt: clearCompletedAt
-          ? null
-          : (completedAt ?? this.completedAt),
+      completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -81,13 +79,13 @@ class LotChecklistItem {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        lotId,
-        title,
-        category,
-        sortOrder,
-        isDone,
-        completedAt,
-        createdAt,
-      );
+    id,
+    lotId,
+    title,
+    category,
+    sortOrder,
+    isDone,
+    completedAt,
+    createdAt,
+  );
 }

@@ -10,6 +10,7 @@ ContractPdfReadyData _buildData({
   String? eventName,
   String? venueName,
   String? addressSummary,
+  String? honoreeName,
   int totalCents = 890000,
 }) {
   return ContractPdfReadyData(
@@ -30,11 +31,13 @@ ContractPdfReadyData _buildData({
       date: eventDate ?? DateTime(2026, 9, 20),
       venueName: venueName ?? 'Espaço Garden',
       addressSummary: addressSummary ?? 'Av. Central, 500 • Campo Grande - MS',
+      honoreeName: honoreeName,
     ),
     originQuoteNumber: originQuoteNumber ?? 'ORC-2026-0016',
     quoteRevision: 1,
     totalCents: totalCents,
-    paymentTerms: paymentTerms ??
+    paymentTerms:
+        paymentTerms ??
         '50% de sinal na reserva e saldo em até 30 dias após o evento.',
     services: const [],
     clauses: const [],
@@ -98,8 +101,11 @@ void main() {
 
       expect(resolved, isNot(contains('{{')));
       expect(resolved, isNot(contains('  ')));
-      expect(resolved.trim(), 'Evento no local conforme o orçamento e as '
-          'condições pactuadas.');
+      expect(
+        resolved.trim(),
+        'Evento no local conforme o orçamento e as '
+        'condições pactuadas.',
+      );
     });
 
     test('placeholder desconhecido é removido do documento final', () {
@@ -153,6 +159,68 @@ void main() {
         resolver.resolve('{{data_evento}}'),
         ContractPdfFormatter.date(DateTime(2026, 9, 20)),
       );
+    });
+
+    // CP-F, caso 11 — `{{aniversariante}}` alimentado pelo `honoreeName` do
+    // `ContractEventSnapshot`. O placeholder é aditivo: só resolve quando a
+    // cláusula o usa, e as cláusulas existentes seguem intactas.
+    group('{{aniversariante}}', () {
+      test('resolve para o homenageado congelado no snapshot', () {
+        final resolver = ContractPdfPlaceholderResolver(
+          data: _buildData(honoreeName: 'Maria'),
+        );
+
+        final resolved = resolver.resolve(
+          'O evento {{evento}} é em homenagem a {{aniversariante}}.',
+        );
+
+        expect(resolved, 'O evento Festa Corporativa Anual é em homenagem a '
+            'Maria.');
+        expect(resolved, isNot(contains('{{')));
+      });
+
+      test('sem homenageado o placeholder é removido sem deixar resíduo', () {
+        final resolver = ContractPdfPlaceholderResolver(data: _buildData());
+
+        final resolved = resolver.resolve(
+          'Evento {{evento}}, homenageado {{aniversariante}}.',
+        );
+
+        expect(resolved, 'Evento Festa Corporativa Anual, homenageado.');
+        expect(resolved, isNot(contains('{{')));
+        expect(resolved, isNot(contains('  ')));
+      });
+
+      test('homenageado só com espaços não deixa valor residual', () {
+        final resolver = ContractPdfPlaceholderResolver(
+          data: _buildData(honoreeName: '   '),
+        );
+
+        final resolved = resolver.resolve('Homenagem a {{aniversariante}}.');
+
+        expect(resolved, 'Homenagem a.');
+        expect(resolved, isNot(contains('{{')));
+      });
+
+      test('não interfere nos demais placeholders da cláusula', () {
+        final resolver = ContractPdfPlaceholderResolver(
+          data: _buildData(honoreeName: 'Maria'),
+        );
+
+        final resolved = resolver.resolve(
+          '{{cliente}} contrata {{contratada}} para {{evento}} em '
+          '{{data_evento}} no {{local_evento}} por {{valor_total}}, '
+          'homenageando {{aniversariante}}.',
+        );
+
+        expect(resolved, contains('Maria'));
+        expect(resolved, contains('Marcelo PP Produções'));
+        expect(resolved, contains('DJ Marcelo PP'));
+        expect(resolved, contains('20/09/2026'));
+        expect(resolved, contains('Espaço Garden'));
+        expect(resolved, contains('R\$ 8.900,00'));
+        expect(resolved, isNot(contains('{{')));
+      });
     });
   });
 }

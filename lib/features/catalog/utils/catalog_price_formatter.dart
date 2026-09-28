@@ -30,8 +30,7 @@ abstract class CatalogPriceFormatter {
     final commaIndex = sanitized.indexOf(',');
     if (commaIndex >= 0) {
       final rawInt = sanitized.substring(0, commaIndex).replaceAll('.', '');
-      final decPart =
-          sanitized.substring(commaIndex + 1).replaceAll(',', '');
+      final decPart = sanitized.substring(commaIndex + 1).replaceAll(',', '');
       final intPart = formatIntegerInput(rawInt);
       if (decPart.isEmpty) {
         return '$intPart,';

@@ -99,12 +99,8 @@ class OperationalLot {
       notes: clearNotes ? null : (notes ?? this.notes),
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      finalizedAt: clearFinalizedAt
-          ? null
-          : (finalizedAt ?? this.finalizedAt),
-      cancelledAt: clearCancelledAt
-          ? null
-          : (cancelledAt ?? this.cancelledAt),
+      finalizedAt: clearFinalizedAt ? null : (finalizedAt ?? this.finalizedAt),
+      cancelledAt: clearCancelledAt ? null : (cancelledAt ?? this.cancelledAt),
     );
   }
 
@@ -130,19 +126,19 @@ class OperationalLot {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        quoteId,
-        number,
-        status,
-        eventName,
-        clientName,
-        eventDate,
-        venueName,
-        responsibleTeamMemberId,
-        notes,
-        createdAt,
-        updatedAt,
-        finalizedAt,
-        cancelledAt,
-      );
+    id,
+    quoteId,
+    number,
+    status,
+    eventName,
+    clientName,
+    eventDate,
+    venueName,
+    responsibleTeamMemberId,
+    notes,
+    createdAt,
+    updatedAt,
+    finalizedAt,
+    cancelledAt,
+  );
 }

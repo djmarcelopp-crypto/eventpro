@@ -52,19 +52,11 @@ class _QuoteLineItemsSectionState extends State<QuoteLineItemsSection> {
           const SizedBox(height: 8),
           for (var i = 0; i < visibleItems.length; i++) ...[
             if (i > 0)
-              const Divider(
-                height: 1,
-                thickness: 1,
-                color: AppColors.border,
-              ),
+              const Divider(height: 1, thickness: 1, color: AppColors.border),
             QuoteLineItemRow(item: visibleItems[i]),
           ],
           if (shouldCollapse) ...[
-            const Divider(
-              height: 1,
-              thickness: 1,
-              color: AppColors.border,
-            ),
+            const Divider(height: 1, thickness: 1, color: AppColors.border),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
@@ -75,9 +67,7 @@ class _QuoteLineItemsSectionState extends State<QuoteLineItemsSection> {
                 ),
                 onPressed: () => setState(() => _expanded = !_expanded),
                 child: Text(
-                  _expanded
-                      ? 'Mostrar menos'
-                      : 'Mostrar todos os itens',
+                  _expanded ? 'Mostrar menos' : 'Mostrar todos os itens',
                 ),
               ),
             ),
@@ -89,10 +79,7 @@ class _QuoteLineItemsSectionState extends State<QuoteLineItemsSection> {
 }
 
 class QuoteLineItemRow extends StatelessWidget {
-  const QuoteLineItemRow({
-    super.key,
-    required this.item,
-  });
+  const QuoteLineItemRow({super.key, required this.item});
 
   final QuoteLineItem item;
 

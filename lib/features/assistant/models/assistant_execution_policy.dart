@@ -55,7 +55,7 @@ class AssistantExecutionPolicy {
       allowProduction: allowProduction ?? this.allowProduction,
       allowRestrictedQuoteDraftProduction:
           allowRestrictedQuoteDraftProduction ??
-              this.allowRestrictedQuoteDraftProduction,
+          this.allowRestrictedQuoteDraftProduction,
     );
   }
 
@@ -73,11 +73,11 @@ class AssistantExecutionPolicy {
 
   @override
   int get hashCode => Object.hash(
-        Object.hashAll(allowedModes),
-        requireConfirmationForWrites,
-        allowProduction,
-        allowRestrictedQuoteDraftProduction,
-      );
+    Object.hashAll(allowedModes),
+    requireConfirmationForWrites,
+    allowProduction,
+    allowRestrictedQuoteDraftProduction,
+  );
 
   static bool _listEquals(
     List<AssistantExecutionMode> a,

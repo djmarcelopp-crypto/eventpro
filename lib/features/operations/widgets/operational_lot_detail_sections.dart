@@ -16,10 +16,12 @@ import '../models/lot_equipment_item.dart';
 import '../models/lot_equipment_item_operation_result.dart';
 import '../models/lot_movement_kind.dart';
 import '../models/lot_team_member.dart';
+import '../models/operational_lot_status.dart';
 import '../providers/lot_checklist_items_controller.dart';
 import '../providers/lot_children_providers.dart';
 import '../providers/lot_equipment_items_controller.dart';
 import '../providers/lot_movements_provider.dart';
+import '../providers/operational_lot_detail_provider.dart';
 
 /// Shared premium section wrapper: [AppSectionHeader] inside an [AppCard].
 class OperationalLotSectionCard extends StatelessWidget {
@@ -61,9 +63,55 @@ class _EmptySection extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Text(
         message,
-        style: AppTextStyles.caption.copyWith(
-          color: AppColors.secondaryText,
-        ),
+        style: AppTextStyles.caption.copyWith(color: AppColors.secondaryText),
+      ),
+    );
+  }
+}
+
+/// Read-only notice shown on interactive sections when the lot is closed.
+///
+/// It only reflects the state already enforced by the domain (`isLocked` —
+/// finalized/cancelled lots reject any change); the controls stay visible but
+/// disabled so the operator understands *why* they cannot act. No business
+/// rule is defined here.
+class _LockedNotice extends StatelessWidget {
+  const _LockedNotice({super.key, required this.status});
+
+  final OperationalLotStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final isCancelled = status == OperationalLotStatus.cancelled;
+    final color = isCancelled ? AppColors.error : AppColors.warning;
+    final label = isCancelled
+        ? 'LOTE CANCELADO — somente leitura'
+        : 'LOTE FINALIZADO — somente leitura';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.lock_outline_rounded, size: 15, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              label,
+              style: AppTextStyles.caption.copyWith(
+                fontSize: 11,
+                color: color,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.6,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -84,6 +132,8 @@ class OperationalLotEquipmentSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final equipment = ref.watch(lotEquipmentItemsProvider(lotId));
+    final lot = ref.watch(operationalLotDetailProvider(lotId)).value;
+    final locked = lot?.isLocked ?? false;
 
     return OperationalLotSectionCard(
       key: const Key('operational_lot_section_equipment'),
@@ -93,16 +143,24 @@ class OperationalLotEquipmentSection extends ConsumerWidget {
         error: (error, _) => _EmptySection(message: 'Erro: $error'),
         data: (items) {
           if (items.isEmpty) {
-            return const _EmptySection(
-              message: 'Nenhum equipamento previsto.',
-            );
+            return const _EmptySection(message: 'Nenhum equipamento previsto.');
           }
           return Column(
             children: [
+              if (locked) ...[
+                _LockedNotice(
+                  key: const Key('operational_lot_equipment_locked_notice'),
+                  status: lot!.status,
+                ),
+                const SizedBox(height: 12),
+              ],
               for (var i = 0; i < items.length; i++) ...[
-                if (i > 0)
-                  const Divider(height: 1, color: AppColors.border),
-                _EquipmentRow(lotId: lotId, item: items[i]),
+                if (i > 0) const Divider(height: 1, color: AppColors.border),
+                _EquipmentRow(
+                  lotId: lotId,
+                  item: items[i],
+                  enabled: !locked,
+                ),
               ],
             ],
           );
@@ -113,10 +171,19 @@ class OperationalLotEquipmentSection extends ConsumerWidget {
 }
 
 class _EquipmentRow extends ConsumerWidget {
-  const _EquipmentRow({required this.lotId, required this.item});
+  const _EquipmentRow({
+    required this.lotId,
+    required this.item,
+    this.enabled = true,
+  });
 
   final String lotId;
   final LotEquipmentItem item;
+
+  /// When false the lot is closed (finalized/cancelled): the steppers stay
+  /// visible but inert, mirroring the domain rule already enforced by the
+  /// service.
+  final bool enabled;
 
   Future<void> _record(
     BuildContext context,
@@ -125,7 +192,8 @@ class _EquipmentRow extends ConsumerWidget {
   ) async {
     final result = await operation();
     if (!result.isSuccess && context.mounted) {
-      final message = result.message ??
+      final message =
+          result.message ??
           (result.errors.isNotEmpty
               ? result.errors.first
               : 'Não foi possível atualizar a quantidade.');
@@ -181,6 +249,7 @@ class _EquipmentRow extends ConsumerWidget {
               ),
               _QuantityStepper(
                 key: Key('equipment_separation_${item.id}'),
+                enabled: enabled,
                 label: 'SEPARADO',
                 value: separated,
                 color: AppColors.warning,
@@ -203,6 +272,7 @@ class _EquipmentRow extends ConsumerWidget {
               ),
               _QuantityStepper(
                 key: Key('equipment_check_${item.id}'),
+                enabled: enabled,
                 label: 'CONFERIDO',
                 value: checked,
                 color: AppColors.success,
@@ -225,6 +295,7 @@ class _EquipmentRow extends ConsumerWidget {
               ),
               _QuantityStepper(
                 key: Key('equipment_departure_${item.id}'),
+                enabled: enabled,
                 label: 'SAÍDA',
                 value: item.departureQuantity,
                 color: AppColors.primary,
@@ -247,6 +318,7 @@ class _EquipmentRow extends ConsumerWidget {
               ),
               _QuantityStepper(
                 key: Key('equipment_return_${item.id}'),
+                enabled: enabled,
                 label: 'RETORNO',
                 value: item.returnQuantity,
                 color: AppColors.success,
@@ -321,7 +393,11 @@ class _ConferenceStatusChip extends StatelessWidget {
     if (item.checkedQuantity > 0) {
       return (Icons.error_outline_rounded, 'PENDENTE', AppColors.warning);
     }
-    return (Icons.radio_button_unchecked_rounded, 'PENDENTE', AppColors.warning);
+    return (
+      Icons.radio_button_unchecked_rounded,
+      'PENDENTE',
+      AppColors.warning,
+    );
   }
 }
 
@@ -376,6 +452,10 @@ class _QuantityLabel extends StatelessWidget {
 /// [−] [value] [+] compact stepper bound to a [LotEquipmentItemService]
 /// operation. The service enforces the domain rules; the UI only reacts to
 /// its result (invalid attempts surface through [AppSnackbar]).
+///
+/// When [enabled] is false (closed lot) both buttons become inert and the
+/// whole control is visually dimmed — the domain rule is unchanged, the UI
+/// only stops offering an action that would be rejected.
 class _QuantityStepper extends StatelessWidget {
   const _QuantityStepper({
     super.key,
@@ -384,6 +464,7 @@ class _QuantityStepper extends StatelessWidget {
     required this.color,
     required this.onMinus,
     required this.onPlus,
+    this.enabled = true,
   });
 
   final String label;
@@ -391,15 +472,19 @@ class _QuantityStepper extends StatelessWidget {
   final Color color;
   final VoidCallback onMinus;
   final VoidCallback onPlus;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
+    final accent = enabled ? color : AppColors.secondaryText;
+    final accentAlpha = enabled ? 0.3 : 0.18;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
+        color: accent.withValues(alpha: enabled ? 0.08 : 0.05),
         borderRadius: BorderRadius.circular(7),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        border: Border.all(color: accent.withValues(alpha: accentAlpha)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -410,7 +495,7 @@ class _QuantityStepper extends StatelessWidget {
               label,
               style: AppTextStyles.caption.copyWith(
                 fontSize: 10,
-                color: color,
+                color: accent,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.7,
               ),
@@ -419,13 +504,13 @@ class _QuantityStepper extends StatelessWidget {
           const SizedBox(width: 6),
           InkWell(
             key: Key('${_keyTag()}_minus'),
-            onTap: onMinus,
+            onTap: enabled ? onMinus : null,
             borderRadius: const BorderRadius.horizontal(
               left: Radius.circular(6),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-              child: Icon(Icons.remove_rounded, size: 14, color: color),
+              child: Icon(Icons.remove_rounded, size: 14, color: accent),
             ),
           ),
           Container(
@@ -436,19 +521,21 @@ class _QuantityStepper extends StatelessWidget {
               style: AppTextStyles.titleSmall.copyWith(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: AppColors.white,
+                color: enabled
+                    ? AppColors.white
+                    : AppColors.white.withValues(alpha: 0.45),
               ),
             ),
           ),
           InkWell(
             key: Key('${_keyTag()}_plus'),
-            onTap: onPlus,
+            onTap: enabled ? onPlus : null,
             borderRadius: const BorderRadius.horizontal(
               right: Radius.circular(6),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-              child: Icon(Icons.add_rounded, size: 14, color: color),
+              child: Icon(Icons.add_rounded, size: 14, color: accent),
             ),
           ),
         ],
@@ -488,8 +575,7 @@ class OperationalLotTeamSection extends ConsumerWidget {
           return Column(
             children: [
               for (var i = 0; i < members.length; i++) ...[
-                if (i > 0)
-                  const Divider(height: 1, color: AppColors.border),
+                if (i > 0) const Divider(height: 1, color: AppColors.border),
                 _TeamRow(member: members[i]),
               ],
             ],
@@ -623,8 +709,7 @@ class OperationalLotVehiclesSection extends ConsumerWidget {
           return Column(
             children: [
               for (var i = 0; i < vehicles.length; i++) ...[
-                if (i > 0)
-                  const Divider(height: 1, color: AppColors.border),
+                if (i > 0) const Divider(height: 1, color: AppColors.border),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Row(
@@ -688,8 +773,9 @@ class _PlannedWindow extends StatelessWidget {
     final departureText = departure == null
         ? '–'
         : 'Saída ${_formatDateTime(departure!)}';
-    final returnText =
-        returnAt == null ? '–' : 'Retorno ${_formatDateTime(returnAt!)}';
+    final returnText = returnAt == null
+        ? '–'
+        : 'Retorno ${_formatDateTime(returnAt!)}';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -726,6 +812,8 @@ class OperationalLotChecklistSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final checklist = ref.watch(lotChecklistItemsProvider(lotId));
+    final lot = ref.watch(operationalLotDetailProvider(lotId)).value;
+    final locked = lot?.isLocked ?? false;
 
     return OperationalLotSectionCard(
       key: const Key('operational_lot_section_checklist'),
@@ -735,9 +823,7 @@ class OperationalLotChecklistSection extends ConsumerWidget {
         error: (error, _) => _EmptySection(message: 'Erro: $error'),
         data: (items) {
           if (items.isEmpty) {
-            return const _EmptySection(
-              message: 'Nenhum item de checklist.',
-            );
+            return const _EmptySection(message: 'Nenhum item de checklist.');
           }
           final done = items.where((item) => item.isDone).length;
           final grouped = <LotChecklistCategory, List<LotChecklistItem>>{};
@@ -748,6 +834,13 @@ class OperationalLotChecklistSection extends ConsumerWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (locked) ...[
+                _LockedNotice(
+                  key: const Key('operational_lot_checklist_locked_notice'),
+                  status: lot!.status,
+                ),
+                const SizedBox(height: 12),
+              ],
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
@@ -785,7 +878,11 @@ class OperationalLotChecklistSection extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   for (final item in categoryItems)
-                    _ChecklistItemRow(lotId: lotId, item: item),
+                    _ChecklistItemRow(
+                      lotId: lotId,
+                      item: item,
+                      enabled: !locked,
+                    ),
                 ],
             ],
           );
@@ -796,10 +893,18 @@ class OperationalLotChecklistSection extends ConsumerWidget {
 }
 
 class _ChecklistItemRow extends ConsumerWidget {
-  const _ChecklistItemRow({required this.lotId, required this.item});
+  const _ChecklistItemRow({
+    required this.lotId,
+    required this.item,
+    this.enabled = true,
+  });
 
   final String lotId;
   final LotChecklistItem item;
+
+  /// When false the lot is closed (finalized/cancelled): the row stays
+  /// visible but is not tappable.
+  final bool enabled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -808,19 +913,24 @@ class _ChecklistItemRow extends ConsumerWidget {
 
     return InkWell(
       key: Key('checklist_item_${item.id}'),
-      onTap: () async {
-        final notifier = ref.read(lotChecklistItemsProvider(lotId).notifier);
-        final result = isDone
-            ? await notifier.markUndone(itemId: item.id)
-            : await notifier.markDone(itemId: item.id);
-        if (!result.isSuccess && context.mounted) {
-          final message = result.message ??
-              (result.errors.isNotEmpty
-                  ? result.errors.first
-                  : 'Não foi possível atualizar o checklist.');
-          AppSnackbar.error(message);
-        }
-      },
+      onTap: enabled
+          ? () async {
+              final notifier = ref.read(
+                lotChecklistItemsProvider(lotId).notifier,
+              );
+              final result = isDone
+                  ? await notifier.markUndone(itemId: item.id)
+                  : await notifier.markDone(itemId: item.id);
+              if (!result.isSuccess && context.mounted) {
+                final message =
+                    result.message ??
+                    (result.errors.isNotEmpty
+                        ? result.errors.first
+                        : 'Não foi possível atualizar o checklist.');
+                AppSnackbar.error(message);
+              }
+            }
+          : null,
       borderRadius: BorderRadius.circular(6),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
@@ -841,7 +951,9 @@ class _ChecklistItemRow extends ConsumerWidget {
                 style: AppTextStyles.bodyMedium.copyWith(
                   color: isDone
                       ? AppColors.white.withValues(alpha: 0.7)
-                      : AppColors.mutedWhite,
+                      : AppColors.mutedWhite.withValues(
+                          alpha: enabled ? 1 : 0.5,
+                        ),
                   decoration: isDone ? TextDecoration.lineThrough : null,
                   decorationColor: AppColors.white.withValues(alpha: 0.4),
                 ),
@@ -904,8 +1016,7 @@ class OperationalLotMovementsSection extends ConsumerWidget {
           return Column(
             children: [
               for (var i = 0; i < movements.length; i++) ...[
-                if (i > 0)
-                  const Divider(height: 1, color: AppColors.border),
+                if (i > 0) const Divider(height: 1, color: AppColors.border),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Row(
@@ -916,8 +1027,9 @@ class OperationalLotMovementsSection extends ConsumerWidget {
                         height: 26,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: _kindColor(movements[i].kind)
-                              .withValues(alpha: 0.12),
+                          color: _kindColor(
+                            movements[i].kind,
+                          ).withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(7),
                         ),
                         child: Icon(

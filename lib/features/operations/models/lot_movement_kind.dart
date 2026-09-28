@@ -17,10 +17,10 @@ enum LotMovementKind {
 
 extension LotMovementKindLabels on LotMovementKind {
   String get label => switch (this) {
-        LotMovementKind.departure => 'Saída',
-        LotMovementKind.arrival => 'Chegada',
-        LotMovementKind.returning => 'Retorno',
-      };
+    LotMovementKind.departure => 'Saída',
+    LotMovementKind.arrival => 'Chegada',
+    LotMovementKind.returning => 'Retorno',
+  };
 
   static LotMovementKind? fromNameOrNull(String? name) {
     if (name == null || name.isEmpty) {

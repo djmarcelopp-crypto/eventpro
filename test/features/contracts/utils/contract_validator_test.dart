@@ -13,14 +13,11 @@ void main() {
         contractNumber: ' ',
       );
       expect(result.isValid, isFalse);
-      expect(
-        result.errors,
-        [
-          ContractValidator.quoteIdRequiredError,
-          ContractValidator.contractNumberRequiredError,
-          ContractValidator.statusRequiredError,
-        ],
-      );
+      expect(result.errors, [
+        ContractValidator.quoteIdRequiredError,
+        ContractValidator.contractNumberRequiredError,
+        ContractValidator.statusRequiredError,
+      ]);
     });
 
     test('accepts valid contract', () {

@@ -48,7 +48,8 @@ void main() {
       PlayEvidenceExplorerStatus status = PlayEvidenceExplorerStatus.available,
       List<PlayEvidenceItem> items = const [],
     }) {
-      final bundle = status == PlayEvidenceExplorerStatus.noEvidence && items.isEmpty
+      final bundle =
+          status == PlayEvidenceExplorerStatus.noEvidence && items.isEmpty
           ? null
           : PlayEvidenceBundle(
               id: 'peb|1',
@@ -92,7 +93,8 @@ void main() {
     }
 
     PlayEvidenceItem evidenceItem({
-      PlayEvidenceAvailability availability = PlayEvidenceAvailability.available,
+      PlayEvidenceAvailability availability =
+          PlayEvidenceAvailability.available,
       PlayEvidenceClassification classification =
           PlayEvidenceClassification.fact,
       String description = 'IGNORED DESCRIPTION',
@@ -204,222 +206,503 @@ void main() {
     );
 
     test('1 insufficient_context maps to provideEventContext', () {
-      final r = compose(input(bp: blueprint(limitations: const [
-        PlayResponseLimitation(
-          id: 'lim|1',
-          code: 'insufficient_context',
-          message: 'ANY TEXT IGNORED',
+      final r = compose(
+        input(
+          bp: blueprint(
+            limitations: const [
+              PlayResponseLimitation(
+                id: 'lim|1',
+                code: 'insufficient_context',
+                message: 'ANY TEXT IGNORED',
+              ),
+            ],
+          ),
         ),
-      ])));
-      expect(r.followUps!.items.single.kind, PlayGuidedFollowUpKind.provideEventContext);
+      );
+      expect(
+        r.followUps!.items.single.kind,
+        PlayGuidedFollowUpKind.provideEventContext,
+      );
     });
     test('2 timeline_unavailable maps to specifyTimelineScope', () {
-      final r = compose(input(bp: blueprint(limitations: const [
-        PlayResponseLimitation(id: 'lim|1', code: 'timeline_unavailable', message: 'X'),
-      ])));
-      expect(r.followUps!.items.single.kind, PlayGuidedFollowUpKind.specifyTimelineScope);
+      final r = compose(
+        input(
+          bp: blueprint(
+            limitations: const [
+              PlayResponseLimitation(
+                id: 'lim|1',
+                code: 'timeline_unavailable',
+                message: 'X',
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(
+        r.followUps!.items.single.kind,
+        PlayGuidedFollowUpKind.specifyTimelineScope,
+      );
     });
     test('3 insights_unavailable maps to chooseModulesToCompare', () {
-      final r = compose(input(bp: blueprint(limitations: const [
-        PlayResponseLimitation(id: 'lim|1', code: 'insights_unavailable', message: 'X'),
-      ])));
-      expect(r.followUps!.items.single.kind, PlayGuidedFollowUpKind.chooseModulesToCompare);
+      final r = compose(
+        input(
+          bp: blueprint(
+            limitations: const [
+              PlayResponseLimitation(
+                id: 'lim|1',
+                code: 'insights_unavailable',
+                message: 'X',
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(
+        r.followUps!.items.single.kind,
+        PlayGuidedFollowUpKind.chooseModulesToCompare,
+      );
     });
     test('4 unknown limitation creates no follow-up', () {
-      final r = compose(input(bp: blueprint(limitations: const [
-        PlayResponseLimitation(id: 'lim|1', code: 'unknown', message: 'X'),
-      ])));
+      final r = compose(
+        input(
+          bp: blueprint(
+            limitations: const [
+              PlayResponseLimitation(
+                id: 'lim|1',
+                code: 'unknown',
+                message: 'X',
+              ),
+            ],
+          ),
+        ),
+      );
       expect(r.status, PlayGuidedFollowUpsStatus.noFollowUps);
     });
     test('5 unavailable evidence maps to clarifyEvidenceSource', () {
-      final r = compose(input(ev: evidence(items: [
-        evidenceItem(availability: PlayEvidenceAvailability.unavailable),
-      ])));
-      expect(r.followUps!.items.single.kind, PlayGuidedFollowUpKind.clarifyEvidenceSource);
+      final r = compose(
+        input(
+          ev: evidence(
+            items: [
+              evidenceItem(availability: PlayEvidenceAvailability.unavailable),
+            ],
+          ),
+        ),
+      );
+      expect(
+        r.followUps!.items.single.kind,
+        PlayGuidedFollowUpKind.clarifyEvidenceSource,
+      );
     });
     test('6 unclassified evidence maps to requestSupportingInformation', () {
-      final r = compose(input(ev: evidence(items: [
-        evidenceItem(classification: PlayEvidenceClassification.unclassified),
-      ])));
-      expect(r.followUps!.items.single.kind, PlayGuidedFollowUpKind.requestSupportingInformation);
+      final r = compose(
+        input(
+          ev: evidence(
+            items: [
+              evidenceItem(
+                classification: PlayEvidenceClassification.unclassified,
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(
+        r.followUps!.items.single.kind,
+        PlayGuidedFollowUpKind.requestSupportingInformation,
+      );
     });
     test('7 unsupported brief maps to requestSupportingInformation', () {
-      final r = compose(input(db: brief(coverage: PlayDecisionBriefCoverage.unsupported)));
-      expect(r.followUps!.items.single.kind, PlayGuidedFollowUpKind.requestSupportingInformation);
+      final r = compose(
+        input(db: brief(coverage: PlayDecisionBriefCoverage.unsupported)),
+      );
+      expect(
+        r.followUps!.items.single.kind,
+        PlayGuidedFollowUpKind.requestSupportingInformation,
+      );
     });
     test('8 partial brief maps to narrowDecisionScope', () {
-      final r = compose(input(db: brief(coverage: PlayDecisionBriefCoverage.partiallySupported)));
-      expect(r.followUps!.items.single.kind, PlayGuidedFollowUpKind.narrowDecisionScope);
+      final r = compose(
+        input(
+          db: brief(coverage: PlayDecisionBriefCoverage.partiallySupported),
+        ),
+      );
+      expect(
+        r.followUps!.items.single.kind,
+        PlayGuidedFollowUpKind.narrowDecisionScope,
+      );
     });
     test('9 unsupported brief item maps to requestSupportingInformation', () {
-      final r = compose(input(db: brief(items: [briefItem(PlayDecisionBriefCoverage.unsupported)])));
-      expect(r.followUps!.items.single.kind, PlayGuidedFollowUpKind.requestSupportingInformation);
+      final r = compose(
+        input(
+          db: brief(items: [briefItem(PlayDecisionBriefCoverage.unsupported)]),
+        ),
+      );
+      expect(
+        r.followUps!.items.single.kind,
+        PlayGuidedFollowUpKind.requestSupportingInformation,
+      );
     });
     test('10 partial brief item maps to narrowDecisionScope', () {
-      final r = compose(input(db: brief(items: [briefItem(PlayDecisionBriefCoverage.partiallySupported)])));
-      expect(r.followUps!.items.single.kind, PlayGuidedFollowUpKind.narrowDecisionScope);
+      final r = compose(
+        input(
+          db: brief(
+            items: [briefItem(PlayDecisionBriefCoverage.partiallySupported)],
+          ),
+        ),
+      );
+      expect(
+        r.followUps!.items.single.kind,
+        PlayGuidedFollowUpKind.narrowDecisionScope,
+      );
     });
     test('11 noEvidence requires another usable source', () {
-      final r = compose(input(ev: evidence(status: PlayEvidenceExplorerStatus.noEvidence)));
+      final r = compose(
+        input(ev: evidence(status: PlayEvidenceExplorerStatus.noEvidence)),
+      );
       expect(r.status, PlayGuidedFollowUpsStatus.noFollowUps);
     });
     test('12 noEvidence with blueprint maps to clarifyEvidenceSource', () {
-      final r = compose(input(
-        bp: blueprint(items: 1),
-        ev: evidence(status: PlayEvidenceExplorerStatus.noEvidence),
-      ));
-      expect(r.followUps!.items.map((i) => i.kind), contains(PlayGuidedFollowUpKind.clarifyEvidenceSource));
+      final r = compose(
+        input(
+          bp: blueprint(items: 1),
+          ev: evidence(status: PlayEvidenceExplorerStatus.noEvidence),
+        ),
+      );
+      expect(
+        r.followUps!.items.map((i) => i.kind),
+        contains(PlayGuidedFollowUpKind.clarifyEvidenceSource),
+      );
     });
     test('13 noEvidence with brief maps to clarifyEvidenceSource', () {
-      final r = compose(input(
-        db: brief(),
-        ev: evidence(status: PlayEvidenceExplorerStatus.noEvidence),
-      ));
-      expect(r.followUps!.items.map((i) => i.kind), contains(PlayGuidedFollowUpKind.clarifyEvidenceSource));
+      final r = compose(
+        input(
+          db: brief(),
+          ev: evidence(status: PlayEvidenceExplorerStatus.noEvidence),
+        ),
+      );
+      expect(
+        r.followUps!.items.map((i) => i.kind),
+        contains(PlayGuidedFollowUpKind.clarifyEvidenceSource),
+      );
     });
     test('14 unavailable and noEvidence use same evidence kind', () {
-      final r = compose(input(bp: blueprint(items: 1), ev: evidence(
-        status: PlayEvidenceExplorerStatus.noEvidence,
-      )));
-      expect(r.followUps!.items.single.kind, PlayGuidedFollowUpKind.clarifyEvidenceSource);
+      final r = compose(
+        input(
+          bp: blueprint(items: 1),
+          ev: evidence(status: PlayEvidenceExplorerStatus.noEvidence),
+        ),
+      );
+      expect(
+        r.followUps!.items.single.kind,
+        PlayGuidedFollowUpKind.clarifyEvidenceSource,
+      );
     });
     test('15 G5 and G7 merge triggers', () {
-      final r = compose(input(
-        db: brief(
-          coverage: PlayDecisionBriefCoverage.unsupported,
-          items: [briefItem(PlayDecisionBriefCoverage.unsupported)],
-        ),
-        ev: evidence(items: [
-          evidenceItem(
-            classification: PlayEvidenceClassification.unclassified,
+      final r = compose(
+        input(
+          db: brief(
+            coverage: PlayDecisionBriefCoverage.unsupported,
+            items: [briefItem(PlayDecisionBriefCoverage.unsupported)],
           ),
-        ]),
-      ));
-      expect(r.followUps!.items.single.triggers.length, greaterThanOrEqualTo(2));
+          ev: evidence(
+            items: [
+              evidenceItem(
+                classification: PlayEvidenceClassification.unclassified,
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(
+        r.followUps!.items.single.triggers.length,
+        greaterThanOrEqualTo(2),
+      );
     });
     test('16 duplicate collapse is recorded', () {
-      final r = compose(input(db: brief(
-        coverage: PlayDecisionBriefCoverage.unsupported,
-        items: [briefItem(PlayDecisionBriefCoverage.unsupported)],
-      )));
+      final r = compose(
+        input(
+          db: brief(
+            coverage: PlayDecisionBriefCoverage.unsupported,
+            items: [briefItem(PlayDecisionBriefCoverage.unsupported)],
+          ),
+        ),
+      );
       expect(r.followUps!.duplicatesCollapsed, greaterThan(0));
     });
     test('17 priority order favors limitation context', () {
-      final r = compose(input(
-        bp: blueprint(limitations: const [
-          PlayResponseLimitation(id: 'lim|1', code: 'insufficient_context', message: 'X'),
-        ]),
-        ev: evidence(items: [evidenceItem(availability: PlayEvidenceAvailability.unavailable)]),
-      ));
-      expect(r.followUps!.items.first.kind, PlayGuidedFollowUpKind.provideEventContext);
+      final r = compose(
+        input(
+          bp: blueprint(
+            limitations: const [
+              PlayResponseLimitation(
+                id: 'lim|1',
+                code: 'insufficient_context',
+                message: 'X',
+              ),
+            ],
+          ),
+          ev: evidence(
+            items: [
+              evidenceItem(availability: PlayEvidenceAvailability.unavailable),
+            ],
+          ),
+        ),
+      );
+      expect(
+        r.followUps!.items.first.kind,
+        PlayGuidedFollowUpKind.provideEventContext,
+      );
     });
     test('18 follow-ups cap at three', () {
-      final r = compose(input(
-        bp: blueprint(limitations: const [
-          PlayResponseLimitation(id: 'a', code: 'insufficient_context', message: 'X'),
-          PlayResponseLimitation(id: 'b', code: 'timeline_unavailable', message: 'X'),
-          PlayResponseLimitation(id: 'c', code: 'insights_unavailable', message: 'X'),
-        ]),
-        ev: evidence(items: [
-          evidenceItem(availability: PlayEvidenceAvailability.unavailable),
-          evidenceItem(classification: PlayEvidenceClassification.unclassified),
-        ]),
-        db: brief(coverage: PlayDecisionBriefCoverage.partiallySupported),
-      ));
+      final r = compose(
+        input(
+          bp: blueprint(
+            limitations: const [
+              PlayResponseLimitation(
+                id: 'a',
+                code: 'insufficient_context',
+                message: 'X',
+              ),
+              PlayResponseLimitation(
+                id: 'b',
+                code: 'timeline_unavailable',
+                message: 'X',
+              ),
+              PlayResponseLimitation(
+                id: 'c',
+                code: 'insights_unavailable',
+                message: 'X',
+              ),
+            ],
+          ),
+          ev: evidence(
+            items: [
+              evidenceItem(availability: PlayEvidenceAvailability.unavailable),
+              evidenceItem(
+                classification: PlayEvidenceClassification.unclassified,
+              ),
+            ],
+          ),
+          db: brief(coverage: PlayDecisionBriefCoverage.partiallySupported),
+        ),
+      );
       expect(r.followUps!.items.length, 3);
       expect(r.followUps!.limited, isTrue);
     });
-    test('19 exact catalog text for provide context', () => expect(
-      PlayGuidedFollowUpCatalog.textOf(PlayGuidedFollowUpKind.provideEventContext),
-      'Quais são o evento, a data e o cliente que devo considerar nesta consulta?',
-    ));
-    test('20 exact catalog text for timeline', () => expect(
-      PlayGuidedFollowUpCatalog.textOf(PlayGuidedFollowUpKind.specifyTimelineScope),
-      'Qual período, agenda ou marcos você quer que eu analise?',
-    ));
-    test('21 exact catalog text for modules', () => expect(
-      PlayGuidedFollowUpCatalog.textOf(PlayGuidedFollowUpKind.chooseModulesToCompare),
-      'Quais áreas ou módulos você quer comparar nesta consulta?',
-    ));
-    test('22 exact catalog text for evidence', () => expect(
-      PlayGuidedFollowUpCatalog.textOf(PlayGuidedFollowUpKind.clarifyEvidenceSource),
-      'Qual informação ou fonte está faltando para eu continuar com evidências?',
-    ));
-    test('23 exact catalog text for support', () => expect(
-      PlayGuidedFollowUpCatalog.textOf(PlayGuidedFollowUpKind.requestSupportingInformation),
-      'Quais informações adicionais posso usar para sustentar melhor esta análise?',
-    ));
-    test('24 exact catalog text for scope', () => expect(
-      PlayGuidedFollowUpCatalog.textOf(PlayGuidedFollowUpKind.narrowDecisionScope),
-      'Qual decisão ou parte do resumo você quer priorizar agora?',
-    ));
+    test(
+      '19 exact catalog text for provide context',
+      () => expect(
+        PlayGuidedFollowUpCatalog.textOf(
+          PlayGuidedFollowUpKind.provideEventContext,
+        ),
+        'Quais são o evento, a data e o cliente que devo considerar nesta consulta?',
+      ),
+    );
+    test(
+      '20 exact catalog text for timeline',
+      () => expect(
+        PlayGuidedFollowUpCatalog.textOf(
+          PlayGuidedFollowUpKind.specifyTimelineScope,
+        ),
+        'Qual período, agenda ou marcos você quer que eu analise?',
+      ),
+    );
+    test(
+      '21 exact catalog text for modules',
+      () => expect(
+        PlayGuidedFollowUpCatalog.textOf(
+          PlayGuidedFollowUpKind.chooseModulesToCompare,
+        ),
+        'Quais áreas ou módulos você quer comparar nesta consulta?',
+      ),
+    );
+    test(
+      '22 exact catalog text for evidence',
+      () => expect(
+        PlayGuidedFollowUpCatalog.textOf(
+          PlayGuidedFollowUpKind.clarifyEvidenceSource,
+        ),
+        'Qual informação ou fonte está faltando para eu continuar com evidências?',
+      ),
+    );
+    test(
+      '23 exact catalog text for support',
+      () => expect(
+        PlayGuidedFollowUpCatalog.textOf(
+          PlayGuidedFollowUpKind.requestSupportingInformation,
+        ),
+        'Quais informações adicionais posso usar para sustentar melhor esta análise?',
+      ),
+    );
+    test(
+      '24 exact catalog text for scope',
+      () => expect(
+        PlayGuidedFollowUpCatalog.textOf(
+          PlayGuidedFollowUpKind.narrowDecisionScope,
+        ),
+        'Qual decisão ou parte do resumo você quer priorizar agora?',
+      ),
+    );
     test('25 capability disabled takes precedence', () {
-      final r = compose(const PlayGuidedFollowUpsInput(messageId: 'p-1'), enabled: false);
+      final r = compose(
+        const PlayGuidedFollowUpsInput(messageId: 'p-1'),
+        enabled: false,
+      );
       expect(r.status, PlayGuidedFollowUpsStatus.capabilityDisabled);
     });
     test('26 empty input has unavailable prerequisites', () {
-      expect(compose(const PlayGuidedFollowUpsInput(messageId: 'p-1')).status,
-          PlayGuidedFollowUpsStatus.prerequisitesUnavailable);
+      expect(
+        compose(const PlayGuidedFollowUpsInput(messageId: 'p-1')).status,
+        PlayGuidedFollowUpsStatus.prerequisitesUnavailable,
+      );
     });
     test('27 empty blueprint is not usable', () {
       expect(input(bp: blueprint()).hasUsableBlueprint, isFalse);
     });
     test('28 limitations make blueprint usable', () {
-      expect(input(bp: blueprint(limitations: const [
-        PlayResponseLimitation(id: 'lim|1', code: 'unknown', message: 'X'),
-      ])).hasUsableBlueprint, isTrue);
+      expect(
+        input(
+          bp: blueprint(
+            limitations: const [
+              PlayResponseLimitation(
+                id: 'lim|1',
+                code: 'unknown',
+                message: 'X',
+              ),
+            ],
+          ),
+        ).hasUsableBlueprint,
+        isTrue,
+      );
     });
-    test('29 items make blueprint usable', () => expect(input(bp: blueprint(items: 1)).hasUsableBlueprint, isTrue));
-    test('30 evidence disabled is unusable', () => expect(
-      input(ev: evidence(status: PlayEvidenceExplorerStatus.capabilityDisabled)).hasUsableEvidence, isFalse,
-    ));
-    test('31 evidence fallback is unusable', () => expect(
-      input(ev: evidence(status: PlayEvidenceExplorerStatus.internalFallback)).hasUsableEvidence, isFalse,
-    ));
+    test(
+      '29 items make blueprint usable',
+      () => expect(input(bp: blueprint(items: 1)).hasUsableBlueprint, isTrue),
+    );
+    test(
+      '30 evidence disabled is unusable',
+      () => expect(
+        input(
+          ev: evidence(status: PlayEvidenceExplorerStatus.capabilityDisabled),
+        ).hasUsableEvidence,
+        isFalse,
+      ),
+    );
+    test(
+      '31 evidence fallback is unusable',
+      () => expect(
+        input(
+          ev: evidence(status: PlayEvidenceExplorerStatus.internalFallback),
+        ).hasUsableEvidence,
+        isFalse,
+      ),
+    );
     test('32 available evidence needs bundle', () {
       const result = PlayEvidenceExplorerResult(
         status: PlayEvidenceExplorerStatus.available,
         observation: PlayEvidenceExplorerObservation(
-          evidenceBundlesBuilt: 0, evidenceGroupsBuilt: 0, evidenceItemsBuilt: 0,
-          duplicateEvidenceCollapsed: 0, linkIntentsEmitted: 0, unavailableSources: 0, evidenceFallbacks: 0,
+          evidenceBundlesBuilt: 0,
+          evidenceGroupsBuilt: 0,
+          evidenceItemsBuilt: 0,
+          duplicateEvidenceCollapsed: 0,
+          linkIntentsEmitted: 0,
+          unavailableSources: 0,
+          evidenceFallbacks: 0,
         ),
       );
       expect(input(ev: result).hasUsableEvidence, isFalse);
     });
-    test('33 partial evidence with bundle is usable', () => expect(
-      input(ev: evidence(status: PlayEvidenceExplorerStatus.partial)).hasUsableEvidence, isTrue,
-    ));
-    test('34 noBrief without brief is unreadable', () => expect(
-      input(db: brief(status: PlayDecisionBriefStatus.noBrief, present: false)).hasReadableDecisionBrief, isFalse,
-    ));
-    test('35 noBrief with aligned brief is readable', () => expect(
-      input(db: brief(status: PlayDecisionBriefStatus.noBrief)).hasReadableDecisionBrief, isTrue,
-    ));
-    test('36 available without brief is unreadable', () => expect(
-      input(db: brief(present: false)).hasReadableDecisionBrief, isFalse,
-    ));
-    test('37 partial with aligned brief is readable', () => expect(
-      input(db: brief(status: PlayDecisionBriefStatus.partial)).hasReadableDecisionBrief, isTrue,
-    ));
-    test('38 decision brief disabled is unreadable', () => expect(
-      input(db: brief(status: PlayDecisionBriefStatus.capabilityDisabled)).hasReadableDecisionBrief, isFalse,
-    ));
-    test('39 decision brief fallback is unreadable', () => expect(
-      input(db: brief(status: PlayDecisionBriefStatus.internalFallback)).hasReadableDecisionBrief, isFalse,
-    ));
+    test(
+      '33 partial evidence with bundle is usable',
+      () => expect(
+        input(
+          ev: evidence(status: PlayEvidenceExplorerStatus.partial),
+        ).hasUsableEvidence,
+        isTrue,
+      ),
+    );
+    test(
+      '34 noBrief without brief is unreadable',
+      () => expect(
+        input(
+          db: brief(status: PlayDecisionBriefStatus.noBrief, present: false),
+        ).hasReadableDecisionBrief,
+        isFalse,
+      ),
+    );
+    test(
+      '35 noBrief with aligned brief is readable',
+      () => expect(
+        input(
+          db: brief(status: PlayDecisionBriefStatus.noBrief),
+        ).hasReadableDecisionBrief,
+        isTrue,
+      ),
+    );
+    test(
+      '36 available without brief is unreadable',
+      () => expect(
+        input(db: brief(present: false)).hasReadableDecisionBrief,
+        isFalse,
+      ),
+    );
+    test(
+      '37 partial with aligned brief is readable',
+      () => expect(
+        input(
+          db: brief(status: PlayDecisionBriefStatus.partial),
+        ).hasReadableDecisionBrief,
+        isTrue,
+      ),
+    );
+    test(
+      '38 decision brief disabled is unreadable',
+      () => expect(
+        input(
+          db: brief(status: PlayDecisionBriefStatus.capabilityDisabled),
+        ).hasReadableDecisionBrief,
+        isFalse,
+      ),
+    );
+    test(
+      '39 decision brief fallback is unreadable',
+      () => expect(
+        input(
+          db: brief(status: PlayDecisionBriefStatus.internalFallback),
+        ).hasReadableDecisionBrief,
+        isFalse,
+      ),
+    );
     test('50 supported coverage suppresses only coverage triggers', () {
-      final r = compose(input(
-        bp: blueprint(limitations: const [
-          PlayResponseLimitation(id: 'a', code: 'insufficient_context', message: 'X'),
+      final r = compose(
+        input(
+          bp: blueprint(
+            limitations: const [
+              PlayResponseLimitation(
+                id: 'a',
+                code: 'insufficient_context',
+                message: 'X',
+              ),
+            ],
+          ),
+          ev: evidence(
+            items: [
+              evidenceItem(availability: PlayEvidenceAvailability.unavailable),
+            ],
+          ),
+          db: brief(),
+        ),
+      );
+      expect(
+        r.followUps!.items.map((i) => i.kind),
+        containsAll([
+          PlayGuidedFollowUpKind.provideEventContext,
+          PlayGuidedFollowUpKind.clarifyEvidenceSource,
         ]),
-        ev: evidence(items: [evidenceItem(availability: PlayEvidenceAvailability.unavailable)]),
-        db: brief(),
-      ));
-      expect(r.followUps!.items.map((i) => i.kind), containsAll([
-        PlayGuidedFollowUpKind.provideEventContext,
-        PlayGuidedFollowUpKind.clarifyEvidenceSource,
-      ]));
-      expect(r.followUps!.items.map((i) => i.kind), isNot(contains(PlayGuidedFollowUpKind.requestSupportingInformation)));
+      );
+      expect(
+        r.followUps!.items.map((i) => i.kind),
+        isNot(contains(PlayGuidedFollowUpKind.requestSupportingInformation)),
+      );
     });
     test('51 supported coverage suppresses partial scope trigger', () {
       final r = compose(input(db: brief()));
@@ -430,7 +713,10 @@ void main() {
       expect(r.status, PlayGuidedFollowUpsStatus.noFollowUps);
     });
     test('53 engine exception becomes internal fallback', () {
-      final r = compose(input(bp: blueprint(items: 1)), engine: _ThrowingEngine());
+      final r = compose(
+        input(bp: blueprint(items: 1)),
+        engine: _ThrowingEngine(),
+      );
       expect(r.status, PlayGuidedFollowUpsStatus.internalFallback);
       expect(r.observation.guidedFollowUpFallbacks, 1);
     });
@@ -442,9 +728,19 @@ void main() {
       expect(map['altersDecisionBrief'], isFalse);
     });
     test('57 generated id uses pgf hexadecimal format', () {
-      final id = compose(input(bp: blueprint(limitations: const [
-        PlayResponseLimitation(id: 'a', code: 'insufficient_context', message: 'X'),
-      ]))).followUps!.items.single.id;
+      final id = compose(
+        input(
+          bp: blueprint(
+            limitations: const [
+              PlayResponseLimitation(
+                id: 'a',
+                code: 'insufficient_context',
+                message: 'X',
+              ),
+            ],
+          ),
+        ),
+      ).followUps!.items.single.id;
       expect(id, matches(RegExp(r'^pgf\|[0-9a-f]{16}$')));
     });
     test('58 generated id is stable', () {
@@ -453,46 +749,118 @@ void main() {
       expect(a!.id, b!.id);
     });
     test('59 generated id includes trigger material', () {
-      final a = compose(input(bp: blueprint(limitations: const [
-        PlayResponseLimitation(id: 'a', code: 'insufficient_context', message: 'X'),
-      ]))).followUps!.items.single.id;
-      final b = compose(input(bp: blueprint(limitations: const [
-        PlayResponseLimitation(id: 'b', code: 'timeline_unavailable', message: 'X'),
-      ]))).followUps!.items.single.id;
+      final a = compose(
+        input(
+          bp: blueprint(
+            limitations: const [
+              PlayResponseLimitation(
+                id: 'a',
+                code: 'insufficient_context',
+                message: 'X',
+              ),
+            ],
+          ),
+        ),
+      ).followUps!.items.single.id;
+      final b = compose(
+        input(
+          bp: blueprint(
+            limitations: const [
+              PlayResponseLimitation(
+                id: 'b',
+                code: 'timeline_unavailable',
+                message: 'X',
+              ),
+            ],
+          ),
+        ),
+      ).followUps!.items.single.id;
       expect(a, isNot(b));
     });
     test('61 mismatched evidence messageId fails whole composition', () {
-      final r = compose(input(bp: blueprint(items: 1), ev: evidence(messageId: 'p-other')));
+      final r = compose(
+        input(
+          bp: blueprint(items: 1),
+          ev: evidence(messageId: 'p-other'),
+        ),
+      );
       expect(r.status, PlayGuidedFollowUpsStatus.prerequisitesUnavailable);
       expect(r.followUps, isNull);
     });
     test('62 mismatched brief messageId fails whole composition', () {
-      final r = compose(input(bp: blueprint(items: 1), db: brief(messageId: 'p-other')));
+      final r = compose(
+        input(
+          bp: blueprint(items: 1),
+          db: brief(messageId: 'p-other'),
+        ),
+      );
       expect(r.status, PlayGuidedFollowUpsStatus.prerequisitesUnavailable);
     });
-    test('63 bilateral evidence correlation conflict fails whole composition', () {
-      final r = compose(input(bp: blueprint(items: 1), ev: evidence(correlationId: 'other')));
-      expect(r.status, PlayGuidedFollowUpsStatus.prerequisitesUnavailable);
-    });
+    test(
+      '63 bilateral evidence correlation conflict fails whole composition',
+      () {
+        final r = compose(
+          input(
+            bp: blueprint(items: 1),
+            ev: evidence(correlationId: 'other'),
+          ),
+        );
+        expect(r.status, PlayGuidedFollowUpsStatus.prerequisitesUnavailable);
+      },
+    );
     test('64 bilateral brief correlation conflict fails whole composition', () {
-      final r = compose(input(bp: blueprint(items: 1), db: brief(correlationId: 'other')));
+      final r = compose(
+        input(
+          bp: blueprint(items: 1),
+          db: brief(correlationId: 'other'),
+        ),
+      );
       expect(r.status, PlayGuidedFollowUpsStatus.prerequisitesUnavailable);
     });
     test('65 no input correlation does not conflict', () {
-      final r = compose(input(bp: blueprint(items: 1), ev: evidence(correlationId: 'other'), correlationId: null));
+      final r = compose(
+        input(
+          bp: blueprint(items: 1),
+          ev: evidence(correlationId: 'other'),
+          correlationId: null,
+        ),
+      );
       expect(r.status, PlayGuidedFollowUpsStatus.noFollowUps);
     });
-    test('66 message content changes do not alter trigger copy or priority', () {
-      final a = compose(input(bp: blueprint(limitations: const [
-        PlayResponseLimitation(id: 'lim|1', code: 'insufficient_context', message: 'FIRST SECRET'),
-      ]))).followUps!.items.single;
-      final b = compose(input(bp: blueprint(limitations: const [
-        PlayResponseLimitation(id: 'lim|1', code: 'insufficient_context', message: 'SECOND SECRET'),
-      ]))).followUps!.items.single;
-      expect(a.text, b.text);
-      expect(a.priorityRank, b.priorityRank);
-      expect(a.id, b.id);
-    });
+    test(
+      '66 message content changes do not alter trigger copy or priority',
+      () {
+        final a = compose(
+          input(
+            bp: blueprint(
+              limitations: const [
+                PlayResponseLimitation(
+                  id: 'lim|1',
+                  code: 'insufficient_context',
+                  message: 'FIRST SECRET',
+                ),
+              ],
+            ),
+          ),
+        ).followUps!.items.single;
+        final b = compose(
+          input(
+            bp: blueprint(
+              limitations: const [
+                PlayResponseLimitation(
+                  id: 'lim|1',
+                  code: 'insufficient_context',
+                  message: 'SECOND SECRET',
+                ),
+              ],
+            ),
+          ),
+        ).followUps!.items.single;
+        expect(a.text, b.text);
+        expect(a.priorityRank, b.priorityRank);
+        expect(a.id, b.id);
+      },
+    );
 
     test('70 empty triggers are rejected', () {
       expect(
@@ -554,10 +922,22 @@ void main() {
           messageId: 'p-1',
           correlationId: null,
           items: [
-            item(PlayGuidedFollowUpKind.provideEventContext, 'insufficient_context'),
-            item(PlayGuidedFollowUpKind.specifyTimelineScope, 'timeline_unavailable'),
-            item(PlayGuidedFollowUpKind.chooseModulesToCompare, 'insights_unavailable'),
-            item(PlayGuidedFollowUpKind.clarifyEvidenceSource, 'insufficient_context'),
+            item(
+              PlayGuidedFollowUpKind.provideEventContext,
+              'insufficient_context',
+            ),
+            item(
+              PlayGuidedFollowUpKind.specifyTimelineScope,
+              'timeline_unavailable',
+            ),
+            item(
+              PlayGuidedFollowUpKind.chooseModulesToCompare,
+              'insights_unavailable',
+            ),
+            item(
+              PlayGuidedFollowUpKind.clarifyEvidenceSource,
+              'insufficient_context',
+            ),
           ],
           duplicatesCollapsed: 0,
         ),

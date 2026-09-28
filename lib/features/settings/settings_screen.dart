@@ -38,10 +38,7 @@ class SettingsScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'Empresa',
-                      style: AppTextStyles.titleMedium,
-                    ),
+                    Text('Empresa', style: AppTextStyles.titleMedium),
                     const SizedBox(height: 16),
                     CompanyProfileSummaryCard(
                       profile: profile,
@@ -49,10 +46,7 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () => context.push(AppRoutes.settingsCompany),
                     ),
                     const SizedBox(height: 32),
-                    Text(
-                      'Demonstração',
-                      style: AppTextStyles.titleMedium,
-                    ),
+                    Text('Demonstração', style: AppTextStyles.titleMedium),
                     const SizedBox(height: 16),
                     const DemoEnvironmentCard(),
                   ],

@@ -36,10 +36,7 @@ class BrazilianCurrencyInputFormatter extends TextInputFormatter {
     }
 
     final formatted = CatalogPriceFormatter.formatEditable(sanitized);
-    return _withPreservedCursor(
-      newValue: newValue,
-      formatted: formatted,
-    );
+    return _withPreservedCursor(newValue: newValue, formatted: formatted);
   }
 
   static String _sanitize(String text) {
@@ -65,8 +62,8 @@ class BrazilianCurrencyInputFormatter extends TextInputFormatter {
     final lastDot = text.lastIndexOf('.');
     final afterLastDot = text.substring(lastDot + 1);
 
-    final isDecimalDot = afterLastDot.length <= 2 &&
-        RegExp(r'^\d*$').hasMatch(afterLastDot);
+    final isDecimalDot =
+        afterLastDot.length <= 2 && RegExp(r'^\d*$').hasMatch(afterLastDot);
     if (!isDecimalDot) {
       return text;
     }
@@ -184,7 +181,10 @@ class BrazilianCurrencyInputFormatter extends TextInputFormatter {
     );
   }
 
-  static int _offsetAfterIntegerDigits(String formattedIntPart, int digitCount) {
+  static int _offsetAfterIntegerDigits(
+    String formattedIntPart,
+    int digitCount,
+  ) {
     if (digitCount <= 0) {
       return 0;
     }

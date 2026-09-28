@@ -24,10 +24,7 @@ import '../../team/fakes/fake_team_role_repository.dart';
 
 final _earlier = DateTime(2024, 1, 1);
 
-Quote buildApprovedQuote({
-  String id = 'quote-1',
-  DateTime? eventDate,
-}) {
+Quote buildApprovedQuote({String id = 'quote-1', DateTime? eventDate}) {
   return Quote(
     id: id,
     number: 'ORC-2026-0001',

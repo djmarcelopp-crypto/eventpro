@@ -26,17 +26,15 @@ class AssistantBusinessCapability {
   final List<AssistantBusinessCapabilityOutput> outputs;
   final List<AssistantBusinessCapabilityConstraint> constraints;
 
-  String get operationCode =>
-      metadata.operationCode ?? id.value.toUpperCase();
+  String get operationCode => metadata.operationCode ?? id.value.toUpperCase();
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id.toDeterministicMap(),
-        'version': version.toDeterministicMap(),
-        'category': category.name,
-        'metadata': metadata.toDeterministicMap(),
-        'inputs': inputs.map((i) => i.toDeterministicMap()).toList(),
-        'outputs': outputs.map((o) => o.toDeterministicMap()).toList(),
-        'constraints':
-            constraints.map((c) => c.toDeterministicMap()).toList(),
-      };
+    'id': id.toDeterministicMap(),
+    'version': version.toDeterministicMap(),
+    'category': category.name,
+    'metadata': metadata.toDeterministicMap(),
+    'inputs': inputs.map((i) => i.toDeterministicMap()).toList(),
+    'outputs': outputs.map((o) => o.toDeterministicMap()).toList(),
+    'constraints': constraints.map((c) => c.toDeterministicMap()).toList(),
+  };
 }

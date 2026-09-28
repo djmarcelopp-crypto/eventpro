@@ -1,5 +1,10 @@
 /// Outcome of `FinancialCategoryService.delete`.
-enum FinancialCategoryDeleteStatus { deleted, notFound, blockedByUsage, failure }
+enum FinancialCategoryDeleteStatus {
+  deleted,
+  notFound,
+  blockedByUsage,
+  failure,
+}
 
 class FinancialCategoryDeleteResult {
   const FinancialCategoryDeleteResult({

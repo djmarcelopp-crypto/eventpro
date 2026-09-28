@@ -22,21 +22,17 @@ class AssistantToolId {
 
 /// Opaque reference to a tool or tool result entity.
 class AssistantToolReference {
-  const AssistantToolReference({
-    required this.key,
-    this.value,
-    this.kind,
-  });
+  const AssistantToolReference({required this.key, this.value, this.kind});
 
   final String key;
   final String? value;
   final String? kind;
 
   Map<String, Object?> toDeterministicMap() => {
-        'key': key,
-        'value': value,
-        'kind': kind,
-      };
+    'key': key,
+    'value': value,
+    'kind': kind,
+  };
 }
 
 /// Declared parameter for a tool.
@@ -56,12 +52,12 @@ class AssistantToolParameter {
   final String? defaultValue;
 
   Map<String, Object?> toDeterministicMap() => {
-        'name': name,
-        'type': type,
-        'required': required,
-        'description': description,
-        'defaultValue': defaultValue,
-      };
+    'name': name,
+    'type': type,
+    'required': required,
+    'description': description,
+    'defaultValue': defaultValue,
+  };
 }
 
 /// Tool metadata (immutable).
@@ -81,12 +77,12 @@ class AssistantToolMetadata {
   final int priority;
 
   Map<String, Object?> toDeterministicMap() => {
-        'label': label,
-        'description': description,
-        'version': version,
-        'tags': tags,
-        'priority': priority,
-      };
+    'label': label,
+    'description': description,
+    'version': version,
+    'tags': tags,
+    'priority': priority,
+  };
 }
 
 /// Security / policy declaration for a tool.
@@ -104,11 +100,11 @@ class AssistantToolPolicy {
   final bool requiresConfirmation;
 
   Map<String, Object?> toDeterministicMap() => {
-        'permissions': permissions.map((p) => p.name).toList()..sort(),
-        'scope': scope.name,
-        'risk': risk.name,
-        'requiresConfirmation': requiresConfirmation,
-      };
+    'permissions': permissions.map((p) => p.name).toList()..sort(),
+    'scope': scope.name,
+    'risk': risk.name,
+    'requiresConfirmation': requiresConfirmation,
+  };
 }
 
 /// Immutable tool descriptor — no execution logic.
@@ -130,13 +126,13 @@ class AssistantTool {
   final AssistantToolPolicy policy;
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id.toDeterministicMap(),
-        'category': category.name,
-        'capabilities': capabilities.map((c) => c.name).toList()..sort(),
-        'parameters': parameters.map((p) => p.toDeterministicMap()).toList(),
-        'metadata': metadata.toDeterministicMap(),
-        'policy': policy.toDeterministicMap(),
-      };
+    'id': id.toDeterministicMap(),
+    'category': category.name,
+    'capabilities': capabilities.map((c) => c.name).toList()..sort(),
+    'parameters': parameters.map((p) => p.toDeterministicMap()).toList(),
+    'metadata': metadata.toDeterministicMap(),
+    'policy': policy.toDeterministicMap(),
+  };
 }
 
 /// Structured tool error.
@@ -154,11 +150,11 @@ class AssistantToolError {
   final List<String> details;
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code.name,
-        'message': message,
-        'retryable': retryable,
-        'details': details,
-      };
+    'code': code.name,
+    'message': message,
+    'retryable': retryable,
+    'details': details,
+  };
 }
 
 /// Tool execution result payload (facts only — no side effects implied).
@@ -185,12 +181,12 @@ class AssistantToolResult {
       status == AssistantToolExecutionStatus.succeeded && error == null;
 
   Map<String, Object?> toDeterministicMap() => {
-        'toolId': toolId.value,
-        'status': status.name,
-        'message': message,
-        'data': data,
-        'references': references.map((r) => r.toDeterministicMap()).toList(),
-        'error': error?.toDeterministicMap(),
-        'confidence': confidence,
-      };
+    'toolId': toolId.value,
+    'status': status.name,
+    'message': message,
+    'data': data,
+    'references': references.map((r) => r.toDeterministicMap()).toList(),
+    'error': error?.toDeterministicMap(),
+    'confidence': confidence,
+  };
 }

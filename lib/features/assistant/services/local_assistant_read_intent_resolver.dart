@@ -121,9 +121,7 @@ class LocalAssistantReadIntentResolver {
       extractQuotePublicNumber(raw);
 
   static String? _extractLooseNumber(String folded) {
-    final match = RegExp(
-      r'(?:numero|n[uº°]?)\s*(\d{3,})',
-    ).firstMatch(folded);
+    final match = RegExp(r'(?:numero|n[uº°]?)\s*(\d{3,})').firstMatch(folded);
     if (match != null) return match.group(1);
     final bare = RegExp(r'\b(\d{3,})\b').firstMatch(folded);
     if (bare != null &&
@@ -174,8 +172,9 @@ class LocalAssistantReadIntentResolver {
     for (final entry in words.entries) {
       if (folded.contains(entry.key.trim())) return entry.value;
     }
-    final match = RegExp(r'\b(\d{1,2})\s+(ultimos|orcamentos)\b')
-        .firstMatch(folded);
+    final match = RegExp(
+      r'\b(\d{1,2})\s+(ultimos|orcamentos)\b',
+    ).firstMatch(folded);
     if (match != null) {
       return int.tryParse(match.group(1)!);
     }

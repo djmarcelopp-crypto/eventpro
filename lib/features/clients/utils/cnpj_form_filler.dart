@@ -74,11 +74,7 @@ abstract class CnpjFormFiller {
 
     addConflict('Nome', current.name, data.legalName);
     addConflict('Nome fantasia', current.tradeName, data.tradeName);
-    addConflict(
-      'Telefone',
-      current.phone,
-      _formatPhone(data.phoneDigits),
-    );
+    addConflict('Telefone', current.phone, _formatPhone(data.phoneDigits));
     addConflict(
       'WhatsApp',
       current.whatsApp,
@@ -121,14 +117,8 @@ abstract class CnpjFormFiller {
     return CnpjFormFieldValues(
       name: resolve(current.name, data.legalName),
       tradeName: resolve(current.tradeName, data.tradeName),
-      phone: resolve(
-        current.phone,
-        _formatPhone(data.phoneDigits),
-      ),
-      whatsApp: resolve(
-        current.whatsApp,
-        _formatWhatsApp(data.whatsAppDigits),
-      ),
+      phone: resolve(current.phone, _formatPhone(data.phoneDigits)),
+      whatsApp: resolve(current.whatsApp, _formatWhatsApp(data.whatsAppDigits)),
       email: resolve(current.email, data.email),
       postalCode: resolve(
         current.postalCode,

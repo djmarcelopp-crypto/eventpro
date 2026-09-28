@@ -5,8 +5,7 @@ import 'package:eventpro/features/equipment/models/equipment_category.dart';
 
 /// Drift-backed persistence for [EquipmentCategory]. No business rules —
 /// only read/write via DAO + mapper.
-class DriftEquipmentCategoryRepository
-    implements EquipmentCategoryRepository {
+class DriftEquipmentCategoryRepository implements EquipmentCategoryRepository {
   DriftEquipmentCategoryRepository(this._database);
 
   final AppDatabase _database;

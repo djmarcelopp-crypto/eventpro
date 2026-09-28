@@ -160,8 +160,9 @@ void main() {
     });
 
     test('propagação: FIND_CLIENT → CREATE_QUOTE no executor', () async {
-      final confirmationSessions =
-          AssistantConfirmationSessionRegistry(clock: clock);
+      final confirmationSessions = AssistantConfirmationSessionRegistry(
+        clock: clock,
+      );
       final auditRepo = InMemoryAssistantAuditRepository();
       final auditGateway = LocalAssistantAuditGateway(repository: auditRepo);
       final auditQuery = LocalAssistantAuditQueryService(gateway: auditGateway);
@@ -223,26 +224,22 @@ void main() {
       expect(biz.workflowResult?.context.quoteReference, isNotNull);
 
       final legacy = await orch.handle(
-        req(
-          'Solicitar confirmação e mostrar auditoria',
-          id: 'orch-legacy',
-        ),
+        req('Solicitar confirmação e mostrar auditoria', id: 'orch-legacy'),
       );
       expect(legacy.workflowResult?.completed, isTrue);
-      expect(
-        legacy.workflowResult?.stepOutcomes.map((o) => o.step.kind),
-        [
-          AssistantWorkflowStepKind.confirmation,
-          AssistantWorkflowStepKind.audit,
-        ],
-      );
+      expect(legacy.workflowResult?.stepOutcomes.map((o) => o.step.kind), [
+        AssistantWorkflowStepKind.confirmation,
+        AssistantWorkflowStepKind.audit,
+      ]);
     });
   });
 }
 
 class _AlwaysOkHandler implements AssistantBusinessOperationHandler {
   @override
-  Future<AssistantBusinessResult> handle(AssistantBusinessRequest request) async {
+  Future<AssistantBusinessResult> handle(
+    AssistantBusinessRequest request,
+  ) async {
     return AssistantBusinessResult(
       requestId: request.requestId,
       operation: request.operation,

@@ -69,9 +69,7 @@ void main() {
           issueDate: DateTime(2026, 7, 16),
         ),
       ],
-      items: [
-        buildTestInvoiceItem(invoiceId: 'i-1'),
-      ],
+      items: [buildTestInvoiceItem(invoiceId: 'i-1')],
     );
 
     await tester.tap(find.byKey(const Key('invoice_list_item_i-1')));
@@ -96,10 +94,7 @@ void main() {
       find.byKey(const Key('invoice_form_description')),
       'Som',
     );
-    await tester.enterText(
-      find.byKey(const Key('invoice_form_quantity')),
-      '1',
-    );
+    await tester.enterText(find.byKey(const Key('invoice_form_quantity')), '1');
     await tester.enterText(
       find.byKey(const Key('invoice_form_unit_price')),
       '100,00',

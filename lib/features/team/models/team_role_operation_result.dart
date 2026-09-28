@@ -77,6 +77,5 @@ class TeamRoleOperationResult {
 
   bool get isSuccess => status == TeamRoleOperationStatus.success;
   bool get isDeleted => status == TeamRoleOperationStatus.deleted;
-  bool get isBlockedByUsage =>
-      status == TeamRoleOperationStatus.blockedByUsage;
+  bool get isBlockedByUsage => status == TeamRoleOperationStatus.blockedByUsage;
 }

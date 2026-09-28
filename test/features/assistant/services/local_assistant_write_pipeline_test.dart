@@ -81,19 +81,22 @@ void main() {
       expect(prep.context.requestId, 'req-1');
     });
 
-    test('confirmação requerida integra ExecutionContext sem executar', () async {
-      final prep = coordinator.prepare(
-        request: validRequest(confirmation: true),
-        context: context(confirmed: {'step-create-event'}),
-      );
+    test(
+      'confirmação requerida integra ExecutionContext sem executar',
+      () async {
+        final prep = coordinator.prepare(
+          request: validRequest(confirmation: true),
+          context: context(confirmed: {'step-create-event'}),
+        );
 
-      expect(
-        prep.writeAuthorization,
-        AssistantWriteAuthorizationStatus.confirmationRequired,
-      );
-      expect(prep.writeResult.accepted, isTrue);
-      expect(prep.writeResult.executed, isFalse);
-    });
+        expect(
+          prep.writeAuthorization,
+          AssistantWriteAuthorizationStatus.confirmationRequired,
+        );
+        expect(prep.writeResult.accepted, isTrue);
+        expect(prep.writeResult.executed, isFalse);
+      },
+    );
 
     test('bloqueios por constraint mantêm executed false', () async {
       final prep = coordinator.prepare(
@@ -164,7 +167,10 @@ void main() {
       expect(response.writeValidation, isNotNull);
       expect(response.writeAuthorization, isNotNull);
       expect(response.writeResult!.executed, isFalse);
-      expect(response.writeResult!.capability, AssistantWriteCapability.createQuote);
+      expect(
+        response.writeResult!.capability,
+        AssistantWriteCapability.createQuote,
+      );
       expect(
         response.writeAuthorization,
         AssistantWriteAuthorizationStatus.confirmationRequired,
@@ -175,7 +181,7 @@ void main() {
       );
       expect(
         response.friendlyMessage,
-        contains('Nenhuma alteração foi realizada no EventPRO'),
+        contains('Nenhuma alteração foi realizada no OPPERAI'),
       );
 
       final intent = factory.fromPipeline(
@@ -200,7 +206,7 @@ void main() {
         ),
       );
 
-      expect(response.primaryIntent.type, AssistantIntentType.checkAvailability);
+      expect(response.primaryIntent.type, AssistantIntentType.equipmentRead);
       expect(response.writeResult, isNull);
       expect(response.writeValidation, isNull);
       expect(response.writeAuthorization, isNull);

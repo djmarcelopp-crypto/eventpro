@@ -57,16 +57,15 @@ class AssistantMemoryEntry {
   }
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id.toDeterministicMap(),
-        'type': type.name,
-        'scope': scope.name,
-        'key': key,
-        'value': value,
-        'references':
-            references.map((r) => r.toDeterministicMap()).toList(),
-        'metadata': metadata.toDeterministicMap(),
-        'status': status.name,
-        'createdAt': createdAt.toUtc().toIso8601String(),
-        'updatedAt': updatedAt.toUtc().toIso8601String(),
-      };
+    'id': id.toDeterministicMap(),
+    'type': type.name,
+    'scope': scope.name,
+    'key': key,
+    'value': value,
+    'references': references.map((r) => r.toDeterministicMap()).toList(),
+    'metadata': metadata.toDeterministicMap(),
+    'status': status.name,
+    'createdAt': createdAt.toUtc().toIso8601String(),
+    'updatedAt': updatedAt.toUtc().toIso8601String(),
+  };
 }

@@ -169,39 +169,36 @@ class TeamMember {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        name,
-        phone,
-        email,
-        roleId,
-        observations,
-        dailyRate,
-        status,
-        photoReference,
-        pix,
-        pixHolderName,
-        bank,
-        agency,
-        account,
-        accountType,
-        accountHolderType,
-        professionalRating,
-        createdAt,
-        updatedAt,
-      );
+    id,
+    name,
+    phone,
+    email,
+    roleId,
+    observations,
+    dailyRate,
+    status,
+    photoReference,
+    pix,
+    pixHolderName,
+    bank,
+    agency,
+    account,
+    accountType,
+    accountHolderType,
+    professionalRating,
+    createdAt,
+    updatedAt,
+  );
 }
 
 /// Serialized account type for [TeamMember.payment] info.
-enum TeamMemberAccountType {
-  checking,
-  savings,
-}
+enum TeamMemberAccountType { checking, savings }
 
 extension TeamMemberAccountTypeLabels on TeamMemberAccountType {
   String get label => switch (this) {
-        TeamMemberAccountType.checking => 'Corrente',
-        TeamMemberAccountType.savings => 'Poupança',
-      };
+    TeamMemberAccountType.checking => 'Corrente',
+    TeamMemberAccountType.savings => 'Poupança',
+  };
 
   static TeamMemberAccountType? fromNameOrNull(String? name) {
     if (name == null || name.isEmpty) {
@@ -218,16 +215,13 @@ extension TeamMemberAccountTypeLabels on TeamMemberAccountType {
 
 /// Serialized account holder type for [TeamMember.payment] info. Independent
 /// from [TeamMemberAccountType].
-enum TeamMemberAccountHolderType {
-  individual,
-  legal,
-}
+enum TeamMemberAccountHolderType { individual, legal }
 
 extension TeamMemberAccountHolderTypeLabels on TeamMemberAccountHolderType {
   String get label => switch (this) {
-        TeamMemberAccountHolderType.individual => 'Pessoa Física',
-        TeamMemberAccountHolderType.legal => 'Pessoa Jurídica',
-      };
+    TeamMemberAccountHolderType.individual => 'Pessoa Física',
+    TeamMemberAccountHolderType.legal => 'Pessoa Jurídica',
+  };
 
   static TeamMemberAccountHolderType? fromNameOrNull(String? name) {
     if (name == null || name.isEmpty) {
@@ -241,4 +235,3 @@ extension TeamMemberAccountHolderTypeLabels on TeamMemberAccountHolderType {
     return null;
   }
 }
-

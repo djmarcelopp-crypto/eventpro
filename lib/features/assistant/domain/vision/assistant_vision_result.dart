@@ -26,13 +26,13 @@ class AssistantVisionRequest {
   final AssistantVisionRetentionPolicy retention;
 
   Map<String, Object?> toDeterministicMap() => {
-        'input': input.toDeterministicMap(),
-        'requestedCapabilities':
-            requestedCapabilities.map((c) => c.name).toList()..sort(),
-        'metadata': metadata.toDeterministicMap(),
-        'privacy': privacy.toDeterministicMap(),
-        'retention': retention.toDeterministicMap(),
-      };
+    'input': input.toDeterministicMap(),
+    'requestedCapabilities': requestedCapabilities.map((c) => c.name).toList()
+      ..sort(),
+    'metadata': metadata.toDeterministicMap(),
+    'privacy': privacy.toDeterministicMap(),
+    'retention': retention.toDeterministicMap(),
+  };
 }
 
 /// Business-facing signal only — never an action (AI-026 CP-10).
@@ -48,10 +48,10 @@ class AssistantVisionSignal {
   final AssistantVisionConfidence confidence;
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code,
-        'message': message,
-        'confidence': confidence.name,
-      };
+    'code': code,
+    'message': message,
+    'confidence': confidence.name,
+  };
 }
 
 /// Aggregated vision analysis result — facts, not decisions.
@@ -92,30 +92,24 @@ class AssistantVisionResult {
       status == AssistantVisionResultStatus.ok && error == null;
 
   Map<String, Object?> toDeterministicMap() => {
-        'engineId': engineId,
-        'analyzedAt': analyzedAt.toUtc().toIso8601String(),
-        'confidence': confidence.name,
-        'ocr': ocr.toDeterministicMap(),
-        'document': document.toDeterministicMap(),
-        'entities': entities.map((e) => e.toDeterministicMap()).toList(),
-        'relations': relations.map((r) => r.toDeterministicMap()).toList(),
-        'annotations': annotations.map((a) => a.toDeterministicMap()).toList(),
-        'issues': issues.map((i) => i.toDeterministicMap()).toList(),
-        'suggestions':
-            suggestions.map((s) => s.toDeterministicMap()).toList(),
-        'signals': signals.map((s) => s.toDeterministicMap()).toList(),
-        'privacy': privacy.toDeterministicMap(),
-        'error': error?.toDeterministicMap(),
-        'status': status.name,
-      };
+    'engineId': engineId,
+    'analyzedAt': analyzedAt.toUtc().toIso8601String(),
+    'confidence': confidence.name,
+    'ocr': ocr.toDeterministicMap(),
+    'document': document.toDeterministicMap(),
+    'entities': entities.map((e) => e.toDeterministicMap()).toList(),
+    'relations': relations.map((r) => r.toDeterministicMap()).toList(),
+    'annotations': annotations.map((a) => a.toDeterministicMap()).toList(),
+    'issues': issues.map((i) => i.toDeterministicMap()).toList(),
+    'suggestions': suggestions.map((s) => s.toDeterministicMap()).toList(),
+    'signals': signals.map((s) => s.toDeterministicMap()).toList(),
+    'privacy': privacy.toDeterministicMap(),
+    'error': error?.toDeterministicMap(),
+    'status': status.name,
+  };
 }
 
-enum AssistantVisionResultStatus {
-  ok,
-  partial,
-  failed,
-  restricted,
-}
+enum AssistantVisionResultStatus { ok, partial, failed, restricted }
 
 /// Observability record (AI-026 CP-12) — contracts only.
 class AssistantVisionObservation {
@@ -148,19 +142,19 @@ class AssistantVisionObservation {
   final String? errorCode;
 
   Map<String, Object?> toDeterministicMap() => {
-        'operation': operation,
-        'engineId': engineId,
-        'timestamp': timestamp.toUtc().toIso8601String(),
-        'status': status,
-        'capability': capability?.name,
-        'confidence': confidence?.name,
-        'entityCount': entityCount,
-        'pageCount': pageCount,
-        'characterCount': characterCount,
-        'latencyMs': latencyMs,
-        'correlationId': correlationId,
-        'errorCode': errorCode,
-      };
+    'operation': operation,
+    'engineId': engineId,
+    'timestamp': timestamp.toUtc().toIso8601String(),
+    'status': status,
+    'capability': capability?.name,
+    'confidence': confidence?.name,
+    'entityCount': entityCount,
+    'pageCount': pageCount,
+    'characterCount': characterCount,
+    'latencyMs': latencyMs,
+    'correlationId': correlationId,
+    'errorCode': errorCode,
+  };
 }
 
 abstract class AssistantVisionObserver {

@@ -40,6 +40,7 @@ class FakeQuotePdfGenerator implements QuotePdfGenerator {
       await Future<void>.delayed(delay!);
     }
 
-    return bytesToReturn ?? Uint8List.fromList(const [0x25, 0x50, 0x44, 0x46, 0x2D]);
+    return bytesToReturn ??
+        Uint8List.fromList(const [0x25, 0x50, 0x44, 0x46, 0x2D]);
   }
 }

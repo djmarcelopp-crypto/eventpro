@@ -53,7 +53,10 @@ void main() {
       expect(c.messages.last.text, contains('Interpretei como'));
       expect(c.messages.last.text, contains('Nenhuma ação automática'));
       expect(c.messages.last.text, isNot(contains('ferramenta local')));
-      expect(c.messages.last.text, isNot(contains('assistant.commercialSummary')));
+      expect(
+        c.messages.last.text,
+        isNot(contains('assistant.commercialSummary')),
+      );
       c.dispose();
     });
 
@@ -65,7 +68,10 @@ void main() {
       );
       await c.send('Mostre um resumo do orçamento ORC-2026-0001');
       final text = c.messages.last.text;
-      expect(text, contains('consulta de orçamento'));
+      // FASE CONVERSACIONAL — a resposta fala do orçamento em linguagem humana,
+      // sem o rótulo interno de intenção ("consulta de orçamento").
+      expect(text, contains('orçamento ORC-2026-0001'));
+      expect(text.toLowerCase(), isNot(contains('interpretei como')));
       expect(text, isNot(contains('ferramenta local')));
       expect(text, isNot(contains('assistant.commercialSummary')));
       c.dispose();
@@ -211,6 +217,5 @@ class _NotFoundQuotePort implements PlayQuoteSummaryPort {
   Future<PlayQuoteSummaryLookupResult> lookupByPublicNumber({
     required String publicNumber,
     required AssistantCapabilities capabilities,
-  }) async =>
-      PlayQuoteSummaryNotFound(publicNumber);
+  }) async => PlayQuoteSummaryNotFound(publicNumber);
 }

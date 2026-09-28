@@ -80,10 +80,7 @@ void main() {
           expect(result.entry!.id, isNotEmpty);
           expect(result.entry!.createdAt, fixedNow);
           expect(result.entry!.updatedAt, fixedNow);
-          expect(
-            await entryRepository.findById(result.entry!.id),
-            isNotNull,
-          );
+          expect(await entryRepository.findById(result.entry!.id), isNotNull);
         },
       );
 
@@ -92,9 +89,7 @@ void main() {
         () async {
           final service = buildService();
 
-          final result = await service.create(
-            buildDraft(description: ''),
-          );
+          final result = await service.create(buildDraft(description: ''));
 
           expect(result.status, FinancialEntryWriteStatus.validationFailed);
           expect(result.errors, isNotEmpty);
@@ -134,10 +129,7 @@ void main() {
             buildDraft(kind: FinancialFlowKind.income),
           );
 
-          expect(
-            result.status,
-            FinancialEntryWriteStatus.categoryKindMismatch,
-          );
+          expect(result.status, FinancialEntryWriteStatus.categoryKindMismatch);
           expect(await entryRepository.listAll(), isEmpty);
         },
       );
@@ -164,7 +156,10 @@ void main() {
           final service = buildService();
 
           final result = await service.create(
-            buildDraft(status: FinancialEntryStatus.paid, paidAt: explicitPaidAt),
+            buildDraft(
+              status: FinancialEntryStatus.paid,
+              paidAt: explicitPaidAt,
+            ),
           );
 
           expect(result.entry!.paidAt, explicitPaidAt);
@@ -206,21 +201,24 @@ void main() {
         expect(result.status, FinancialEntryWriteStatus.notFound);
       });
 
-      test('preserves id and createdAt while updating updatedAt from the clock', () async {
-        final existing = buildDraft(id: 'entry-1');
-        await entryRepository.insert(existing);
-        final service = buildService();
+      test(
+        'preserves id and createdAt while updating updatedAt from the clock',
+        () async {
+          final existing = buildDraft(id: 'entry-1');
+          await entryRepository.insert(existing);
+          final service = buildService();
 
-        final result = await service.update(
-          existing.copyWith(description: 'Aluguel revisado'),
-        );
+          final result = await service.update(
+            existing.copyWith(description: 'Aluguel revisado'),
+          );
 
-        expect(result.isSuccess, isTrue);
-        expect(result.entry!.id, existing.id);
-        expect(result.entry!.createdAt, existing.createdAt);
-        expect(result.entry!.updatedAt, fixedNow);
-        expect(result.entry!.description, 'Aluguel revisado');
-      });
+          expect(result.isSuccess, isTrue);
+          expect(result.entry!.id, existing.id);
+          expect(result.entry!.createdAt, existing.createdAt);
+          expect(result.entry!.updatedAt, fixedNow);
+          expect(result.entry!.description, 'Aluguel revisado');
+        },
+      );
 
       test('rejects an unknown categoryId and does not persist', () async {
         final existing = buildDraft(id: 'entry-1');
@@ -238,25 +236,22 @@ void main() {
         );
       });
 
-      test(
-        'moving from paid back to pending clears paidAt',
-        () async {
-          final existing = buildDraft(
-            id: 'entry-1',
-            status: FinancialEntryStatus.paid,
-            paidAt: DateTime(2026, 8, 6, 9, 0),
-          );
-          await entryRepository.insert(existing);
-          final service = buildService();
+      test('moving from paid back to pending clears paidAt', () async {
+        final existing = buildDraft(
+          id: 'entry-1',
+          status: FinancialEntryStatus.paid,
+          paidAt: DateTime(2026, 8, 6, 9, 0),
+        );
+        await entryRepository.insert(existing);
+        final service = buildService();
 
-          final result = await service.update(
-            existing.copyWith(status: FinancialEntryStatus.pending),
-          );
+        final result = await service.update(
+          existing.copyWith(status: FinancialEntryStatus.pending),
+        );
 
-          expect(result.entry!.status, FinancialEntryStatus.pending);
-          expect(result.entry!.paidAt, isNull);
-        },
-      );
+        expect(result.entry!.status, FinancialEntryStatus.pending);
+        expect(result.entry!.paidAt, isNull);
+      });
 
       test(
         'moving from pending to paid without informing paidAt fills it from the clock',

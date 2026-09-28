@@ -41,14 +41,18 @@ void main() {
       );
       expect(AssistantInputNormalizationStatus.ready.isReady, isTrue);
       expect(
-        AssistantInputNormalizationStatus.requiresProcessing.blocksInterpretation,
+        AssistantInputNormalizationStatus
+            .requiresProcessing
+            .blocksInterpretation,
         isTrue,
       );
     });
 
     test('tipos e fontes tipados', () {
-      expect(AssistantInputType.values.map((e) => e.name),
-          containsAll(['text', 'image', 'audio', 'document']));
+      expect(
+        AssistantInputType.values.map((e) => e.name),
+        containsAll(['text', 'image', 'audio', 'document']),
+      );
       expect(AssistantInputSource.typedText.name, 'typedText');
     });
   });

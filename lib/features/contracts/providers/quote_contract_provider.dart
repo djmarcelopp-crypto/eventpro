@@ -53,20 +53,36 @@ class QuoteContractNotifier extends AsyncNotifier<List<Contract>> {
     }
     return result;
   }
+
+  /// Exclui um contrato descartável e atualiza a lista localmente (removendo
+  /// o item) sem precisar recarregar a coleção inteira.
+  Future<ContractOperationResult> remove(String contractId) async {
+    final result = await _service.deleteContract(contractId);
+    if (result.isDeleted) {
+      final current = state.value ?? const <Contract>[];
+      state = AsyncValue.data(
+        List.unmodifiable([
+          for (final item in current)
+            if (item.id != contractId) item,
+        ]),
+      );
+      ref.invalidate(contractProvider);
+    }
+    return result;
+  }
 }
 
-final quoteContractProvider = AsyncNotifierProvider.family<
-  QuoteContractNotifier,
-  List<Contract>,
-  String
->(QuoteContractNotifier.new);
+final quoteContractProvider =
+    AsyncNotifierProvider.family<QuoteContractNotifier, List<Contract>, String>(
+      QuoteContractNotifier.new,
+    );
 
 final quoteContractSummaryProvider =
     Provider.family<AsyncValue<QuoteContractSummary>, String>((ref, quoteId) {
-      return ref.watch(quoteContractProvider(quoteId)).whenData(
-            (contracts) => QuoteContractSummary(
-              quoteId: quoteId,
-              contracts: contracts,
-            ),
+      return ref
+          .watch(quoteContractProvider(quoteId))
+          .whenData(
+            (contracts) =>
+                QuoteContractSummary(quoteId: quoteId, contracts: contracts),
           );
     });

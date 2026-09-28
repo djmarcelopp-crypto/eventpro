@@ -3,11 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_text_styles.dart';
 
 class ClientDetailRow extends StatelessWidget {
-  const ClientDetailRow({
-    super.key,
-    required this.label,
-    required this.value,
-  });
+  const ClientDetailRow({super.key, required this.label, required this.value});
 
   final String label;
   final String value;

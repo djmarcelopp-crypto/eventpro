@@ -54,9 +54,7 @@ void main() {
 
     test('quoteClockProvider fornece now único para snapshot e logo', () async {
       final container = ProviderContainer(
-        overrides: [
-          quoteClockProvider.overrideWithValue(() => fixedNow),
-        ],
+        overrides: [quoteClockProvider.overrideWithValue(() => fixedNow)],
       );
       addTearDown(container.dispose);
 

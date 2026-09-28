@@ -17,9 +17,7 @@ void main() {
     final stamp = DateTime.utc(2026, 7, 1, 9);
 
     setUp(() async {
-      tempDir = await Directory.systemTemp.createTemp(
-        'lot_team_repo_test_',
-      );
+      tempDir = await Directory.systemTemp.createTemp('lot_team_repo_test_');
       dbFile = File('${tempDir.path}/eventpro.sqlite');
       database = AppDatabase.forTesting(dbFile);
       repository = DriftLotTeamMemberRepository(database);
@@ -94,9 +92,9 @@ void main() {
         ),
       );
 
-      await (database.delete(database.operationalLots)
-            ..where((row) => row.id.equals('lot-1')))
-          .go();
+      await (database.delete(
+        database.operationalLots,
+      )..where((row) => row.id.equals('lot-1'))).go();
 
       expect(await repository.listByLotId('lot-1'), isEmpty);
     });
@@ -116,9 +114,9 @@ void main() {
       );
 
       await expectLater(
-        (database.delete(database.teamMembers)
-              ..where((row) => row.id.equals('member-1')))
-            .go(),
+        (database.delete(
+          database.teamMembers,
+        )..where((row) => row.id.equals('member-1'))).go(),
         throwsA(anything),
       );
     });
@@ -138,9 +136,9 @@ void main() {
       );
 
       await expectLater(
-        (database.delete(database.teamRoles)
-              ..where((row) => row.id.equals('role-1')))
-            .go(),
+        (database.delete(
+          database.teamRoles,
+        )..where((row) => row.id.equals('role-1'))).go(),
         throwsA(anything),
       );
     });

@@ -1,4 +1,4 @@
-# Assistente EventPRO — Business Command Engine (AI-019)
+# Assistente OPPERAI — Business Command Engine (AI-019)
 
 Camada declarativa de **comandos de negócio**.
 

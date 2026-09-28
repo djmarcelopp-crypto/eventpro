@@ -387,7 +387,8 @@ class _NewEquipmentScreenState extends ConsumerState<NewEquipmentScreen> {
                         key: const Key('equipment_form_barcode'),
                         label: 'Código de barras (opcional)',
                         controller: _barcodeController,
-                        hint: 'Use um leitor USB/Bluetooth ou digite manualmente',
+                        hint:
+                            'Use um leitor USB/Bluetooth ou digite manualmente',
                       ),
                       const SizedBox(height: 16),
                       AppTextField(

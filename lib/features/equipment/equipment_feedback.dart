@@ -42,9 +42,10 @@ abstract class EquipmentFeedbackPresenter {
 
   static String equipmentWriteError(EquipmentWriteResult result) {
     return switch (result.status) {
-      EquipmentWriteStatus.validationFailed => result.errors.isEmpty
-          ? 'Verifique os campos do equipamento.'
-          : result.errors.first,
+      EquipmentWriteStatus.validationFailed =>
+        result.errors.isEmpty
+            ? 'Verifique os campos do equipamento.'
+            : result.errors.first,
       EquipmentWriteStatus.categoryNotFound =>
         'Categoria não encontrada. Escolha outra categoria.',
       EquipmentWriteStatus.categoryInactive =>
@@ -69,9 +70,10 @@ abstract class EquipmentFeedbackPresenter {
 
   static String categoryWriteError(EquipmentCategoryWriteResult result) {
     return switch (result.status) {
-      EquipmentCategoryWriteStatus.validationFailed => result.errors.isEmpty
-          ? 'Verifique o nome da categoria.'
-          : result.errors.first,
+      EquipmentCategoryWriteStatus.validationFailed =>
+        result.errors.isEmpty
+            ? 'Verifique o nome da categoria.'
+            : result.errors.first,
       EquipmentCategoryWriteStatus.notFound => 'Categoria não encontrada.',
       EquipmentCategoryWriteStatus.failure =>
         'Não foi possível salvar a categoria. Tente novamente.',
@@ -93,9 +95,10 @@ abstract class EquipmentFeedbackPresenter {
 
   static String quoteEquipmentWriteError(QuoteEquipmentWriteResult result) {
     return switch (result.status) {
-      QuoteEquipmentWriteStatus.validationFailed => result.errors.isEmpty
-          ? 'Verifique a quantidade informada.'
-          : result.errors.first,
+      QuoteEquipmentWriteStatus.validationFailed =>
+        result.errors.isEmpty
+            ? 'Verifique a quantidade informada.'
+            : result.errors.first,
       QuoteEquipmentWriteStatus.quoteNotFound => 'Orçamento não encontrado.',
       QuoteEquipmentWriteStatus.equipmentNotFound =>
         'Equipamento não encontrado.',
@@ -125,10 +128,7 @@ abstract class EquipmentFeedbackPresenter {
     _show(message: message, backgroundColor: AppColors.error);
   }
 
-  static void _show({
-    required String message,
-    required Color backgroundColor,
-  }) {
+  static void _show({required String message, required Color backgroundColor}) {
     EventProApp.scaffoldMessengerKey.currentState?.showSnackBar(
       SnackBar(
         content: Text(message, style: const TextStyle(color: AppColors.white)),

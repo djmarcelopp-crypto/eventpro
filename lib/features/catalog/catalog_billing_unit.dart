@@ -11,24 +11,21 @@ enum CatalogBillingUnit {
 
 extension CatalogBillingUnitLabel on CatalogBillingUnit {
   String get label => switch (this) {
-        CatalogBillingUnit.unit => 'Unidade',
-        CatalogBillingUnit.daily => 'Diária',
-        CatalogBillingUnit.hour => 'Hora',
-        CatalogBillingUnit.meter => 'Metro',
-        CatalogBillingUnit.squareMeter => 'Metro quadrado',
-        CatalogBillingUnit.event => 'Evento',
-        CatalogBillingUnit.service => 'Serviço',
-        CatalogBillingUnit.other => 'Outro',
-      };
+    CatalogBillingUnit.unit => 'Unidade',
+    CatalogBillingUnit.daily => 'Diária',
+    CatalogBillingUnit.hour => 'Hora',
+    CatalogBillingUnit.meter => 'Metro',
+    CatalogBillingUnit.squareMeter => 'Metro quadrado',
+    CatalogBillingUnit.event => 'Evento',
+    CatalogBillingUnit.service => 'Serviço',
+    CatalogBillingUnit.other => 'Outro',
+  };
 
   bool get isOther => this == CatalogBillingUnit.other;
 }
 
 class CatalogBillingUnitValues {
-  const CatalogBillingUnitValues({
-    required this.unit,
-    this.customUnit,
-  });
+  const CatalogBillingUnitValues({required this.unit, this.customUnit});
 
   final CatalogBillingUnit unit;
   final String? customUnit;

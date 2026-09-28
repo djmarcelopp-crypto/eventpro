@@ -117,9 +117,7 @@ void main() {
         ),
       );
       await memory.remember(
-        entry(
-          expiresAt: now.subtract(const Duration(minutes: 1)),
-        ),
+        entry(expiresAt: now.subtract(const Duration(minutes: 1))),
       );
       final result = await memory.search(
         const AssistantMemorySearch(keys: [AssistantMemoryKeys.lastClient]),
@@ -160,9 +158,7 @@ void main() {
         ),
       );
 
-      final pipeline = LocalAssistantContextPipeline(
-        persistentMemory: memory,
-      );
+      final pipeline = LocalAssistantContextPipeline(persistentMemory: memory);
       final result = pipeline.run(
         AssistantContextPipelineRequest(
           conversationId: const AssistantConversationId('s-ctx'),
@@ -173,13 +169,15 @@ void main() {
       );
 
       expect(
-        result.executionContext.traceHints
-            .any((h) => h.startsWith('persistentMemory:')),
+        result.executionContext.traceHints.any(
+          (h) => h.startsWith('persistentMemory:'),
+        ),
         isTrue,
       );
       expect(
-        result.executionContext.traceHints
-            .any((h) => h.contains('last.quote:quote-7')),
+        result.executionContext.traceHints.any(
+          (h) => h.contains('last.quote:quote-7'),
+        ),
         isTrue,
       );
     });
@@ -194,8 +192,9 @@ void main() {
         ),
       );
       expect(
-        result.executionContext.traceHints
-            .any((h) => h.startsWith('persistentMemory:')),
+        result.executionContext.traceHints.any(
+          (h) => h.startsWith('persistentMemory:'),
+        ),
         isFalse,
       );
     });
@@ -254,7 +253,10 @@ void main() {
       );
       expect(
         evaluator
-            .evaluateReplacement(existing: expired, incoming: entry(id: 'x'))
+            .evaluateReplacement(
+              existing: expired,
+              incoming: entry(id: 'x'),
+            )
             .action,
         AssistantMemoryPolicyAction.replace,
       );
@@ -268,8 +270,10 @@ void main() {
       final caps = AssistantCapabilities.localPersistentMemory();
       expect(caps.canUsePersistentMemory, isTrue);
       expect(caps.canUseContextEngine, isTrue);
-      expect(AssistantCapabilities.localDefaults().canUsePersistentMemory,
-          isFalse);
+      expect(
+        AssistantCapabilities.localDefaults().canUsePersistentMemory,
+        isFalse,
+      );
     });
   });
 }

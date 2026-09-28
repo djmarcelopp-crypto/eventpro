@@ -68,21 +68,22 @@ void main() {
         notes: 'prioridade',
       );
       await repository.update(updated);
-      expect((await repository.findById('lot-1'))?.status,
-          OperationalLotStatus.preparing);
+      expect(
+        (await repository.findById('lot-1'))?.status,
+        OperationalLotStatus.preparing,
+      );
       expect((await repository.findById('lot-1'))?.notes, 'prioridade');
-      expect((await repository.findById('lot-1'))?.eventName,
-          'Casamento Ana & João');
+      expect(
+        (await repository.findById('lot-1'))?.eventName,
+        'Casamento Ana & João',
+      );
 
       await repository.delete('lot-1');
       expect(await repository.findById('lot-1'), isNull);
     });
 
     test('snapshot fields round-trip through persistence', () async {
-      final lot = buildLot(
-        id: 'lot-9',
-        number: 'LOT-2026-0009',
-      ).copyWith(
+      final lot = buildLot(id: 'lot-9', number: 'LOT-2026-0009').copyWith(
         finalizedAt: stamp.add(const Duration(hours: 2)),
         cancelledAt: null,
         responsibleTeamMemberId: 'member-2',
@@ -129,9 +130,7 @@ void main() {
       await repository.insert(buildLot());
 
       await expectLater(
-        repository.insert(
-          buildLot(id: 'lot-dupe', number: 'LOT-2026-0001'),
-        ),
+        repository.insert(buildLot(id: 'lot-dupe', number: 'LOT-2026-0001')),
         throwsA(anything),
       );
     });
@@ -140,9 +139,9 @@ void main() {
       await repository.insert(buildLot());
 
       await expectLater(
-        (database.delete(database.quotes)
-              ..where((row) => row.id.equals('quote-1')))
-            .go(),
+        (database.delete(
+          database.quotes,
+        )..where((row) => row.id.equals('quote-1'))).go(),
         throwsA(anything),
       );
     });
@@ -150,50 +149,40 @@ void main() {
     test('FK set null clears the responsible member when deleted', () async {
       await repository.insert(buildLot());
 
-      await (database.delete(database.teamMembers)
-            ..where((row) => row.id.equals('member-1')))
-          .go();
+      await (database.delete(
+        database.teamMembers,
+      )..where((row) => row.id.equals('member-1'))).go();
 
       final persisted = await repository.findById('lot-1');
       expect(persisted?.responsibleTeamMemberId, isNull);
     });
 
-    test('pagination returns pages ordered newest first and counts total',
-        () async {
-      await repository.insert(
-        buildLot(id: 'lot-a', number: 'LOT-2026-0001'),
-      );
-      await repository.insert(
-        buildLot(id: 'lot-b', number: 'LOT-2026-0002'),
-      );
-      await repository.insert(
-        buildLot(id: 'lot-c', number: 'LOT-2026-0003'),
-      );
-      await repository.insert(
-        buildLot(id: 'lot-d', number: 'LOT-2026-0004'),
-      );
+    test(
+      'pagination returns pages ordered newest first and counts total',
+      () async {
+        await repository.insert(buildLot(id: 'lot-a', number: 'LOT-2026-0001'));
+        await repository.insert(buildLot(id: 'lot-b', number: 'LOT-2026-0002'));
+        await repository.insert(buildLot(id: 'lot-c', number: 'LOT-2026-0003'));
+        await repository.insert(buildLot(id: 'lot-d', number: 'LOT-2026-0004'));
 
-      expect(await repository.countAll(), 4);
+        expect(await repository.countAll(), 4);
 
-      final page1 = await repository.listPage(limit: 2, offset: 0);
-      expect(page1, hasLength(2));
-      expect(page1.first.id, 'lot-d');
-      expect(page1.last.id, 'lot-c');
+        final page1 = await repository.listPage(limit: 2, offset: 0);
+        expect(page1, hasLength(2));
+        expect(page1.first.id, 'lot-d');
+        expect(page1.last.id, 'lot-c');
 
-      final page2 = await repository.listPage(limit: 2, offset: 2);
-      expect(page2.first.id, 'lot-b');
-      expect(page2.last.id, 'lot-a');
+        final page2 = await repository.listPage(limit: 2, offset: 2);
+        expect(page2.first.id, 'lot-b');
+        expect(page2.last.id, 'lot-a');
 
-      expect(await repository.listPage(limit: 2, offset: 10), isEmpty);
-    });
+        expect(await repository.listPage(limit: 2, offset: 10), isEmpty);
+      },
+    );
 
     test('pagination by status counts and filters', () async {
-      await repository.insert(
-        buildLot(id: 'lot-1', number: 'LOT-2026-0001'),
-      );
-      await repository.insert(
-        buildLot(id: 'lot-2', number: 'LOT-2026-0002'),
-      );
+      await repository.insert(buildLot(id: 'lot-1', number: 'LOT-2026-0001'));
+      await repository.insert(buildLot(id: 'lot-2', number: 'LOT-2026-0002'));
       await repository.insert(
         buildLot(
           id: 'lot-3',
@@ -203,10 +192,7 @@ void main() {
       );
 
       expect(await repository.countByStatus(OperationalLotStatus.planned), 2);
-      expect(
-        await repository.countByStatus(OperationalLotStatus.finalized),
-        1,
-      );
+      expect(await repository.countByStatus(OperationalLotStatus.finalized), 1);
 
       final page = await repository.listPageByStatus(
         OperationalLotStatus.planned,

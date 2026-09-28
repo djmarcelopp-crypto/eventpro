@@ -23,92 +23,93 @@ class LocalGatewayCatalogEntry {
 /// Composes existing module gateways + optional local catalog (AI-022).
 ///
 /// No business rules beyond deterministic string matching / ranking.
-class LocalAssistantGatewayIntelligence implements AssistantGatewayIntelligence {
+class LocalAssistantGatewayIntelligence
+    implements AssistantGatewayIntelligence {
   LocalAssistantGatewayIntelligence({
     AssistantGateway? gateway,
     List<LocalGatewayCatalogEntry> catalog = const [],
-  })  : _gateway = gateway,
-        _catalog = List.unmodifiable(
-          catalog.isEmpty ? _defaultCatalog() : catalog,
-        );
+  }) : _gateway = gateway,
+       _catalog = List.unmodifiable(
+         catalog.isEmpty ? _defaultCatalog() : catalog,
+       );
 
   final AssistantGateway? _gateway;
   final List<LocalGatewayCatalogEntry> _catalog;
 
   static List<LocalGatewayCatalogEntry> _defaultCatalog() => const [
-        LocalGatewayCatalogEntry(
-          reference: GatewayEntityReference(
-            id: 'client-joao-silva',
-            kind: GatewayEntityKind.client,
-            label: 'João Silva',
-            aliases: ['joao', 'joão silva'],
-          ),
-          aliases: ['joao', 'joão'],
-        ),
-        LocalGatewayCatalogEntry(
-          reference: GatewayEntityReference(
-            id: 'client-joao-pereira',
-            kind: GatewayEntityKind.client,
-            label: 'João Pereira',
-            aliases: ['joao pereira'],
-          ),
-          aliases: ['joao', 'joão'],
-        ),
-        LocalGatewayCatalogEntry(
-          reference: GatewayEntityReference(
-            id: 'client-joao-eventos',
-            kind: GatewayEntityKind.client,
-            label: 'João Eventos',
-            aliases: ['joao eventos'],
-          ),
-          aliases: ['joao', 'joão', 'eventos'],
-        ),
-        LocalGatewayCatalogEntry(
-          reference: GatewayEntityReference(
-            id: 'event-casamento-ana',
-            kind: GatewayEntityKind.event,
-            label: 'Casamento Ana',
-          ),
-        ),
-        LocalGatewayCatalogEntry(
-          reference: GatewayEntityReference(
-            id: 'quote-2026-001',
-            kind: GatewayEntityKind.quote,
-            label: 'Orçamento 2026-001',
-            aliases: ['orcamento 2026', 'orçamento 2026-001'],
-          ),
-        ),
-        LocalGatewayCatalogEntry(
-          reference: GatewayEntityReference(
-            id: 'contract-c-100',
-            kind: GatewayEntityKind.contract,
-            label: 'Contrato C-100',
-          ),
-        ),
-        LocalGatewayCatalogEntry(
-          reference: GatewayEntityReference(
-            id: 'supplier-luz-pro',
-            kind: GatewayEntityKind.supplier,
-            label: 'Luz Pro',
-            aliases: ['luz'],
-          ),
-        ),
-        LocalGatewayCatalogEntry(
-          reference: GatewayEntityReference(
-            id: 'product-kit-som',
-            kind: GatewayEntityKind.product,
-            label: 'Kit Som',
-          ),
-        ),
-        LocalGatewayCatalogEntry(
-          reference: GatewayEntityReference(
-            id: 'resource-salao-a',
-            kind: GatewayEntityKind.resource,
-            label: 'Salão A',
-            aliases: ['salao'],
-          ),
-        ),
-      ];
+    LocalGatewayCatalogEntry(
+      reference: GatewayEntityReference(
+        id: 'client-joao-silva',
+        kind: GatewayEntityKind.client,
+        label: 'João Silva',
+        aliases: ['joao', 'joão silva'],
+      ),
+      aliases: ['joao', 'joão'],
+    ),
+    LocalGatewayCatalogEntry(
+      reference: GatewayEntityReference(
+        id: 'client-joao-pereira',
+        kind: GatewayEntityKind.client,
+        label: 'João Pereira',
+        aliases: ['joao pereira'],
+      ),
+      aliases: ['joao', 'joão'],
+    ),
+    LocalGatewayCatalogEntry(
+      reference: GatewayEntityReference(
+        id: 'client-joao-eventos',
+        kind: GatewayEntityKind.client,
+        label: 'João Eventos',
+        aliases: ['joao eventos'],
+      ),
+      aliases: ['joao', 'joão', 'eventos'],
+    ),
+    LocalGatewayCatalogEntry(
+      reference: GatewayEntityReference(
+        id: 'event-casamento-ana',
+        kind: GatewayEntityKind.event,
+        label: 'Casamento Ana',
+      ),
+    ),
+    LocalGatewayCatalogEntry(
+      reference: GatewayEntityReference(
+        id: 'quote-2026-001',
+        kind: GatewayEntityKind.quote,
+        label: 'Orçamento 2026-001',
+        aliases: ['orcamento 2026', 'orçamento 2026-001'],
+      ),
+    ),
+    LocalGatewayCatalogEntry(
+      reference: GatewayEntityReference(
+        id: 'contract-c-100',
+        kind: GatewayEntityKind.contract,
+        label: 'Contrato C-100',
+      ),
+    ),
+    LocalGatewayCatalogEntry(
+      reference: GatewayEntityReference(
+        id: 'supplier-luz-pro',
+        kind: GatewayEntityKind.supplier,
+        label: 'Luz Pro',
+        aliases: ['luz'],
+      ),
+    ),
+    LocalGatewayCatalogEntry(
+      reference: GatewayEntityReference(
+        id: 'product-kit-som',
+        kind: GatewayEntityKind.product,
+        label: 'Kit Som',
+      ),
+    ),
+    LocalGatewayCatalogEntry(
+      reference: GatewayEntityReference(
+        id: 'resource-salao-a',
+        kind: GatewayEntityKind.resource,
+        label: 'Salão A',
+        aliases: ['salao'],
+      ),
+    ),
+  ];
 
   @override
   Future<GatewayQueryResult> search(GatewayQuery query) async {
@@ -170,9 +171,7 @@ class LocalAssistantGatewayIntelligence implements AssistantGatewayIntelligence 
     final text = query.effectiveText;
     if (text.isEmpty) return const [];
 
-    final kinds = query.kinds.isEmpty
-        ? GatewayEntityKind.values
-        : query.kinds;
+    final kinds = query.kinds.isEmpty ? GatewayEntityKind.values : query.kinds;
     final fromCatalog = _matchCatalog(text, kinds);
     final fromGateway = await _matchModuleGateways(query, kinds);
 
@@ -189,8 +188,9 @@ class LocalAssistantGatewayIntelligence implements AssistantGatewayIntelligence 
       ..sort((a, b) {
         final byConf = b.confidence.compareTo(a.confidence);
         if (byConf != 0) return byConf;
-        return (a.reference.label ?? a.reference.id)
-            .compareTo(b.reference.label ?? b.reference.id);
+        return (a.reference.label ?? a.reference.id).compareTo(
+          b.reference.label ?? b.reference.id,
+        );
       });
 
     final max = query.metadata.maxCandidates;
@@ -211,10 +211,7 @@ class LocalAssistantGatewayIntelligence implements AssistantGatewayIntelligence 
     return result.matches;
   }
 
-  List<GatewayMatch> _matchCatalog(
-    String text,
-    List<GatewayEntityKind> kinds,
-  ) {
+  List<GatewayMatch> _matchCatalog(String text, List<GatewayEntityKind> kinds) {
     final folded = _fold(text);
     final out = <GatewayMatch>[];
     for (final entry in _catalog) {
@@ -371,7 +368,8 @@ class LocalAssistantGatewayIntelligence implements AssistantGatewayIntelligence 
         );
       }
     }
-    if (labelFolded.contains(foldedQuery) || foldedQuery.contains(labelFolded)) {
+    if (labelFolded.contains(foldedQuery) ||
+        foldedQuery.contains(labelFolded)) {
       return GatewayMatch(
         reference: entry.reference,
         confidence: 0.78,

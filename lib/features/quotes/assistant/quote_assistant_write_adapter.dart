@@ -152,7 +152,9 @@ class QuoteAssistantWriteAdapter implements AssistantWriteAdapter {
           name: payload.lineItemName.trim().isEmpty
               ? 'Item (assistente)'
               : payload.lineItemName.trim(),
-          unit: payload.lineItemUnit.trim().isEmpty ? 'un' : payload.lineItemUnit,
+          unit: payload.lineItemUnit.trim().isEmpty
+              ? 'un'
+              : payload.lineItemUnit,
           quantity: quantity <= 0 ? 1 : quantity,
           unitPriceCents: unitPrice < 0 ? 0 : unitPrice,
           lineTotalCents: lineTotal < 0 ? 0 : lineTotal,

@@ -25,10 +25,7 @@ class CatalogNoResults extends StatelessWidget {
             color: AppColors.secondaryText,
           ),
           const SizedBox(height: 8),
-          Text(
-            'Nenhum item encontrado',
-            style: AppTextStyles.titleSmall,
-          ),
+          Text('Nenhum item encontrado', style: AppTextStyles.titleSmall),
           const SizedBox(height: 4),
           Text(
             'Ajuste a busca ou os filtros para ver mais resultados.',

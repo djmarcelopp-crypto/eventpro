@@ -16,9 +16,9 @@ class LocalAssistantInsightIntentResolver {
       return null;
     }
 
-    final folded = AssistantReadStatusLexicon.fold(request.rawText)
-        .replaceAll(RegExp(r'[?!.]+$'), '')
-        .trim();
+    final folded = AssistantReadStatusLexicon.fold(
+      request.rawText,
+    ).replaceAll(RegExp(r'[?!.]+$'), '').trim();
 
     if (_isDistribution(folded)) {
       return const DistributionInsightIntent(groupBy: 'status');

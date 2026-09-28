@@ -18,14 +18,20 @@ void main() {
         ),
       );
 
-      expect(find.byKey(const Key('quote_company_profile_banner')), findsOneWidget);
+      expect(
+        find.byKey(const Key('quote_company_profile_banner')),
+        findsOneWidget,
+      );
       expect(
         find.text(
           'Configure os dados da empresa para emitir documentos profissionais.',
         ),
         findsOneWidget,
       );
-      expect(find.byKey(const Key('quote_configure_company_button')), findsOneWidget);
+      expect(
+        find.byKey(const Key('quote_configure_company_button')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('perfil incompleto exibe pendências', (tester) async {
@@ -57,7 +63,10 @@ void main() {
         ),
       );
 
-      expect(find.byKey(const Key('quote_company_profile_banner')), findsNothing);
+      expect(
+        find.byKey(const Key('quote_company_profile_banner')),
+        findsNothing,
+      );
     });
   });
 }

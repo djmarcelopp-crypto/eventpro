@@ -13,11 +13,11 @@ class AssistantInsightMetric {
   final String? label;
 
   Map<String, Object?> toDeterministicMap() => {
-        'name': name,
-        'value': value,
-        'unit': unit,
-        'label': label,
-      };
+    'name': name,
+    'value': value,
+    'unit': unit,
+    'label': label,
+  };
 
   @override
   bool operator ==(Object other) {

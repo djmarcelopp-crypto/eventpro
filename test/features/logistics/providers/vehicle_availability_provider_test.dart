@@ -38,8 +38,9 @@ void main() {
         VehicleAvailabilityStatus.available,
       );
 
-      final summary =
-          await container.read(vehicleAvailabilitySummaryProvider.future);
+      final summary = await container.read(
+        vehicleAvailabilitySummaryProvider.future,
+      );
       expect(summary.totalVehicles, 2);
       expect(summary.availableCount, 1);
       expect(summary.conflictCount, 0);

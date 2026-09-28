@@ -57,10 +57,18 @@ void main() {
       final resolver = LocalAssistantBusinessCommandResolver();
       final ok = resolver.resolve(id: AssistantBusinessCommandIds.findClient);
       expect(ok.ready, isTrue);
-      expect(ok.resolvedCapability?.id, AssistantBusinessCapabilityIds.findClient);
-      expect(ok.command?.operationCode, AssistantBusinessOperationCodes.findClient);
+      expect(
+        ok.resolvedCapability?.id,
+        AssistantBusinessCapabilityIds.findClient,
+      );
+      expect(
+        ok.command?.operationCode,
+        AssistantBusinessOperationCodes.findClient,
+      );
 
-      final alone = resolver.resolve(id: AssistantBusinessCommandIds.createQuote);
+      final alone = resolver.resolve(
+        id: AssistantBusinessCommandIds.createQuote,
+      );
       expect(alone.ready, isFalse);
 
       final seq = resolver.resolveSequence(
@@ -79,21 +87,23 @@ void main() {
     test('resolver: missing operationCode / unknown capability', () {
       final registry = LocalAssistantBusinessCommandRegistry.defaults()
           .register(
-        const AssistantBusinessCommand(
-          id: AssistantBusinessCommandId('NoOp'),
-          metadata: AssistantBusinessCommandMetadata(label: 'No op'),
-        ),
-      ).register(
-        const AssistantBusinessCommand(
-          id: AssistantBusinessCommandId('UnknownOp'),
-          metadata: AssistantBusinessCommandMetadata(
-            label: 'Unknown',
-            operationCode: 'DOES_NOT_EXIST',
-          ),
-        ),
+            const AssistantBusinessCommand(
+              id: AssistantBusinessCommandId('NoOp'),
+              metadata: AssistantBusinessCommandMetadata(label: 'No op'),
+            ),
+          )
+          .register(
+            const AssistantBusinessCommand(
+              id: AssistantBusinessCommandId('UnknownOp'),
+              metadata: AssistantBusinessCommandMetadata(
+                label: 'Unknown',
+                operationCode: 'DOES_NOT_EXIST',
+              ),
+            ),
+          );
+      final resolver = LocalAssistantBusinessCommandResolver(
+        registry: registry,
       );
-      final resolver =
-          LocalAssistantBusinessCommandResolver(registry: registry);
 
       expect(
         resolver.resolve(id: const AssistantBusinessCommandId('NoOp')).ready,
@@ -110,21 +120,23 @@ void main() {
     test('resolver: missing required parameter', () {
       final registry = LocalAssistantBusinessCommandRegistry.defaults()
           .register(
-        const AssistantBusinessCommand(
-          id: AssistantBusinessCommandId('NeedsQuery'),
-          metadata: AssistantBusinessCommandMetadata(
-            label: 'Needs',
-            operationCode: AssistantBusinessOperationCodes.findClient,
-          ),
-          parameters: [
-            AssistantBusinessCommandParameter(key: 'query', required: true),
-          ],
-        ),
+            const AssistantBusinessCommand(
+              id: AssistantBusinessCommandId('NeedsQuery'),
+              metadata: AssistantBusinessCommandMetadata(
+                label: 'Needs',
+                operationCode: AssistantBusinessOperationCodes.findClient,
+              ),
+              parameters: [
+                AssistantBusinessCommandParameter(key: 'query', required: true),
+              ],
+            ),
+          );
+      final resolver = LocalAssistantBusinessCommandResolver(
+        registry: registry,
       );
-      final resolver =
-          LocalAssistantBusinessCommandResolver(registry: registry);
-      final missing =
-          resolver.resolve(id: const AssistantBusinessCommandId('NeedsQuery'));
+      final missing = resolver.resolve(
+        id: const AssistantBusinessCommandId('NeedsQuery'),
+      );
       expect(
         missing.resolutionStatus,
         AssistantBusinessCommandResolutionStatus.missingParameter,
@@ -185,8 +197,9 @@ void main() {
         requestId: 'p3',
         request: req('x'),
       )!;
-      final ctx = const AssistantWorkflowContext()
-          .withCommandExecutionNodes(plan.commandExecutionNodes);
+      final ctx = const AssistantWorkflowContext().withCommandExecutionNodes(
+        plan.commandExecutionNodes,
+      );
       expect(ctx.commandExecutionNodes.last.dependencyIndexes, [0]);
 
       final orch = LocalAssistantOrchestrator(

@@ -22,6 +22,9 @@ abstract class InvoiceMapper {
       paidAt: row.paidAt == null
           ? null
           : TimestampConverter.fromUtcMillis(row.paidAt!),
+      reversedAt: row.reversedAt == null
+          ? null
+          : TimestampConverter.fromUtcMillis(row.reversedAt!),
       subtotalCents: row.subtotalCents,
       taxCents: row.taxCents,
       discountCents: row.discountCents,
@@ -61,6 +64,11 @@ abstract class InvoiceMapper {
         invoice.paidAt == null
             ? null
             : TimestampConverter.toUtcMillis(invoice.paidAt!),
+      ),
+      reversedAt: Value(
+        invoice.reversedAt == null
+            ? null
+            : TimestampConverter.toUtcMillis(invoice.reversedAt!),
       ),
       subtotalCents: invoice.subtotalCents,
       taxCents: invoice.taxCents,

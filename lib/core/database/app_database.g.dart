@@ -5531,6 +5531,17 @@ class $QuoteEventSnapshotsTable extends QuoteEventSnapshots
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _honoreeNameMeta = const VerificationMeta(
+    'honoreeName',
+  );
+  @override
+  late final GeneratedColumn<String> honoreeName = GeneratedColumn<String>(
+    'honoree_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     quoteId,
@@ -5542,6 +5553,7 @@ class $QuoteEventSnapshotsTable extends QuoteEventSnapshots
     venueName,
     addressSummary,
     guestCount,
+    honoreeName,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5614,6 +5626,15 @@ class $QuoteEventSnapshotsTable extends QuoteEventSnapshots
         guestCount.isAcceptableOrUnknown(data['guest_count']!, _guestCountMeta),
       );
     }
+    if (data.containsKey('honoree_name')) {
+      context.handle(
+        _honoreeNameMeta,
+        honoreeName.isAcceptableOrUnknown(
+          data['honoree_name']!,
+          _honoreeNameMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -5659,6 +5680,10 @@ class $QuoteEventSnapshotsTable extends QuoteEventSnapshots
         DriftSqlType.int,
         data['${effectivePrefix}guest_count'],
       ),
+      honoreeName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}honoree_name'],
+      ),
     );
   }
 
@@ -5679,6 +5704,15 @@ class QuoteEventSnapshotRow extends DataClass
   final String? venueName;
   final String? addressSummary;
   final int? guestCount;
+
+  /// Nome do homenageado do evento (aniversariante, debutante, formando…).
+  ///
+  /// Deliberadamente genérico: a tabela, o modelo e a seção de UI continuam
+  /// sendo "Dados do Evento". Este é o primeiro campo específico de
+  /// homenageado e não fecha a porta para outros no futuro.
+  /// Nullable — orçamentos anteriores à v33 e eventos sem homenageado ficam
+  /// com NULL.
+  final String? honoreeName;
   const QuoteEventSnapshotRow({
     required this.quoteId,
     this.name,
@@ -5689,6 +5723,7 @@ class QuoteEventSnapshotRow extends DataClass
     this.venueName,
     this.addressSummary,
     this.guestCount,
+    this.honoreeName,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5718,6 +5753,9 @@ class QuoteEventSnapshotRow extends DataClass
     if (!nullToAbsent || guestCount != null) {
       map['guest_count'] = Variable<int>(guestCount);
     }
+    if (!nullToAbsent || honoreeName != null) {
+      map['honoree_name'] = Variable<String>(honoreeName);
+    }
     return map;
   }
 
@@ -5744,6 +5782,9 @@ class QuoteEventSnapshotRow extends DataClass
       guestCount: guestCount == null && nullToAbsent
           ? const Value.absent()
           : Value(guestCount),
+      honoreeName: honoreeName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(honoreeName),
     );
   }
 
@@ -5762,6 +5803,7 @@ class QuoteEventSnapshotRow extends DataClass
       venueName: serializer.fromJson<String?>(json['venueName']),
       addressSummary: serializer.fromJson<String?>(json['addressSummary']),
       guestCount: serializer.fromJson<int?>(json['guestCount']),
+      honoreeName: serializer.fromJson<String?>(json['honoreeName']),
     );
   }
   @override
@@ -5777,6 +5819,7 @@ class QuoteEventSnapshotRow extends DataClass
       'venueName': serializer.toJson<String?>(venueName),
       'addressSummary': serializer.toJson<String?>(addressSummary),
       'guestCount': serializer.toJson<int?>(guestCount),
+      'honoreeName': serializer.toJson<String?>(honoreeName),
     };
   }
 
@@ -5790,6 +5833,7 @@ class QuoteEventSnapshotRow extends DataClass
     Value<String?> venueName = const Value.absent(),
     Value<String?> addressSummary = const Value.absent(),
     Value<int?> guestCount = const Value.absent(),
+    Value<String?> honoreeName = const Value.absent(),
   }) => QuoteEventSnapshotRow(
     quoteId: quoteId ?? this.quoteId,
     name: name.present ? name.value : this.name,
@@ -5802,6 +5846,7 @@ class QuoteEventSnapshotRow extends DataClass
         ? addressSummary.value
         : this.addressSummary,
     guestCount: guestCount.present ? guestCount.value : this.guestCount,
+    honoreeName: honoreeName.present ? honoreeName.value : this.honoreeName,
   );
   QuoteEventSnapshotRow copyWithCompanion(QuoteEventSnapshotsCompanion data) {
     return QuoteEventSnapshotRow(
@@ -5818,6 +5863,9 @@ class QuoteEventSnapshotRow extends DataClass
       guestCount: data.guestCount.present
           ? data.guestCount.value
           : this.guestCount,
+      honoreeName: data.honoreeName.present
+          ? data.honoreeName.value
+          : this.honoreeName,
     );
   }
 
@@ -5832,7 +5880,8 @@ class QuoteEventSnapshotRow extends DataClass
           ..write('endTime: $endTime, ')
           ..write('venueName: $venueName, ')
           ..write('addressSummary: $addressSummary, ')
-          ..write('guestCount: $guestCount')
+          ..write('guestCount: $guestCount, ')
+          ..write('honoreeName: $honoreeName')
           ..write(')'))
         .toString();
   }
@@ -5848,6 +5897,7 @@ class QuoteEventSnapshotRow extends DataClass
     venueName,
     addressSummary,
     guestCount,
+    honoreeName,
   );
   @override
   bool operator ==(Object other) =>
@@ -5861,7 +5911,8 @@ class QuoteEventSnapshotRow extends DataClass
           other.endTime == this.endTime &&
           other.venueName == this.venueName &&
           other.addressSummary == this.addressSummary &&
-          other.guestCount == this.guestCount);
+          other.guestCount == this.guestCount &&
+          other.honoreeName == this.honoreeName);
 }
 
 class QuoteEventSnapshotsCompanion
@@ -5875,6 +5926,7 @@ class QuoteEventSnapshotsCompanion
   final Value<String?> venueName;
   final Value<String?> addressSummary;
   final Value<int?> guestCount;
+  final Value<String?> honoreeName;
   final Value<int> rowid;
   const QuoteEventSnapshotsCompanion({
     this.quoteId = const Value.absent(),
@@ -5886,6 +5938,7 @@ class QuoteEventSnapshotsCompanion
     this.venueName = const Value.absent(),
     this.addressSummary = const Value.absent(),
     this.guestCount = const Value.absent(),
+    this.honoreeName = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   QuoteEventSnapshotsCompanion.insert({
@@ -5898,6 +5951,7 @@ class QuoteEventSnapshotsCompanion
     this.venueName = const Value.absent(),
     this.addressSummary = const Value.absent(),
     this.guestCount = const Value.absent(),
+    this.honoreeName = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : quoteId = Value(quoteId);
   static Insertable<QuoteEventSnapshotRow> custom({
@@ -5910,6 +5964,7 @@ class QuoteEventSnapshotsCompanion
     Expression<String>? venueName,
     Expression<String>? addressSummary,
     Expression<int>? guestCount,
+    Expression<String>? honoreeName,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5922,6 +5977,7 @@ class QuoteEventSnapshotsCompanion
       if (venueName != null) 'venue_name': venueName,
       if (addressSummary != null) 'address_summary': addressSummary,
       if (guestCount != null) 'guest_count': guestCount,
+      if (honoreeName != null) 'honoree_name': honoreeName,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5936,6 +5992,7 @@ class QuoteEventSnapshotsCompanion
     Value<String?>? venueName,
     Value<String?>? addressSummary,
     Value<int?>? guestCount,
+    Value<String?>? honoreeName,
     Value<int>? rowid,
   }) {
     return QuoteEventSnapshotsCompanion(
@@ -5948,6 +6005,7 @@ class QuoteEventSnapshotsCompanion
       venueName: venueName ?? this.venueName,
       addressSummary: addressSummary ?? this.addressSummary,
       guestCount: guestCount ?? this.guestCount,
+      honoreeName: honoreeName ?? this.honoreeName,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5982,6 +6040,9 @@ class QuoteEventSnapshotsCompanion
     if (guestCount.present) {
       map['guest_count'] = Variable<int>(guestCount.value);
     }
+    if (honoreeName.present) {
+      map['honoree_name'] = Variable<String>(honoreeName.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -6000,6 +6061,7 @@ class QuoteEventSnapshotsCompanion
           ..write('venueName: $venueName, ')
           ..write('addressSummary: $addressSummary, ')
           ..write('guestCount: $guestCount, ')
+          ..write('honoreeName: $honoreeName, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -11126,6 +11188,17 @@ class $InvoicesTable extends Invoices
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _reversedAtMeta = const VerificationMeta(
+    'reversedAt',
+  );
+  @override
+  late final GeneratedColumn<int> reversedAt = GeneratedColumn<int>(
+    'reversed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _subtotalCentsMeta = const VerificationMeta(
     'subtotalCents',
   );
@@ -11211,6 +11284,7 @@ class $InvoicesTable extends Invoices
     issueDate,
     dueDate,
     paidAt,
+    reversedAt,
     subtotalCents,
     taxCents,
     discountCents,
@@ -11287,6 +11361,12 @@ class $InvoicesTable extends Invoices
       context.handle(
         _paidAtMeta,
         paidAt.isAcceptableOrUnknown(data['paid_at']!, _paidAtMeta),
+      );
+    }
+    if (data.containsKey('reversed_at')) {
+      context.handle(
+        _reversedAtMeta,
+        reversedAt.isAcceptableOrUnknown(data['reversed_at']!, _reversedAtMeta),
       );
     }
     if (data.containsKey('subtotal_cents')) {
@@ -11392,6 +11472,10 @@ class $InvoicesTable extends Invoices
         DriftSqlType.int,
         data['${effectivePrefix}paid_at'],
       ),
+      reversedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reversed_at'],
+      ),
       subtotalCents: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}subtotal_cents'],
@@ -11442,6 +11526,12 @@ class InvoiceRow extends DataClass implements Insertable<InvoiceRow> {
   final int? issueDate;
   final int? dueDate;
   final int? paidAt;
+
+  /// When the paid invoice was reversed (estorno), as UTC millis. Null until
+  /// the `paid → reversed` transition happens. Kept separate from [paidAt]:
+  /// `paidAt` preserves when the money was actually received, while
+  /// `reversedAt` records when that payment was reverted (audit trail).
+  final int? reversedAt;
   final int subtotalCents;
   final int taxCents;
   final int discountCents;
@@ -11458,6 +11548,7 @@ class InvoiceRow extends DataClass implements Insertable<InvoiceRow> {
     this.issueDate,
     this.dueDate,
     this.paidAt,
+    this.reversedAt,
     required this.subtotalCents,
     required this.taxCents,
     required this.discountCents,
@@ -11482,6 +11573,9 @@ class InvoiceRow extends DataClass implements Insertable<InvoiceRow> {
     }
     if (!nullToAbsent || paidAt != null) {
       map['paid_at'] = Variable<int>(paidAt);
+    }
+    if (!nullToAbsent || reversedAt != null) {
+      map['reversed_at'] = Variable<int>(reversedAt);
     }
     map['subtotal_cents'] = Variable<int>(subtotalCents);
     map['tax_cents'] = Variable<int>(taxCents);
@@ -11509,6 +11603,9 @@ class InvoiceRow extends DataClass implements Insertable<InvoiceRow> {
       paidAt: paidAt == null && nullToAbsent
           ? const Value.absent()
           : Value(paidAt),
+      reversedAt: reversedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reversedAt),
       subtotalCents: Value(subtotalCents),
       taxCents: Value(taxCents),
       discountCents: Value(discountCents),
@@ -11533,6 +11630,7 @@ class InvoiceRow extends DataClass implements Insertable<InvoiceRow> {
       issueDate: serializer.fromJson<int?>(json['issueDate']),
       dueDate: serializer.fromJson<int?>(json['dueDate']),
       paidAt: serializer.fromJson<int?>(json['paidAt']),
+      reversedAt: serializer.fromJson<int?>(json['reversedAt']),
       subtotalCents: serializer.fromJson<int>(json['subtotalCents']),
       taxCents: serializer.fromJson<int>(json['taxCents']),
       discountCents: serializer.fromJson<int>(json['discountCents']),
@@ -11554,6 +11652,7 @@ class InvoiceRow extends DataClass implements Insertable<InvoiceRow> {
       'issueDate': serializer.toJson<int?>(issueDate),
       'dueDate': serializer.toJson<int?>(dueDate),
       'paidAt': serializer.toJson<int?>(paidAt),
+      'reversedAt': serializer.toJson<int?>(reversedAt),
       'subtotalCents': serializer.toJson<int>(subtotalCents),
       'taxCents': serializer.toJson<int>(taxCents),
       'discountCents': serializer.toJson<int>(discountCents),
@@ -11573,6 +11672,7 @@ class InvoiceRow extends DataClass implements Insertable<InvoiceRow> {
     Value<int?> issueDate = const Value.absent(),
     Value<int?> dueDate = const Value.absent(),
     Value<int?> paidAt = const Value.absent(),
+    Value<int?> reversedAt = const Value.absent(),
     int? subtotalCents,
     int? taxCents,
     int? discountCents,
@@ -11589,6 +11689,7 @@ class InvoiceRow extends DataClass implements Insertable<InvoiceRow> {
     issueDate: issueDate.present ? issueDate.value : this.issueDate,
     dueDate: dueDate.present ? dueDate.value : this.dueDate,
     paidAt: paidAt.present ? paidAt.value : this.paidAt,
+    reversedAt: reversedAt.present ? reversedAt.value : this.reversedAt,
     subtotalCents: subtotalCents ?? this.subtotalCents,
     taxCents: taxCents ?? this.taxCents,
     discountCents: discountCents ?? this.discountCents,
@@ -11609,6 +11710,9 @@ class InvoiceRow extends DataClass implements Insertable<InvoiceRow> {
       issueDate: data.issueDate.present ? data.issueDate.value : this.issueDate,
       dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
       paidAt: data.paidAt.present ? data.paidAt.value : this.paidAt,
+      reversedAt: data.reversedAt.present
+          ? data.reversedAt.value
+          : this.reversedAt,
       subtotalCents: data.subtotalCents.present
           ? data.subtotalCents.value
           : this.subtotalCents,
@@ -11636,6 +11740,7 @@ class InvoiceRow extends DataClass implements Insertable<InvoiceRow> {
           ..write('issueDate: $issueDate, ')
           ..write('dueDate: $dueDate, ')
           ..write('paidAt: $paidAt, ')
+          ..write('reversedAt: $reversedAt, ')
           ..write('subtotalCents: $subtotalCents, ')
           ..write('taxCents: $taxCents, ')
           ..write('discountCents: $discountCents, ')
@@ -11657,6 +11762,7 @@ class InvoiceRow extends DataClass implements Insertable<InvoiceRow> {
     issueDate,
     dueDate,
     paidAt,
+    reversedAt,
     subtotalCents,
     taxCents,
     discountCents,
@@ -11677,6 +11783,7 @@ class InvoiceRow extends DataClass implements Insertable<InvoiceRow> {
           other.issueDate == this.issueDate &&
           other.dueDate == this.dueDate &&
           other.paidAt == this.paidAt &&
+          other.reversedAt == this.reversedAt &&
           other.subtotalCents == this.subtotalCents &&
           other.taxCents == this.taxCents &&
           other.discountCents == this.discountCents &&
@@ -11695,6 +11802,7 @@ class InvoicesCompanion extends UpdateCompanion<InvoiceRow> {
   final Value<int?> issueDate;
   final Value<int?> dueDate;
   final Value<int?> paidAt;
+  final Value<int?> reversedAt;
   final Value<int> subtotalCents;
   final Value<int> taxCents;
   final Value<int> discountCents;
@@ -11712,6 +11820,7 @@ class InvoicesCompanion extends UpdateCompanion<InvoiceRow> {
     this.issueDate = const Value.absent(),
     this.dueDate = const Value.absent(),
     this.paidAt = const Value.absent(),
+    this.reversedAt = const Value.absent(),
     this.subtotalCents = const Value.absent(),
     this.taxCents = const Value.absent(),
     this.discountCents = const Value.absent(),
@@ -11730,6 +11839,7 @@ class InvoicesCompanion extends UpdateCompanion<InvoiceRow> {
     this.issueDate = const Value.absent(),
     this.dueDate = const Value.absent(),
     this.paidAt = const Value.absent(),
+    this.reversedAt = const Value.absent(),
     required int subtotalCents,
     required int taxCents,
     required int discountCents,
@@ -11759,6 +11869,7 @@ class InvoicesCompanion extends UpdateCompanion<InvoiceRow> {
     Expression<int>? issueDate,
     Expression<int>? dueDate,
     Expression<int>? paidAt,
+    Expression<int>? reversedAt,
     Expression<int>? subtotalCents,
     Expression<int>? taxCents,
     Expression<int>? discountCents,
@@ -11777,6 +11888,7 @@ class InvoicesCompanion extends UpdateCompanion<InvoiceRow> {
       if (issueDate != null) 'issue_date': issueDate,
       if (dueDate != null) 'due_date': dueDate,
       if (paidAt != null) 'paid_at': paidAt,
+      if (reversedAt != null) 'reversed_at': reversedAt,
       if (subtotalCents != null) 'subtotal_cents': subtotalCents,
       if (taxCents != null) 'tax_cents': taxCents,
       if (discountCents != null) 'discount_cents': discountCents,
@@ -11797,6 +11909,7 @@ class InvoicesCompanion extends UpdateCompanion<InvoiceRow> {
     Value<int?>? issueDate,
     Value<int?>? dueDate,
     Value<int?>? paidAt,
+    Value<int?>? reversedAt,
     Value<int>? subtotalCents,
     Value<int>? taxCents,
     Value<int>? discountCents,
@@ -11815,6 +11928,7 @@ class InvoicesCompanion extends UpdateCompanion<InvoiceRow> {
       issueDate: issueDate ?? this.issueDate,
       dueDate: dueDate ?? this.dueDate,
       paidAt: paidAt ?? this.paidAt,
+      reversedAt: reversedAt ?? this.reversedAt,
       subtotalCents: subtotalCents ?? this.subtotalCents,
       taxCents: taxCents ?? this.taxCents,
       discountCents: discountCents ?? this.discountCents,
@@ -11852,6 +11966,9 @@ class InvoicesCompanion extends UpdateCompanion<InvoiceRow> {
     }
     if (paidAt.present) {
       map['paid_at'] = Variable<int>(paidAt.value);
+    }
+    if (reversedAt.present) {
+      map['reversed_at'] = Variable<int>(reversedAt.value);
     }
     if (subtotalCents.present) {
       map['subtotal_cents'] = Variable<int>(subtotalCents.value);
@@ -11891,6 +12008,7 @@ class InvoicesCompanion extends UpdateCompanion<InvoiceRow> {
           ..write('issueDate: $issueDate, ')
           ..write('dueDate: $dueDate, ')
           ..write('paidAt: $paidAt, ')
+          ..write('reversedAt: $reversedAt, ')
           ..write('subtotalCents: $subtotalCents, ')
           ..write('taxCents: $taxCents, ')
           ..write('discountCents: $discountCents, ')
@@ -12028,6 +12146,20 @@ class $FinancialEntriesTable extends FinancialEntries
       'REFERENCES invoices (id) ON DELETE SET NULL',
     ),
   );
+  static const VerificationMeta _reversesEntryIdMeta = const VerificationMeta(
+    'reversesEntryId',
+  );
+  @override
+  late final GeneratedColumn<String> reversesEntryId = GeneratedColumn<String>(
+    'reverses_entry_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES financial_entries (id) ON DELETE SET NULL',
+    ),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -12063,6 +12195,7 @@ class $FinancialEntriesTable extends FinancialEntries
     notes,
     quoteId,
     invoiceId,
+    reversesEntryId,
     createdAt,
     updatedAt,
   ];
@@ -12161,6 +12294,15 @@ class $FinancialEntriesTable extends FinancialEntries
         invoiceId.isAcceptableOrUnknown(data['invoice_id']!, _invoiceIdMeta),
       );
     }
+    if (data.containsKey('reverses_entry_id')) {
+      context.handle(
+        _reversesEntryIdMeta,
+        reversesEntryId.isAcceptableOrUnknown(
+          data['reverses_entry_id']!,
+          _reversesEntryIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -12230,6 +12372,10 @@ class $FinancialEntriesTable extends FinancialEntries
         DriftSqlType.string,
         data['${effectivePrefix}invoice_id'],
       ),
+      reversesEntryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reverses_entry_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
@@ -12275,6 +12421,16 @@ class FinancialEntryRow extends DataClass
   /// traceability, enforced unique by `idx_financial_entries_invoice_id`
   /// (1 paid invoice = 1 automatic revenue, never duplicated).
   final String? invoiceId;
+
+  /// Optional link to the original automatic revenue entry this entry
+  /// reverses (invoice estorno). The original entry is never deleted nor
+  /// altered — the reversal is a compensatory `expense` entry that points
+  /// back to it, preserving the full audit trail. `null` means this entry is
+  /// not a reversal. `invoice_id` is intentionally NOT reused on the
+  /// compensatory entry (it would violate the 1:1 `idx_financial_entries_invoice_id`);
+  /// the invoice is reached transitively through the original entry.
+  /// Enforced 1:1 by the unique `idx_financial_entries_reverses_entry`.
+  final String? reversesEntryId;
   final int createdAt;
   final int updatedAt;
   const FinancialEntryRow({
@@ -12289,6 +12445,7 @@ class FinancialEntryRow extends DataClass
     this.notes,
     this.quoteId,
     this.invoiceId,
+    this.reversesEntryId,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -12313,6 +12470,9 @@ class FinancialEntryRow extends DataClass
     }
     if (!nullToAbsent || invoiceId != null) {
       map['invoice_id'] = Variable<String>(invoiceId);
+    }
+    if (!nullToAbsent || reversesEntryId != null) {
+      map['reverses_entry_id'] = Variable<String>(reversesEntryId);
     }
     map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
@@ -12340,6 +12500,9 @@ class FinancialEntryRow extends DataClass
       invoiceId: invoiceId == null && nullToAbsent
           ? const Value.absent()
           : Value(invoiceId),
+      reversesEntryId: reversesEntryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reversesEntryId),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -12362,6 +12525,7 @@ class FinancialEntryRow extends DataClass
       notes: serializer.fromJson<String?>(json['notes']),
       quoteId: serializer.fromJson<String?>(json['quoteId']),
       invoiceId: serializer.fromJson<String?>(json['invoiceId']),
+      reversesEntryId: serializer.fromJson<String?>(json['reversesEntryId']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
@@ -12381,6 +12545,7 @@ class FinancialEntryRow extends DataClass
       'notes': serializer.toJson<String?>(notes),
       'quoteId': serializer.toJson<String?>(quoteId),
       'invoiceId': serializer.toJson<String?>(invoiceId),
+      'reversesEntryId': serializer.toJson<String?>(reversesEntryId),
       'createdAt': serializer.toJson<int>(createdAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
     };
@@ -12398,6 +12563,7 @@ class FinancialEntryRow extends DataClass
     Value<String?> notes = const Value.absent(),
     Value<String?> quoteId = const Value.absent(),
     Value<String?> invoiceId = const Value.absent(),
+    Value<String?> reversesEntryId = const Value.absent(),
     int? createdAt,
     int? updatedAt,
   }) => FinancialEntryRow(
@@ -12412,6 +12578,9 @@ class FinancialEntryRow extends DataClass
     notes: notes.present ? notes.value : this.notes,
     quoteId: quoteId.present ? quoteId.value : this.quoteId,
     invoiceId: invoiceId.present ? invoiceId.value : this.invoiceId,
+    reversesEntryId: reversesEntryId.present
+        ? reversesEntryId.value
+        : this.reversesEntryId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -12434,6 +12603,9 @@ class FinancialEntryRow extends DataClass
       notes: data.notes.present ? data.notes.value : this.notes,
       quoteId: data.quoteId.present ? data.quoteId.value : this.quoteId,
       invoiceId: data.invoiceId.present ? data.invoiceId.value : this.invoiceId,
+      reversesEntryId: data.reversesEntryId.present
+          ? data.reversesEntryId.value
+          : this.reversesEntryId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -12453,6 +12625,7 @@ class FinancialEntryRow extends DataClass
           ..write('notes: $notes, ')
           ..write('quoteId: $quoteId, ')
           ..write('invoiceId: $invoiceId, ')
+          ..write('reversesEntryId: $reversesEntryId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -12472,6 +12645,7 @@ class FinancialEntryRow extends DataClass
     notes,
     quoteId,
     invoiceId,
+    reversesEntryId,
     createdAt,
     updatedAt,
   );
@@ -12490,6 +12664,7 @@ class FinancialEntryRow extends DataClass
           other.notes == this.notes &&
           other.quoteId == this.quoteId &&
           other.invoiceId == this.invoiceId &&
+          other.reversesEntryId == this.reversesEntryId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -12506,6 +12681,7 @@ class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntryRow> {
   final Value<String?> notes;
   final Value<String?> quoteId;
   final Value<String?> invoiceId;
+  final Value<String?> reversesEntryId;
   final Value<int> createdAt;
   final Value<int> updatedAt;
   final Value<int> rowid;
@@ -12521,6 +12697,7 @@ class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntryRow> {
     this.notes = const Value.absent(),
     this.quoteId = const Value.absent(),
     this.invoiceId = const Value.absent(),
+    this.reversesEntryId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -12537,6 +12714,7 @@ class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntryRow> {
     this.notes = const Value.absent(),
     this.quoteId = const Value.absent(),
     this.invoiceId = const Value.absent(),
+    this.reversesEntryId = const Value.absent(),
     required int createdAt,
     required int updatedAt,
     this.rowid = const Value.absent(),
@@ -12561,6 +12739,7 @@ class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntryRow> {
     Expression<String>? notes,
     Expression<String>? quoteId,
     Expression<String>? invoiceId,
+    Expression<String>? reversesEntryId,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
     Expression<int>? rowid,
@@ -12577,6 +12756,7 @@ class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntryRow> {
       if (notes != null) 'notes': notes,
       if (quoteId != null) 'quote_id': quoteId,
       if (invoiceId != null) 'invoice_id': invoiceId,
+      if (reversesEntryId != null) 'reverses_entry_id': reversesEntryId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -12595,6 +12775,7 @@ class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntryRow> {
     Value<String?>? notes,
     Value<String?>? quoteId,
     Value<String?>? invoiceId,
+    Value<String?>? reversesEntryId,
     Value<int>? createdAt,
     Value<int>? updatedAt,
     Value<int>? rowid,
@@ -12611,6 +12792,7 @@ class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntryRow> {
       notes: notes ?? this.notes,
       quoteId: quoteId ?? this.quoteId,
       invoiceId: invoiceId ?? this.invoiceId,
+      reversesEntryId: reversesEntryId ?? this.reversesEntryId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -12653,6 +12835,9 @@ class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntryRow> {
     if (invoiceId.present) {
       map['invoice_id'] = Variable<String>(invoiceId.value);
     }
+    if (reversesEntryId.present) {
+      map['reverses_entry_id'] = Variable<String>(reversesEntryId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
@@ -12679,6 +12864,7 @@ class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntryRow> {
           ..write('notes: $notes, ')
           ..write('quoteId: $quoteId, ')
           ..write('invoiceId: $invoiceId, ')
+          ..write('reversesEntryId: $reversesEntryId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -20901,6 +21087,703 @@ class ContractClausesCompanion extends UpdateCompanion<ContractClauseRow> {
   }
 }
 
+class $ContractEventSnapshotsTable extends ContractEventSnapshots
+    with TableInfo<$ContractEventSnapshotsTable, ContractEventSnapshotRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ContractEventSnapshotsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _contractIdMeta = const VerificationMeta(
+    'contractId',
+  );
+  @override
+  late final GeneratedColumn<String> contractId = GeneratedColumn<String>(
+    'contract_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES contracts (id) ON UPDATE CASCADE ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _eventDateMeta = const VerificationMeta(
+    'eventDate',
+  );
+  @override
+  late final GeneratedColumn<String> eventDate = GeneratedColumn<String>(
+    'event_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _startTimeMeta = const VerificationMeta(
+    'startTime',
+  );
+  @override
+  late final GeneratedColumn<String> startTime = GeneratedColumn<String>(
+    'start_time',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _endTimeMeta = const VerificationMeta(
+    'endTime',
+  );
+  @override
+  late final GeneratedColumn<String> endTime = GeneratedColumn<String>(
+    'end_time',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _venueNameMeta = const VerificationMeta(
+    'venueName',
+  );
+  @override
+  late final GeneratedColumn<String> venueName = GeneratedColumn<String>(
+    'venue_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _addressSummaryMeta = const VerificationMeta(
+    'addressSummary',
+  );
+  @override
+  late final GeneratedColumn<String> addressSummary = GeneratedColumn<String>(
+    'address_summary',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _guestCountMeta = const VerificationMeta(
+    'guestCount',
+  );
+  @override
+  late final GeneratedColumn<int> guestCount = GeneratedColumn<int>(
+    'guest_count',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _honoreeNameMeta = const VerificationMeta(
+    'honoreeName',
+  );
+  @override
+  late final GeneratedColumn<String> honoreeName = GeneratedColumn<String>(
+    'honoree_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _frozenAtMeta = const VerificationMeta(
+    'frozenAt',
+  );
+  @override
+  late final GeneratedColumn<int> frozenAt = GeneratedColumn<int>(
+    'frozen_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    contractId,
+    name,
+    type,
+    eventDate,
+    startTime,
+    endTime,
+    venueName,
+    addressSummary,
+    guestCount,
+    honoreeName,
+    frozenAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'contract_event_snapshots';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ContractEventSnapshotRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('contract_id')) {
+      context.handle(
+        _contractIdMeta,
+        contractId.isAcceptableOrUnknown(data['contract_id']!, _contractIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contractIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    }
+    if (data.containsKey('event_date')) {
+      context.handle(
+        _eventDateMeta,
+        eventDate.isAcceptableOrUnknown(data['event_date']!, _eventDateMeta),
+      );
+    }
+    if (data.containsKey('start_time')) {
+      context.handle(
+        _startTimeMeta,
+        startTime.isAcceptableOrUnknown(data['start_time']!, _startTimeMeta),
+      );
+    }
+    if (data.containsKey('end_time')) {
+      context.handle(
+        _endTimeMeta,
+        endTime.isAcceptableOrUnknown(data['end_time']!, _endTimeMeta),
+      );
+    }
+    if (data.containsKey('venue_name')) {
+      context.handle(
+        _venueNameMeta,
+        venueName.isAcceptableOrUnknown(data['venue_name']!, _venueNameMeta),
+      );
+    }
+    if (data.containsKey('address_summary')) {
+      context.handle(
+        _addressSummaryMeta,
+        addressSummary.isAcceptableOrUnknown(
+          data['address_summary']!,
+          _addressSummaryMeta,
+        ),
+      );
+    }
+    if (data.containsKey('guest_count')) {
+      context.handle(
+        _guestCountMeta,
+        guestCount.isAcceptableOrUnknown(data['guest_count']!, _guestCountMeta),
+      );
+    }
+    if (data.containsKey('honoree_name')) {
+      context.handle(
+        _honoreeNameMeta,
+        honoreeName.isAcceptableOrUnknown(
+          data['honoree_name']!,
+          _honoreeNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('frozen_at')) {
+      context.handle(
+        _frozenAtMeta,
+        frozenAt.isAcceptableOrUnknown(data['frozen_at']!, _frozenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_frozenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {contractId};
+  @override
+  ContractEventSnapshotRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ContractEventSnapshotRow(
+      contractId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}contract_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      ),
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      ),
+      eventDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_date'],
+      ),
+      startTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start_time'],
+      ),
+      endTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}end_time'],
+      ),
+      venueName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}venue_name'],
+      ),
+      addressSummary: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}address_summary'],
+      ),
+      guestCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}guest_count'],
+      ),
+      honoreeName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}honoree_name'],
+      ),
+      frozenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}frozen_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ContractEventSnapshotsTable createAlias(String alias) {
+    return $ContractEventSnapshotsTable(attachedDatabase, alias);
+  }
+}
+
+class ContractEventSnapshotRow extends DataClass
+    implements Insertable<ContractEventSnapshotRow> {
+  /// Contrato dono do snapshot. Chave primária: a relação é 1:1.
+  final String contractId;
+  final String? name;
+  final String? type;
+
+  /// Data do evento em ISO (mesma convenção de `quote_event_snapshots`).
+  final String? eventDate;
+  final String? startTime;
+  final String? endTime;
+  final String? venueName;
+  final String? addressSummary;
+  final int? guestCount;
+
+  /// Nome do homenageado congelado na criação do contrato.
+  final String? honoreeName;
+
+  /// Quando esta fotografia foi tirada. No backfill da v33 usa o
+  /// `generated_at` do contrato (fallback `created_at`) — nunca "agora",
+  /// para não mentir sobre a data do congelamento.
+  final int frozenAt;
+  const ContractEventSnapshotRow({
+    required this.contractId,
+    this.name,
+    this.type,
+    this.eventDate,
+    this.startTime,
+    this.endTime,
+    this.venueName,
+    this.addressSummary,
+    this.guestCount,
+    this.honoreeName,
+    required this.frozenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['contract_id'] = Variable<String>(contractId);
+    if (!nullToAbsent || name != null) {
+      map['name'] = Variable<String>(name);
+    }
+    if (!nullToAbsent || type != null) {
+      map['type'] = Variable<String>(type);
+    }
+    if (!nullToAbsent || eventDate != null) {
+      map['event_date'] = Variable<String>(eventDate);
+    }
+    if (!nullToAbsent || startTime != null) {
+      map['start_time'] = Variable<String>(startTime);
+    }
+    if (!nullToAbsent || endTime != null) {
+      map['end_time'] = Variable<String>(endTime);
+    }
+    if (!nullToAbsent || venueName != null) {
+      map['venue_name'] = Variable<String>(venueName);
+    }
+    if (!nullToAbsent || addressSummary != null) {
+      map['address_summary'] = Variable<String>(addressSummary);
+    }
+    if (!nullToAbsent || guestCount != null) {
+      map['guest_count'] = Variable<int>(guestCount);
+    }
+    if (!nullToAbsent || honoreeName != null) {
+      map['honoree_name'] = Variable<String>(honoreeName);
+    }
+    map['frozen_at'] = Variable<int>(frozenAt);
+    return map;
+  }
+
+  ContractEventSnapshotsCompanion toCompanion(bool nullToAbsent) {
+    return ContractEventSnapshotsCompanion(
+      contractId: Value(contractId),
+      name: name == null && nullToAbsent ? const Value.absent() : Value(name),
+      type: type == null && nullToAbsent ? const Value.absent() : Value(type),
+      eventDate: eventDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eventDate),
+      startTime: startTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startTime),
+      endTime: endTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endTime),
+      venueName: venueName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(venueName),
+      addressSummary: addressSummary == null && nullToAbsent
+          ? const Value.absent()
+          : Value(addressSummary),
+      guestCount: guestCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(guestCount),
+      honoreeName: honoreeName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(honoreeName),
+      frozenAt: Value(frozenAt),
+    );
+  }
+
+  factory ContractEventSnapshotRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ContractEventSnapshotRow(
+      contractId: serializer.fromJson<String>(json['contractId']),
+      name: serializer.fromJson<String?>(json['name']),
+      type: serializer.fromJson<String?>(json['type']),
+      eventDate: serializer.fromJson<String?>(json['eventDate']),
+      startTime: serializer.fromJson<String?>(json['startTime']),
+      endTime: serializer.fromJson<String?>(json['endTime']),
+      venueName: serializer.fromJson<String?>(json['venueName']),
+      addressSummary: serializer.fromJson<String?>(json['addressSummary']),
+      guestCount: serializer.fromJson<int?>(json['guestCount']),
+      honoreeName: serializer.fromJson<String?>(json['honoreeName']),
+      frozenAt: serializer.fromJson<int>(json['frozenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'contractId': serializer.toJson<String>(contractId),
+      'name': serializer.toJson<String?>(name),
+      'type': serializer.toJson<String?>(type),
+      'eventDate': serializer.toJson<String?>(eventDate),
+      'startTime': serializer.toJson<String?>(startTime),
+      'endTime': serializer.toJson<String?>(endTime),
+      'venueName': serializer.toJson<String?>(venueName),
+      'addressSummary': serializer.toJson<String?>(addressSummary),
+      'guestCount': serializer.toJson<int?>(guestCount),
+      'honoreeName': serializer.toJson<String?>(honoreeName),
+      'frozenAt': serializer.toJson<int>(frozenAt),
+    };
+  }
+
+  ContractEventSnapshotRow copyWith({
+    String? contractId,
+    Value<String?> name = const Value.absent(),
+    Value<String?> type = const Value.absent(),
+    Value<String?> eventDate = const Value.absent(),
+    Value<String?> startTime = const Value.absent(),
+    Value<String?> endTime = const Value.absent(),
+    Value<String?> venueName = const Value.absent(),
+    Value<String?> addressSummary = const Value.absent(),
+    Value<int?> guestCount = const Value.absent(),
+    Value<String?> honoreeName = const Value.absent(),
+    int? frozenAt,
+  }) => ContractEventSnapshotRow(
+    contractId: contractId ?? this.contractId,
+    name: name.present ? name.value : this.name,
+    type: type.present ? type.value : this.type,
+    eventDate: eventDate.present ? eventDate.value : this.eventDate,
+    startTime: startTime.present ? startTime.value : this.startTime,
+    endTime: endTime.present ? endTime.value : this.endTime,
+    venueName: venueName.present ? venueName.value : this.venueName,
+    addressSummary: addressSummary.present
+        ? addressSummary.value
+        : this.addressSummary,
+    guestCount: guestCount.present ? guestCount.value : this.guestCount,
+    honoreeName: honoreeName.present ? honoreeName.value : this.honoreeName,
+    frozenAt: frozenAt ?? this.frozenAt,
+  );
+  ContractEventSnapshotRow copyWithCompanion(
+    ContractEventSnapshotsCompanion data,
+  ) {
+    return ContractEventSnapshotRow(
+      contractId: data.contractId.present
+          ? data.contractId.value
+          : this.contractId,
+      name: data.name.present ? data.name.value : this.name,
+      type: data.type.present ? data.type.value : this.type,
+      eventDate: data.eventDate.present ? data.eventDate.value : this.eventDate,
+      startTime: data.startTime.present ? data.startTime.value : this.startTime,
+      endTime: data.endTime.present ? data.endTime.value : this.endTime,
+      venueName: data.venueName.present ? data.venueName.value : this.venueName,
+      addressSummary: data.addressSummary.present
+          ? data.addressSummary.value
+          : this.addressSummary,
+      guestCount: data.guestCount.present
+          ? data.guestCount.value
+          : this.guestCount,
+      honoreeName: data.honoreeName.present
+          ? data.honoreeName.value
+          : this.honoreeName,
+      frozenAt: data.frozenAt.present ? data.frozenAt.value : this.frozenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContractEventSnapshotRow(')
+          ..write('contractId: $contractId, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('eventDate: $eventDate, ')
+          ..write('startTime: $startTime, ')
+          ..write('endTime: $endTime, ')
+          ..write('venueName: $venueName, ')
+          ..write('addressSummary: $addressSummary, ')
+          ..write('guestCount: $guestCount, ')
+          ..write('honoreeName: $honoreeName, ')
+          ..write('frozenAt: $frozenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    contractId,
+    name,
+    type,
+    eventDate,
+    startTime,
+    endTime,
+    venueName,
+    addressSummary,
+    guestCount,
+    honoreeName,
+    frozenAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ContractEventSnapshotRow &&
+          other.contractId == this.contractId &&
+          other.name == this.name &&
+          other.type == this.type &&
+          other.eventDate == this.eventDate &&
+          other.startTime == this.startTime &&
+          other.endTime == this.endTime &&
+          other.venueName == this.venueName &&
+          other.addressSummary == this.addressSummary &&
+          other.guestCount == this.guestCount &&
+          other.honoreeName == this.honoreeName &&
+          other.frozenAt == this.frozenAt);
+}
+
+class ContractEventSnapshotsCompanion
+    extends UpdateCompanion<ContractEventSnapshotRow> {
+  final Value<String> contractId;
+  final Value<String?> name;
+  final Value<String?> type;
+  final Value<String?> eventDate;
+  final Value<String?> startTime;
+  final Value<String?> endTime;
+  final Value<String?> venueName;
+  final Value<String?> addressSummary;
+  final Value<int?> guestCount;
+  final Value<String?> honoreeName;
+  final Value<int> frozenAt;
+  final Value<int> rowid;
+  const ContractEventSnapshotsCompanion({
+    this.contractId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.type = const Value.absent(),
+    this.eventDate = const Value.absent(),
+    this.startTime = const Value.absent(),
+    this.endTime = const Value.absent(),
+    this.venueName = const Value.absent(),
+    this.addressSummary = const Value.absent(),
+    this.guestCount = const Value.absent(),
+    this.honoreeName = const Value.absent(),
+    this.frozenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ContractEventSnapshotsCompanion.insert({
+    required String contractId,
+    this.name = const Value.absent(),
+    this.type = const Value.absent(),
+    this.eventDate = const Value.absent(),
+    this.startTime = const Value.absent(),
+    this.endTime = const Value.absent(),
+    this.venueName = const Value.absent(),
+    this.addressSummary = const Value.absent(),
+    this.guestCount = const Value.absent(),
+    this.honoreeName = const Value.absent(),
+    required int frozenAt,
+    this.rowid = const Value.absent(),
+  }) : contractId = Value(contractId),
+       frozenAt = Value(frozenAt);
+  static Insertable<ContractEventSnapshotRow> custom({
+    Expression<String>? contractId,
+    Expression<String>? name,
+    Expression<String>? type,
+    Expression<String>? eventDate,
+    Expression<String>? startTime,
+    Expression<String>? endTime,
+    Expression<String>? venueName,
+    Expression<String>? addressSummary,
+    Expression<int>? guestCount,
+    Expression<String>? honoreeName,
+    Expression<int>? frozenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (contractId != null) 'contract_id': contractId,
+      if (name != null) 'name': name,
+      if (type != null) 'type': type,
+      if (eventDate != null) 'event_date': eventDate,
+      if (startTime != null) 'start_time': startTime,
+      if (endTime != null) 'end_time': endTime,
+      if (venueName != null) 'venue_name': venueName,
+      if (addressSummary != null) 'address_summary': addressSummary,
+      if (guestCount != null) 'guest_count': guestCount,
+      if (honoreeName != null) 'honoree_name': honoreeName,
+      if (frozenAt != null) 'frozen_at': frozenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ContractEventSnapshotsCompanion copyWith({
+    Value<String>? contractId,
+    Value<String?>? name,
+    Value<String?>? type,
+    Value<String?>? eventDate,
+    Value<String?>? startTime,
+    Value<String?>? endTime,
+    Value<String?>? venueName,
+    Value<String?>? addressSummary,
+    Value<int?>? guestCount,
+    Value<String?>? honoreeName,
+    Value<int>? frozenAt,
+    Value<int>? rowid,
+  }) {
+    return ContractEventSnapshotsCompanion(
+      contractId: contractId ?? this.contractId,
+      name: name ?? this.name,
+      type: type ?? this.type,
+      eventDate: eventDate ?? this.eventDate,
+      startTime: startTime ?? this.startTime,
+      endTime: endTime ?? this.endTime,
+      venueName: venueName ?? this.venueName,
+      addressSummary: addressSummary ?? this.addressSummary,
+      guestCount: guestCount ?? this.guestCount,
+      honoreeName: honoreeName ?? this.honoreeName,
+      frozenAt: frozenAt ?? this.frozenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (contractId.present) {
+      map['contract_id'] = Variable<String>(contractId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (eventDate.present) {
+      map['event_date'] = Variable<String>(eventDate.value);
+    }
+    if (startTime.present) {
+      map['start_time'] = Variable<String>(startTime.value);
+    }
+    if (endTime.present) {
+      map['end_time'] = Variable<String>(endTime.value);
+    }
+    if (venueName.present) {
+      map['venue_name'] = Variable<String>(venueName.value);
+    }
+    if (addressSummary.present) {
+      map['address_summary'] = Variable<String>(addressSummary.value);
+    }
+    if (guestCount.present) {
+      map['guest_count'] = Variable<int>(guestCount.value);
+    }
+    if (honoreeName.present) {
+      map['honoree_name'] = Variable<String>(honoreeName.value);
+    }
+    if (frozenAt.present) {
+      map['frozen_at'] = Variable<int>(frozenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContractEventSnapshotsCompanion(')
+          ..write('contractId: $contractId, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('eventDate: $eventDate, ')
+          ..write('startTime: $startTime, ')
+          ..write('endTime: $endTime, ')
+          ..write('venueName: $venueName, ')
+          ..write('addressSummary: $addressSummary, ')
+          ..write('guestCount: $guestCount, ')
+          ..write('honoreeName: $honoreeName, ')
+          ..write('frozenAt: $frozenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $InvoiceItemsTable extends InvoiceItems
     with TableInfo<$InvoiceItemsTable, InvoiceItemRow> {
   @override
@@ -28411,6 +29294,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ContractClausesTable contractClauses = $ContractClausesTable(
     this,
   );
+  late final $ContractEventSnapshotsTable contractEventSnapshots =
+      $ContractEventSnapshotsTable(this);
   late final $InvoiceItemsTable invoiceItems = $InvoiceItemsTable(this);
   late final $UserFeedbacksTable userFeedbacks = $UserFeedbacksTable(this);
   late final $AgendaQuickNotesTable agendaQuickNotes = $AgendaQuickNotesTable(
@@ -28509,6 +29394,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index idxFinancialEntriesInvoiceId = Index(
     'idx_financial_entries_invoice_id',
     'CREATE UNIQUE INDEX idx_financial_entries_invoice_id ON financial_entries (invoice_id)',
+  );
+  late final Index idxFinancialEntriesReversesEntry = Index(
+    'idx_financial_entries_reverses_entry',
+    'CREATE UNIQUE INDEX idx_financial_entries_reverses_entry ON financial_entries (reverses_entry_id)',
   );
   late final Index idxEquipmentCategoriesName = Index(
     'idx_equipment_categories_name',
@@ -28763,6 +29652,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final ContractClausesDao contractClausesDao = ContractClausesDao(
     this as AppDatabase,
   );
+  late final ContractEventSnapshotsDao contractEventSnapshotsDao =
+      ContractEventSnapshotsDao(this as AppDatabase);
   late final InvoicesDao invoicesDao = InvoicesDao(this as AppDatabase);
   late final InvoiceItemsDao invoiceItemsDao = InvoiceItemsDao(
     this as AppDatabase,
@@ -28837,6 +29728,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     contractTemplateClauses,
     contracts,
     contractClauses,
+    contractEventSnapshots,
     invoiceItems,
     userFeedbacks,
     agendaQuickNotes,
@@ -28869,6 +29761,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxFinancialEntriesKind,
     idxFinancialEntriesQuoteId,
     idxFinancialEntriesInvoiceId,
+    idxFinancialEntriesReversesEntry,
     idxEquipmentCategoriesName,
     idxEquipmentCategoryId,
     idxEquipmentStatus,
@@ -29007,6 +29900,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'financial_entries',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('financial_entries', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'quotes',
         limitUpdateKind: UpdateKind.delete,
       ),
@@ -29124,6 +30024,24 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.update,
       ),
       result: [TableUpdate('contract_clauses', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'contracts',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('contract_event_snapshots', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'contracts',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('contract_event_snapshots', kind: UpdateKind.update),
+      ],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -33553,6 +34471,7 @@ typedef $$QuoteEventSnapshotsTableCreateCompanionBuilder =
       Value<String?> venueName,
       Value<String?> addressSummary,
       Value<int?> guestCount,
+      Value<String?> honoreeName,
       Value<int> rowid,
     });
 typedef $$QuoteEventSnapshotsTableUpdateCompanionBuilder =
@@ -33566,6 +34485,7 @@ typedef $$QuoteEventSnapshotsTableUpdateCompanionBuilder =
       Value<String?> venueName,
       Value<String?> addressSummary,
       Value<int?> guestCount,
+      Value<String?> honoreeName,
       Value<int> rowid,
     });
 
@@ -33649,6 +34569,11 @@ class $$QuoteEventSnapshotsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get honoreeName => $composableBuilder(
+    column: $table.honoreeName,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$QuotesTableFilterComposer get quoteId {
     final $$QuotesTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -33722,6 +34647,11 @@ class $$QuoteEventSnapshotsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get honoreeName => $composableBuilder(
+    column: $table.honoreeName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$QuotesTableOrderingComposer get quoteId {
     final $$QuotesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -33780,6 +34710,11 @@ class $$QuoteEventSnapshotsTableAnnotationComposer
 
   GeneratedColumn<int> get guestCount => $composableBuilder(
     column: $table.guestCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get honoreeName => $composableBuilder(
+    column: $table.honoreeName,
     builder: (column) => column,
   );
 
@@ -33852,6 +34787,7 @@ class $$QuoteEventSnapshotsTableTableManager
                 Value<String?> venueName = const Value.absent(),
                 Value<String?> addressSummary = const Value.absent(),
                 Value<int?> guestCount = const Value.absent(),
+                Value<String?> honoreeName = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => QuoteEventSnapshotsCompanion(
                 quoteId: quoteId,
@@ -33863,6 +34799,7 @@ class $$QuoteEventSnapshotsTableTableManager
                 venueName: venueName,
                 addressSummary: addressSummary,
                 guestCount: guestCount,
+                honoreeName: honoreeName,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -33876,6 +34813,7 @@ class $$QuoteEventSnapshotsTableTableManager
                 Value<String?> venueName = const Value.absent(),
                 Value<String?> addressSummary = const Value.absent(),
                 Value<int?> guestCount = const Value.absent(),
+                Value<String?> honoreeName = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => QuoteEventSnapshotsCompanion.insert(
                 quoteId: quoteId,
@@ -33887,6 +34825,7 @@ class $$QuoteEventSnapshotsTableTableManager
                 venueName: venueName,
                 addressSummary: addressSummary,
                 guestCount: guestCount,
+                honoreeName: honoreeName,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -37287,6 +38226,7 @@ typedef $$InvoicesTableCreateCompanionBuilder =
       Value<int?> issueDate,
       Value<int?> dueDate,
       Value<int?> paidAt,
+      Value<int?> reversedAt,
       required int subtotalCents,
       required int taxCents,
       required int discountCents,
@@ -37306,6 +38246,7 @@ typedef $$InvoicesTableUpdateCompanionBuilder =
       Value<int?> issueDate,
       Value<int?> dueDate,
       Value<int?> paidAt,
+      Value<int?> reversedAt,
       Value<int> subtotalCents,
       Value<int> taxCents,
       Value<int> discountCents,
@@ -37417,6 +38358,11 @@ class $$InvoicesTableFilterComposer
 
   ColumnFilters<int> get paidAt => $composableBuilder(
     column: $table.paidAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reversedAt => $composableBuilder(
+    column: $table.reversedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -37573,6 +38519,11 @@ class $$InvoicesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get reversedAt => $composableBuilder(
+    column: $table.reversedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get subtotalCents => $composableBuilder(
     column: $table.subtotalCents,
     builder: (column) => ColumnOrderings(column),
@@ -37663,6 +38614,11 @@ class $$InvoicesTableAnnotationComposer
 
   GeneratedColumn<int> get paidAt =>
       $composableBuilder(column: $table.paidAt, builder: (column) => column);
+
+  GeneratedColumn<int> get reversedAt => $composableBuilder(
+    column: $table.reversedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get subtotalCents => $composableBuilder(
     column: $table.subtotalCents,
@@ -37805,6 +38761,7 @@ class $$InvoicesTableTableManager
                 Value<int?> issueDate = const Value.absent(),
                 Value<int?> dueDate = const Value.absent(),
                 Value<int?> paidAt = const Value.absent(),
+                Value<int?> reversedAt = const Value.absent(),
                 Value<int> subtotalCents = const Value.absent(),
                 Value<int> taxCents = const Value.absent(),
                 Value<int> discountCents = const Value.absent(),
@@ -37822,6 +38779,7 @@ class $$InvoicesTableTableManager
                 issueDate: issueDate,
                 dueDate: dueDate,
                 paidAt: paidAt,
+                reversedAt: reversedAt,
                 subtotalCents: subtotalCents,
                 taxCents: taxCents,
                 discountCents: discountCents,
@@ -37841,6 +38799,7 @@ class $$InvoicesTableTableManager
                 Value<int?> issueDate = const Value.absent(),
                 Value<int?> dueDate = const Value.absent(),
                 Value<int?> paidAt = const Value.absent(),
+                Value<int?> reversedAt = const Value.absent(),
                 required int subtotalCents,
                 required int taxCents,
                 required int discountCents,
@@ -37858,6 +38817,7 @@ class $$InvoicesTableTableManager
                 issueDate: issueDate,
                 dueDate: dueDate,
                 paidAt: paidAt,
+                reversedAt: reversedAt,
                 subtotalCents: subtotalCents,
                 taxCents: taxCents,
                 discountCents: discountCents,
@@ -38002,6 +38962,7 @@ typedef $$FinancialEntriesTableCreateCompanionBuilder =
       Value<String?> notes,
       Value<String?> quoteId,
       Value<String?> invoiceId,
+      Value<String?> reversesEntryId,
       required int createdAt,
       required int updatedAt,
       Value<int> rowid,
@@ -38019,6 +38980,7 @@ typedef $$FinancialEntriesTableUpdateCompanionBuilder =
       Value<String?> notes,
       Value<String?> quoteId,
       Value<String?> invoiceId,
+      Value<String?> reversesEntryId,
       Value<int> createdAt,
       Value<int> updatedAt,
       Value<int> rowid,
@@ -38083,6 +39045,25 @@ final class $$FinancialEntriesTableReferences
       $_db.invoices,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_invoiceIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $FinancialEntriesTable _reversesEntryIdTable(_$AppDatabase db) =>
+      db.financialEntries.createAlias(
+        'financial_entries__reverses_entry_id__financial_entries__id',
+      );
+
+  $$FinancialEntriesTableProcessedTableManager? get reversesEntryId {
+    final $_column = $_itemColumn<String>('reverses_entry_id');
+    if ($_column == null) return null;
+    final manager = $$FinancialEntriesTableTableManager(
+      $_db,
+      $_db.financialEntries,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_reversesEntryIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -38209,6 +39190,29 @@ class $$FinancialEntriesTableFilterComposer
           }) => $$InvoicesTableFilterComposer(
             $db: $db,
             $table: $db.invoices,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FinancialEntriesTableFilterComposer get reversesEntryId {
+    final $$FinancialEntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reversesEntryId,
+      referencedTable: $db.financialEntries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialEntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.financialEntries,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -38347,6 +39351,29 @@ class $$FinancialEntriesTableOrderingComposer
     );
     return composer;
   }
+
+  $$FinancialEntriesTableOrderingComposer get reversesEntryId {
+    final $$FinancialEntriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reversesEntryId,
+      referencedTable: $db.financialEntries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialEntriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.financialEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$FinancialEntriesTableAnnotationComposer
@@ -38461,6 +39488,29 @@ class $$FinancialEntriesTableAnnotationComposer
     );
     return composer;
   }
+
+  $$FinancialEntriesTableAnnotationComposer get reversesEntryId {
+    final $$FinancialEntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reversesEntryId,
+      referencedTable: $db.financialEntries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialEntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.financialEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$FinancialEntriesTableTableManager
@@ -38480,6 +39530,7 @@ class $$FinancialEntriesTableTableManager
             bool categoryId,
             bool quoteId,
             bool invoiceId,
+            bool reversesEntryId,
           })
         > {
   $$FinancialEntriesTableTableManager(
@@ -38508,6 +39559,7 @@ class $$FinancialEntriesTableTableManager
                 Value<String?> notes = const Value.absent(),
                 Value<String?> quoteId = const Value.absent(),
                 Value<String?> invoiceId = const Value.absent(),
+                Value<String?> reversesEntryId = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -38523,6 +39575,7 @@ class $$FinancialEntriesTableTableManager
                 notes: notes,
                 quoteId: quoteId,
                 invoiceId: invoiceId,
+                reversesEntryId: reversesEntryId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -38540,6 +39593,7 @@ class $$FinancialEntriesTableTableManager
                 Value<String?> notes = const Value.absent(),
                 Value<String?> quoteId = const Value.absent(),
                 Value<String?> invoiceId = const Value.absent(),
+                Value<String?> reversesEntryId = const Value.absent(),
                 required int createdAt,
                 required int updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -38555,6 +39609,7 @@ class $$FinancialEntriesTableTableManager
                 notes: notes,
                 quoteId: quoteId,
                 invoiceId: invoiceId,
+                reversesEntryId: reversesEntryId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -38568,7 +39623,12 @@ class $$FinancialEntriesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({categoryId = false, quoteId = false, invoiceId = false}) {
+              ({
+                categoryId = false,
+                quoteId = false,
+                invoiceId = false,
+                reversesEntryId = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [],
@@ -38633,6 +39693,21 @@ class $$FinancialEntriesTableTableManager
                                   )
                                   as T;
                         }
+                        if (reversesEntryId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.reversesEntryId,
+                                    referencedTable:
+                                        $$FinancialEntriesTableReferences
+                                            ._reversesEntryIdTable(db),
+                                    referencedColumn:
+                                        $$FinancialEntriesTableReferences
+                                            ._reversesEntryIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
 
                         return state;
                       },
@@ -38657,7 +39732,12 @@ typedef $$FinancialEntriesTableProcessedTableManager =
       $$FinancialEntriesTableUpdateCompanionBuilder,
       (FinancialEntryRow, $$FinancialEntriesTableReferences),
       FinancialEntryRow,
-      PrefetchHooks Function({bool categoryId, bool quoteId, bool invoiceId})
+      PrefetchHooks Function({
+        bool categoryId,
+        bool quoteId,
+        bool invoiceId,
+        bool reversesEntryId,
+      })
     >;
 typedef $$EquipmentCategoriesTableCreateCompanionBuilder =
     EquipmentCategoriesCompanion Function({
@@ -45672,6 +46752,31 @@ final class $$ContractsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<
+    $ContractEventSnapshotsTable,
+    List<ContractEventSnapshotRow>
+  >
+  _contractEventSnapshotsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.contractEventSnapshots,
+        aliasName: 'contracts__id__contract_event_snapshots__contract_id',
+      );
+
+  $$ContractEventSnapshotsTableProcessedTableManager
+  get contractEventSnapshotsRefs {
+    final manager = $$ContractEventSnapshotsTableTableManager(
+      $_db,
+      $_db.contractEventSnapshots,
+    ).filter((f) => f.contractId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _contractEventSnapshotsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ContractsTableFilterComposer
@@ -45806,6 +46911,32 @@ class $$ContractsTableFilterComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<bool> contractEventSnapshotsRefs(
+    Expression<bool> Function($$ContractEventSnapshotsTableFilterComposer f) f,
+  ) {
+    final $$ContractEventSnapshotsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.contractEventSnapshots,
+          getReferencedColumn: (t) => t.contractId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ContractEventSnapshotsTableFilterComposer(
+                $db: $db,
+                $table: $db.contractEventSnapshots,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 }
@@ -46038,6 +47169,32 @@ class $$ContractsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> contractEventSnapshotsRefs<T extends Object>(
+    Expression<T> Function($$ContractEventSnapshotsTableAnnotationComposer a) f,
+  ) {
+    final $$ContractEventSnapshotsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.contractEventSnapshots,
+          getReferencedColumn: (t) => t.contractId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ContractEventSnapshotsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.contractEventSnapshots,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$ContractsTableTableManager
@@ -46057,6 +47214,7 @@ class $$ContractsTableTableManager
             bool quoteId,
             bool templateId,
             bool contractClausesRefs,
+            bool contractEventSnapshotsRefs,
           })
         > {
   $$ContractsTableTableManager(_$AppDatabase db, $ContractsTable table)
@@ -46147,11 +47305,13 @@ class $$ContractsTableTableManager
                 quoteId = false,
                 templateId = false,
                 contractClausesRefs = false,
+                contractEventSnapshotsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (contractClausesRefs) db.contractClauses,
+                    if (contractEventSnapshotsRefs) db.contractEventSnapshots,
                   ],
                   addJoins:
                       <
@@ -46221,6 +47381,27 @@ class $$ContractsTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (contractEventSnapshotsRefs)
+                        await $_getPrefetchedData<
+                          ContractRow,
+                          $ContractsTable,
+                          ContractEventSnapshotRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ContractsTableReferences
+                              ._contractEventSnapshotsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ContractsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).contractEventSnapshotsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.contractId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -46245,6 +47426,7 @@ typedef $$ContractsTableProcessedTableManager =
         bool quoteId,
         bool templateId,
         bool contractClausesRefs,
+        bool contractEventSnapshotsRefs,
       })
     >;
 typedef $$ContractClausesTableCreateCompanionBuilder =
@@ -46748,6 +47930,465 @@ typedef $$ContractClausesTableProcessedTableManager =
       (ContractClauseRow, $$ContractClausesTableReferences),
       ContractClauseRow,
       PrefetchHooks Function({bool contractId, bool sourceLibraryId})
+    >;
+typedef $$ContractEventSnapshotsTableCreateCompanionBuilder =
+    ContractEventSnapshotsCompanion Function({
+      required String contractId,
+      Value<String?> name,
+      Value<String?> type,
+      Value<String?> eventDate,
+      Value<String?> startTime,
+      Value<String?> endTime,
+      Value<String?> venueName,
+      Value<String?> addressSummary,
+      Value<int?> guestCount,
+      Value<String?> honoreeName,
+      required int frozenAt,
+      Value<int> rowid,
+    });
+typedef $$ContractEventSnapshotsTableUpdateCompanionBuilder =
+    ContractEventSnapshotsCompanion Function({
+      Value<String> contractId,
+      Value<String?> name,
+      Value<String?> type,
+      Value<String?> eventDate,
+      Value<String?> startTime,
+      Value<String?> endTime,
+      Value<String?> venueName,
+      Value<String?> addressSummary,
+      Value<int?> guestCount,
+      Value<String?> honoreeName,
+      Value<int> frozenAt,
+      Value<int> rowid,
+    });
+
+final class $$ContractEventSnapshotsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $ContractEventSnapshotsTable,
+          ContractEventSnapshotRow
+        > {
+  $$ContractEventSnapshotsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ContractsTable _contractIdTable(_$AppDatabase db) => db.contracts
+      .createAlias('contract_event_snapshots__contract_id__contracts__id');
+
+  $$ContractsTableProcessedTableManager get contractId {
+    final $_column = $_itemColumn<String>('contract_id')!;
+
+    final manager = $$ContractsTableTableManager(
+      $_db,
+      $_db.contracts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_contractIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ContractEventSnapshotsTableFilterComposer
+    extends Composer<_$AppDatabase, $ContractEventSnapshotsTable> {
+  $$ContractEventSnapshotsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eventDate => $composableBuilder(
+    column: $table.eventDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startTime => $composableBuilder(
+    column: $table.startTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endTime => $composableBuilder(
+    column: $table.endTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get venueName => $composableBuilder(
+    column: $table.venueName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get addressSummary => $composableBuilder(
+    column: $table.addressSummary,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get guestCount => $composableBuilder(
+    column: $table.guestCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get honoreeName => $composableBuilder(
+    column: $table.honoreeName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get frozenAt => $composableBuilder(
+    column: $table.frozenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ContractsTableFilterComposer get contractId {
+    final $$ContractsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contractId,
+      referencedTable: $db.contracts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContractsTableFilterComposer(
+            $db: $db,
+            $table: $db.contracts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ContractEventSnapshotsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ContractEventSnapshotsTable> {
+  $$ContractEventSnapshotsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get eventDate => $composableBuilder(
+    column: $table.eventDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startTime => $composableBuilder(
+    column: $table.startTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endTime => $composableBuilder(
+    column: $table.endTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get venueName => $composableBuilder(
+    column: $table.venueName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get addressSummary => $composableBuilder(
+    column: $table.addressSummary,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get guestCount => $composableBuilder(
+    column: $table.guestCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get honoreeName => $composableBuilder(
+    column: $table.honoreeName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get frozenAt => $composableBuilder(
+    column: $table.frozenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ContractsTableOrderingComposer get contractId {
+    final $$ContractsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contractId,
+      referencedTable: $db.contracts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContractsTableOrderingComposer(
+            $db: $db,
+            $table: $db.contracts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ContractEventSnapshotsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ContractEventSnapshotsTable> {
+  $$ContractEventSnapshotsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get eventDate =>
+      $composableBuilder(column: $table.eventDate, builder: (column) => column);
+
+  GeneratedColumn<String> get startTime =>
+      $composableBuilder(column: $table.startTime, builder: (column) => column);
+
+  GeneratedColumn<String> get endTime =>
+      $composableBuilder(column: $table.endTime, builder: (column) => column);
+
+  GeneratedColumn<String> get venueName =>
+      $composableBuilder(column: $table.venueName, builder: (column) => column);
+
+  GeneratedColumn<String> get addressSummary => $composableBuilder(
+    column: $table.addressSummary,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get guestCount => $composableBuilder(
+    column: $table.guestCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get honoreeName => $composableBuilder(
+    column: $table.honoreeName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get frozenAt =>
+      $composableBuilder(column: $table.frozenAt, builder: (column) => column);
+
+  $$ContractsTableAnnotationComposer get contractId {
+    final $$ContractsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contractId,
+      referencedTable: $db.contracts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContractsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contracts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ContractEventSnapshotsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ContractEventSnapshotsTable,
+          ContractEventSnapshotRow,
+          $$ContractEventSnapshotsTableFilterComposer,
+          $$ContractEventSnapshotsTableOrderingComposer,
+          $$ContractEventSnapshotsTableAnnotationComposer,
+          $$ContractEventSnapshotsTableCreateCompanionBuilder,
+          $$ContractEventSnapshotsTableUpdateCompanionBuilder,
+          (ContractEventSnapshotRow, $$ContractEventSnapshotsTableReferences),
+          ContractEventSnapshotRow,
+          PrefetchHooks Function({bool contractId})
+        > {
+  $$ContractEventSnapshotsTableTableManager(
+    _$AppDatabase db,
+    $ContractEventSnapshotsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ContractEventSnapshotsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ContractEventSnapshotsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ContractEventSnapshotsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> contractId = const Value.absent(),
+                Value<String?> name = const Value.absent(),
+                Value<String?> type = const Value.absent(),
+                Value<String?> eventDate = const Value.absent(),
+                Value<String?> startTime = const Value.absent(),
+                Value<String?> endTime = const Value.absent(),
+                Value<String?> venueName = const Value.absent(),
+                Value<String?> addressSummary = const Value.absent(),
+                Value<int?> guestCount = const Value.absent(),
+                Value<String?> honoreeName = const Value.absent(),
+                Value<int> frozenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ContractEventSnapshotsCompanion(
+                contractId: contractId,
+                name: name,
+                type: type,
+                eventDate: eventDate,
+                startTime: startTime,
+                endTime: endTime,
+                venueName: venueName,
+                addressSummary: addressSummary,
+                guestCount: guestCount,
+                honoreeName: honoreeName,
+                frozenAt: frozenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String contractId,
+                Value<String?> name = const Value.absent(),
+                Value<String?> type = const Value.absent(),
+                Value<String?> eventDate = const Value.absent(),
+                Value<String?> startTime = const Value.absent(),
+                Value<String?> endTime = const Value.absent(),
+                Value<String?> venueName = const Value.absent(),
+                Value<String?> addressSummary = const Value.absent(),
+                Value<int?> guestCount = const Value.absent(),
+                Value<String?> honoreeName = const Value.absent(),
+                required int frozenAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ContractEventSnapshotsCompanion.insert(
+                contractId: contractId,
+                name: name,
+                type: type,
+                eventDate: eventDate,
+                startTime: startTime,
+                endTime: endTime,
+                venueName: venueName,
+                addressSummary: addressSummary,
+                guestCount: guestCount,
+                honoreeName: honoreeName,
+                frozenAt: frozenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$ContractEventSnapshotsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({contractId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (contractId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.contractId,
+                                referencedTable:
+                                    $$ContractEventSnapshotsTableReferences
+                                        ._contractIdTable(db),
+                                referencedColumn:
+                                    $$ContractEventSnapshotsTableReferences
+                                        ._contractIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ContractEventSnapshotsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ContractEventSnapshotsTable,
+      ContractEventSnapshotRow,
+      $$ContractEventSnapshotsTableFilterComposer,
+      $$ContractEventSnapshotsTableOrderingComposer,
+      $$ContractEventSnapshotsTableAnnotationComposer,
+      $$ContractEventSnapshotsTableCreateCompanionBuilder,
+      $$ContractEventSnapshotsTableUpdateCompanionBuilder,
+      (ContractEventSnapshotRow, $$ContractEventSnapshotsTableReferences),
+      ContractEventSnapshotRow,
+      PrefetchHooks Function({bool contractId})
     >;
 typedef $$InvoiceItemsTableCreateCompanionBuilder =
     InvoiceItemsCompanion Function({
@@ -53282,6 +54923,11 @@ class $AppDatabaseManager {
       $$ContractsTableTableManager(_db, _db.contracts);
   $$ContractClausesTableTableManager get contractClauses =>
       $$ContractClausesTableTableManager(_db, _db.contractClauses);
+  $$ContractEventSnapshotsTableTableManager get contractEventSnapshots =>
+      $$ContractEventSnapshotsTableTableManager(
+        _db,
+        _db.contractEventSnapshots,
+      );
   $$InvoiceItemsTableTableManager get invoiceItems =>
       $$InvoiceItemsTableTableManager(_db, _db.invoiceItems);
   $$UserFeedbacksTableTableManager get userFeedbacks =>
@@ -53774,6 +55420,36 @@ class ContractClausesDaoManager {
       $$ContractClausesTableTableManager(
         _db.attachedDatabase,
         _db.contractClauses,
+      );
+}
+
+mixin _$ContractEventSnapshotsDaoMixin on DatabaseAccessor<AppDatabase> {
+  $QuotesTable get quotes => attachedDatabase.quotes;
+  $ContractTemplatesTable get contractTemplates =>
+      attachedDatabase.contractTemplates;
+  $ContractsTable get contracts => attachedDatabase.contracts;
+  $ContractEventSnapshotsTable get contractEventSnapshots =>
+      attachedDatabase.contractEventSnapshots;
+  ContractEventSnapshotsDaoManager get managers =>
+      ContractEventSnapshotsDaoManager(this);
+}
+
+class ContractEventSnapshotsDaoManager {
+  final _$ContractEventSnapshotsDaoMixin _db;
+  ContractEventSnapshotsDaoManager(this._db);
+  $$QuotesTableTableManager get quotes =>
+      $$QuotesTableTableManager(_db.attachedDatabase, _db.quotes);
+  $$ContractTemplatesTableTableManager get contractTemplates =>
+      $$ContractTemplatesTableTableManager(
+        _db.attachedDatabase,
+        _db.contractTemplates,
+      );
+  $$ContractsTableTableManager get contracts =>
+      $$ContractsTableTableManager(_db.attachedDatabase, _db.contracts);
+  $$ContractEventSnapshotsTableTableManager get contractEventSnapshots =>
+      $$ContractEventSnapshotsTableTableManager(
+        _db.attachedDatabase,
+        _db.contractEventSnapshots,
       );
 }
 

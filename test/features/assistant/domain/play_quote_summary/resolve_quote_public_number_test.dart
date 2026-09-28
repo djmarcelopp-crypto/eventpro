@@ -53,10 +53,7 @@ void main() {
     });
 
     test('two distinct canonicals → null', () {
-      expect(
-        resolveQuotePublicNumber('ORC-2026-0001 e ORC-2026-0002'),
-        isNull,
-      );
+      expect(resolveQuotePublicNumber('ORC-2026-0001 e ORC-2026-0002'), isNull);
     });
 
     test('two distinct spoken → null', () {
@@ -73,15 +70,12 @@ void main() {
       );
     });
 
-    test(
-      'orçamento 2026 0001 e 2026 0002 → null (orphan second pair)',
-      () {
-        expect(
-          resolveQuotePublicNumber('orçamento 2026 0001 e 2026 0002'),
-          isNull,
-        );
-      },
-    );
+    test('orçamento 2026 0001 e 2026 0002 → null (orphan second pair)', () {
+      expect(
+        resolveQuotePublicNumber('orçamento 2026 0001 e 2026 0002'),
+        isNull,
+      );
+    });
 
     test('bare year-seq without ORC prefix → null', () {
       expect(resolveQuotePublicNumber('texto 2026 0001'), isNull);
@@ -114,10 +108,7 @@ void main() {
     });
 
     test('valid candidate plus invalid sibling → null', () {
-      expect(
-        resolveQuotePublicNumber('ORC-2026-0001 e ORC-26-1'),
-        isNull,
-      );
+      expect(resolveQuotePublicNumber('ORC-2026-0001 e ORC-26-1'), isNull);
       expect(
         resolveQuotePublicNumber('orçamento 2026 0001 e ORC 2026 0001 9'),
         isNull,
@@ -138,10 +129,7 @@ void main() {
 
   group('hasRejectedOrAmbiguousQuotePublicNumber', () {
     test('true for invalid ORC attempt', () {
-      expect(
-        hasRejectedOrAmbiguousQuotePublicNumber('ORC-26-1'),
-        isTrue,
-      );
+      expect(hasRejectedOrAmbiguousQuotePublicNumber('ORC-26-1'), isTrue);
     });
 
     test('true for multiple distinct', () {
@@ -163,10 +151,7 @@ void main() {
     });
 
     test('false for single valid', () {
-      expect(
-        hasRejectedOrAmbiguousQuotePublicNumber('ORC-2026-0001'),
-        isFalse,
-      );
+      expect(hasRejectedOrAmbiguousQuotePublicNumber('ORC-2026-0001'), isFalse);
       expect(
         hasRejectedOrAmbiguousQuotePublicNumber('orçamento 2026 0001'),
         isFalse,
@@ -174,10 +159,7 @@ void main() {
     });
 
     test('false when no ORC structure', () {
-      expect(
-        hasRejectedOrAmbiguousQuotePublicNumber('Bom dia'),
-        isFalse,
-      );
+      expect(hasRejectedOrAmbiguousQuotePublicNumber('Bom dia'), isFalse);
     });
   });
 }

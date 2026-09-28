@@ -41,10 +41,7 @@ void main() {
       expect(response.eventDraft?.city, isNotNull);
       expect(response.quoteDraft?.serviceKeywords, contains('som'));
       expect(response.questions, isNotEmpty);
-      expect(
-        response.questions.any((q) => q.prompt.contains('data')),
-        isTrue,
-      );
+      expect(response.questions.any((q) => q.prompt.contains('data')), isTrue);
       expect(
         response.actions.any(
           (a) =>
@@ -72,7 +69,7 @@ void main() {
       expect(response.executionMode, AssistantExecutionMode.dryRun);
       expect(
         response.friendlyMessage,
-        contains('Nenhuma alteração foi realizada no EventPRO'),
+        contains('Nenhuma alteração foi realizada no OPPERAI'),
       );
     });
 
@@ -127,94 +124,104 @@ void main() {
       );
 
       expect(response.rawText, text);
-      expect(response.primaryIntent.type, AssistantIntentType.checkAvailability);
+      // C5.11 — availability of equipment is a stock read intent.
+      expect(response.primaryIntent.type, AssistantIntentType.equipmentRead);
       expect(response.overallConfidence.score, greaterThan(0));
       expect(response.overallConfidence.evidences, isNotEmpty);
       expect(response.executionPlan, isNotNull);
       expect(response.readySteps, isEmpty);
-      expect(
-        response.executionPlan!.steps.single.status,
-        AssistantExecutionStatus.unavailable,
-      );
+      // C5.11 — leitura de Estoque não exige passos de execução de escrita.
+      expect(response.executionPlan!.steps, isEmpty);
     });
 
-    test('final response is immutable via copyWith attachment of plan', () async {
-      final response = await orchestrator.handle(
-        AssistantRequest(
-          id: 'req-immut',
-          rawText: 'Criar evento corporativo em Goiânia',
-          locale: 'pt_BR',
-          timezone: 'America/Sao_Paulo',
-          timestamp: now,
-          origin: AssistantInputOrigin.typedText,
-        ),
-      );
-      final mutated = response.copyWith(friendlyMessage: 'outro');
-      expect(identical(response, mutated), isFalse);
-      expect(response.friendlyMessage, isNot(mutated.friendlyMessage));
-      expect(response.executionPlan, isNotNull);
-      expect(mutated.executionPlan, response.executionPlan);
-      expect(response.readySteps, isEmpty);
-    });
-
-    test('read gateway enriches searchClient without mutating ERP data', () async {
-      final wired = LocalAssistantOrchestrator(
-        clock: () => now,
-        capabilities: AssistantCapabilities.localReadIntegration(),
-        gateway: LocalAssistantGateway(
-          clients: InMemoryClientGateway(
-            seed: const [
-              InMemoryClientRecord(
-                identifier: 'cli-joao',
-                displayName: 'João Pereira',
-              ),
-            ],
+    test(
+      'final response is immutable via copyWith attachment of plan',
+      () async {
+        final response = await orchestrator.handle(
+          AssistantRequest(
+            id: 'req-immut',
+            rawText: 'Criar evento corporativo em Goiânia',
+            locale: 'pt_BR',
+            timezone: 'America/Sao_Paulo',
+            timestamp: now,
+            origin: AssistantInputOrigin.typedText,
           ),
-        ),
-      );
+        );
+        final mutated = response.copyWith(friendlyMessage: 'outro');
+        expect(identical(response, mutated), isFalse);
+        expect(response.friendlyMessage, isNot(mutated.friendlyMessage));
+        expect(response.executionPlan, isNotNull);
+        expect(mutated.executionPlan, response.executionPlan);
+        expect(response.readySteps, isEmpty);
+      },
+    );
 
-      final response = await wired.handle(
-        AssistantRequest(
-          id: 'req-client',
-          rawText: 'Procure o cliente João',
-          locale: 'pt_BR',
-          timezone: 'America/Sao_Paulo',
-          timestamp: now,
-          origin: AssistantInputOrigin.typedText,
-        ),
-      );
+    test(
+      'read gateway enriches searchClient without mutating ERP data',
+      () async {
+        final wired = LocalAssistantOrchestrator(
+          clock: () => now,
+          capabilities: AssistantCapabilities.localReadIntegration(),
+          gateway: LocalAssistantGateway(
+            clients: InMemoryClientGateway(
+              seed: const [
+                InMemoryClientRecord(
+                  identifier: 'cli-joao',
+                  displayName: 'João Pereira',
+                ),
+              ],
+            ),
+          ),
+        );
 
-      expect(response.primaryIntent.type, AssistantIntentType.searchClient);
-      expect(
-        response.consultedModules,
-        contains(AssistantModuleCapability.searchClient),
-      );
-      expect(response.moduleResults, isNotEmpty);
-      expect(response.moduleResults.single.result?.found, isTrue);
-      expect(response.moduleResults.single.result?.displayName, 'João Pereira');
-      expect(
-        response.moduleResults.single.dataSource,
-        AssistantModuleDataSource.inMemory,
-      );
-      expect(response.hasOnlySimulatedModuleData, isTrue);
-      expect(response.moduleDataSources, [AssistantModuleDataSource.inMemory]);
-      expect(response.friendlyMessage, contains('Cliente encontrado'));
-      expect(
-        response.friendlyMessage,
-        contains('Nenhuma alteração foi realizada no EventPRO'),
-      );
-      expect(response.executionReport, isNotNull);
-      expect(response.executionAudit, isNotNull);
-      expect(response.eventDraft?.clientName, 'João');
-      expect(wired.capabilities.canExecuteCreateEvent, isFalse);
-      expect(wired.capabilities.canExecuteCreateQuote, isFalse);
-      expect(
-        response.executionPlan?.steps
-            .where((s) => s.intendedAction.startsWith('create'))
-            .every((s) => !s.isReady),
-        isTrue,
-      );
-    });
+        final response = await wired.handle(
+          AssistantRequest(
+            id: 'req-client',
+            rawText: 'Procure o cliente João',
+            locale: 'pt_BR',
+            timezone: 'America/Sao_Paulo',
+            timestamp: now,
+            origin: AssistantInputOrigin.typedText,
+          ),
+        );
+
+        expect(response.primaryIntent.type, AssistantIntentType.searchClient);
+        expect(
+          response.consultedModules,
+          contains(AssistantModuleCapability.searchClient),
+        );
+        expect(response.moduleResults, isNotEmpty);
+        expect(response.moduleResults.single.result?.found, isTrue);
+        expect(
+          response.moduleResults.single.result?.displayName,
+          'João Pereira',
+        );
+        expect(
+          response.moduleResults.single.dataSource,
+          AssistantModuleDataSource.inMemory,
+        );
+        expect(response.hasOnlySimulatedModuleData, isTrue);
+        expect(response.moduleDataSources, [
+          AssistantModuleDataSource.inMemory,
+        ]);
+        expect(response.friendlyMessage, contains('Cliente encontrado'));
+        expect(
+          response.friendlyMessage,
+          contains('Nenhuma alteração foi realizada no OPPERAI'),
+        );
+        expect(response.executionReport, isNotNull);
+        expect(response.executionAudit, isNotNull);
+        expect(response.eventDraft?.clientName, 'João');
+        expect(wired.capabilities.canExecuteCreateEvent, isFalse);
+        expect(wired.capabilities.canExecuteCreateQuote, isFalse);
+        expect(
+          response.executionPlan?.steps
+              .where((s) => s.intendedAction.startsWith('create'))
+              .every((s) => !s.isReady),
+          isTrue,
+        );
+      },
+    );
 
     test('without read capability keeps module unavailable', () async {
       final response = await orchestrator.handle(

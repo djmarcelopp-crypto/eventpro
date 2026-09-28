@@ -96,8 +96,9 @@ void main() {
     expect(find.text('R\$ 8.900,00'), findsWidgets);
   });
 
-  testWidgets('detail keeps clauses card read-only with single edit action',
-      (tester) async {
+  testWidgets('detail keeps clauses card read-only with single edit action', (
+    tester,
+  ) async {
     await pumpContractsApp(
       tester,
       contracts: [
@@ -116,22 +117,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('CLÁUSULAS DO CONTRATO'), findsOneWidget);
-    expect(find.text('Este contrato ainda não possui cláusulas'), findsOneWidget);
-    // O card de cláusulas é apenas visualização: sem botão de edição interno.
     expect(
-      find.byKey(const Key('contract_detail_edit_button')),
-      findsNothing,
-    );
-    // Existe exatamente uma ação principal "Editar contrato" no detalhe.
-    expect(
-      find.byKey(const Key('contract_detail_edit')),
+      find.text('Este contrato ainda não possui cláusulas'),
       findsOneWidget,
     );
+    // O card de cláusulas é apenas visualização: sem botão de edição interno.
+    expect(find.byKey(const Key('contract_detail_edit_button')), findsNothing);
+    // Existe exatamente uma ação principal "Editar contrato" no detalhe.
+    expect(find.byKey(const Key('contract_detail_edit')), findsOneWidget);
     expect(find.text('Editar contrato'), findsOneWidget);
   });
 
-  testWidgets('signed contract shows frozen notice and no edit affordance',
-      (tester) async {
+  testWidgets('signed contract shows frozen notice and no edit affordance', (
+    tester,
+  ) async {
     await pumpContractsApp(
       tester,
       contracts: [
@@ -156,26 +155,14 @@ void main() {
       find.byKey(const Key('contract_detail_frozen_banner')),
       findsOneWidget,
     );
-    expect(
-      find.text('DOCUMENTO CONGELADO'),
-      findsWidgets,
-    );
+    expect(find.text('DOCUMENTO CONGELADO'), findsWidgets);
     expect(
       find.text('Alterações futuras somente por aditivo ou revisão.'),
       findsWidgets,
     );
-    expect(
-      find.byKey(const Key('contract_detail_edit')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const Key('contract_detail_generate_pdf')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const Key('contract_detail_mark_sent')),
-      findsNothing,
-    );
+    expect(find.byKey(const Key('contract_detail_edit')), findsNothing);
+    expect(find.byKey(const Key('contract_detail_generate_pdf')), findsNothing);
+    expect(find.byKey(const Key('contract_detail_mark_sent')), findsNothing);
   });
 
   testWidgets('signed contract hides Gerar PDF and shows Visualizar PDF when '
@@ -201,18 +188,13 @@ void main() {
     await tester.pumpAndSettle();
 
     // Documento congelado: não é possível gerar uma nova versão.
-    expect(
-      find.byKey(const Key('contract_detail_generate_pdf')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const Key('contract_detail_view_pdf')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('contract_detail_generate_pdf')), findsNothing);
+    expect(find.byKey(const Key('contract_detail_view_pdf')), findsOneWidget);
   });
 
-  testWidgets('draft contract with saved filePath offers Visualizar PDF',
-      (tester) async {
+  testWidgets('draft contract with saved filePath offers Visualizar PDF', (
+    tester,
+  ) async {
     await pumpContractsApp(
       tester,
       contracts: [
@@ -235,14 +217,12 @@ void main() {
       find.byKey(const Key('contract_detail_generate_pdf')),
       findsOneWidget,
     );
-    expect(
-      find.byKey(const Key('contract_detail_view_pdf')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('contract_detail_view_pdf')), findsOneWidget);
   });
 
-  testWidgets('Gerar PDF persiste filePath e abre o documento salvo',
-      (tester) async {
+  testWidgets('Gerar PDF persiste filePath e abre o documento salvo', (
+    tester,
+  ) async {
     final opener = _FakePdfOpener();
     final container = await pumpContractsApp(
       tester,
@@ -258,8 +238,9 @@ void main() {
       quotes: [_buildQuoteWithEvent()],
       extraOverrides: [
         contractPdfGeneratorServiceProvider.overrideWithValue(_FakeGenerator()),
-        contractPdfExportServiceProvider
-            .overrideWithValue(_FakeExporter('/tmp/contrato_ctr_2026_0001.pdf')),
+        contractPdfExportServiceProvider.overrideWithValue(
+          _FakeExporter('/tmp/contrato_ctr_2026_0001.pdf'),
+        ),
         contractPdfOpenerServiceProvider.overrideWithValue(opener),
       ],
     );
@@ -271,9 +252,7 @@ void main() {
       find.byKey(const Key('contract_detail_generate_pdf')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const Key('contract_detail_generate_pdf')),
-    );
+    await tester.tap(find.byKey(const Key('contract_detail_generate_pdf')));
     await tester.pumpAndSettle();
 
     // O arquivo salvo foi aberto no visualizador padrão.
@@ -285,10 +264,139 @@ void main() {
         .firstWhere((contract) => contract.id == 'c-1');
     expect(updated.filePath, '/tmp/contrato_ctr_2026_0001.pdf');
     // Agora a tela passa a oferecer "Visualizar PDF".
-    expect(
-      find.byKey(const Key('contract_detail_view_pdf')),
-      findsOneWidget,
+    expect(find.byKey(const Key('contract_detail_view_pdf')), findsOneWidget);
+  });
+
+  testWidgets('deletable contracts (draft/generated/cancelled) show Excluir '
+      'botão', (tester) async {
+    for (final status in [
+      ContractStatus.draft,
+      ContractStatus.generated,
+      ContractStatus.cancelled,
+    ]) {
+      await pumpContractsApp(
+        tester,
+        contracts: [
+          buildTestContract(
+            id: 'c-${status.name}',
+            quoteId: 'quote-1',
+            contractNumber: 'CTR-2026-${status.name}',
+            status: status,
+          ),
+        ],
+        quotes: [_buildQuoteWithEvent()],
+      );
+
+      await tester.tap(find.byKey(Key('contract_list_item_c-${status.name}')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('contract_detail_delete')),
+        findsOneWidget,
+        reason: 'esperado botão Excluir para $status',
+      );
+    }
+  });
+
+  testWidgets('protected contracts (sent/signed/expired) hide Excluir botão', (
+    tester,
+  ) async {
+    for (final status in [
+      ContractStatus.sent,
+      ContractStatus.signed,
+      ContractStatus.expired,
+    ]) {
+      await pumpContractsApp(
+        tester,
+        contracts: [
+          buildTestContract(
+            id: 'c-${status.name}',
+            quoteId: 'quote-1',
+            contractNumber: 'CTR-2026-${status.name}',
+            status: status,
+          ),
+        ],
+        quotes: [_buildQuoteWithEvent()],
+      );
+
+      await tester.tap(find.byKey(Key('contract_list_item_c-${status.name}')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('contract_detail_delete')),
+        findsNothing,
+        reason: 'esperado NENHUM botão Excluir para $status',
+      );
+    }
+  });
+
+  testWidgets('deleting a contract removes it and returns to the list', (
+    tester,
+  ) async {
+    final container = await pumpContractsApp(
+      tester,
+      contracts: [
+        buildTestContract(
+          id: 'c-1',
+          quoteId: 'quote-1',
+          contractNumber: 'CTR-2026-0001',
+          status: ContractStatus.cancelled,
+        ),
+      ],
+      quotes: [_buildQuoteWithEvent()],
     );
+
+    // Parte do fluxo real: lista global -> detalhe.
+    await tester.tap(find.byKey(const Key('contract_list_item_c-1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('contract_detail_delete')), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('contract_detail_delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('contract_detail_delete')));
+    await tester.pumpAndSettle();
+
+    // Confirma o diálogo de exclusão.
+    expect(find.byKey(const Key('contract_delete_confirm')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('contract_delete_confirm')));
+    await tester.pumpAndSettle();
+
+    // Voltou para a lista global, que reflete a exclusão.
+    expect(find.byKey(const Key('contract_detail_card')), findsNothing);
+    expect(container.read(contractProvider).value, isEmpty);
+    expect(find.byKey(const Key('contract_list_item_c-1')), findsNothing);
+  });
+
+  testWidgets('cancelar o diálogo de exclusão mantém o contrato', (
+    tester,
+  ) async {
+    final container = await pumpContractsApp(
+      tester,
+      contracts: [
+        buildTestContract(
+          id: 'c-1',
+          quoteId: 'quote-1',
+          contractNumber: 'CTR-2026-0001',
+          status: ContractStatus.generated,
+        ),
+      ],
+      quotes: [_buildQuoteWithEvent()],
+    );
+
+    await tester.tap(find.byKey(const Key('contract_list_item_c-1')));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('contract_detail_delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('contract_detail_delete')));
+    await tester.pumpAndSettle();
+
+    // Clica em "Voltar" (fecha sem excluir).
+    await tester.tap(find.widgetWithText(TextButton, 'Voltar'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(contractProvider).value, hasLength(1));
+    expect(find.byKey(const Key('contract_detail_card')), findsOneWidget);
   });
 
   testWidgets('botão "Marcar como assinado" aparece apenas em sent', (

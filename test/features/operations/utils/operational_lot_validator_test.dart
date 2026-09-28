@@ -22,9 +22,18 @@ void main() {
       final result = OperationalLotValidator.validateFields();
 
       expect(result.isValid, isFalse);
-      expect(result.errors, contains(OperationalLotValidator.quoteRequiredError));
-      expect(result.errors, contains(OperationalLotValidator.numberRequiredError));
-      expect(result.errors, contains(OperationalLotValidator.statusRequiredError));
+      expect(
+        result.errors,
+        contains(OperationalLotValidator.quoteRequiredError),
+      );
+      expect(
+        result.errors,
+        contains(OperationalLotValidator.numberRequiredError),
+      );
+      expect(
+        result.errors,
+        contains(OperationalLotValidator.statusRequiredError),
+      );
     });
 
     test('rejects empty optional strings when provided', () {
@@ -36,7 +45,10 @@ void main() {
       );
 
       expect(result.isValid, isFalse);
-      expect(result.errors, contains(OperationalLotValidator.eventNameEmptyError));
+      expect(
+        result.errors,
+        contains(OperationalLotValidator.eventNameEmptyError),
+      );
     });
 
     test('rejects a past event date', () {
@@ -48,7 +60,10 @@ void main() {
       );
 
       expect(result.isValid, isFalse);
-      expect(result.errors, contains(OperationalLotValidator.dateNotInFutureError));
+      expect(
+        result.errors,
+        contains(OperationalLotValidator.dateNotInFutureError),
+      );
     });
 
     test('rejects an inactive responsible member', () {
@@ -61,7 +76,10 @@ void main() {
       );
 
       expect(result.isValid, isFalse);
-      expect(result.errors, contains(OperationalLotValidator.responsibleNotActiveError));
+      expect(
+        result.errors,
+        contains(OperationalLotValidator.responsibleNotActiveError),
+      );
     });
 
     test('accepts a lot without optional data', () {

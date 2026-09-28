@@ -45,9 +45,8 @@ class CatalogListUiState {
 
 class CatalogListController extends Notifier<CatalogListUiState> {
   @override
-  CatalogListUiState build() => const CatalogListUiState(
-        typeFilter: CatalogItemType.package,
-      );
+  CatalogListUiState build() =>
+      const CatalogListUiState(typeFilter: CatalogItemType.package);
 
   void setQuery(String value) {
     state = state.copyWith(query: value, page: 0);
@@ -99,8 +98,8 @@ class CatalogListController extends Notifier<CatalogListUiState> {
 
 final catalogListControllerProvider =
     NotifierProvider<CatalogListController, CatalogListUiState>(
-  CatalogListController.new,
-);
+      CatalogListController.new,
+    );
 
 /// Applies the query + type filter (no sorting or pagination).
 List<CatalogItem> filterCatalogItemsByState(
@@ -175,8 +174,9 @@ CatalogListView computeCatalogListView({
 
   final start = state.page * CatalogListUiState.pageSize;
   final end = (start + CatalogListUiState.pageSize).clamp(0, sorted.length);
-  final pageItems =
-      start >= sorted.length ? const <CatalogItem>[] : sorted.sublist(start, end);
+  final pageItems = start >= sorted.length
+      ? const <CatalogItem>[]
+      : sorted.sublist(start, end);
 
   return CatalogListView(
     pageItems: pageItems,

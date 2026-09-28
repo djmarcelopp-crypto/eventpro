@@ -6,6 +6,8 @@ import '../../providers/contract_pdf_providers.dart';
 import '../../providers/contract_provider.dart';
 import '../models/contract_pdf_export_result.dart';
 import '../models/contract_pdf_preview_state.dart';
+import '../utils/contract_pdf_file_persistence.dart';
+import '../utils/contract_pdf_filename.dart';
 
 /// Controla a pré-visualização do PDF do contrato.
 ///
@@ -42,9 +44,7 @@ class ContractPdfPreviewController extends Notifier<ContractPdfPreviewState> {
     if (_generationStarted) return;
     _generationStarted = true;
 
-    final contract = ref
-        .read(contractProvider.notifier)
-        .findById(contractId);
+    final contract = ref.read(contractProvider.notifier).findById(contractId);
     if (!ref.mounted) return;
     if (contract == null) {
       state = const ContractPdfPreviewNotFound();
@@ -55,25 +55,31 @@ class ContractPdfPreviewController extends Notifier<ContractPdfPreviewState> {
         .read(contractPdfGeneratorServiceProvider)
         .generate(contract);
     if (!ref.mounted) return;
+    if (generation.snapshotMissing) {
+      state = const ContractPdfPreviewMissingSnapshot();
+      return;
+    }
     if (!generation.isSuccess || generation.bytes == null) {
       state = const ContractPdfPreviewError();
       return;
     }
 
     _cachedBytes = generation.bytes;
-    final filename =
-        'contrato_${contract.contractNumber.replaceAll(RegExp(r'[^A-Za-z0-9-]'), '_')}.pdf';
     state = ContractPdfPreviewReady(
       bytes: generation.bytes!,
-      filename: filename,
+      filename: ContractPdfFilename.forNumber(contract.contractNumber),
     );
   }
 
   /// Exporta o PDF gerado (salva em desktop / compartilha em mobile) e
   /// persiste o caminho real do arquivo no contrato ([Contract.filePath]).
+  ///
+  /// O `filePath` é registrado SOMENTE em contrato editável (`draft`/
+  /// `generated`). Em contrato congelado a exportação é somente leitura: o
+  /// arquivo é salvo, mas nenhum campo do contrato é gravado.
   Future<ContractPdfExportResult> exportPdf() async {
     final current = state;
-    if (current is! ContractPdfPreviewReady || current.isExporting) {
+    if (current is! ContractPdfPreviewReady || current.busy) {
       return ContractPdfExportResult.cancelled();
     }
 
@@ -87,10 +93,17 @@ class ContractPdfPreviewController extends Notifier<ContractPdfPreviewState> {
       final result = await ref
           .read(contractPdfExportServiceProvider)
           .export(bytes: bytes, filename: current.filename);
-      if (result.isSuccess && result.savedPath != null) {
-        await ref
+      final savedPath = result.savedPath;
+      if (result.isSuccess && savedPath != null) {
+        final contract = ref
             .read(contractProvider.notifier)
-            .saveFilePath(contractId, result.savedPath!);
+            .findById(contractId);
+        if (contract != null &&
+            ContractPdfFilePersistence.allowsFilePathWrite(contract)) {
+          await ref
+              .read(contractProvider.notifier)
+              .saveFilePath(contractId, savedPath);
+        }
       }
       return result;
     } finally {
@@ -100,10 +113,47 @@ class ContractPdfPreviewController extends Notifier<ContractPdfPreviewState> {
       }
     }
   }
+
+  /// Reenvia o MESMO contrato pelo compartilhamento nativo do sistema.
+  ///
+  /// Operação de distribuição: reutiliza o mesmo `contractId`, o mesmo número e
+  /// o mesmo documento gerado a partir da fotografia congelada. Não cria
+  /// contrato, não cria snapshot e não altera `status`, `frozenAt` nem qualquer
+  /// outro campo do contrato ou do orçamento.
+  Future<bool> sharePdf() async {
+    final current = state;
+    if (current is! ContractPdfPreviewReady || current.busy) return false;
+
+    final bytes = _cachedBytes;
+    if (bytes == null || bytes.isEmpty) return false;
+
+    state = current.copyWith(isSharing: true);
+    try {
+      final contract = ref.read(contractProvider.notifier).findById(contractId);
+      return await ref
+          .read(contractPdfShareServiceProvider)
+          .share(
+            bytes: bytes,
+            filename: current.filename,
+            subject: contract == null
+                ? null
+                : 'Contrato ${contract.contractNumber}',
+            body: contract == null
+                ? null
+                : 'Segue novamente o contrato '
+                      '${contract.contractNumber} para sua conferência e '
+                      'assinatura.',
+          );
+    } finally {
+      final latest = state;
+      if (latest is ContractPdfPreviewReady) {
+        state = latest.copyWith(isSharing: false);
+      }
+    }
+  }
 }
 
-final contractPdfPreviewControllerProvider =
-    NotifierProvider.autoDispose.family<ContractPdfPreviewController,
-        ContractPdfPreviewState, String>(
-  ContractPdfPreviewController.new,
-);
+final contractPdfPreviewControllerProvider = NotifierProvider.autoDispose
+    .family<ContractPdfPreviewController, ContractPdfPreviewState, String>(
+      ContractPdfPreviewController.new,
+    );

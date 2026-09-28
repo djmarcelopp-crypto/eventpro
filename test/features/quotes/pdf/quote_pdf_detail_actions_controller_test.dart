@@ -97,10 +97,7 @@ void main() {
 
       expect(fakeGenerator.generateCallCount, 1);
       expect(fakeExport.exportCallCount, 2);
-      expect(
-        fakeExport.lastBytes,
-        same(notifier.cachedReady?.bytes),
-      );
+      expect(fakeExport.lastBytes, same(notifier.cachedReady?.bytes));
     });
 
     test('clique duplo concorrente executa somente uma operação', () async {
@@ -142,8 +139,11 @@ void main() {
       addTearDown(subscription.close);
 
       final result = await container
-          .read(quotePdfDetailActionsControllerProvider('quote-detail-pdf')
-              .notifier)
+          .read(
+            quotePdfDetailActionsControllerProvider(
+              'quote-detail-pdf',
+            ).notifier,
+          )
           .exportDirect();
 
       expect(result, isA<QuotePdfExportCancelled>());
@@ -161,8 +161,11 @@ void main() {
       addTearDown(subscription.close);
 
       final result = await container
-          .read(quotePdfDetailActionsControllerProvider('quote-detail-pdf')
-              .notifier)
+          .read(
+            quotePdfDetailActionsControllerProvider(
+              'quote-detail-pdf',
+            ).notifier,
+          )
           .exportDirect();
 
       expect(result, isA<QuotePdfExportFailed>());

@@ -74,9 +74,7 @@ class TeamImageFormSection extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           'Formatos aceitos: JPG e PNG. Tamanho máximo: 10 MB.',
-          style: AppTextStyles.caption.copyWith(
-            color: AppColors.secondaryText,
-          ),
+          style: AppTextStyles.caption.copyWith(color: AppColors.secondaryText),
         ),
       ],
     );

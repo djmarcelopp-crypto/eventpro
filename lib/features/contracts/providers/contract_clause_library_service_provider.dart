@@ -6,8 +6,8 @@ import 'contracts_clock_provider.dart';
 
 final contractClauseLibraryServiceProvider =
     Provider<ContractClauseLibraryService>((ref) {
-  return ContractClauseLibraryService(
-    repository: ref.watch(contractClauseLibraryRepositoryProvider),
-    clock: ref.watch(contractsClockProvider),
-  );
-});
+      return ContractClauseLibraryService(
+        repository: ref.watch(contractClauseLibraryRepositoryProvider),
+        clock: ref.watch(contractsClockProvider),
+      );
+    });

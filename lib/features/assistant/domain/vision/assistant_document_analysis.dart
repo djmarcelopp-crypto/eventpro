@@ -22,10 +22,10 @@ class AssistantDocumentField {
   final double? confidence;
 
   Map<String, Object?> toDeterministicMap() => {
-        'name': name,
-        'value': value,
-        'confidence': confidence,
-      };
+    'name': name,
+    'value': value,
+    'confidence': confidence,
+  };
 }
 
 class AssistantDocumentTable {
@@ -40,10 +40,10 @@ class AssistantDocumentTable {
   final List<List<String>> rows;
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id,
-        'headers': headers,
-        'rows': rows,
-      };
+    'id': id,
+    'headers': headers,
+    'rows': rows,
+  };
 }
 
 class AssistantDocumentSignature {
@@ -58,10 +58,10 @@ class AssistantDocumentSignature {
   final double? confidence;
 
   Map<String, Object?> toDeterministicMap() => {
-        'detected': detected,
-        'label': label,
-        'confidence': confidence,
-      };
+    'detected': detected,
+    'label': label,
+    'confidence': confidence,
+  };
 }
 
 class AssistantDocumentAnalysisRequest {
@@ -80,12 +80,12 @@ class AssistantDocumentAnalysisRequest {
   final String? correlationId;
 
   Map<String, Object?> toDeterministicMap() => {
-        'referenceUri': referenceUri,
-        'fileName': fileName,
-        'mimeType': mimeType,
-        'hintType': hintType?.name,
-        'correlationId': correlationId,
-      };
+    'referenceUri': referenceUri,
+    'fileName': fileName,
+    'mimeType': mimeType,
+    'hintType': hintType?.name,
+    'correlationId': correlationId,
+  };
 }
 
 class AssistantDocumentAnalysisResult {
@@ -111,11 +111,11 @@ class AssistantDocumentAnalysisResult {
   );
 
   Map<String, Object?> toDeterministicMap() => {
-        'documentType': documentType.name,
-        'fields': fields.map((f) => f.toDeterministicMap()).toList(),
-        'tables': tables.map((t) => t.toDeterministicMap()).toList(),
-        'signatures': signatures.map((s) => s.toDeterministicMap()).toList(),
-        'confidence': confidence,
-        'summary': summary,
-      };
+    'documentType': documentType.name,
+    'fields': fields.map((f) => f.toDeterministicMap()).toList(),
+    'tables': tables.map((t) => t.toDeterministicMap()).toList(),
+    'signatures': signatures.map((s) => s.toDeterministicMap()).toList(),
+    'confidence': confidence,
+    'summary': summary,
+  };
 }

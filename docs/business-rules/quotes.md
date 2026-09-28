@@ -31,9 +31,10 @@ Mudança de status **não altera** snapshots, itens nem valores financeiros.
 ## Bloqueio de edição
 
 - `updateQuote` funciona **somente** quando o orçamento está em **Rascunho**.
-- Orçamentos enviados, aprovados, recusados ou cancelados são **imutáveis**.
+- Orçamentos enviados, aprovados, recusados ou cancelados são **imutáveis** na via comercial.
 - Tentativa de alteração fora de rascunho retorna `false` (no-op).
 - `updateQuote` preserva `status` e `approvedAt`.
+- **Exceção (TASK-033):** os **dados cadastrais do evento** podem ser corrigidos após a aprovação, por caminho próprio (`reviseEventData`) — **nunca** por `updateQuote`. Ver *Revisão de dados do evento*.
 - Evolução futura: ação **"Criar nova versão"** para derivar novo rascunho de orçamento já enviado (fora de escopo).
 
 ## `approvedAt` e histórico
@@ -70,7 +71,8 @@ Um orçamento é um **documento congelado**. Alterações futuras em Clientes, C
 ### Evento (`QuoteEventSnapshot`)
 
 - Dados essenciais: nome, tipo, data, horários, local, endereço, convidados.
-- Nesta fase: modelo e testes; formulário em tarefa futura.
+- `honoreeName` (TASK-033): nome do homenageado do evento. Campo **deliberadamente genérico** — a seção permanece "Dados do Evento" para acomodar aniversariante, debutante, formando, noivos e afins sem remodelagem.
+- Formulário na seção **Dados do Evento** do orçamento (TASK-033), não em tela separada.
 
 ### Itens (`QuoteLineItem`)
 
@@ -200,6 +202,57 @@ Formato: `ORC-{ANO}-{SEQUÊNCIA}` — ex.: `ORC-2026-0001`.
 
 - `Quote.items` é `List.unmodifiable`.
 - Listas mutáveis externas não podem alterar um orçamento após criação.
+- **Imutabilidade comercial (TASK-033):** após a aprovação, itens, quantidades, valores, descontos, frete, condições de pagamento, cliente e empresa **permanecem bloqueados** — alterá-los exige o fluxo comercial apropriado (nova versão / reabertura).
+- **Dados do evento são a exceção:** correções cadastrais são permitidas após a aprovação, com registro auditável. Ver *Revisão de dados do evento*.
+
+## Revisão de dados do evento (TASK-033)
+
+Correção de dados **cadastrais** do evento em orçamento **aprovado**, sem invalidar a aprovação comercial.
+
+### Campos liberados (allowlist)
+
+`QuoteEventRevisionPolicy` define explicitamente o que pode ser corrigido:
+
+| Campo | |
+|---|---|
+| `honoreeName` | nome do homenageado |
+| `name` | nome do evento |
+| `type` | tipo do evento |
+| `venueName` | local |
+| `addressSummary` | endereço |
+| `guestCount` | convidados |
+
+### Campos bloqueados
+
+| Bloqueio | Motivo |
+|---|---|
+| Itens, quantidades, valores, desconto, frete, condições de pagamento, cliente, empresa | Comerciais — exigem fluxo comercial próprio |
+| `eventDate`, `startTime`, `endTime` | **Data e horário são temporais, não cadastrais.** Alimentam `AgendaOccupancy`, disponibilidade de Equipe/Equipamento/Veículo e os Lotes Operacionais já criados. Bloqueados nesta fase |
+| `status`, `revision`, `approvedAt`, `statusHistory` | Estruturais |
+| `revisionChanges` anteriores | Auditoria — sempre preservados |
+
+### Regras
+
+- Gravado via **`reviseEventData`**, nunca por `updateQuote`.
+- O orçamento proposto é derivado de `current.copyWith(...)` — **nunca** reconstruído a partir do formulário (evita apagar dados não editados).
+- Status permanece **`approved`**; `approvedAt` é **preservado**.
+- `revision` **NÃO incrementa** — correção cadastral não é nova versão comercial.
+- Cada campo alterado gera **um** `QuoteRevisionChange` com `kind = eventDataChanged`, `fieldName`, `beforeValue`, `afterValue` e descrição legível.
+- Registros anteriores são **preservados**, com `sortOrder` sequencial.
+- Sem alterações, **nada** é gravado.
+- Campos em branco não geram alteração espúria (apagar o homenageado é, ele próprio, uma correção registrada).
+- A revisão é **atômica**: se qualquer campo bloqueado for tocado, **nada** é aplicado.
+
+### UI
+
+- Mesma tela `/quotes/:id/edit`, em modo revisão (`QuoteEditMode.eventRevision`) — **sem tela paralela**.
+- Faixa **"APROVADO — MODO REVISÃO"** e aviso nomeando o que está bloqueado.
+- Data e horário permanecem visivelmente desabilitados.
+- Blocos comerciais não são renderizados como campos (o resumo financeiro segue visível, somente leitura).
+
+### Isolamento do contrato
+
+A revisão **não** propaga para contratos já criados: o `ContractEventSnapshot` foi congelado na criação do contrato e **nunca** é atualizado. Ver `contracts.md`.
 
 ## Persistência e serialização
 

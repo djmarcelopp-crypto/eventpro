@@ -12,8 +12,9 @@ final lotTeamMembersProvider =
     });
 
 /// Vehicles linked to a lot.
-final lotVehiclesProvider =
-    FutureProvider.family<List<LotVehicle>, String>((ref, lotId) {
-      return ref.watch(lotVehicleRepositoryProvider).listByLotId(lotId);
-    });
-
+final lotVehiclesProvider = FutureProvider.family<List<LotVehicle>, String>((
+  ref,
+  lotId,
+) {
+  return ref.watch(lotVehicleRepositoryProvider).listByLotId(lotId);
+});

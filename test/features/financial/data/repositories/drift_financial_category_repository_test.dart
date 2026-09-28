@@ -44,33 +44,36 @@ void main() {
       }
     });
 
-    test('CRUD persists all fields and orders alphabetically by name', () async {
-      final zebra = buildCategory(id: 'category-z', name: 'Zeladoria');
-      final aluguel = buildCategory(id: 'category-a', name: 'Aluguel');
+    test(
+      'CRUD persists all fields and orders alphabetically by name',
+      () async {
+        final zebra = buildCategory(id: 'category-z', name: 'Zeladoria');
+        final aluguel = buildCategory(id: 'category-a', name: 'Aluguel');
 
-      await repository.insert(zebra);
-      await repository.insert(aluguel);
+        await repository.insert(zebra);
+        await repository.insert(aluguel);
 
-      final listed = await repository.listAll();
-      expect(listed.map((category) => category.name).toList(), [
-        'Aluguel',
-        'Zeladoria',
-      ]);
+        final listed = await repository.listAll();
+        expect(listed.map((category) => category.name).toList(), [
+          'Aluguel',
+          'Zeladoria',
+        ]);
 
-      final loaded = await repository.findById('category-a');
-      expect(loaded?.name, 'Aluguel');
+        final loaded = await repository.findById('category-a');
+        expect(loaded?.name, 'Aluguel');
 
-      final updated = aluguel.copyWith(name: 'Aluguel atualizado');
-      await repository.update(updated);
-      expect(
-        (await repository.findById('category-a'))?.name,
-        'Aluguel atualizado',
-      );
+        final updated = aluguel.copyWith(name: 'Aluguel atualizado');
+        await repository.update(updated);
+        expect(
+          (await repository.findById('category-a'))?.name,
+          'Aluguel atualizado',
+        );
 
-      await repository.delete('category-a');
-      expect(await repository.findById('category-a'), isNull);
-      expect((await repository.listAll()).single.id, 'category-z');
-    });
+        await repository.delete('category-a');
+        expect(await repository.findById('category-a'), isNull);
+        expect((await repository.listAll()).single.id, 'category-z');
+      },
+    );
 
     test('findById returns null for unknown id', () async {
       expect(await repository.findById('missing'), isNull);

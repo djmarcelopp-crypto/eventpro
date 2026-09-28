@@ -42,17 +42,13 @@ void main() {
     OperationalLotStatus status = OperationalLotStatus.planned,
   }) async {
     lotRepository.insert(buildOperationalLot(id: lotId, status: status));
-    lotVehicleRepository.insert(
-      buildLotVehicle(id: 'lv-1', lotId: lotId),
-    );
+    lotVehicleRepository.insert(buildLotVehicle(id: 'lv-1', lotId: lotId));
     await container.read(operationalLotsProvider.notifier).reload();
   }
 
   group('LotMovementsNotifier', () {
     test('carrega os movimentos do lote', () async {
-      movementRepository.insert(
-        buildLotMovement(id: 'lm-1', lotId: 'lot-1'),
-      );
+      movementRepository.insert(buildLotMovement(id: 'lm-1', lotId: 'lot-1'));
       movementRepository.insert(
         buildLotMovement(
           id: 'lm-2',
@@ -124,35 +120,29 @@ void main() {
 
       final result = await container
           .read(lotMovementsProvider('lot-1').notifier)
-          .registerArrival(
-            lotVehicleId: 'lv-1',
-            occurredAt: futureDate,
-          );
+          .registerArrival(lotVehicleId: 'lv-1', occurredAt: futureDate);
 
       expect(result.status, LotMovementOperationStatus.validationFailed);
-      expect(
-        result.errors,
-        contains('O movimento não pode estar no futuro'),
-      );
+      expect(result.errors, contains('O movimento não pode estar no futuro'));
       expect(container.read(lotMovementsProvider('lot-1')).value, isEmpty);
     });
 
-    test('chegada sem veículo quando o lote exige veículo é rejeitada',
-        () async {
-      await seedLotWithVehicle(status: OperationalLotStatus.inOperation);
+    test(
+      'chegada sem veículo quando o lote exige veículo é rejeitada',
+      () async {
+        await seedLotWithVehicle(status: OperationalLotStatus.inOperation);
 
-      final result = await container
-          .read(lotMovementsProvider('lot-1').notifier)
-          .registerArrival();
+        final result = await container
+            .read(lotMovementsProvider('lot-1').notifier)
+            .registerArrival();
 
-      expect(result.status, LotMovementOperationStatus.validationFailed);
-      expect(container.read(lotMovementsProvider('lot-1')).value, isEmpty);
-    });
+        expect(result.status, LotMovementOperationStatus.validationFailed);
+        expect(container.read(lotMovementsProvider('lot-1')).value, isEmpty);
+      },
+    );
 
     test('lote finalizado rejeita novos movimentos', () async {
-      await seedLotWithVehicle(
-        status: OperationalLotStatus.finalized,
-      );
+      await seedLotWithVehicle(status: OperationalLotStatus.finalized);
 
       final result = await container
           .read(lotMovementsProvider('lot-1').notifier)
@@ -172,9 +162,7 @@ void main() {
       expect(result.status, LotMovementOperationStatus.validationFailed);
       expect(
         result.errors,
-        contains(
-          'O veículo informado não pertence a este lote',
-        ),
+        contains('O veículo informado não pertence a este lote'),
       );
     });
 

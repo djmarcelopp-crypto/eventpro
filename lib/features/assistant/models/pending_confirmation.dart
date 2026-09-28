@@ -40,12 +40,10 @@ class PendingConfirmation {
   final bool consumed;
 
   /// Active-pending expiry (AI-013): ignored once resolved.
-  bool isExpiredAt(DateTime now) =>
-      !resolved && isPastExpiresAt(now);
+  bool isExpiredAt(DateTime now) => !resolved && isPastExpiresAt(now);
 
   /// Absolute TTL check (AI-014 execution gate).
-  bool isPastExpiresAt(DateTime now) =>
-      now.toUtc().isAfter(expiresAt.toUtc());
+  bool isPastExpiresAt(DateTime now) => now.toUtc().isAfter(expiresAt.toUtc());
 
   bool get isActive => !resolved && !cancelled && !confirmed && !consumed;
 
@@ -79,19 +77,19 @@ class PendingConfirmation {
   }
 
   Map<String, Object?> toDeterministicMap() => {
-        'token': token.value,
-        'sessionId': sessionId,
-        'operationKind': operationKind.name,
-        'preview': preview,
-        'createdAt': createdAt.toUtc().toIso8601String(),
-        'expiresAt': expiresAt.toUtc().toIso8601String(),
-        'approvedAttributes': approvedAttributes,
-        'approvedPlanFingerprint': approvedPlanFingerprint,
-        'resolved': resolved,
-        'cancelled': cancelled,
-        'confirmed': confirmed,
-        'consumed': consumed,
-      };
+    'token': token.value,
+    'sessionId': sessionId,
+    'operationKind': operationKind.name,
+    'preview': preview,
+    'createdAt': createdAt.toUtc().toIso8601String(),
+    'expiresAt': expiresAt.toUtc().toIso8601String(),
+    'approvedAttributes': approvedAttributes,
+    'approvedPlanFingerprint': approvedPlanFingerprint,
+    'resolved': resolved,
+    'cancelled': cancelled,
+    'confirmed': confirmed,
+    'consumed': consumed,
+  };
 
   factory PendingConfirmation.create({
     required AssistantConfirmationToken token,

@@ -36,8 +36,7 @@ class LocalAssistantToolRouter implements AssistantToolRouter {
     if (candidates.isEmpty) return null;
 
     candidates.sort((a, b) {
-      final byPriority =
-          b.metadata.priority.compareTo(a.metadata.priority);
+      final byPriority = b.metadata.priority.compareTo(a.metadata.priority);
       if (byPriority != 0) return byPriority;
       return a.id.value.compareTo(b.id.value);
     });
@@ -52,7 +51,8 @@ class LocalAssistantToolRouter implements AssistantToolRouter {
       reason: criteria.capability != null
           ? 'capability_priority'
           : (criteria.category != null ? 'category_priority' : 'priority'),
-      fallbackUsed: criteria.toolId != null ||
+      fallbackUsed:
+          criteria.toolId != null ||
           (criteria.capability != null &&
               !tool.capabilities.contains(criteria.capability)),
     );
@@ -89,8 +89,7 @@ class LocalAssistantToolRouter implements AssistantToolRouter {
     AssistantToolSelectionCriteria criteria,
   ) {
     if (criteria.requiredPermissions.isEmpty) return true;
-    return criteria.requiredPermissions
-        .every(tool.policy.permissions.contains);
+    return criteria.requiredPermissions.every(tool.policy.permissions.contains);
   }
 
   bool _riskOk(AssistantTool tool, AssistantToolSelectionCriteria criteria) {

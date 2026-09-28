@@ -31,10 +31,10 @@ class AssistantVisualAttribute {
   final double? confidence;
 
   Map<String, Object?> toDeterministicMap() => {
-        'key': key,
-        'value': value,
-        'confidence': confidence,
-      };
+    'key': key,
+    'value': value,
+    'confidence': confidence,
+  };
 }
 
 class AssistantVisualEntity {
@@ -55,13 +55,13 @@ class AssistantVisualEntity {
   final AssistantBoundingBox? boundingBox;
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id,
-        'type': type.name,
-        'label': label,
-        'confidence': confidence.name,
-        'attributes': attributes.map((a) => a.toDeterministicMap()).toList(),
-        'boundingBox': boundingBox?.toDeterministicMap(),
-      };
+    'id': id,
+    'type': type.name,
+    'label': label,
+    'confidence': confidence.name,
+    'attributes': attributes.map((a) => a.toDeterministicMap()).toList(),
+    'boundingBox': boundingBox?.toDeterministicMap(),
+  };
 }
 
 class AssistantVisualRelation {
@@ -76,10 +76,10 @@ class AssistantVisualRelation {
   final String kind;
 
   Map<String, Object?> toDeterministicMap() => {
-        'fromEntityId': fromEntityId,
-        'toEntityId': toEntityId,
-        'kind': kind,
-      };
+    'fromEntityId': fromEntityId,
+    'toEntityId': toEntityId,
+    'kind': kind,
+  };
 }
 
 class AssistantVisualAnnotation {
@@ -96,11 +96,11 @@ class AssistantVisualAnnotation {
   final AssistantVisionConfidence? confidence;
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code,
-        'message': message,
-        'entityId': entityId,
-        'confidence': confidence?.name,
-      };
+    'code': code,
+    'message': message,
+    'entityId': entityId,
+    'confidence': confidence?.name,
+  };
 }
 
 class AssistantVisualIssue {
@@ -115,23 +115,20 @@ class AssistantVisualIssue {
   final String severity;
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code,
-        'message': message,
-        'severity': severity,
-      };
+    'code': code,
+    'message': message,
+    'severity': severity,
+  };
 }
 
 class AssistantVisualSuggestion {
-  const AssistantVisualSuggestion({
-    required this.code,
-    required this.message,
-  });
+  const AssistantVisualSuggestion({required this.code, required this.message});
 
   final String code;
   final String message;
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code,
-        'message': message,
-      };
+    'code': code,
+    'message': message,
+  };
 }

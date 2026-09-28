@@ -7,10 +7,7 @@ import '../models/assistant_provenance.dart';
 import '../utils/assistant_text_normalizer.dart';
 
 class DateExtraction {
-  const DateExtraction({
-    required this.entities,
-    this.issues = const [],
-  });
+  const DateExtraction({required this.entities, this.issues = const []});
 
   final List<AssistantEntity> entities;
   final List<AssistantParseIssue> issues;
@@ -120,6 +117,37 @@ class DateExtractor {
           ),
         );
       }
+    }
+
+    // FEATURE-025 — "dia 27": dia do mês sem o nome do mês. Sem esta regra,
+    // "O que tenho dia 27?" e "Estou livre dia 27 depois das 20h?" ficavam sem
+    // data resolvida e a pergunta nunca chegava a consultar a agenda.
+    // O lookahead evita casar "dia 27 de setembro", que já tem regra própria.
+    final bareDay = RegExp(
+      r'\bdia\s+(\d{1,2})\b'
+      r'(?!\s+de\s+(?:janeiro|fevereiro|marco|abril|maio|junho|julho|agosto'
+      r'|setembro|outubro|novembro|dezembro))',
+    );
+    for (final match in bareDay.allMatches(folded)) {
+      final day = int.parse(match.group(1)!);
+      if (day < 1 || day > 31) continue;
+      var candidate = _dayInMonth(today.year, today.month, day);
+      var monthInferred = false;
+      if (candidate == null || candidate.isBefore(today)) {
+        final nextMonth = DateTime(today.year, today.month + 1, 1);
+        candidate = _dayInMonth(nextMonth.year, nextMonth.month, day);
+        monthInferred = true;
+      }
+      if (candidate == null) continue;
+      addDate(
+        candidate,
+        raw: match.group(0)!,
+        provenance: AssistantProvenance.inferred,
+        score: monthInferred ? 0.7 : 0.78,
+        reasons: const [
+          'Dia do mês sem mês explícito; usado o próximo dia válido',
+        ],
+      );
     }
 
     final named = RegExp(
@@ -245,6 +273,11 @@ class DateExtractor {
       delta = forceNext ? 7 : 0;
     }
     return today.add(Duration(days: delta));
+  }
+
+  static DateTime? _dayInMonth(int year, int month, int day) {
+    final candidate = DateTime(year, month, day);
+    return candidate.day == day ? candidate : null;
   }
 
   static String _iso(DateTime date) {

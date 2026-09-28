@@ -26,10 +26,7 @@ class DriftOperationalLotRepository implements OperationalLotRepository {
 
   /// Paginated list, newest first. `limit`/`offset` are optional for callers
   /// that do not need paging yet (providers/UI may refine the API contract).
-  Future<List<OperationalLot>> listPage({
-    int? limit,
-    int? offset,
-  }) async {
+  Future<List<OperationalLot>> listPage({int? limit, int? offset}) async {
     final rows = await _database.operationalLotsDao.getPage(
       limit: limit,
       offset: offset,
@@ -67,9 +64,7 @@ class DriftOperationalLotRepository implements OperationalLotRepository {
   }
 
   @override
-  Future<List<OperationalLot>> listByStatus(
-    OperationalLotStatus status,
-  ) async {
+  Future<List<OperationalLot>> listByStatus(OperationalLotStatus status) async {
     final rows = await _database.operationalLotsDao.getAllByStatus(status.name);
     return rows.map(OperationalLotMapper.toDomain).toList(growable: false);
   }

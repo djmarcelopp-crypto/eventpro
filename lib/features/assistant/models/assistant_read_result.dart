@@ -25,13 +25,13 @@ class AssistantReadResult {
   AssistantReadRecord? get singleOrNull => isSingle ? records.first : null;
 
   Map<String, Object?> toDeterministicMap() => {
-        'queryId': queryId,
-        'module': module,
-        'valid': valid,
-        'failureMessage': failureMessage,
-        'records': records.map((r) => r.toDeterministicMap()).toList(),
-        'metadata': metadata.toDeterministicMap(),
-      };
+    'queryId': queryId,
+    'module': module,
+    'valid': valid,
+    'failureMessage': failureMessage,
+    'records': records.map((r) => r.toDeterministicMap()).toList(),
+    'metadata': metadata.toDeterministicMap(),
+  };
 
   @override
   bool operator ==(Object other) {
@@ -47,13 +47,13 @@ class AssistantReadResult {
 
   @override
   int get hashCode => Object.hash(
-        queryId,
-        module,
-        Object.hashAll(records),
-        metadata,
-        valid,
-        failureMessage,
-      );
+    queryId,
+    module,
+    Object.hashAll(records),
+    metadata,
+    valid,
+    failureMessage,
+  );
 
   static bool _recordsEqual(
     List<AssistantReadRecord> a,

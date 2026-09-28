@@ -127,24 +127,28 @@ void main() {
       expect(lot, isNotNull);
       expect(lot!.number, 'LOT-2026-0001');
 
-      final equipment = await DriftLotEquipmentItemRepository(database)
-          .listByLotId('lot-graph');
+      final equipment = await DriftLotEquipmentItemRepository(
+        database,
+      ).listByLotId('lot-graph');
       expect(equipment, hasLength(1));
       expect(equipment.single.equipmentName, 'Caixa de Som');
 
-      final team = await DriftLotTeamMemberRepository(database)
-          .listByLotId('lot-graph');
+      final team = await DriftLotTeamMemberRepository(
+        database,
+      ).listByLotId('lot-graph');
       expect(team, hasLength(1));
       expect(team.single.name, 'João Souza');
       expect(team.single.professionalRating, 5);
 
-      final vehicles = await DriftLotVehicleRepository(database)
-          .listByLotId('lot-graph');
+      final vehicles = await DriftLotVehicleRepository(
+        database,
+      ).listByLotId('lot-graph');
       expect(vehicles, hasLength(1));
       expect(vehicles.single.plate, 'ABC1D23');
 
-      final checklist = await DriftLotChecklistItemRepository(database)
-          .listByLotId('lot-graph');
+      final checklist = await DriftLotChecklistItemRepository(
+        database,
+      ).listByLotId('lot-graph');
       expect(checklist, hasLength(1));
       expect(checklist.single.category, LotChecklistCategory.equipment);
     });
@@ -171,8 +175,9 @@ void main() {
 
       expect(await repository.findById('lot-graph'), isNull);
       expect(
-        await DriftLotEquipmentItemRepository(database)
-            .listByLotId('lot-graph'),
+        await DriftLotEquipmentItemRepository(
+          database,
+        ).listByLotId('lot-graph'),
         isEmpty,
       );
       expect(
@@ -184,8 +189,9 @@ void main() {
         isEmpty,
       );
       expect(
-        await DriftLotChecklistItemRepository(database)
-            .listByLotId('lot-graph'),
+        await DriftLotChecklistItemRepository(
+          database,
+        ).listByLotId('lot-graph'),
         isEmpty,
       );
     });

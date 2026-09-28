@@ -22,8 +22,8 @@ class AssistantInputContent {
   bool get hasAttachment => attachment != null && attachment!.hasReference;
 
   Map<String, Object?> toDeterministicMap() => {
-        'text': text,
-        'attachment': attachment?.toDeterministicMap(),
-        'normalizedText': normalizedText,
-      };
+    'text': text,
+    'attachment': attachment?.toDeterministicMap(),
+    'normalizedText': normalizedText,
+  };
 }

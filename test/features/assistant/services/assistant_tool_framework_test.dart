@@ -33,12 +33,11 @@ void main() {
     });
 
     test('registry register find list findByCapability defaultTools', () {
-      final registry = LocalAssistantToolRegistry.withMockDefaults(clock: clock);
-      expect(registry.list().length, LocalMockToolExecutor.catalog.length);
-      expect(
-        registry.find(const AssistantToolId('findCustomer')),
-        isNotNull,
+      final registry = LocalAssistantToolRegistry.withMockDefaults(
+        clock: clock,
       );
+      expect(registry.list().length, LocalMockToolExecutor.catalog.length);
+      expect(registry.find(const AssistantToolId('findCustomer')), isNotNull);
       expect(
         registry
             .findByCapability(AssistantToolCapability.findQuote)
@@ -56,7 +55,9 @@ void main() {
     });
 
     test('router selects by capability priority and respects risk', () {
-      final registry = LocalAssistantToolRegistry.withMockDefaults(clock: clock);
+      final registry = LocalAssistantToolRegistry.withMockDefaults(
+        clock: clock,
+      );
       const router = LocalAssistantToolRouter();
       final selected = router.select(
         registry: registry,
@@ -78,22 +79,27 @@ void main() {
       expect(denied, isNull);
     });
 
-    test('mock executor returns deterministic lookup without state change',
-        () async {
-      final observer = CollectingAssistantToolObserver();
-      final executor = LocalMockToolExecutor(clock: clock, observer: observer);
-      final response = await executor.execute(
-        const AssistantToolRequest(
-          toolId: AssistantToolId('findCustomer'),
-          arguments: {'query': 'Acme'},
-          context: AssistantToolExecutionContext(correlationId: 'c1'),
-        ),
-      );
-      expect(response.isSuccess, isTrue);
-      expect(response.result.data['customerId'], 'cust-mock-1');
-      expect(response.result.message, 'mock:customer:Acme');
-      expect(observer.records.single.correlationId, 'c1');
-    });
+    test(
+      'mock executor returns deterministic lookup without state change',
+      () async {
+        final observer = CollectingAssistantToolObserver();
+        final executor = LocalMockToolExecutor(
+          clock: clock,
+          observer: observer,
+        );
+        final response = await executor.execute(
+          const AssistantToolRequest(
+            toolId: AssistantToolId('findCustomer'),
+            arguments: {'query': 'Acme'},
+            context: AssistantToolExecutionContext(correlationId: 'c1'),
+          ),
+        );
+        expect(response.isSuccess, isTrue);
+        expect(response.result.data['customerId'], 'cust-mock-1');
+        expect(response.result.message, 'mock:customer:Acme');
+        expect(observer.records.single.correlationId, 'c1');
+      },
+    );
 
     test('validate catches missing params and unknown tools', () async {
       final executor = LocalMockToolExecutor(clock: clock);
@@ -106,17 +112,16 @@ void main() {
       expect(missing?.code, AssistantToolErrorCode.invalidParameters);
 
       final unknown = await executor.execute(
-        const AssistantToolRequest(
-          toolId: AssistantToolId('nope'),
-        ),
+        const AssistantToolRequest(toolId: AssistantToolId('nope')),
       );
       expect(unknown.result.status, AssistantToolExecutionStatus.failed);
       expect(unknown.result.error?.code, AssistantToolErrorCode.unknownTool);
     });
 
     test('permissions and policy declared on write tools', () {
-      final reminder = LocalMockToolExecutor.catalog
-          .firstWhere((t) => t.id.value == 'createReminder');
+      final reminder = LocalMockToolExecutor.catalog.firstWhere(
+        (t) => t.id.value == 'createReminder',
+      );
       expect(
         reminder.policy.permissions,
         contains(AssistantToolPermission.write),

@@ -13,9 +13,9 @@ class BusinessReasoningSuggestion {
   final List<String> relatedIssueCodes;
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code,
-        'message': message,
-        'priority': priority,
-        'relatedIssueCodes': relatedIssueCodes,
-      };
+    'code': code,
+    'message': message,
+    'priority': priority,
+    'relatedIssueCodes': relatedIssueCodes,
+  };
 }

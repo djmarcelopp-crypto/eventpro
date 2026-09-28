@@ -4,13 +4,9 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 
 /// Section title used by the equipment detail screen (INFORMAÇÕES,
-/// DISPONIBILIDADE, …). Visualmente consistente com o padrão premium EventPRO.
+/// DISPONIBILIDADE, …). Visualmente consistente com o padrão premium OPPERAI.
 class EquipmentSectionHeader extends StatelessWidget {
-  const EquipmentSectionHeader({
-    super.key,
-    required this.title,
-    this.trailing,
-  });
+  const EquipmentSectionHeader({super.key, required this.title, this.trailing});
 
   final String title;
   final Widget? trailing;

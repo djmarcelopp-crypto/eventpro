@@ -13,11 +13,11 @@ class AssistantBoundingBox {
   final double height;
 
   Map<String, Object?> toDeterministicMap() => {
-        'x': x,
-        'y': y,
-        'width': width,
-        'height': height,
-      };
+    'x': x,
+    'y': y,
+    'width': width,
+    'height': height,
+  };
 }
 
 /// OCR word token (contracts only — no real OCR).
@@ -33,10 +33,10 @@ class AssistantOcrWord {
   final AssistantBoundingBox? boundingBox;
 
   Map<String, Object?> toDeterministicMap() => {
-        'text': text,
-        'confidence': confidence,
-        'boundingBox': boundingBox?.toDeterministicMap(),
-      };
+    'text': text,
+    'confidence': confidence,
+    'boundingBox': boundingBox?.toDeterministicMap(),
+  };
 }
 
 class AssistantOcrLine {
@@ -53,11 +53,11 @@ class AssistantOcrLine {
   final AssistantBoundingBox? boundingBox;
 
   Map<String, Object?> toDeterministicMap() => {
-        'text': text,
-        'words': words.map((w) => w.toDeterministicMap()).toList(),
-        'confidence': confidence,
-        'boundingBox': boundingBox?.toDeterministicMap(),
-      };
+    'text': text,
+    'words': words.map((w) => w.toDeterministicMap()).toList(),
+    'confidence': confidence,
+    'boundingBox': boundingBox?.toDeterministicMap(),
+  };
 }
 
 class AssistantOcrBlock {
@@ -74,11 +74,11 @@ class AssistantOcrBlock {
   final AssistantBoundingBox? boundingBox;
 
   Map<String, Object?> toDeterministicMap() => {
-        'text': text,
-        'lines': lines.map((l) => l.toDeterministicMap()).toList(),
-        'confidence': confidence,
-        'boundingBox': boundingBox?.toDeterministicMap(),
-      };
+    'text': text,
+    'lines': lines.map((l) => l.toDeterministicMap()).toList(),
+    'confidence': confidence,
+    'boundingBox': boundingBox?.toDeterministicMap(),
+  };
 }
 
 class AssistantOcrPage {
@@ -97,12 +97,12 @@ class AssistantOcrPage {
   final String? language;
 
   Map<String, Object?> toDeterministicMap() => {
-        'pageNumber': pageNumber,
-        'text': text,
-        'blocks': blocks.map((b) => b.toDeterministicMap()).toList(),
-        'confidence': confidence,
-        'language': language,
-      };
+    'pageNumber': pageNumber,
+    'text': text,
+    'blocks': blocks.map((b) => b.toDeterministicMap()).toList(),
+    'confidence': confidence,
+    'language': language,
+  };
 }
 
 class AssistantOcrRequest {
@@ -121,12 +121,12 @@ class AssistantOcrRequest {
   final String? correlationId;
 
   Map<String, Object?> toDeterministicMap() => {
-        'referenceUri': referenceUri,
-        'fileName': fileName,
-        'mimeType': mimeType,
-        'languageHint': languageHint,
-        'correlationId': correlationId,
-      };
+    'referenceUri': referenceUri,
+    'fileName': fileName,
+    'mimeType': mimeType,
+    'languageHint': languageHint,
+    'correlationId': correlationId,
+  };
 }
 
 class AssistantOcrResult {
@@ -147,10 +147,10 @@ class AssistantOcrResult {
   static const empty = AssistantOcrResult(pages: []);
 
   Map<String, Object?> toDeterministicMap() => {
-        'pages': pages.map((p) => p.toDeterministicMap()).toList(),
-        'fullText': fullText,
-        'language': language,
-        'confidence': confidence,
-        'characterCount': characterCount,
-      };
+    'pages': pages.map((p) => p.toDeterministicMap()).toList(),
+    'fullText': fullText,
+    'language': language,
+    'confidence': confidence,
+    'characterCount': characterCount,
+  };
 }

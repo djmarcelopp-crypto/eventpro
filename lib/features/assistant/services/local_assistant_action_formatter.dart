@@ -12,9 +12,7 @@ class LocalAssistantActionFormatter implements AssistantActionFormatter {
     if (result.summary != null && result.summary!.trim().isNotEmpty) {
       parts.add(result.summary!.trim());
     } else if (!result.valid) {
-      parts.add(
-        result.failureMessage ?? 'Não foi possível executar a ação.',
-      );
+      parts.add(result.failureMessage ?? 'Não foi possível executar a ação.');
     } else if (result.actions.isNotEmpty) {
       parts.add(
         result.actions.first.description ??

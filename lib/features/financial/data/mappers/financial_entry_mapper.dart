@@ -22,6 +22,7 @@ abstract class FinancialEntryMapper {
       notes: row.notes,
       quoteId: row.quoteId,
       invoiceId: row.invoiceId,
+      reversesEntryId: row.reversesEntryId,
       createdAt: TimestampConverter.fromUtcMillis(row.createdAt),
       updatedAt: TimestampConverter.fromUtcMillis(row.updatedAt),
     );
@@ -52,6 +53,7 @@ abstract class FinancialEntryMapper {
       notes: Value(entry.notes),
       quoteId: Value(entry.quoteId),
       invoiceId: Value(entry.invoiceId),
+      reversesEntryId: Value(entry.reversesEntryId),
       createdAt: TimestampConverter.toUtcMillis(entry.createdAt),
       updatedAt: TimestampConverter.toUtcMillis(entry.updatedAt),
     );

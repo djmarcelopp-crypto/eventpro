@@ -51,7 +51,7 @@ abstract class ClientDisplayFormatter {
 
 extension ClientTypeLabel on ClientType {
   String get label => switch (this) {
-        ClientType.individual => 'Pessoa Física',
-        ClientType.company => 'Pessoa Jurídica',
-      };
+    ClientType.individual => 'Pessoa Física',
+    ClientType.company => 'Pessoa Jurídica',
+  };
 }

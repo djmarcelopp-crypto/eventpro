@@ -34,8 +34,9 @@ abstract class TeamMemberValidator {
     if (status == null) {
       if (statusName == null || statusName.trim().isEmpty) {
         errors.add(statusRequiredError);
-      } else if (!TeamMemberStatus.values
-          .any((value) => value.name == statusName)) {
+      } else if (!TeamMemberStatus.values.any(
+        (value) => value.name == statusName,
+      )) {
         errors.add(statusInvalidError);
       }
     }

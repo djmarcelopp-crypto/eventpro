@@ -93,10 +93,7 @@ void main() {
       );
 
       expect(result.isSuccess, isFalse);
-      expect(
-        result.errorMessage,
-        contains('inativo'),
-      );
+      expect(result.errorMessage, contains('inativo'));
     });
 
     test('linha nova bloqueia item ausente', () {
@@ -108,10 +105,7 @@ void main() {
       );
 
       expect(result.isSuccess, isFalse);
-      expect(
-        result.errorMessage,
-        contains('não está mais disponível'),
-      );
+      expect(result.errorMessage, contains('não está mais disponível'));
     });
 
     test('linha nova usa dados atuais do catálogo', () {

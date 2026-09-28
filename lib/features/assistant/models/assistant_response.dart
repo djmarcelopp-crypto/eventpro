@@ -163,7 +163,7 @@ class AssistantResponse {
 
   /// AI-014 transaction execution presentation (NL + structured payload).
   final AssistantTransactionExecutionPresentation?
-      transactionExecutionPresentation;
+  transactionExecutionPresentation;
 
   /// AI-015 audit query result.
   final AssistantAuditResult? auditResult;
@@ -228,8 +228,7 @@ class AssistantResponse {
     AssistantConfirmationResult? confirmationResult,
     AssistantConfirmationPresentation? confirmationPresentation,
     AssistantTransactionExecutionResult? transactionExecutionResult,
-    AssistantTransactionExecutionPresentation?
-        transactionExecutionPresentation,
+    AssistantTransactionExecutionPresentation? transactionExecutionPresentation,
     AssistantAuditResult? auditResult,
     AssistantAuditPresentation? auditPresentation,
     AssistantWorkflowResult? workflowResult,
@@ -274,8 +273,9 @@ class AssistantResponse {
       overallConfidence: overallConfidence ?? this.overallConfidence,
       actions: actions ?? this.actions,
       friendlyMessage: friendlyMessage ?? this.friendlyMessage,
-      executionPlan:
-          clearExecutionPlan ? null : (executionPlan ?? this.executionPlan),
+      executionPlan: clearExecutionPlan
+          ? null
+          : (executionPlan ?? this.executionPlan),
       requiredConfirmations:
           requiredConfirmations ?? this.requiredConfirmations,
       blockedSteps: blockedSteps ?? this.blockedSteps,
@@ -291,16 +291,17 @@ class AssistantResponse {
       executionReport: clearExecutionReport
           ? null
           : (executionReport ?? this.executionReport),
-      executionMode:
-          clearExecutionMode ? null : (executionMode ?? this.executionMode),
-      executionAudit:
-          clearExecutionAudit ? null : (executionAudit ?? this.executionAudit),
+      executionMode: clearExecutionMode
+          ? null
+          : (executionMode ?? this.executionMode),
+      executionAudit: clearExecutionAudit
+          ? null
+          : (executionAudit ?? this.executionAudit),
       executableSteps: executableSteps ?? this.executableSteps,
       simulatedSteps: simulatedSteps ?? this.simulatedSteps,
       skippedSteps: skippedSteps ?? this.skippedSteps,
       executionWarnings: executionWarnings ?? this.executionWarnings,
-      writeResult:
-          clearWriteResult ? null : (writeResult ?? this.writeResult),
+      writeResult: clearWriteResult ? null : (writeResult ?? this.writeResult),
       writeValidation: clearWriteValidation
           ? null
           : (writeValidation ?? this.writeValidation),
@@ -321,8 +322,9 @@ class AssistantResponse {
       insightPresentation: clearInsightPresentation
           ? null
           : (insightPresentation ?? this.insightPresentation),
-      actionResult:
-          clearActionResult ? null : (actionResult ?? this.actionResult),
+      actionResult: clearActionResult
+          ? null
+          : (actionResult ?? this.actionResult),
       actionPresentation: clearActionPresentation
           ? null
           : (actionPresentation ?? this.actionPresentation),
@@ -338,9 +340,8 @@ class AssistantResponse {
       transactionExecutionPresentation: clearTransactionExecutionPresentation
           ? null
           : (transactionExecutionPresentation ??
-              this.transactionExecutionPresentation),
-      auditResult:
-          clearAuditResult ? null : (auditResult ?? this.auditResult),
+                this.transactionExecutionPresentation),
+      auditResult: clearAuditResult ? null : (auditResult ?? this.auditResult),
       auditPresentation: clearAuditPresentation
           ? null
           : (auditPresentation ?? this.auditPresentation),
@@ -411,66 +412,66 @@ class AssistantResponse {
 
   @override
   int get hashCode => Object.hash(
-        requestId,
-        rawText,
-        primaryIntent,
-        Object.hash(
-          Object.hashAll(alternativeIntents),
-          Object.hashAll(entities),
-          eventDraft,
-          quoteDraft,
-          Object.hashAll(questions),
-          Object.hashAll(suggestions),
-          Object.hashAll(issues),
-          overallConfidence,
-          Object.hashAll(actions),
-          friendlyMessage,
-        ),
-        Object.hash(
-          executionPlan,
-          Object.hashAll(requiredConfirmations),
-          Object.hashAll(blockedSteps),
-          Object.hashAll(readySteps),
-          Object.hashAll(warnings),
-          nextRecommendedAction,
-          Object.hashAll(moduleResults),
-          Object.hashAll(consultedModules),
-          Object.hashAll(unavailableModules),
-          Object.hashAll(integrationWarnings),
-        ),
-        Object.hash(
-          Object.hash(
-            executionReport,
-            executionMode,
-            executionAudit,
-            Object.hashAll(executableSteps),
-            Object.hashAll(simulatedSteps),
-            Object.hashAll(skippedSteps),
-            Object.hashAll(executionWarnings),
-            writeResult,
-            writeValidation,
-            writeAuthorization,
-            Object.hashAll(writeWarnings),
-          ),
-          Object.hash(
-            readResult,
-            readPresentation,
-            conversationPresentation,
-            insightResult,
-            insightPresentation,
-            actionResult,
-            actionPresentation,
-            confirmationResult,
-            confirmationPresentation,
-            transactionExecutionResult,
-            transactionExecutionPresentation,
-            auditResult,
-            auditPresentation,
-            workflowResult,
-            workflowPresentation,
-          ),
-        ),
-      );
+    requestId,
+    rawText,
+    primaryIntent,
+    Object.hash(
+      Object.hashAll(alternativeIntents),
+      Object.hashAll(entities),
+      eventDraft,
+      quoteDraft,
+      Object.hashAll(questions),
+      Object.hashAll(suggestions),
+      Object.hashAll(issues),
+      overallConfidence,
+      Object.hashAll(actions),
+      friendlyMessage,
+    ),
+    Object.hash(
+      executionPlan,
+      Object.hashAll(requiredConfirmations),
+      Object.hashAll(blockedSteps),
+      Object.hashAll(readySteps),
+      Object.hashAll(warnings),
+      nextRecommendedAction,
+      Object.hashAll(moduleResults),
+      Object.hashAll(consultedModules),
+      Object.hashAll(unavailableModules),
+      Object.hashAll(integrationWarnings),
+    ),
+    Object.hash(
+      Object.hash(
+        executionReport,
+        executionMode,
+        executionAudit,
+        Object.hashAll(executableSteps),
+        Object.hashAll(simulatedSteps),
+        Object.hashAll(skippedSteps),
+        Object.hashAll(executionWarnings),
+        writeResult,
+        writeValidation,
+        writeAuthorization,
+        Object.hashAll(writeWarnings),
+      ),
+      Object.hash(
+        readResult,
+        readPresentation,
+        conversationPresentation,
+        insightResult,
+        insightPresentation,
+        actionResult,
+        actionPresentation,
+        confirmationResult,
+        confirmationPresentation,
+        transactionExecutionResult,
+        transactionExecutionPresentation,
+        auditResult,
+        auditPresentation,
+        workflowResult,
+        workflowPresentation,
+      ),
+    ),
+  );
 
   static bool _listEquals<T>(List<T> a, List<T> b) {
     if (identical(a, b)) return true;

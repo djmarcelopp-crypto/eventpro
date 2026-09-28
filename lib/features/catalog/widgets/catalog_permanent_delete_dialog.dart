@@ -5,10 +5,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_text_field.dart';
 
 class CatalogPermanentDeleteDialog extends StatefulWidget {
-  const CatalogPermanentDeleteDialog({
-    super.key,
-    required this.itemName,
-  });
+  const CatalogPermanentDeleteDialog({super.key, required this.itemName});
 
   final String itemName;
 
@@ -64,10 +61,7 @@ class _CatalogPermanentDeleteDialogState
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            widget.itemName,
-            style: AppTextStyles.titleSmall,
-          ),
+          Text(widget.itemName, style: AppTextStyles.titleSmall),
           const SizedBox(height: 16),
           AppTextField(
             key: const Key('catalog_delete_confirm_name_field'),
@@ -81,7 +75,9 @@ class _CatalogPermanentDeleteDialogState
       actions: [
         TextButton(
           key: const Key('catalog_delete_cancel_button'),
-          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(false),
+          onPressed: _isSubmitting
+              ? null
+              : () => Navigator.of(context).pop(false),
           child: const Text('Cancelar'),
         ),
         TextButton(

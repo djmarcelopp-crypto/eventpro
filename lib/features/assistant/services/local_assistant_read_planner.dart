@@ -19,55 +19,55 @@ class LocalAssistantReadPlanner implements AssistantReadPlanner {
     final id = queryId ?? 'rquery-$requestId';
     return switch (intent) {
       ReadQuoteByIdIntent(:final quoteId) => _query(
-          id: id,
-          requestId: requestId,
-          filters: [
-            AssistantReadFilter(field: 'id', operator: 'eq', value: quoteId),
-          ],
-          limit: 1,
-        ),
+        id: id,
+        requestId: requestId,
+        filters: [
+          AssistantReadFilter(field: 'id', operator: 'eq', value: quoteId),
+        ],
+        limit: 1,
+      ),
       ReadQuoteByNumberIntent(:final number) => _query(
-          id: id,
-          requestId: requestId,
-          filters: [
-            AssistantReadFilter(
-              field: 'number',
-              operator: number.contains('ORC-') ? 'eq' : 'contains',
-              value: number,
-            ),
-          ],
-          limit: 5,
-        ),
+        id: id,
+        requestId: requestId,
+        filters: [
+          AssistantReadFilter(
+            field: 'number',
+            operator: number.contains('ORC-') ? 'eq' : 'contains',
+            value: number,
+          ),
+        ],
+        limit: 5,
+      ),
       ReadQuoteByCustomerIntent(:final customerName) => _query(
-          id: id,
-          requestId: requestId,
-          filters: [
-            AssistantReadFilter(
-              field: 'clientDisplayName',
-              operator: 'contains',
-              value: customerName,
-            ),
-          ],
-          limit: AssistantReadPagination.defaultLimit,
-        ),
+        id: id,
+        requestId: requestId,
+        filters: [
+          AssistantReadFilter(
+            field: 'clientDisplayName',
+            operator: 'contains',
+            value: customerName,
+          ),
+        ],
+        limit: AssistantReadPagination.defaultLimit,
+      ),
       ReadRecentQuotesIntent(:final limit) => _query(
-          id: id,
-          requestId: requestId,
-          filters: const [],
-          limit: _clampLimit(limit),
-        ),
+        id: id,
+        requestId: requestId,
+        filters: const [],
+        limit: _clampLimit(limit),
+      ),
       ReadQuoteSummaryIntent(:final statusToken) => _query(
-          id: id,
-          requestId: requestId,
-          filters: _statusFilters(statusToken),
-          limit: AssistantReadPagination.maxLimit,
-        ),
+        id: id,
+        requestId: requestId,
+        filters: _statusFilters(statusToken),
+        limit: AssistantReadPagination.maxLimit,
+      ),
       ReadQuotesIntent(:final statusToken, :final limit) => _query(
-          id: id,
-          requestId: requestId,
-          filters: _statusFilters(statusToken),
-          limit: _clampLimit(limit ?? AssistantReadPagination.defaultLimit),
-        ),
+        id: id,
+        requestId: requestId,
+        filters: _statusFilters(statusToken),
+        limit: _clampLimit(limit ?? AssistantReadPagination.defaultLimit),
+      ),
     };
   }
 
@@ -82,9 +82,7 @@ class LocalAssistantReadPlanner implements AssistantReadPlanner {
       requestId: requestId,
       module: AssistantReadModules.quote,
       filters: filters,
-      sorting: const [
-        AssistantReadSort(field: 'createdAt', ascending: false),
-      ],
+      sorting: const [AssistantReadSort(field: 'createdAt', ascending: false)],
       pagination: AssistantReadPagination(offset: 0, limit: _clampLimit(limit)),
       requiredCapabilities: const {
         AssistantReadCapabilities.structuredQuoteRead,

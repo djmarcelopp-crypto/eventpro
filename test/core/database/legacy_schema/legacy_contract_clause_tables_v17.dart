@@ -28,17 +28,17 @@ class LegacyContractClauses extends Table {
 
   TextColumn get id => text()();
   TextColumn get contractId => text().references(
-        LegacyContracts,
-        #id,
-        onDelete: KeyAction.cascade,
-        onUpdate: KeyAction.cascade,
-      )();
+    LegacyContracts,
+    #id,
+    onDelete: KeyAction.cascade,
+    onUpdate: KeyAction.cascade,
+  )();
   TextColumn get sourceLibraryId => text().nullable().references(
-        LegacyContractClauseLibrary,
-        #id,
-        onDelete: KeyAction.setNull,
-        onUpdate: KeyAction.cascade,
-      )();
+    LegacyContractClauseLibrary,
+    #id,
+    onDelete: KeyAction.setNull,
+    onUpdate: KeyAction.cascade,
+  )();
   IntColumn get position => integer()();
   TextColumn get title => text()();
   TextColumn get content => text()();
@@ -58,17 +58,17 @@ class LegacyContracts extends Table {
 
   TextColumn get id => text()();
   TextColumn get quoteId => text().references(
-        LegacyQuotes,
-        #id,
-        onDelete: KeyAction.restrict,
-        onUpdate: KeyAction.cascade,
-      )();
+    LegacyQuotes,
+    #id,
+    onDelete: KeyAction.restrict,
+    onUpdate: KeyAction.cascade,
+  )();
   TextColumn get templateId => text().nullable().references(
-        LegacyContractTemplates,
-        #id,
-        onDelete: KeyAction.setNull,
-        onUpdate: KeyAction.cascade,
-      )();
+    LegacyContractTemplates,
+    #id,
+    onDelete: KeyAction.setNull,
+    onUpdate: KeyAction.cascade,
+  )();
   TextColumn get contractNumber => text()();
   TextColumn get status => text()();
   IntColumn get generatedAt => integer().nullable()();

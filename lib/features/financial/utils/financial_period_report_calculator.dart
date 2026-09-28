@@ -22,10 +22,7 @@ abstract class FinancialPeriodReportCalculator {
   }) {
     final filtered = FinancialEntryFilter.apply(
       entries,
-      FinancialEntryFilters(
-        periodStart: period.start,
-        periodEnd: period.end,
-      ),
+      FinancialEntryFilters(periodStart: period.start, periodEnd: period.end),
     );
 
     final summary = FinancialGlobalSummaryCalculator.calculate(filtered);
@@ -62,10 +59,11 @@ abstract class FinancialPeriodReportCalculator {
     final totals = <FinancialCategoryTotal>[];
     for (final entry in grouped.entries) {
       final category = categoryById[entry.key];
-      final bucketSummary =
-          FinancialGlobalSummaryCalculator.calculate(entry.value);
-      final totalCents = bucketSummary.totalIncomeCents +
-          bucketSummary.totalExpenseCents;
+      final bucketSummary = FinancialGlobalSummaryCalculator.calculate(
+        entry.value,
+      );
+      final totalCents =
+          bucketSummary.totalIncomeCents + bucketSummary.totalExpenseCents;
       totals.add(
         FinancialCategoryTotal(
           categoryId: entry.key,
@@ -106,8 +104,9 @@ abstract class FinancialPeriodReportCalculator {
     while (!cursor.isAfter(last)) {
       final key = '${cursor.year}-${cursor.month}';
       final monthEntries = buckets[key] ?? const <FinancialEntry>[];
-      final monthSummary =
-          FinancialGlobalSummaryCalculator.calculate(monthEntries);
+      final monthSummary = FinancialGlobalSummaryCalculator.calculate(
+        monthEntries,
+      );
       points.add(
         FinancialMonthlyEvolutionPoint(
           year: cursor.year,

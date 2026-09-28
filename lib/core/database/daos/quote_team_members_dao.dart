@@ -6,10 +6,9 @@ class QuoteTeamMembersDao extends DatabaseAccessor<AppDatabase>
   QuoteTeamMembersDao(super.db);
 
   Future<List<QuoteTeamMemberRow>> getAllOrdered() {
-    return (select(quoteTeamMembers)..orderBy([
-          (row) => OrderingTerm.asc(row.createdAt),
-        ]))
-        .get();
+    return (select(
+      quoteTeamMembers,
+    )..orderBy([(row) => OrderingTerm.asc(row.createdAt)])).get();
   }
 
   Future<QuoteTeamMemberRow?> getById(String id) {

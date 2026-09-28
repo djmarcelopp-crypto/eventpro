@@ -72,9 +72,8 @@ class LocalPlayGuidedFollowUpsEngine {
         ),
     ];
 
-    final setId = 'pgfs|${playGuidedFollowUpStableDigest(
-      '${input.messageId}|${items.map((i) => i.id).join(',')}',
-    )}';
+    final setId =
+        'pgfs|${playGuidedFollowUpStableDigest('${input.messageId}|${items.map((i) => i.id).join(',')}')}';
 
     // Observation flags for limited sets are handled in facade via item count.
     assert(!limited || items.length == maxFollowUps);

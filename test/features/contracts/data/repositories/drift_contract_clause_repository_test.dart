@@ -29,7 +29,9 @@ void main() {
       clauseRepository = DriftContractClauseRepository(database);
       libraryRepository = DriftContractClauseLibraryRepository(database);
 
-      await database.into(database.quotes).insert(
+      await database
+          .into(database.quotes)
+          .insert(
             QuotesCompanion.insert(
               id: 'quote-1',
               number: 'ORC-1',
@@ -213,8 +215,7 @@ void main() {
       expect(clauses, isEmpty);
     });
 
-    test('deleting a library item keeps the copied contract clause',
-        () async {
+    test('deleting a library item keeps the copied contract clause', () async {
       await libraryRepository.insert(
         ContractClauseLibraryItem(
           id: 'lib-1',
@@ -246,37 +247,40 @@ void main() {
       expect(clause!.content, 'Texto.');
     });
 
-    test('library items persist across an app restart (close + reopen)',
-        () async {
-      await libraryRepository.insert(
-        ContractClauseLibraryItem(
-          id: 'lib-restart',
-          title: 'FORO',
-          content: 'Foro competente.',
-          summary: 'Foro de eleição.',
-          applicability: ContractClauseApplicability.corporativo,
-          position: 0,
-          createdAt: now,
-          updatedAt: now,
-        ),
-      );
+    test(
+      'library items persist across an app restart (close + reopen)',
+      () async {
+        await libraryRepository.insert(
+          ContractClauseLibraryItem(
+            id: 'lib-restart',
+            title: 'FORO',
+            content: 'Foro competente.',
+            summary: 'Foro de eleição.',
+            applicability: ContractClauseApplicability.corporativo,
+            position: 0,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
 
-      await database.close();
+        await database.close();
 
-      final reopened = AppDatabase.forTesting(dbFile);
-      addTearDown(reopened.close);
+        final reopened = AppDatabase.forTesting(dbFile);
+        addTearDown(reopened.close);
 
-      final reloaded =
-          DriftContractClauseLibraryRepository(reopened).listAll();
-      final items = await reloaded;
-      expect(items, hasLength(1));
-      expect(items.first.id, 'lib-restart');
-      expect(items.first.title, 'FORO');
-      expect(items.first.summary, 'Foro de eleição.');
-      expect(
-        items.first.applicability,
-        ContractClauseApplicability.corporativo,
-      );
-    });
+        final reloaded = DriftContractClauseLibraryRepository(
+          reopened,
+        ).listAll();
+        final items = await reloaded;
+        expect(items, hasLength(1));
+        expect(items.first.id, 'lib-restart');
+        expect(items.first.title, 'FORO');
+        expect(items.first.summary, 'Foro de eleição.');
+        expect(
+          items.first.applicability,
+          ContractClauseApplicability.corporativo,
+        );
+      },
+    );
   });
 }

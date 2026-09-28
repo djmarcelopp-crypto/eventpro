@@ -5,10 +5,7 @@ import '../../../core/widgets/primary_button.dart';
 import 'catalog_item_image_placeholder.dart';
 
 class CatalogEmptyState extends StatelessWidget {
-  const CatalogEmptyState({
-    super.key,
-    required this.onNewItem,
-  });
+  const CatalogEmptyState({super.key, required this.onNewItem});
 
   final VoidCallback onNewItem;
 
@@ -27,10 +24,7 @@ class CatalogEmptyState extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const CatalogItemImagePlaceholder(
-                width: 200,
-                height: 150,
-              ),
+              const CatalogItemImagePlaceholder(width: 200, height: 150),
               const SizedBox(height: 24),
               Text(
                 'Nenhum item no catálogo',

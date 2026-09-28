@@ -14,15 +14,13 @@ void main() {
         routes: [
           GoRoute(
             path: '/catalog',
-            builder: (context, state) => const Scaffold(
-              body: Text('Lista do catálogo'),
-            ),
+            builder: (context, state) =>
+                const Scaffold(body: Text('Lista do catálogo')),
             routes: [
               GoRoute(
                 path: ':id',
-                builder: (context, state) => const Scaffold(
-                  body: Text('Detalhes'),
-                ),
+                builder: (context, state) =>
+                    const Scaffold(body: Text('Detalhes')),
                 routes: [
                   GoRoute(
                     path: 'edit',
@@ -53,23 +51,19 @@ void main() {
       expect(find.text('Detalhes'), findsNothing);
     });
 
-    testWidgets('popToCatalogList exibe feedback de edição', (
-      tester,
-    ) async {
+    testWidgets('popToCatalogList exibe feedback de edição', (tester) async {
       final router = GoRouter(
         initialLocation: '/catalog/item-1/edit',
         routes: [
           GoRoute(
             path: '/catalog',
-            builder: (context, state) => const Scaffold(
-              body: Text('Lista do catálogo'),
-            ),
+            builder: (context, state) =>
+                const Scaffold(body: Text('Lista do catálogo')),
             routes: [
               GoRoute(
                 path: ':id',
-                builder: (context, state) => const Scaffold(
-                  body: Text('Detalhes'),
-                ),
+                builder: (context, state) =>
+                    const Scaffold(body: Text('Detalhes')),
                 routes: [
                   GoRoute(
                     path: 'edit',
@@ -114,9 +108,8 @@ void main() {
         routes: [
           GoRoute(
             path: '/dashboard',
-            builder: (context, state) => const Scaffold(
-              body: Text('Dashboard'),
-            ),
+            builder: (context, state) =>
+                const Scaffold(body: Text('Dashboard')),
           ),
           GoRoute(
             path: '/catalog',
@@ -148,9 +141,8 @@ void main() {
         routes: [
           GoRoute(
             path: '/dashboard',
-            builder: (context, state) => const Scaffold(
-              body: Text('Dashboard'),
-            ),
+            builder: (context, state) =>
+                const Scaffold(body: Text('Dashboard')),
           ),
           GoRoute(
             path: '/catalog',

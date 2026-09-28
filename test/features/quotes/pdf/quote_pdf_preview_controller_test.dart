@@ -101,13 +101,16 @@ void main() {
 
       expect(state, isA<QuotePdfPreviewReady>());
       expect(
-        container.read(quotePdfPreviewControllerProvider('quote-pdf-1').notifier)
+        container
+            .read(quotePdfPreviewControllerProvider('quote-pdf-1').notifier)
             .generationCount,
         1,
       );
       expect(fakeGenerator.generateCallCount, 1);
-      expect((state as QuotePdfPreviewReady).filename,
-          'Casamento Ana - ORC-2026-0001.pdf');
+      expect(
+        (state as QuotePdfPreviewReady).filename,
+        'Casamento Ana - ORC-2026-0001.pdf',
+      );
     });
 
     test('não regenera bytes em nova leitura do provider', () async {
@@ -166,8 +169,9 @@ void main() {
       final container = await createContainer(seededQuote: eligibleQuote());
       addTearDown(container.dispose);
 
-      final ready = await waitForTerminalState(container, 'quote-pdf-1')
-          as QuotePdfPreviewReady;
+      final ready =
+          await waitForTerminalState(container, 'quote-pdf-1')
+              as QuotePdfPreviewReady;
       final notifier = container.read(
         quotePdfPreviewControllerProvider('quote-pdf-1').notifier,
       );

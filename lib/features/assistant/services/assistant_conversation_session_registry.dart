@@ -5,7 +5,7 @@ import '../models/assistant_conversation_session.dart';
 /// Inject one instance per composition root / test to isolate sessions.
 class AssistantConversationSessionRegistry {
   AssistantConversationSessionRegistry({DateTime Function()? clock})
-      : _clock = clock ?? DateTime.now;
+    : _clock = clock ?? DateTime.now;
 
   final DateTime Function() _clock;
   final Map<String, AssistantConversationSession> _sessions = {};

@@ -6,10 +6,9 @@ class TeamRolesDao extends DatabaseAccessor<AppDatabase>
   TeamRolesDao(super.db);
 
   Future<List<TeamRoleRow>> getAllOrdered() {
-    return (select(teamRoles)..orderBy([
-          (row) => OrderingTerm.asc(row.name),
-        ]))
-        .get();
+    return (select(
+      teamRoles,
+    )..orderBy([(row) => OrderingTerm.asc(row.name)])).get();
   }
 
   Future<TeamRoleRow?> getById(String id) {

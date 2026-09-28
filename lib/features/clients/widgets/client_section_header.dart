@@ -5,11 +5,7 @@ import '../../../core/theme/app_text_styles.dart';
 
 /// Section title used by the clients list (ÚLTIMOS CADASTRADOS, etc.).
 class ClientSectionHeader extends StatelessWidget {
-  const ClientSectionHeader({
-    super.key,
-    required this.title,
-    this.trailing,
-  });
+  const ClientSectionHeader({super.key, required this.title, this.trailing});
 
   final String title;
   final Widget? trailing;

@@ -1,11 +1,13 @@
 import 'package:eventpro/features/contracts/models/contract_status.dart';
 import 'package:eventpro/features/contracts/utils/contract_service.dart';
+import 'package:eventpro/features/contracts/utils/contract_write_transaction.dart';
 import 'package:eventpro/features/contracts/utils/contract_workflow_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../contracts_test_helpers.dart';
 import '../fakes/fake_contract_clause_library_repository.dart';
 import '../fakes/fake_contract_clause_repository.dart';
+import '../fakes/fake_contract_event_snapshot_repository.dart';
 import '../fakes/fake_contract_repository.dart';
 import '../fakes/fake_contract_template_repository.dart';
 import '../../quotes/fakes/fake_quote_repository.dart';
@@ -30,6 +32,8 @@ void main() {
       quoteRepository: quoteRepository,
       clauseRepository: FakeContractClauseRepository(),
       libraryRepository: FakeContractClauseLibraryRepository(),
+      eventSnapshotRepository: FakeContractEventSnapshotRepository(),
+      runInTransaction: directContractWrite,
       clock: () => now,
     );
     workflow = ContractWorkflowService(
@@ -85,7 +89,10 @@ void main() {
 
     test('allows expire from generated/sent but never from signed', () {
       expect(
-        workflow.canTransition(ContractStatus.generated, ContractStatus.expired),
+        workflow.canTransition(
+          ContractStatus.generated,
+          ContractStatus.expired,
+        ),
         isTrue,
       );
       expect(
@@ -104,10 +111,7 @@ void main() {
 
     test('blocks signature after cancellation', () {
       expect(
-        workflow.canTransition(
-          ContractStatus.cancelled,
-          ContractStatus.signed,
-        ),
+        workflow.canTransition(ContractStatus.cancelled, ContractStatus.signed),
         isFalse,
       );
     });
@@ -133,9 +137,7 @@ void main() {
   });
 
   group('advance persistence', () {
-    Future<String> seed({
-      ContractStatus status = ContractStatus.draft,
-    }) async {
+    Future<String> seed({ContractStatus status = ContractStatus.draft}) async {
       final created = await contractService.create(quoteId: 'quote-1');
       expect(created.isSuccess, isTrue);
       final id = created.contract!.id;
@@ -164,9 +166,14 @@ void main() {
 
     test('executes full happy path', () async {
       final id = await seed();
-      expect((await workflow.generate(id)).contract!.status,
-          ContractStatus.generated);
-      expect((await workflow.markSent(id)).contract!.status, ContractStatus.sent);
+      expect(
+        (await workflow.generate(id)).contract!.status,
+        ContractStatus.generated,
+      );
+      expect(
+        (await workflow.markSent(id)).contract!.status,
+        ContractStatus.sent,
+      );
       expect(
         (await workflow.markSigned(id)).contract!.status,
         ContractStatus.signed,

@@ -24,11 +24,14 @@ class QuoteInsightService {
   final int maxScan;
   final DateTime Function() _clock;
 
-  Future<QuoteInsightComputation> compute(AssistantInsightRequest request) async {
+  Future<QuoteInsightComputation> compute(
+    AssistantInsightRequest request,
+  ) async {
     final all = await _repository.listAll();
     final scanCapped = all.length > maxScan;
-    final scanned =
-        scanCapped ? all.take(maxScan).toList(growable: false) : all;
+    final scanned = scanCapped
+        ? all.take(maxScan).toList(growable: false)
+        : all;
     final warnings = <AssistantInsightWarning>[
       if (scanCapped)
         AssistantInsightWarning(
@@ -39,15 +42,36 @@ class QuoteInsightService {
     ];
 
     return switch (request.kind) {
-      AssistantInsightKind.count => _count(request, scanned, warnings, scanCapped),
-      AssistantInsightKind.distribution =>
-        _distribution(request, scanned, warnings, scanCapped),
-      AssistantInsightKind.topEntity =>
-        _topEntity(request, scanned, warnings, scanCapped),
-      AssistantInsightKind.lastCreated =>
-        _lastCreated(request, scanned, warnings, scanCapped),
-      AssistantInsightKind.createdThisMonth =>
-        _createdThisMonth(request, scanned, warnings, scanCapped),
+      AssistantInsightKind.count => _count(
+        request,
+        scanned,
+        warnings,
+        scanCapped,
+      ),
+      AssistantInsightKind.distribution => _distribution(
+        request,
+        scanned,
+        warnings,
+        scanCapped,
+      ),
+      AssistantInsightKind.topEntity => _topEntity(
+        request,
+        scanned,
+        warnings,
+        scanCapped,
+      ),
+      AssistantInsightKind.lastCreated => _lastCreated(
+        request,
+        scanned,
+        warnings,
+        scanCapped,
+      ),
+      AssistantInsightKind.createdThisMonth => _createdThisMonth(
+        request,
+        scanned,
+        warnings,
+        scanCapped,
+      ),
     };
   }
 
@@ -182,7 +206,8 @@ class QuoteInsightService {
         scanCapped: scanCapped,
         warnings: warnings,
         summary: const AssistantInsightSummary(
-          text: 'Não há orçamentos para identificar o cliente com mais registros.',
+          text:
+              'Não há orçamentos para identificar o cliente com mais registros.',
         ),
         metrics: const [
           AssistantInsightMetric(name: 'topCount', value: 0, unit: 'quotes'),
@@ -304,10 +329,7 @@ class QuoteInsightService {
       maxScan: maxScan,
       scanCapped: scanCapped,
       warnings: warnings,
-      summary: AssistantInsightSummary(
-        text: text,
-        highlights: [last.number],
-      ),
+      summary: AssistantInsightSummary(text: text, highlights: [last.number]),
       metrics: const [
         AssistantInsightMetric(name: 'count', value: 1, unit: 'quotes'),
       ],
@@ -336,10 +358,12 @@ class QuoteInsightService {
     bool scanCapped,
   ) {
     final anchor = (request.referenceTimestamp ?? _clock()).toUtc();
-    final matched = scanned.where((q) {
-      final created = q.createdAt.toUtc();
-      return created.year == anchor.year && created.month == anchor.month;
-    }).toList(growable: false);
+    final matched = scanned
+        .where((q) {
+          final created = q.createdAt.toUtc();
+          return created.year == anchor.year && created.month == anchor.month;
+        })
+        .toList(growable: false);
     final count = matched.length;
     final text = count == 1
         ? 'Foi criado 1 orçamento este mês.'
@@ -372,10 +396,7 @@ class QuoteInsightService {
               unit: 'quotes',
             ),
           ],
-          attributes: {
-            'year': anchor.year,
-            'month': anchor.month,
-          },
+          attributes: {'year': anchor.year, 'month': anchor.month},
         ),
       ],
     );

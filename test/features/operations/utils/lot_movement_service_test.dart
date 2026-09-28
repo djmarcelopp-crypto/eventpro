@@ -114,19 +114,21 @@ void main() {
       expect(result.movement!.lotVehicleId, 'lv-1');
     });
 
-    test('movimento sem veículo é permitido quando o lote não possui veículos',
-        () async {
-      await lotRepository.insert(buildLot());
+    test(
+      'movimento sem veículo é permitido quando o lote não possui veículos',
+      () async {
+        await lotRepository.insert(buildLot());
 
-      final result = await buildService().register(
-        lotId: 'lot-1',
-        kind: LotMovementKind.departure,
-        occurredAt: DateTime(2026, 8, 1, 9),
-      );
+        final result = await buildService().register(
+          lotId: 'lot-1',
+          kind: LotMovementKind.departure,
+          occurredAt: DateTime(2026, 8, 1, 9),
+        );
 
-      expect(result.isSuccess, isTrue);
-      expect(result.movement!.lotVehicleId, isNull);
-    });
+        expect(result.isSuccess, isTrue);
+        expect(result.movement!.lotVehicleId, isNull);
+      },
+    );
 
     test('exige veículo quando o lote possui veículos', () async {
       await seedLotWithVehicle();
@@ -225,7 +227,10 @@ void main() {
       );
 
       expect(result.status, LotMovementOperationStatus.validationFailed);
-      expect(result.errors, contains(LotMovementValidator.responsibleEmptyError));
+      expect(
+        result.errors,
+        contains(LotMovementValidator.responsibleEmptyError),
+      );
     });
 
     test('falha ao persistir o movimento retorna failure', () async {
@@ -280,19 +285,21 @@ void main() {
       expect(persisted.single.kind, LotMovementKind.arrival);
     });
 
-    test('registra a chegada sem veículo quando o lote não possui veículos',
-        () async {
-      await lotRepository.insert(buildLot());
+    test(
+      'registra a chegada sem veículo quando o lote não possui veículos',
+      () async {
+        await lotRepository.insert(buildLot());
 
-      final result = await buildService().registerArrival(
-        lotId: 'lot-1',
-        occurredAt: DateTime(2026, 8, 1, 10),
-      );
+        final result = await buildService().registerArrival(
+          lotId: 'lot-1',
+          occurredAt: DateTime(2026, 8, 1, 10),
+        );
 
-      expect(result.isSuccess, isTrue);
-      expect(result.movement!.kind, LotMovementKind.arrival);
-      expect(result.movement!.lotVehicleId, isNull);
-    });
+        expect(result.isSuccess, isTrue);
+        expect(result.movement!.kind, LotMovementKind.arrival);
+        expect(result.movement!.lotVehicleId, isNull);
+      },
+    );
 
     test('exige veículo na chegada quando o lote possui veículos', () async {
       await seedLotWithVehicle();
@@ -349,7 +356,10 @@ void main() {
       );
 
       expect(result.status, LotMovementOperationStatus.validationFailed);
-      expect(result.errors, contains(LotMovementValidator.responsibleEmptyError));
+      expect(
+        result.errors,
+        contains(LotMovementValidator.responsibleEmptyError),
+      );
     });
 
     test('rejeita chegada em lote finalizado', () async {

@@ -238,45 +238,47 @@ void main() {
       ]);
     });
 
-    test('duplicate copies clauses, creates a unique copy name and stays active',
-        () async {
-      final created = await service.create(
-        ContractTemplate(
-          id: '',
-          name: 'Casamento',
-          category: ContractTemplateCategory.casamento,
-          sortOrder: 2,
-          clauses: [
-            ContractTemplateClause(
-              templateId: '',
-              libraryClauseId: 'lib-1',
-              position: 1,
-              isMandatory: true,
-              createdAt: now,
-              updatedAt: now,
-            ),
-          ],
-          createdAt: now,
-          updatedAt: now,
-        ),
-      );
+    test(
+      'duplicate copies clauses, creates a unique copy name and stays active',
+      () async {
+        final created = await service.create(
+          ContractTemplate(
+            id: '',
+            name: 'Casamento',
+            category: ContractTemplateCategory.casamento,
+            sortOrder: 2,
+            clauses: [
+              ContractTemplateClause(
+                templateId: '',
+                libraryClauseId: 'lib-1',
+                position: 1,
+                isMandatory: true,
+                createdAt: now,
+                updatedAt: now,
+              ),
+            ],
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
 
-      final duplicated = await service.duplicate(created.template!.id);
+        final duplicated = await service.duplicate(created.template!.id);
 
-      expect(duplicated.isSuccess, isTrue);
-      final copy = duplicated.template!;
-      expect(copy.id, isNot(created.template!.id));
-      expect(copy.name, 'Casamento (cópia)');
-      expect(copy.active, isTrue);
-      expect(copy.category, ContractTemplateCategory.casamento);
-      expect(copy.clauses, hasLength(1));
-      expect(copy.clauses.single.libraryClauseId, 'lib-1');
-      expect(copy.clauses.single.templateId, copy.id);
+        expect(duplicated.isSuccess, isTrue);
+        final copy = duplicated.template!;
+        expect(copy.id, isNot(created.template!.id));
+        expect(copy.name, 'Casamento (cópia)');
+        expect(copy.active, isTrue);
+        expect(copy.category, ContractTemplateCategory.casamento);
+        expect(copy.clauses, hasLength(1));
+        expect(copy.clauses.single.libraryClauseId, 'lib-1');
+        expect(copy.clauses.single.templateId, copy.id);
 
-      // Duplicar de novo gera nome único.
-      final second = await service.duplicate(created.template!.id);
-      expect(second.template!.name, 'Casamento (cópia 2)');
-    });
+        // Duplicar de novo gera nome único.
+        final second = await service.duplicate(created.template!.id);
+        expect(second.template!.name, 'Casamento (cópia 2)');
+      },
+    );
 
     test('duplicate returns notFound for missing template', () async {
       final result = await service.duplicate('missing');

@@ -22,8 +22,9 @@ class VehicleTypeService {
 
   Future<VehicleTypeOperationResult> create(VehicleType draft) async {
     final normalizedName = draft.name.trim();
-    final fieldsResult =
-        VehicleTypeValidator.validateFields(name: normalizedName);
+    final fieldsResult = VehicleTypeValidator.validateFields(
+      name: normalizedName,
+    );
     if (!fieldsResult.isValid) {
       return VehicleTypeOperationResult.validationFailed(fieldsResult.errors);
     }
@@ -55,8 +56,9 @@ class VehicleTypeService {
     }
 
     final normalizedName = type.name.trim();
-    final fieldsResult =
-        VehicleTypeValidator.validateFields(name: normalizedName);
+    final fieldsResult = VehicleTypeValidator.validateFields(
+      name: normalizedName,
+    );
     if (!fieldsResult.isValid) {
       return VehicleTypeOperationResult.validationFailed(fieldsResult.errors);
     }
@@ -96,8 +98,9 @@ class VehicleTypeService {
     }
 
     final vehicles = await _vehicleRepository.listAll();
-    final usageCount =
-        vehicles.where((vehicle) => vehicle.vehicleTypeId == id).length;
+    final usageCount = vehicles
+        .where((vehicle) => vehicle.vehicleTypeId == id)
+        .length;
     if (usageCount > 0) {
       return VehicleTypeOperationResult.blockedByUsage(
         blockingVehicleCount: usageCount,
@@ -124,10 +127,7 @@ class VehicleTypeService {
     return update(existing.copyWith(active: active));
   }
 
-  Future<bool> _hasDuplicateName(
-    String name, {
-    String? excludingId,
-  }) async {
+  Future<bool> _hasDuplicateName(String name, {String? excludingId}) async {
     final normalized = name.trim().toLowerCase();
     final types = await _typeRepository.listAll();
     return types.any(

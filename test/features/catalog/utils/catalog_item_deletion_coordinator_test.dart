@@ -21,9 +21,7 @@ void main() {
 
     setUp(() {
       storage = FakeCatalogImageStorageService();
-      container = ProviderContainer(
-        overrides: catalogRepositoryOverrides(),
-      );
+      container = ProviderContainer(overrides: catalogRepositoryOverrides());
     });
 
     tearDown(() {
@@ -83,10 +81,9 @@ void main() {
       final result = await delete(pkg.id);
 
       expect(result.status, CatalogDeleteStatus.deleted);
-      expect(
-        container.read(catalogProvider).map((item) => item.id).toList(),
-        ['eq-1'],
-      );
+      expect(container.read(catalogProvider).map((item) => item.id).toList(), [
+        'eq-1',
+      ]);
     });
 
     test('bloqueia item usado por pacote ativo', () async {
@@ -132,7 +129,10 @@ void main() {
 
     test('remove foto após exclusão', () async {
       final eq = equipment().copyWith(imageReference: 'catalog/items/eq.jpg');
-      storage.seedCommitted('catalog/items/eq.jpg', Uint8List.fromList([1, 2, 3]));
+      storage.seedCommitted(
+        'catalog/items/eq.jpg',
+        Uint8List.fromList([1, 2, 3]),
+      );
       await container.read(catalogProvider.notifier).addItem(eq);
 
       final result = await delete(eq.id);
@@ -145,7 +145,10 @@ void main() {
     test('falha na foto mantém cadastro excluído com aviso', () async {
       storage.deleteCommittedShouldFail = true;
       final eq = equipment().copyWith(imageReference: 'catalog/items/eq.jpg');
-      storage.seedCommitted('catalog/items/eq.jpg', Uint8List.fromList([1, 2, 3]));
+      storage.seedCommitted(
+        'catalog/items/eq.jpg',
+        Uint8List.fromList([1, 2, 3]),
+      );
       await container.read(catalogProvider.notifier).addItem(eq);
 
       final result = await delete(eq.id);
@@ -155,9 +158,9 @@ void main() {
     });
 
     test('foto de outro item permanece', () async {
-      final eq = equipment(id: 'eq-1').copyWith(
-        imageReference: 'catalog/items/eq.jpg',
-      );
+      final eq = equipment(
+        id: 'eq-1',
+      ).copyWith(imageReference: 'catalog/items/eq.jpg');
       final other = equipment(
         id: 'eq-2',
         name: 'Microfone',

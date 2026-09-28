@@ -167,8 +167,9 @@ void main() {
       ];
       container = ProviderContainer(
         overrides: equipmentRepositoryOverrides(
-          equipmentRepository:
-              FakeEquipmentRepository(initialEquipment: equipment),
+          equipmentRepository: FakeEquipmentRepository(
+            initialEquipment: equipment,
+          ),
           categoryRepository: FakeEquipmentCategoryRepository(
             initialCategories: [buildTestCategory()],
           ),

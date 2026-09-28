@@ -5,8 +5,7 @@ abstract class FinancialEntryValidator {
   static const descriptionRequiredError = 'Informe uma descrição';
   static const dateRequiredError = 'Informe a data do lançamento';
   static const categoryRequiredError = 'Selecione uma categoria';
-  static const amountGreaterThanZeroError =
-      'Informe um valor maior que zero';
+  static const amountGreaterThanZeroError = 'Informe um valor maior que zero';
 
   static FinancialValidationResult validateFields({
     String? description,

@@ -32,12 +32,12 @@ void main() {
     Future<EquipmentCategory> persistAndReload(
       EquipmentCategory category,
     ) async {
-      await database.into(database.equipmentCategories).insert(
-            EquipmentCategoryMapper.toInsertCompanion(category),
-          );
-      final row = await (database.select(database.equipmentCategories)
-            ..where((tbl) => tbl.id.equals(category.id)))
-          .getSingle();
+      await database
+          .into(database.equipmentCategories)
+          .insert(EquipmentCategoryMapper.toInsertCompanion(category));
+      final row = await (database.select(
+        database.equipmentCategories,
+      )..where((tbl) => tbl.id.equals(category.id))).getSingle();
       return EquipmentCategoryMapper.toDomain(row);
     }
 

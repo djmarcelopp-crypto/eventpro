@@ -37,6 +37,11 @@ void main() {
                 builder: (context, state) =>
                     const Scaffold(body: Text('CLIENTS_BODY')),
               ),
+              GoRoute(
+                path: AppRoutes.agenda,
+                builder: (context, state) =>
+                    const Scaffold(body: Text('AGENDA_BODY')),
+              ),
             ],
           ),
         ],
@@ -99,6 +104,39 @@ void main() {
       expect(find.byKey(const Key('app_shell_rail')), findsOneWidget);
     });
 
+    testWidgets('Agenda ocupa a largura total, SEM menu lateral (full-bleed)', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(1100, 800));
+      addTearDown(() async {
+        await tester.binding.setSurfaceSize(null);
+      });
+
+      await tester.pumpWidget(
+        buildApp(size: const Size(1100, 800), initial: AppRoutes.agenda),
+      );
+      await tester.pumpAndSettle();
+
+      // A composição MASTER da Agenda ganha a área horizontal do menu.
+      expect(find.text('AGENDA_BODY'), findsOneWidget);
+      expect(find.byKey(const Key('app_shell_rail')), findsNothing);
+    });
+
+    testWidgets('as demais telas continuam com o menu lateral', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1100, 800));
+      addTearDown(() async {
+        await tester.binding.setSurfaceSize(null);
+      });
+
+      await tester.pumpWidget(
+        buildApp(size: const Size(1100, 800), initial: AppRoutes.clients),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('CLIENTS_BODY'), findsOneWidget);
+      expect(find.byKey(const Key('app_shell_rail')), findsOneWidget);
+    });
+
     testWidgets('uses Drawer scaffold at width < 900', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 800));
       addTearDown(() async {
@@ -113,7 +151,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('app_page_menu_button')));
       await tester.pumpAndSettle();
-      expect(find.text('EVENTPRO'), findsOneWidget);
+      expect(find.text('OPPERAI'), findsOneWidget);
     });
 
     test('DJ PRO AI destination exists and maps to /assistant', () {
@@ -181,7 +219,7 @@ void main() {
 
       expect(find.byType(PlayPage), findsOneWidget);
       expect(find.text('DJ PRO AI'), findsWidgets);
-      expect(find.text('Assistente inteligente do EventPRO'), findsOneWidget);
+      expect(find.text('Inteligência integrada à OPPERAI'), findsWidgets);
 
       final rail = tester.widget<NavigationRail>(
         find.byKey(const Key('app_shell_rail')),

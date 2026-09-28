@@ -63,11 +63,11 @@ class AssistantEntity {
 
   @override
   int get hashCode => Object.hash(
-        type,
-        rawValue,
-        normalizedValue,
-        provenance,
-        confidence,
-        sourceSpan,
-      );
+    type,
+    rawValue,
+    normalizedValue,
+    provenance,
+    confidence,
+    sourceSpan,
+  );
 }

@@ -12,14 +12,15 @@ import '../models/assistant_transaction_plan_fingerprint.dart';
 import '../models/pending_confirmation.dart';
 
 /// Safe confirmation planner — preview / validate only, never executes ERP writes.
-class LocalAssistantConfirmationPlanner implements AssistantConfirmationPlanner {
+class LocalAssistantConfirmationPlanner
+    implements AssistantConfirmationPlanner {
   LocalAssistantConfirmationPlanner({
     DateTime Function()? clock,
     Duration ttl = AssistantConfirmationDefaults.ttl,
     String Function()? tokenFactory,
-  })  : _clock = clock ?? DateTime.now,
-        _ttl = ttl,
-        _tokenFactory = tokenFactory;
+  }) : _clock = clock ?? DateTime.now,
+       _ttl = ttl,
+       _tokenFactory = tokenFactory;
 
   final DateTime Function() _clock;
   final Duration _ttl;
@@ -48,25 +49,25 @@ class LocalAssistantConfirmationPlanner implements AssistantConfirmationPlanner 
           approvedAttributes: approvedAttributes,
         ),
       ConfirmPendingIntent(:final token) => AssistantConfirmationRequest(
-          id: id,
-          requestId: requestId,
-          intentKind: AssistantConfirmationIntentKinds.confirm,
-          sessionId: sessionId,
-          token: token,
-        ),
+        id: id,
+        requestId: requestId,
+        intentKind: AssistantConfirmationIntentKinds.confirm,
+        sessionId: sessionId,
+        token: token,
+      ),
       CancelPendingIntent(:final token) => AssistantConfirmationRequest(
-          id: id,
-          requestId: requestId,
-          intentKind: AssistantConfirmationIntentKinds.cancel,
-          sessionId: sessionId,
-          token: token,
-        ),
+        id: id,
+        requestId: requestId,
+        intentKind: AssistantConfirmationIntentKinds.cancel,
+        sessionId: sessionId,
+        token: token,
+      ),
       StatusPendingIntent() => AssistantConfirmationRequest(
-          id: id,
-          requestId: requestId,
-          intentKind: AssistantConfirmationIntentKinds.status,
-          sessionId: sessionId,
-        ),
+        id: id,
+        requestId: requestId,
+        intentKind: AssistantConfirmationIntentKinds.status,
+        sessionId: sessionId,
+      ),
     };
   }
 
@@ -93,22 +94,34 @@ class LocalAssistantConfirmationPlanner implements AssistantConfirmationPlanner 
     }
 
     return switch (request.intentKind) {
-      AssistantConfirmationIntentKinds.create =>
-        _create(request: request, session: session, now: now),
-      AssistantConfirmationIntentKinds.confirm =>
-        _confirm(request: request, session: session, now: now),
-      AssistantConfirmationIntentKinds.cancel =>
-        _cancel(request: request, session: session, now: now),
-      AssistantConfirmationIntentKinds.status =>
-        _status(request: request, session: session, now: now),
+      AssistantConfirmationIntentKinds.create => _create(
+        request: request,
+        session: session,
+        now: now,
+      ),
+      AssistantConfirmationIntentKinds.confirm => _confirm(
+        request: request,
+        session: session,
+        now: now,
+      ),
+      AssistantConfirmationIntentKinds.cancel => _cancel(
+        request: request,
+        session: session,
+        now: now,
+      ),
+      AssistantConfirmationIntentKinds.status => _status(
+        request: request,
+        session: session,
+        now: now,
+      ),
       _ => _result(
-          request: request,
-          outcome: AssistantConfirmationOutcome.invalid,
-          valid: false,
-          summary: 'Intenção de confirmação desconhecida.',
-          now: now,
-          sessionId: session.sessionId,
-        ),
+        request: request,
+        outcome: AssistantConfirmationOutcome.invalid,
+        valid: false,
+        summary: 'Intenção de confirmação desconhecida.',
+        now: now,
+        sessionId: session.sessionId,
+      ),
     };
   }
 
@@ -117,7 +130,8 @@ class LocalAssistantConfirmationPlanner implements AssistantConfirmationPlanner 
     required AssistantConfirmationSession session,
     required DateTime now,
   }) {
-    final kind = request.operationKind ??
+    final kind =
+        request.operationKind ??
         AssistantConfirmationOperationKind.createQuoteDraft;
     final preview = _previewFor(kind);
     final token = AssistantConfirmationToken(
@@ -127,8 +141,8 @@ class LocalAssistantConfirmationPlanner implements AssistantConfirmationPlanner 
     final attrs = request.approvedAttributes.isNotEmpty
         ? request.approvedAttributes
         : (kind == AssistantConfirmationOperationKind.createQuoteDraft
-            ? AssistantTransactionPlanFingerprint.defaultQuoteDraftAttributes
-            : const <String, String>{});
+              ? AssistantTransactionPlanFingerprint.defaultQuoteDraftAttributes
+              : const <String, String>{});
     final pending = PendingConfirmation.create(
       token: token,
       sessionId: session.sessionId,

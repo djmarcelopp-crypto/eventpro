@@ -16,8 +16,7 @@ class QuoteContractSummary {
   bool get hasContracts => contracts.isNotEmpty;
 
   /// Most recently created contract, if any.
-  Contract? get latestContract =>
-      contracts.isEmpty ? null : contracts.first;
+  Contract? get latestContract => contracts.isEmpty ? null : contracts.first;
 
   ContractStatus? get latestStatus => latestContract?.status;
 
@@ -25,9 +24,9 @@ class QuoteContractSummary {
       contracts.any((contract) => contract.status == ContractStatus.signed);
 
   bool get hasCancellable => contracts.any(
-        (contract) =>
-            contract.status != ContractStatus.signed &&
-            contract.status != ContractStatus.cancelled &&
-            contract.status != ContractStatus.expired,
-      );
+    (contract) =>
+        contract.status != ContractStatus.signed &&
+        contract.status != ContractStatus.cancelled &&
+        contract.status != ContractStatus.expired,
+  );
 }

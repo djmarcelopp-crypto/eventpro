@@ -89,19 +89,19 @@ class AssistantExecutionReport {
 
   @override
   int get hashCode => Object.hash(
-        mode,
-        audit,
-        summary,
-        Object.hashAll(eligibleSteps),
-        Object.hashAll(blockedSteps),
-        Object.hashAll(unavailableSteps),
-        Object.hashAll(awaitingConfirmationSteps),
-        Object.hashAll(simulatedSteps),
-        Object.hashAll(skippedSteps),
-        Object.hashAll(results),
-        Object.hashAll(warnings),
-        mutatedErp,
-      );
+    mode,
+    audit,
+    summary,
+    Object.hashAll(eligibleSteps),
+    Object.hashAll(blockedSteps),
+    Object.hashAll(unavailableSteps),
+    Object.hashAll(awaitingConfirmationSteps),
+    Object.hashAll(simulatedSteps),
+    Object.hashAll(skippedSteps),
+    Object.hashAll(results),
+    Object.hashAll(warnings),
+    mutatedErp,
+  );
 
   static bool _listEquals<T>(List<T> a, List<T> b) {
     if (identical(a, b)) return true;

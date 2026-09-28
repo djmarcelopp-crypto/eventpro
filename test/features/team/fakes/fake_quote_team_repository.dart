@@ -3,7 +3,7 @@ import 'package:eventpro/features/team/models/quote_team_member.dart';
 
 class FakeQuoteTeamRepository implements QuoteTeamRepository {
   FakeQuoteTeamRepository({List<QuoteTeamMember>? initialItems})
-      : _items = List<QuoteTeamMember>.from(initialItems ?? const []);
+    : _items = List<QuoteTeamMember>.from(initialItems ?? const []);
 
   final List<QuoteTeamMember> _items;
   var shouldFailOnNextOperation = false;

@@ -41,10 +41,7 @@ Future<TextEditingValue> _typeCharInField(
 
 EditableTextState _editableForField(WidgetTester tester, Finder field) {
   return tester.state<EditableTextState>(
-    find.descendant(
-      of: field,
-      matching: find.byType(EditableText),
-    ),
+    find.descendant(of: field, matching: find.byType(EditableText)),
   );
 }
 
@@ -54,11 +51,7 @@ Future<void> _tapCatalogSave(WidgetTester tester) async {
     of: saveButton,
     matching: find.byType(Scrollable),
   );
-  await tester.scrollUntilVisible(
-    saveButton,
-    800,
-    scrollable: formScrollable,
-  );
+  await tester.scrollUntilVisible(saveButton, 800, scrollable: formScrollable);
   await tester.pumpAndSettle();
   await tester.ensureVisible(saveButton);
   await tester.pumpAndSettle();
@@ -72,11 +65,7 @@ Future<void> _tapPhotoButton(WidgetTester tester, Key key) async {
     of: button,
     matching: find.byType(Scrollable),
   );
-  await tester.scrollUntilVisible(
-    button,
-    800,
-    scrollable: formScrollable,
-  );
+  await tester.scrollUntilVisible(button, 800, scrollable: formScrollable);
   await tester.pumpAndSettle();
   await tester.ensureVisible(button);
   await tester.tap(button);
@@ -100,9 +89,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: catalogRepositoryOverrides(),
-        child: MaterialApp.router(
-          routerConfig: router,
-        ),
+        child: MaterialApp.router(routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
@@ -130,7 +117,10 @@ void main() {
       await tester.tap(find.text('Outro').last);
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('catalog_unit_custom_field')), findsOneWidget);
+      expect(
+        find.byKey(const Key('catalog_unit_custom_field')),
+        findsOneWidget,
+      );
 
       await tester.enterText(
         find.byKey(const Key('catalog_name_field')),
@@ -145,9 +135,7 @@ void main() {
       expect(find.text('Informe a unidade personalizada'), findsOneWidget);
     });
 
-    testWidgets('limpa unidade personalizada ao sair de Outro', (
-      tester,
-    ) async {
+    testWidgets('limpa unidade personalizada ao sair de Outro', (tester) async {
       await pumpForm(tester);
 
       await tester.tap(find.byKey(const Key('catalog_unit_field')));
@@ -177,9 +165,12 @@ void main() {
         findsOneWidget,
       );
       expect(
-        tester.widget<AppTextField>(
-          find.byKey(const Key('catalog_unit_custom_field')),
-        ).controller?.text,
+        tester
+            .widget<AppTextField>(
+              find.byKey(const Key('catalog_unit_custom_field')),
+            )
+            .controller
+            ?.text,
         isEmpty,
       );
     });
@@ -199,9 +190,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: catalogRepositoryOverrides(),
-          child: MaterialApp.router(
-            routerConfig: router,
-          ),
+          child: MaterialApp.router(routerConfig: router),
         ),
       );
       await tester.pumpAndSettle();
@@ -251,9 +240,7 @@ void main() {
       expect(items.single.price, 10.5);
     });
 
-    testWidgets('salva item no provider com preço formatado', (
-      tester,
-    ) async {
+    testWidgets('salva item no provider com preço formatado', (tester) async {
       final router = GoRouter(
         routes: [
           GoRoute(
@@ -266,9 +253,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: catalogRepositoryOverrides(),
-          child: MaterialApp.router(
-            routerConfig: router,
-          ),
+          child: MaterialApp.router(routerConfig: router),
         ),
       );
       await tester.pumpAndSettle();
@@ -333,15 +318,13 @@ void main() {
               routes: [
                 GoRoute(
                   path: '/',
-                  builder: (context, state) => const Scaffold(
-                    body: Text('Lista do catálogo'),
-                  ),
+                  builder: (context, state) =>
+                      const Scaffold(body: Text('Lista do catálogo')),
                 ),
                 GoRoute(
                   path: '/edit',
-                  builder: (context, state) => NewCatalogItemScreen(
-                    itemId: item.id,
-                  ),
+                  builder: (context, state) =>
+                      NewCatalogItemScreen(itemId: item.id),
                 ),
               ],
             ),
@@ -356,7 +339,8 @@ void main() {
 
       expect(find.text('Editar item'), findsOneWidget);
       expect(
-        tester.widget<AppTextField>(find.byKey(const Key('catalog_name_field')))
+        tester
+            .widget<AppTextField>(find.byKey(const Key('catalog_name_field')))
             .controller
             ?.text,
         'Mesa de som',
@@ -390,9 +374,7 @@ void main() {
             catalogImagePickerProvider.overrideWithValue(picker),
             catalogImageStorageProvider.overrideWithValue(storage),
           ],
-          child: MaterialApp(
-            home: const NewCatalogItemScreen(),
-          ),
+          child: MaterialApp(home: const NewCatalogItemScreen()),
         ),
       );
       await tester.pumpAndSettle();
@@ -401,7 +383,10 @@ void main() {
 
       expect(picker.pickCount, 1);
       expect(storage.stageCallCount, 1);
-      expect(find.byKey(const Key('catalog_replace_photo_button')), findsOneWidget);
+      expect(
+        find.byKey(const Key('catalog_replace_photo_button')),
+        findsOneWidget,
+      );
       expect(picker.pickCount, 1);
     });
 
@@ -416,16 +401,17 @@ void main() {
               FakeCatalogImageStorageService(),
             ),
           ],
-          child: MaterialApp(
-            home: const NewCatalogItemScreen(),
-          ),
+          child: MaterialApp(home: const NewCatalogItemScreen()),
         ),
       );
       await tester.pumpAndSettle();
 
       await _tapPhotoButton(tester, const Key('catalog_select_photo_button'));
 
-      expect(find.byKey(const Key('catalog_select_photo_button')), findsOneWidget);
+      expect(
+        find.byKey(const Key('catalog_select_photo_button')),
+        findsOneWidget,
+      );
       expect(find.byType(SnackBar), findsNothing);
     });
 
@@ -444,17 +430,23 @@ void main() {
               FakeCatalogImageStorageService(),
             ),
           ],
-          child: MaterialApp(
-            home: const NewCatalogItemScreen(),
-          ),
+          child: MaterialApp(home: const NewCatalogItemScreen()),
         ),
       );
       await tester.pumpAndSettle();
 
       await _tapPhotoButton(tester, const Key('catalog_select_photo_button'));
 
-      expect(find.text('Não foi possível abrir o seletor de imagens. Tente novamente.'), findsOneWidget);
-      expect(find.byKey(const Key('catalog_select_photo_button')), findsOneWidget);
+      expect(
+        find.text(
+          'Não foi possível abrir o seletor de imagens. Tente novamente.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('catalog_select_photo_button')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('remover foto volta ao placeholder', (tester) async {
@@ -472,9 +464,7 @@ void main() {
             catalogImagePickerProvider.overrideWithValue(picker),
             catalogImageStorageProvider.overrideWithValue(storage),
           ],
-          child: MaterialApp(
-            home: const NewCatalogItemScreen(),
-          ),
+          child: MaterialApp(home: const NewCatalogItemScreen()),
         ),
       );
       await tester.pumpAndSettle();
@@ -482,7 +472,10 @@ void main() {
       await _tapPhotoButton(tester, const Key('catalog_select_photo_button'));
       await _tapPhotoButton(tester, const Key('catalog_remove_photo_button'));
 
-      expect(find.byKey(const Key('catalog_select_photo_button')), findsOneWidget);
+      expect(
+        find.byKey(const Key('catalog_select_photo_button')),
+        findsOneWidget,
+      );
     });
   });
 }

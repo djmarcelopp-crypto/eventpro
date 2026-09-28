@@ -14,7 +14,7 @@ class AssistantBusinessCapabilityWarning {
   final String message;
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code,
-        'message': message,
-      };
+    'code': code,
+    'message': message,
+  };
 }

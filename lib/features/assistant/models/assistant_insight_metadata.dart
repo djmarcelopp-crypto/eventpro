@@ -23,15 +23,15 @@ class AssistantInsightMetadata {
   final String kind;
 
   Map<String, Object?> toDeterministicMap() => {
-        'timestamp': timestamp.toUtc().toIso8601String(),
-        'source': source.name,
-        'scannedCount': scannedCount,
-        'maxScan': maxScan,
-        'scanCapped': scanCapped,
-        'executionTimeMs': executionTimeMs,
-        'module': module,
-        'kind': kind,
-      };
+    'timestamp': timestamp.toUtc().toIso8601String(),
+    'source': source.name,
+    'scannedCount': scannedCount,
+    'maxScan': maxScan,
+    'scanCapped': scanCapped,
+    'executionTimeMs': executionTimeMs,
+    'module': module,
+    'kind': kind,
+  };
 
   @override
   bool operator ==(Object other) {
@@ -49,13 +49,13 @@ class AssistantInsightMetadata {
 
   @override
   int get hashCode => Object.hash(
-        timestamp,
-        source,
-        scannedCount,
-        maxScan,
-        scanCapped,
-        executionTimeMs,
-        module,
-        kind,
-      );
+    timestamp,
+    source,
+    scannedCount,
+    maxScan,
+    scanCapped,
+    executionTimeMs,
+    module,
+    kind,
+  );
 }

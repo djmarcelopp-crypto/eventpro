@@ -77,16 +77,16 @@ class AssistantExecutionAudit {
 
   @override
   int get hashCode => Object.hash(
-        timestamp,
-        executionToken,
-        executionMode,
-        Object.hashAll(stepIds),
-        confirmationStatus,
-        plannerVersion,
-        integrationMode,
-        Object.hashAll(dataSources),
-        Object.hashAll(decisions),
-      );
+    timestamp,
+    executionToken,
+    executionMode,
+    Object.hashAll(stepIds),
+    confirmationStatus,
+    plannerVersion,
+    integrationMode,
+    Object.hashAll(dataSources),
+    Object.hashAll(decisions),
+  );
 
   static bool _listEquals<T>(List<T> a, List<T> b) {
     if (identical(a, b)) return true;

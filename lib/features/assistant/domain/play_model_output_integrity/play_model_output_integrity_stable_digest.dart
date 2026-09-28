@@ -4,11 +4,10 @@ import '../play_response_builder/play_response_stable_digest.dart';
 String playModelOutputIntegrityStableDigest(
   String material, {
   int hexLength = 16,
-}) =>
-    playResponseStableDigest(
-      'playModelOutputIntegrity|$material',
-      hexLength: hexLength,
-    );
+}) => playResponseStableDigest(
+  'playModelOutputIntegrity|$material',
+  hexLength: hexLength,
+);
 
 final RegExp playModelOutputIntegrityHex16 = RegExp(r'^[0-9a-f]{16}$');
 
@@ -22,19 +21,15 @@ String playModelOutputIntegrityMessageKey(String messageId) =>
     playModelOutputIntegrityStableDigest('message|$messageId');
 
 String playModelOutputIntegrityPlanKey(String planId) =>
-    planId.isEmpty
-        ? ''
-        : playModelOutputIntegrityStableDigest('plan|$planId');
+    planId.isEmpty ? '' : playModelOutputIntegrityStableDigest('plan|$planId');
 
-String playModelOutputIntegrityRecordKey(String recordId) =>
-    recordId.isEmpty
-        ? ''
-        : playModelOutputIntegrityStableDigest('record|$recordId');
+String playModelOutputIntegrityRecordKey(String recordId) => recordId.isEmpty
+    ? ''
+    : playModelOutputIntegrityStableDigest('record|$recordId');
 
-String playModelOutputIntegrityOutputKey(String outputId) =>
-    outputId.isEmpty
-        ? ''
-        : playModelOutputIntegrityStableDigest('output|$outputId');
+String playModelOutputIntegrityOutputKey(String outputId) => outputId.isEmpty
+    ? ''
+    : playModelOutputIntegrityStableDigest('output|$outputId');
 
 /// Opaque digest of a structural value for expectedDigest/actualDigest fields.
 String playModelOutputIntegrityValueDigest(String material) =>

@@ -30,17 +30,19 @@ abstract class QuotePdfGenerationCoordinator {
 
     try {
       // Issuer logo: strictly the company custom logo (secondary). The
-      // EventPRO platform logo is still loaded and passed for API
+      // OPPERAI platform logo is still loaded and passed for API
       // compatibility, but it is no longer rendered on the document — the
       // issuing company is the protagonist.
-      final logoBytes = await ref.read(quotePdfLogoLoaderProvider).loadIssuerOnly(
-            logoReference: success.data.company.logoReference,
-          );
+      final logoBytes = await ref
+          .read(quotePdfLogoLoaderProvider)
+          .loadIssuerOnly(logoReference: success.data.company.logoReference);
       final eventProLogoBytes = await ref
           .read(quotePdfLogoLoaderProvider)
           .loadEventProOfficial();
       final fonts = await ref.read(quotePdfFontsProvider.future);
-      final bytes = await ref.read(quotePdfGeneratorProvider).generate(
+      final bytes = await ref
+          .read(quotePdfGeneratorProvider)
+          .generate(
             data: success.data,
             fonts: fonts,
             logoBytes: logoBytes,

@@ -18,10 +18,10 @@ class LocalAssistantBusinessCommandResolver
   LocalAssistantBusinessCommandResolver({
     AssistantBusinessCommandRegistry? registry,
     AssistantBusinessCapabilityRegistry? capabilityRegistry,
-  })  : _registry =
-            registry ?? LocalAssistantBusinessCommandRegistry.defaults(),
-        _capabilities = capabilityRegistry ??
-            LocalAssistantBusinessCapabilityRegistry.defaults();
+  }) : _registry = registry ?? LocalAssistantBusinessCommandRegistry.defaults(),
+       _capabilities =
+           capabilityRegistry ??
+           LocalAssistantBusinessCapabilityRegistry.defaults();
 
   final AssistantBusinessCommandRegistry _registry;
   final AssistantBusinessCapabilityRegistry _capabilities;
@@ -73,9 +73,7 @@ class LocalAssistantBusinessCommandResolver
 
     final capability = _capabilities.findByOperationCode(operationCode);
     if (capability == null) {
-      messages.add(
-        'Nenhuma Capability para operationCode "$operationCode".',
-      );
+      messages.add('Nenhuma Capability para operationCode "$operationCode".');
       return AssistantBusinessCommandResolution(
         commandId: id.value,
         command: command,
@@ -87,10 +85,12 @@ class LocalAssistantBusinessCommandResolver
 
     for (final constraint in capability.constraints) {
       if (constraint.kind !=
-          AssistantBusinessCapabilityConstraintKind.requiresSatisfiedDependency) {
+          AssistantBusinessCapabilityConstraintKind
+              .requiresSatisfiedDependency) {
         continue;
       }
-      final ok = satisfiedOutputs.contains(constraint.key) ||
+      final ok =
+          satisfiedOutputs.contains(constraint.key) ||
           context.containsKey(constraint.key);
       if (!ok) {
         messages.add(

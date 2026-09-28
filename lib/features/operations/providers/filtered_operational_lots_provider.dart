@@ -16,9 +16,9 @@ final filteredOperationalLotsProvider =
     Provider<AsyncValue<List<OperationalLot>>>((ref) {
       final filters = ref.watch(operationalLotFiltersProvider);
       final query = ref.watch(operationsSearchProvider).trim().toLowerCase();
-      return ref.watch(operationalLotsProvider).whenData(
-            (lots) => _applyFilters(lots, filters, query),
-          );
+      return ref
+          .watch(operationalLotsProvider)
+          .whenData((lots) => _applyFilters(lots, filters, query));
     });
 
 List<OperationalLot> _applyFilters(

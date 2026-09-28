@@ -3,8 +3,7 @@ import 'package:eventpro/features/financial/data/mappers/financial_category_mapp
 import 'package:eventpro/features/financial/data/repositories/financial_category_repository.dart';
 import 'package:eventpro/features/financial/models/financial_category.dart';
 
-class DriftFinancialCategoryRepository
-    implements FinancialCategoryRepository {
+class DriftFinancialCategoryRepository implements FinancialCategoryRepository {
   DriftFinancialCategoryRepository(this._database);
 
   final AppDatabase _database;

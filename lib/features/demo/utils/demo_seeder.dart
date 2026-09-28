@@ -88,33 +88,33 @@ class DemoSeeder {
     required AgendaBlockRepository agendaBlockRepository,
     DemoManifestStore? manifestStore,
     DateTime Function()? clock,
-  })  : _database = database,
-        _clientRepository = clientRepository,
-        _quoteRepository = quoteRepository,
-        _contractService = contractService,
-        _quoteContractService = quoteContractService,
-        _contractRepository = contractRepository,
-        _invoiceService = invoiceService,
-        _invoiceRepository = invoiceRepository,
-        _teamRoleService = teamRoleService,
-        _teamMemberService = teamMemberService,
-        _teamRoleRepository = teamRoleRepository,
-        _teamMemberRepository = teamMemberRepository,
-        _equipmentCategoryService = equipmentCategoryService,
-        _equipmentService = equipmentService,
-        _equipmentCategoryRepository = equipmentCategoryRepository,
-        _equipmentRepository = equipmentRepository,
-        _vehicleTypeService = vehicleTypeService,
-        _vehicleService = vehicleService,
-        _vehicleTypeRepository = vehicleTypeRepository,
-        _vehicleRepository = vehicleRepository,
-        _financialCategoryService = financialCategoryService,
-        _financialEntryService = financialEntryService,
-        _financialCategoryRepository = financialCategoryRepository,
-        _financialEntryRepository = financialEntryRepository,
-        _agendaBlockRepository = agendaBlockRepository,
-        _manifestStore = manifestStore ?? DemoManifestStore(),
-        _clock = clock ?? DateTime.now;
+  }) : _database = database,
+       _clientRepository = clientRepository,
+       _quoteRepository = quoteRepository,
+       _contractService = contractService,
+       _quoteContractService = quoteContractService,
+       _contractRepository = contractRepository,
+       _invoiceService = invoiceService,
+       _invoiceRepository = invoiceRepository,
+       _teamRoleService = teamRoleService,
+       _teamMemberService = teamMemberService,
+       _teamRoleRepository = teamRoleRepository,
+       _teamMemberRepository = teamMemberRepository,
+       _equipmentCategoryService = equipmentCategoryService,
+       _equipmentService = equipmentService,
+       _equipmentCategoryRepository = equipmentCategoryRepository,
+       _equipmentRepository = equipmentRepository,
+       _vehicleTypeService = vehicleTypeService,
+       _vehicleService = vehicleService,
+       _vehicleTypeRepository = vehicleTypeRepository,
+       _vehicleRepository = vehicleRepository,
+       _financialCategoryService = financialCategoryService,
+       _financialEntryService = financialEntryService,
+       _financialCategoryRepository = financialCategoryRepository,
+       _financialEntryRepository = financialEntryRepository,
+       _agendaBlockRepository = agendaBlockRepository,
+       _manifestStore = manifestStore ?? DemoManifestStore(),
+       _clock = clock ?? DateTime.now;
 
   final AppDatabase _database;
   final ClientRepository _clientRepository;
@@ -199,8 +199,9 @@ class DemoSeeder {
       if (contractGenerated.contract != null) {
         tracker.contractIds.add(contractGenerated.contract!.id);
       }
-      final contractDraft =
-          await _contractService.create(quoteId: quoteWeek.id);
+      final contractDraft = await _contractService.create(
+        quoteId: quoteWeek.id,
+      );
       if (contractDraft.contract != null) {
         tracker.contractIds.add(contractDraft.contract!.id);
       }
@@ -650,10 +651,7 @@ class DemoSeeder {
   Future<void> _deleteQuoteByManifestId(String quoteId) async {
     final id = quoteId.trim();
     if (id.isEmpty) return;
-    await _database.customStatement(
-      'DELETE FROM quotes WHERE id = ?',
-      [id],
-    );
+    await _database.customStatement('DELETE FROM quotes WHERE id = ?', [id]);
   }
 
   Future<void> _safe(Future<void> Function() action) async {

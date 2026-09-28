@@ -10,11 +10,7 @@ abstract class VehicleListFilter {
     ];
   }
 
-  static bool _matches(
-    Vehicle vehicle,
-    VehicleFilters filters,
-    String query,
-  ) {
+  static bool _matches(Vehicle vehicle, VehicleFilters filters, String query) {
     if (filters.vehicleTypeId != null &&
         vehicle.vehicleTypeId != filters.vehicleTypeId) {
       return false;

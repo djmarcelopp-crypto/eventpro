@@ -29,9 +29,7 @@ class VehicleTypeNotifier extends AsyncNotifier<List<VehicleType>> {
     if (result.isSuccess && result.type != null) {
       final current = state.value ?? const <VehicleType>[];
       final next = [...current, result.type!]
-        ..sort(
-          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-        );
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       state = AsyncValue.data(List.unmodifiable(next));
     }
     return result;
@@ -44,9 +42,7 @@ class VehicleTypeNotifier extends AsyncNotifier<List<VehicleType>> {
       final next = [
         for (final item in current)
           if (item.id == result.type!.id) result.type! else item,
-      ]..sort(
-          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-        );
+      ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       state = AsyncValue.data(List.unmodifiable(next));
     }
     return result;
@@ -66,7 +62,10 @@ class VehicleTypeNotifier extends AsyncNotifier<List<VehicleType>> {
     return result;
   }
 
-  Future<VehicleTypeOperationResult> setActive(String id, {required bool active}) {
+  Future<VehicleTypeOperationResult> setActive(
+    String id, {
+    required bool active,
+  }) {
     final existing = findById(id);
     if (existing == null) {
       return Future.value(VehicleTypeOperationResult.notFound());

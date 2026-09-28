@@ -23,8 +23,7 @@ class OperationalLotListUiState {
   }
 }
 
-class OperationalLotListController
-    extends Notifier<OperationalLotListUiState> {
+class OperationalLotListController extends Notifier<OperationalLotListUiState> {
   @override
   OperationalLotListUiState build() {
     // Any filter change resets the list back to page 1.
@@ -97,7 +96,7 @@ class OperationalLotListView {
 /// Computes the page items shown by the operational lot list.
 ///
 /// The persistence layer already exposes `LIMIT/OFFSET` pagination for future
-/// service-level usage; the UI state follows the established EventPRO pattern
+/// service-level usage; the UI state follows the established OPPERAI pattern
 /// of filtering/paginating over the loaded pool (see equipment/contracts).
 OperationalLotListView computeOperationalLotListView({
   required List<OperationalLot> items,
@@ -116,8 +115,9 @@ OperationalLotListView computeOperationalLotListView({
   final end = (start + OperationalLotListUiState.pageSize)
       .clamp(0, totalFiltered)
       .toInt();
-  final pageItems =
-      start >= totalFiltered ? const <OperationalLot>[] : sorted.sublist(start, end);
+  final pageItems = start >= totalFiltered
+      ? const <OperationalLot>[]
+      : sorted.sublist(start, end);
 
   return OperationalLotListView(
     pageItems: pageItems,
@@ -142,7 +142,6 @@ List<OperationalLot> _applyStatus(
 }
 
 List<OperationalLot> _sortNewestFirst(List<OperationalLot> items) {
-  final sorted = [...items]
-    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  final sorted = [...items]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   return sorted;
 }

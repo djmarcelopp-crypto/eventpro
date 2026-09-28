@@ -6,7 +6,12 @@ import '../models/assistant_read_validation_result.dart';
 /// Local validation for structured read queries.
 class LocalAssistantReadValidator implements AssistantReadValidator {
   const LocalAssistantReadValidator({
-    this.supportedModules = const {AssistantReadModules.quote},
+    this.supportedModules = const {
+      AssistantReadModules.quote,
+      AssistantReadModules.client,
+      AssistantReadModules.agenda,
+      AssistantReadModules.equipment,
+    },
   });
 
   final Set<String> supportedModules;

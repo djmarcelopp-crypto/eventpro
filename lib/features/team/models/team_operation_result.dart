@@ -46,21 +46,15 @@ class TeamOperationResult {
   }
 
   factory TeamOperationResult.notFound() {
-    return const TeamOperationResult._(
-      status: TeamOperationStatus.notFound,
-    );
+    return const TeamOperationResult._(status: TeamOperationStatus.notFound);
   }
 
   factory TeamOperationResult.deleted() {
-    return const TeamOperationResult._(
-      status: TeamOperationStatus.deleted,
-    );
+    return const TeamOperationResult._(status: TeamOperationStatus.deleted);
   }
 
   factory TeamOperationResult.failure() {
-    return const TeamOperationResult._(
-      status: TeamOperationStatus.failure,
-    );
+    return const TeamOperationResult._(status: TeamOperationStatus.failure);
   }
 
   final TeamOperationStatus status;

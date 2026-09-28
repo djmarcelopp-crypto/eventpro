@@ -24,13 +24,13 @@ class AssistantAudioRequest {
   final AssistantAudioRetentionPolicy retention;
 
   Map<String, Object?> toDeterministicMap() => {
-        'input': input.toDeterministicMap(),
-        'requestedCapabilities':
-            requestedCapabilities.map((c) => c.name).toList()..sort(),
-        'metadata': metadata.toDeterministicMap(),
-        'privacy': privacy.toDeterministicMap(),
-        'retention': retention.toDeterministicMap(),
-      };
+    'input': input.toDeterministicMap(),
+    'requestedCapabilities': requestedCapabilities.map((c) => c.name).toList()
+      ..sort(),
+    'metadata': metadata.toDeterministicMap(),
+    'privacy': privacy.toDeterministicMap(),
+    'retention': retention.toDeterministicMap(),
+  };
 }
 
 /// Business-facing signal only — never an action (AI-027 CP-9).
@@ -46,18 +46,13 @@ class AssistantAudioSignal {
   final AssistantAudioConfidence confidence;
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code,
-        'message': message,
-        'confidence': confidence.name,
-      };
+    'code': code,
+    'message': message,
+    'confidence': confidence.name,
+  };
 }
 
-enum AssistantAudioResultStatus {
-  ok,
-  partial,
-  failed,
-  restricted,
-}
+enum AssistantAudioResultStatus { ok, partial, failed, restricted }
 
 /// Aggregated audio analysis result — facts, not decisions.
 class AssistantAudioResult {
@@ -91,18 +86,18 @@ class AssistantAudioResult {
       status == AssistantAudioResultStatus.ok && error == null;
 
   Map<String, Object?> toDeterministicMap() => {
-        'engineId': engineId,
-        'analyzedAt': analyzedAt.toUtc().toIso8601String(),
-        'confidence': confidence.name,
-        'transcription': transcription.toDeterministicMap(),
-        'detectedLanguage': detectedLanguage?.toDeterministicMap(),
-        'speakers': speakers.map((s) => s.toDeterministicMap()).toList(),
-        'signals': signals.map((s) => s.toDeterministicMap()).toList(),
-        'privacy': privacy.toDeterministicMap(),
-        'error': error?.toDeterministicMap(),
-        'status': status.name,
-        'durationMs': durationMs,
-      };
+    'engineId': engineId,
+    'analyzedAt': analyzedAt.toUtc().toIso8601String(),
+    'confidence': confidence.name,
+    'transcription': transcription.toDeterministicMap(),
+    'detectedLanguage': detectedLanguage?.toDeterministicMap(),
+    'speakers': speakers.map((s) => s.toDeterministicMap()).toList(),
+    'signals': signals.map((s) => s.toDeterministicMap()).toList(),
+    'privacy': privacy.toDeterministicMap(),
+    'error': error?.toDeterministicMap(),
+    'status': status.name,
+    'durationMs': durationMs,
+  };
 }
 
 /// Observability record (AI-027 CP-11) — contracts only.
@@ -136,19 +131,19 @@ class AssistantAudioObservation {
   final String? errorCode;
 
   Map<String, Object?> toDeterministicMap() => {
-        'operation': operation,
-        'engineId': engineId,
-        'timestamp': timestamp.toUtc().toIso8601String(),
-        'status': status,
-        'confidence': confidence?.name,
-        'durationMs': durationMs,
-        'segmentCount': segmentCount,
-        'speakerCount': speakerCount,
-        'wordCount': wordCount,
-        'latencyMs': latencyMs,
-        'correlationId': correlationId,
-        'errorCode': errorCode,
-      };
+    'operation': operation,
+    'engineId': engineId,
+    'timestamp': timestamp.toUtc().toIso8601String(),
+    'status': status,
+    'confidence': confidence?.name,
+    'durationMs': durationMs,
+    'segmentCount': segmentCount,
+    'speakerCount': speakerCount,
+    'wordCount': wordCount,
+    'latencyMs': latencyMs,
+    'correlationId': correlationId,
+    'errorCode': errorCode,
+  };
 }
 
 abstract class AssistantAudioObserver {

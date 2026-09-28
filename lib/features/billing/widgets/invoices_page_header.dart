@@ -8,7 +8,7 @@ import '../../../core/utils/count_formatter.dart';
 
 /// Page header for the invoicing list following the approved premium
 /// navigation pattern of the Clients module: "FINANCEIRO" eyebrow,
-/// "FATURAMENTO • N" title, back affordance on the left, and the EVENTPRO
+/// "FATURAMENTO • N" title, back affordance on the left, and the OPPERAI
 /// brand with the "+ Novo faturamento" action on the right.
 class InvoicesPageHeader extends StatelessWidget
     implements PreferredSizeWidget {
@@ -81,7 +81,7 @@ class InvoicesPageHeader extends StatelessWidget
                     vertical: 2,
                   ),
                   child: Text(
-                    'EVENTPRO',
+                    'OPPERAI',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.primary,
                       fontSize: 13,

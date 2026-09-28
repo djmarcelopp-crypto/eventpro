@@ -127,10 +127,7 @@ class _ContractClauseFormDialogState extends State<_ContractClauseFormDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: AppColors.surface,
-      title: Text(
-        widget.titleLabel,
-        style: AppTextStyles.titleMedium,
-      ),
+      title: Text(widget.titleLabel, style: AppTextStyles.titleMedium),
       content: SizedBox(
         width: 480,
         child: Form(
@@ -144,10 +141,9 @@ class _ContractClauseFormDialogState extends State<_ContractClauseFormDialog> {
                   key: const Key('contract_clause_form_title'),
                   label: 'Título da cláusula',
                   controller: _titleController,
-                  validator: (value) =>
-                      (value == null || value.trim().isEmpty)
-                          ? 'Informe o título'
-                          : null,
+                  validator: (value) => (value == null || value.trim().isEmpty)
+                      ? 'Informe o título'
+                      : null,
                   maxLength: 120,
                 ),
                 const SizedBox(height: 12),
@@ -192,10 +188,9 @@ class _ContractClauseFormDialogState extends State<_ContractClauseFormDialog> {
                   label: 'Conteúdo da cláusula',
                   controller: _contentController,
                   maxLines: 8,
-                  validator: (value) =>
-                      (value == null || value.trim().isEmpty)
-                          ? 'Informe o conteúdo'
-                          : null,
+                  validator: (value) => (value == null || value.trim().isEmpty)
+                      ? 'Informe o conteúdo'
+                      : null,
                 ),
               ],
             ),
@@ -210,9 +205,7 @@ class _ContractClauseFormDialogState extends State<_ContractClauseFormDialog> {
         FilledButton(
           key: const Key('contract_clause_form_submit'),
           onPressed: _submit,
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.primary,
-          ),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
           child: Text(widget.submitLabel),
         ),
       ],
@@ -224,10 +217,7 @@ class _ContractClauseFormDialogState extends State<_ContractClauseFormDialog> {
       labelText: label,
       filled: true,
       fillColor: AppColors.surface,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 14,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: AppColors.border, width: 1),

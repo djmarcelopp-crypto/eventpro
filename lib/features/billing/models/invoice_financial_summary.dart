@@ -14,6 +14,7 @@ class InvoiceFinancialSummary {
     required this.issuedCount,
     required this.paidCount,
     required this.cancelledCount,
+    required this.reversedCount,
     required this.totalBilledCents,
     required this.totalPaidCents,
     required this.totalPendingCents,
@@ -29,6 +30,7 @@ class InvoiceFinancialSummary {
     var issuedCount = 0;
     var paidCount = 0;
     var cancelledCount = 0;
+    var reversedCount = 0;
     var totalBilledCents = 0;
     var totalPaidCents = 0;
     var totalPendingCents = 0;
@@ -52,6 +54,10 @@ class InvoiceFinancialSummary {
         case InvoiceStatus.cancelled:
           cancelledCount++;
           totalCancelledCents += invoice.totalCents;
+        case InvoiceStatus.reversed:
+          // Estornada: sem efeito financeiro ativo — sai de faturado e pago,
+          // como cancelada, porém mantém contagem própria para auditoria.
+          reversedCount++;
       }
     }
 
@@ -62,6 +68,7 @@ class InvoiceFinancialSummary {
       issuedCount: issuedCount,
       paidCount: paidCount,
       cancelledCount: cancelledCount,
+      reversedCount: reversedCount,
       totalBilledCents: totalBilledCents,
       totalPaidCents: totalPaidCents,
       totalPendingCents: totalPendingCents,
@@ -77,6 +84,7 @@ class InvoiceFinancialSummary {
     issuedCount: 0,
     paidCount: 0,
     cancelledCount: 0,
+    reversedCount: 0,
     totalBilledCents: 0,
     totalPaidCents: 0,
     totalPendingCents: 0,
@@ -90,11 +98,12 @@ class InvoiceFinancialSummary {
   final int issuedCount;
   final int paidCount;
   final int cancelledCount;
+  final int reversedCount;
 
-  /// Sum of totals for non-cancelled invoices (draft + issued + paid).
+  /// Sum of totals for non-terminal invoices (draft + issued + paid).
   final int totalBilledCents;
 
-  /// Sum of totals for paid invoices.
+  /// Sum of totals for paid invoices (reversed excluded).
   final int totalPaidCents;
 
   /// Sum of totals for issued (awaiting payment) invoices.

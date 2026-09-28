@@ -6,10 +6,9 @@ class FinancialCategoriesDao extends DatabaseAccessor<AppDatabase>
   FinancialCategoriesDao(super.db);
 
   Future<List<FinancialCategoryRow>> getAllOrdered() {
-    return (select(financialCategories)..orderBy([
-          (row) => OrderingTerm.asc(row.name),
-        ]))
-        .get();
+    return (select(
+      financialCategories,
+    )..orderBy([(row) => OrderingTerm.asc(row.name)])).get();
   }
 
   Future<FinancialCategoryRow?> getById(String id) {

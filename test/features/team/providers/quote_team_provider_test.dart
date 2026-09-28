@@ -25,19 +25,11 @@ void main() {
       memberRepository = FakeTeamMemberRepository(
         initialMembers: [
           buildTestMember(),
-          buildTestMember(
-            id: 'member-2',
-            name: 'Bruno',
-            dailyRate: 15_000,
-          ),
+          buildTestMember(id: 'member-2', name: 'Bruno', dailyRate: 15_000),
         ],
       );
-      roleRepository = FakeTeamRoleRepository(
-        initialRoles: [buildTestRole()],
-      );
-      quoteRepository = FakeQuoteRepository(
-        initialQuotes: [buildTestQuote()],
-      );
+      roleRepository = FakeTeamRoleRepository(initialRoles: [buildTestRole()]);
+      quoteRepository = FakeQuoteRepository(initialQuotes: [buildTestQuote()]);
       container = ProviderContainer(
         overrides: teamRepositoryOverrides(
           memberRepository: memberRepository,
@@ -63,8 +55,9 @@ void main() {
           .read(quoteTeamProvider('quote-1').notifier)
           .add(teamMemberId: 'member-2');
 
-      final summary =
-          container.read(quoteTeamProvider('quote-1').notifier).summary;
+      final summary = container
+          .read(quoteTeamProvider('quote-1').notifier)
+          .summary;
       expect(summary.lineCount, 2);
       expect(summary.totalCostCents, 40_000);
 

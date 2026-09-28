@@ -22,7 +22,7 @@ import 'widgets/operational_lot_pagination_bar.dart';
 import 'widgets/operational_lot_summary_cards.dart';
 
 /// Premium screen of OPERAÇÕES → LOTES OPERACIONAIS, following the approved
-/// EventPRO pattern (Estoque/Equipe): summary cards, premium filters,
+/// OPPERAI pattern (Estoque/Equipe): summary cards, premium filters,
 /// compact enterprise list, pagination and loading/error/empty states.
 class OperationalLotsScreen extends ConsumerWidget {
   const OperationalLotsScreen({super.key});

@@ -16,7 +16,8 @@ enum AssistantBusinessCommandCategory {
   other,
 }
 
-extension AssistantBusinessCommandCategoryX on AssistantBusinessCommandCategory {
+extension AssistantBusinessCommandCategoryX
+    on AssistantBusinessCommandCategory {
   String get wireName => name;
 
   Map<String, Object?> toDeterministicMap() => {'category': name};

@@ -71,25 +71,27 @@ void main() {
       expect(await repository.findById('lci-b'), isNull);
     });
 
-    test('FK cascade deletes checklist items when the lot is deleted',
-        () async {
-      await repository.insert(
-        LotChecklistItem(
-          id: 'lci-1',
-          lotId: 'lot-1',
-          title: 'Conferência final',
-          category: LotChecklistCategory.finalCheck,
-          sortOrder: 1,
-          createdAt: stamp,
-        ),
-      );
+    test(
+      'FK cascade deletes checklist items when the lot is deleted',
+      () async {
+        await repository.insert(
+          LotChecklistItem(
+            id: 'lci-1',
+            lotId: 'lot-1',
+            title: 'Conferência final',
+            category: LotChecklistCategory.finalCheck,
+            sortOrder: 1,
+            createdAt: stamp,
+          ),
+        );
 
-      await (database.delete(database.operationalLots)
-            ..where((row) => row.id.equals('lot-1')))
-          .go();
+        await (database.delete(
+          database.operationalLots,
+        )..where((row) => row.id.equals('lot-1'))).go();
 
-      expect(await repository.listByLotId('lot-1'), isEmpty);
-    });
+        expect(await repository.listByLotId('lot-1'), isEmpty);
+      },
+    );
 
     test('FK rejects insert with unknown lot', () async {
       await expectLater(

@@ -78,14 +78,14 @@ class AssistantExecutionPlan {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        requestId,
-        Object.hashAll(steps),
-        overallStatus,
-        Object.hashAll(decisions),
-        Object.hashAll(warnings),
-        summary,
-      );
+    id,
+    requestId,
+    Object.hashAll(steps),
+    overallStatus,
+    Object.hashAll(decisions),
+    Object.hashAll(warnings),
+    summary,
+  );
 
   static bool _listEquals<T>(List<T> a, List<T> b) {
     if (identical(a, b)) return true;

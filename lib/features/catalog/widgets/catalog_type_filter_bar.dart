@@ -72,9 +72,7 @@ class _TypeChip extends StatelessWidget {
       showCheckmark: false,
       selectedColor: AppColors.primary.withValues(alpha: 0.22),
       backgroundColor: AppColors.surfaceVariant,
-      side: BorderSide(
-        color: selected ? AppColors.primary : AppColors.border,
-      ),
+      side: BorderSide(color: selected ? AppColors.primary : AppColors.border),
       labelStyle: AppTextStyles.bodyMedium.copyWith(
         fontSize: 13,
         fontWeight: selected ? FontWeight.w600 : FontWeight.w400,

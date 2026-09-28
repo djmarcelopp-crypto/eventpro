@@ -56,25 +56,25 @@ void main() {
       expect(estimatePdfPageCount(bytes), greaterThanOrEqualTo(1));
     });
 
-    test('gera orçamento com 30 itens e descrições longas em múltiplas páginas',
-        () async {
-      final data = buildSamplePdfDocumentData(
-        items: buildManyQuoteLineItems(count: 30),
-      );
+    test(
+      'gera orçamento com 30 itens e descrições longas em múltiplas páginas',
+      () async {
+        final data = buildSamplePdfDocumentData(
+          items: buildManyQuoteLineItems(count: 30),
+        );
 
-      final bytes = await generator.generate(
-        data: data,
-        fonts: fonts,
-      );
+        final bytes = await generator.generate(data: data, fonts: fonts);
 
-      expect(bytes, isNotEmpty);
-      expect(hasPdfSignature(bytes), isTrue);
-      expect(estimatePdfPageCount(bytes), greaterThan(1));
-    });
+        expect(bytes, isNotEmpty);
+        expect(hasPdfSignature(bytes), isTrue);
+        expect(estimatePdfPageCount(bytes), greaterThan(1));
+      },
+    );
 
     test('gera PDF com textos acentuados sem erro', () async {
       final data = buildSamplePdfDocumentData(
-        proposalNotes: 'Proposta em São Paulo — condição especial à disposição.',
+        proposalNotes:
+            'Proposta em São Paulo — condição especial à disposição.',
       );
 
       await expectLater(

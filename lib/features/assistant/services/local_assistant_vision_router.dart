@@ -22,9 +22,7 @@ class LocalAssistantVisionRouter implements AssistantVisionRouter {
       List.unmodifiable(_byId.values.toList());
 
   @override
-  AssistantVisionSelection? select(
-    AssistantVisionSelectionCriteria criteria,
-  ) {
+  AssistantVisionSelection? select(AssistantVisionSelectionCriteria criteria) {
     final all = _byId.values.toList();
     if (all.isEmpty) return null;
 
@@ -68,8 +66,9 @@ class LocalAssistantVisionRouter implements AssistantVisionRouter {
     if (criteria.inputType != null &&
         registration.supportedInputTypes.isNotEmpty &&
         !registration.supportedInputTypes.contains(criteria.inputType) &&
-        !registration.supportedInputTypes
-            .contains(AssistantVisionInputType.unknown)) {
+        !registration.supportedInputTypes.contains(
+          AssistantVisionInputType.unknown,
+        )) {
       return false;
     }
 
@@ -77,8 +76,9 @@ class LocalAssistantVisionRouter implements AssistantVisionRouter {
     if (mime != null &&
         mime.isNotEmpty &&
         registration.supportedMimePrefixes.isNotEmpty) {
-      final ok = registration.supportedMimePrefixes
-          .any((p) => mime.startsWith(p.toLowerCase()));
+      final ok = registration.supportedMimePrefixes.any(
+        (p) => mime.startsWith(p.toLowerCase()),
+      );
       if (!ok) return false;
     }
 

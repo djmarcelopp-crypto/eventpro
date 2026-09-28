@@ -115,9 +115,7 @@ void main() {
     });
 
     test('flags ambiguous guest ranges and conflicting dates', () {
-      final range = parser.parse(
-        request('Casamento entre 200 e 300 pessoas'),
-      );
+      final range = parser.parse(request('Casamento entre 200 e 300 pessoas'));
       expect(
         range.issues.any((i) => i.type == AssistantParseIssueType.ambiguous),
         isTrue,

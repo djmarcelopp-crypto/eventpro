@@ -1,9 +1,9 @@
-# Assistente EventPRO — Visão geral
+# Assistente OPPERAI — Visão geral
 
 Documentação de índice do feature `lib/features/assistant/**`.
 
 O Assistente é um pipeline determinístico de interpretação e execução
-controlada sobre o ERP EventPRO. Produção write permanece **default deny**.
+controlada sobre o ERP OPPERAI. Produção write permanece **default deny**.
 
 ## Princípios
 
@@ -81,6 +81,13 @@ Request
 - PLAY Grounded Context Pack (FEATURE-021)
 - PLAY AI Disclosure & Consent (FEATURE-022)
 - PLAY Consented Request Envelope (FEATURE-023)
+
+## PLAY — FASE CONVERSACIONAL
+
+Camada de linguagem do DJ PRO AI: turnos sociais, apresentação única por
+conversa, limitações internas silenciosas e fraseado natural. Documento:
+[play_conversational_layer.md](play_conversational_layer.md). Sem schema,
+tools ou providers novos.
 
 Documentação canônica em `docs/assistant/` (arquivos `*_copilot.md`, `play_*.md`,
 `event_*.md`, `context_memory.md`, `executive_timeline.md`, `cross_module_insights.md`,

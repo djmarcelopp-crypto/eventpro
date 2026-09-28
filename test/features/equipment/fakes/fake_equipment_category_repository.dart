@@ -2,11 +2,8 @@ import 'package:eventpro/features/equipment/data/repositories/equipment_category
 import 'package:eventpro/features/equipment/models/equipment_category.dart';
 
 class FakeEquipmentCategoryRepository implements EquipmentCategoryRepository {
-  FakeEquipmentCategoryRepository({
-    List<EquipmentCategory>? initialCategories,
-  }) : _categories = List<EquipmentCategory>.from(
-         initialCategories ?? const [],
-       );
+  FakeEquipmentCategoryRepository({List<EquipmentCategory>? initialCategories})
+    : _categories = List<EquipmentCategory>.from(initialCategories ?? const []);
 
   final List<EquipmentCategory> _categories;
 

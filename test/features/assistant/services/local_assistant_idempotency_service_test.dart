@@ -51,10 +51,7 @@ void main() {
       expect(failed.status, AssistantIdempotencyStatus.failed);
 
       await service.begin(other);
-      final uncertain = await service.markUncertain(
-        other,
-        message: 'timeout',
-      );
+      final uncertain = await service.markUncertain(other, message: 'timeout');
       expect(uncertain.status, AssistantIdempotencyStatus.uncertain);
       expect(uncertain.failureCode, AssistantWriteFailureCode.uncertainOutcome);
     });
@@ -79,11 +76,7 @@ void main() {
       expect(first.decision, AssistantIdempotencyBeginDecision.proceed);
 
       final secondFuture = service.begin(key);
-      await service.complete(
-        key,
-        draftId: 'd-1',
-        mutatedErp: true,
-      );
+      await service.complete(key, draftId: 'd-1', mutatedErp: true);
       final second = await secondFuture;
       expect(second.mayMutate, isFalse);
       expect(
@@ -134,7 +127,10 @@ void main() {
         },
       );
       final result = await lookupService.begin(key);
-      expect(result.decision, AssistantIdempotencyBeginDecision.replayCompleted);
+      expect(
+        result.decision,
+        AssistantIdempotencyBeginDecision.replayCompleted,
+      );
       expect(result.record.resultDraftNumber, 'ORC-LEGACY');
     });
 
@@ -142,7 +138,10 @@ void main() {
       await service.begin(key);
       await service.markUncertain(key, message: 'timeout');
       final again = await service.begin(key);
-      expect(again.decision, AssistantIdempotencyBeginDecision.blockedUncertain);
+      expect(
+        again.decision,
+        AssistantIdempotencyBeginDecision.blockedUncertain,
+      );
       expect(again.mayMutate, isFalse);
     });
 
@@ -161,10 +160,7 @@ void main() {
       expect(first.mayMutate, isTrue);
       final second = await other.begin(key);
       expect(second.mayMutate, isFalse);
-      expect(
-        second.decision,
-        AssistantIdempotencyBeginDecision.blockedPending,
-      );
+      expect(second.decision, AssistantIdempotencyBeginDecision.blockedPending);
     });
 
     test('falha permite retry explícito', () async {

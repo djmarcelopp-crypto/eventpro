@@ -8,9 +8,12 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_header_action.dart';
+import '../../core/widgets/feedback/app_empty_state.dart';
 import '../quotes/providers/quotes_provider.dart';
 import '../quotes/utils/quote_date_formatter.dart';
+import '../quotes/widgets/quote_status_badge.dart';
 import 'contracts_feedback.dart';
+import 'models/contract.dart';
 import 'models/contract_status.dart';
 import 'providers/contract_template_provider.dart';
 import 'providers/quote_contract_provider.dart';
@@ -58,8 +61,8 @@ class QuoteContractsScreen extends ConsumerWidget {
                             child: Text(
                               template.clauseCount > 0
                                   ? '${template.name} '
-                                      '(${template.clauseCount} '
-                                      '${template.clauseCount == 1 ? 'cláusula' : 'cláusulas'})'
+                                        '(${template.clauseCount} '
+                                        '${template.clauseCount == 1 ? 'cláusula' : 'cláusulas'})'
                                   : template.name,
                             ),
                           ),
@@ -85,9 +88,9 @@ class QuoteContractsScreen extends ConsumerWidget {
 
     if (confirmed != true || !context.mounted) return;
 
-    final result = await ref.read(quoteContractProvider(quoteId).notifier).generate(
-          templateId: templateId,
-        );
+    final result = await ref
+        .read(quoteContractProvider(quoteId).notifier)
+        .generate(templateId: templateId);
     if (!context.mounted) return;
     if (result.isSuccess) {
       ContractsFeedbackPresenter.showSnackBar(
@@ -182,7 +185,7 @@ class QuoteContractsScreen extends ConsumerWidget {
                       vertical: 2,
                     ),
                     child: Text(
-                      'EVENTPRO',
+                      'OPPERAI',
                       style: AppTextStyles.caption.copyWith(
                         color: AppColors.primary,
                         fontSize: 13,
@@ -237,123 +240,144 @@ class QuoteContractsScreen extends ConsumerWidget {
                                       color: AppColors.secondaryText,
                                     ),
                                   ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        'Status do orçamento: ',
+                                        style: AppTextStyles.caption.copyWith(
+                                          color: AppColors.secondaryText,
+                                        ),
+                                      ),
+                                      if (quote != null)
+                                        QuoteStatusBadge(status: quote.status)
+                                      else
+                                        const Text(
+                                          '—',
+                                          style: TextStyle(
+                                            color: AppColors.secondaryText,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _lastContractHint(latest),
+                                    style: AppTextStyles.caption.copyWith(
+                                      color: AppColors.secondaryText,
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
-                            if (latest != null)
-                              ContractStatusBadge(status: latest.status)
-                            else
-                              Text(
-                                'Sem contrato',
-                                style: AppTextStyles.bodyMedium.copyWith(
-                                  color: AppColors.secondaryText,
-                                ),
-                              ),
                           ],
                         ),
                       ),
                       const SizedBox(height: 20),
                       if (items.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 40),
-                          child: Center(
-                            child: Text(
-                              'Nenhum contrato associado a este orçamento.',
-                              style: TextStyle(color: AppColors.secondaryText),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 24),
+                          child: AppEmptyState(
+                            iconWidget: const AppIcon(
+                              AppIconGlyph.documents,
+                              size: 48,
+                              color: AppColors.primary,
                             ),
+                            title: 'Nenhum contrato vinculado ainda',
+                            message:
+                                'Nenhum contrato associado a este orçamento.',
+                            primaryActionLabel: 'GERAR PRIMEIRO CONTRATO',
+                            primaryActionKey: const Key(
+                              'quote_contracts_empty_generate_button',
+                            ),
+                            onPrimaryAction: () => _generate(context, ref),
                           ),
                         )
                       else
                         for (final item in items) ...[
-                          AppCard(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 16,
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 4,
-                                  height: 48,
-                                  decoration: BoxDecoration(
-                                    color: _statusColor(item.status),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
+                          Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              key: Key('quote_contract_card_${item.id}'),
+                              onTap: () => context.push(
+                                AppRoutes.contractDetail(item.id),
+                              ),
+                              borderRadius: BorderRadius.circular(20),
+                              child: AppCard(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 16,
                                 ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 4,
+                                      height: 48,
+                                      decoration: BoxDecoration(
+                                        color: _statusColor(item.status),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
-                                          Expanded(
-                                            child: Text(
-                                              item.contractNumber,
-                                              style:
-                                                  AppTextStyles.titleMedium
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  item.contractNumber,
+                                                  style: AppTextStyles
+                                                      .titleMedium
                                                       .copyWith(
-                                                fontWeight: FontWeight.w600,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
+                                                ),
                                               ),
-                                            ),
+                                              const SizedBox(width: 12),
+                                              ContractStatusBadge(
+                                                status: item.status,
+                                              ),
+                                            ],
                                           ),
-                                          const SizedBox(width: 12),
-                                          ContractStatusBadge(
-                                            status: item.status,
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            'Status: ${item.status.label}',
+                                            style: AppTextStyles.bodyMedium
+                                                .copyWith(
+                                                  color:
+                                                      AppColors.secondaryText,
+                                                  fontSize: 13,
+                                                ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            'Gerado: ${_formatDate(item.generatedAt)} · '
+                                            'Enviado: ${_formatDate(item.sentAt)} · '
+                                            'Assinado: ${_formatDate(item.signedAt)}',
+                                            style: AppTextStyles.caption
+                                                .copyWith(
+                                                  color:
+                                                      AppColors.secondaryText,
+                                                ),
                                           ),
                                         ],
                                       ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        'Status: ${item.status.label}',
-                                        style: AppTextStyles.bodyMedium
-                                            .copyWith(
-                                          color: AppColors.secondaryText,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        'Gerado: ${_formatDate(item.generatedAt)} · '
-                                        'Enviado: ${_formatDate(item.sentAt)} · '
-                                        'Assinado: ${_formatDate(item.signedAt)}',
-                                        style: AppTextStyles.caption.copyWith(
-                                          color: AppColors.secondaryText,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    const AppIcon(
+                                      AppIconGlyph.chevronRight,
+                                      size: 22,
+                                      color: AppColors.secondaryText,
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 12),
-                                IconButton(
-                                  key: Key('quote_contract_cancel_${item.id}'),
-                                  icon: const AppIcon(
-                                    AppIconGlyph.cancel,
-                                    size: 24,
-                                    color: AppColors.secondaryText,
-                                  ),
-                                  tooltip: 'Cancelar contrato',
-                                  onPressed: () async {
-                                    final result = await ref
-                                        .read(
-                                          quoteContractProvider(quoteId)
-                                              .notifier,
-                                        )
-                                        .cancel(item.id);
-                                    if (result.isSuccess) {
-                                      ContractsFeedbackPresenter.showSnackBar(
-                                        ContractsFeedback.contractCancelled,
-                                      );
-                                    } else {
-                                      ContractsFeedbackPresenter.showError(
-                                        ContractsFeedbackPresenter
-                                            .contractWriteError(result),
-                                      );
-                                    }
-                                  },
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -380,5 +404,17 @@ class QuoteContractsScreen extends ConsumerWidget {
       ContractStatus.cancelled => AppColors.error,
       ContractStatus.expired => AppColors.secondaryText,
     };
+  }
+
+  /// Hint sobre o último contrato vinculado, sem confundir com o status do
+  /// orçamento (que agora é exibido pelo [QuoteStatusBadge] no cabeçalho).
+  String _lastContractHint(Contract? latest) {
+    if (latest == null) return 'Nenhum contrato vinculado ainda.';
+    if (latest.status.isActive) {
+      return 'Contrato ativo: ${latest.contractNumber} '
+          '(${latest.status.label}).';
+    }
+    return 'Último contrato: ${latest.contractNumber} '
+        '(${latest.status.label} — histórico).';
   }
 }

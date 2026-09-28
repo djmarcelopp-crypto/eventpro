@@ -130,10 +130,7 @@ class TeamRoleService {
     return update(existing.copyWith(active: active));
   }
 
-  Future<bool> _hasDuplicateName(
-    String name, {
-    String? excludingId,
-  }) async {
+  Future<bool> _hasDuplicateName(String name, {String? excludingId}) async {
     final normalized = name.trim().toLowerCase();
     final roles = await _roleRepository.listAll();
     return roles.any(

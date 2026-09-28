@@ -50,73 +50,79 @@ void main() {
     }
 
     AssistantEventDraft completeDraft() => AssistantEventDraft(
-          eventType: 'casamento',
-          guestCount: 300,
-          city: 'Uberlândia',
-          date: DateTime(2026, 9, 18),
-          startTime: '18:00',
-          endTime: '23:00',
+      eventType: 'casamento',
+      guestCount: 300,
+      city: 'Uberlândia',
+      date: DateTime(2026, 9, 18),
+      startTime: '18:00',
+      endTime: '23:00',
+    );
+
+    test(
+      'wedding without date yields blocked create event quote availability',
+      () async {
+        final response = baseResponse(
+          intent: AssistantIntentType.createQuote,
+          eventDraft: const AssistantEventDraft(
+            eventType: 'casamento',
+            guestCount: 300,
+            city: 'Uberlândia',
+          ),
         );
 
-    test('wedding without date yields blocked create event quote availability', () async {
-      final response = baseResponse(
-        intent: AssistantIntentType.createQuote,
-        eventDraft: const AssistantEventDraft(
-          eventType: 'casamento',
-          guestCount: 300,
-          city: 'Uberlândia',
-        ),
-      );
+        final plan = planner.plan(response);
 
-      final plan = planner.plan(response);
+        expect(plan.steps, hasLength(3));
+        expect(plan.steps.map((s) => s.order).toList(), [1, 2, 3]);
+        expect(plan.steps[0].description, 'Criar Evento');
+        expect(plan.steps[0].moduleTarget, AssistantModuleTarget.events);
+        expect(plan.steps[0].status, AssistantExecutionStatus.blocked);
+        expect(plan.steps[0].blockReason, contains('Data ausente'));
+        expect(
+          plan.steps[0].confirmationPolicy,
+          AssistantConfirmationPolicy.requiredBeforeWrite,
+        );
 
-      expect(plan.steps, hasLength(3));
-      expect(plan.steps.map((s) => s.order).toList(), [1, 2, 3]);
-      expect(plan.steps[0].description, 'Criar Evento');
-      expect(plan.steps[0].moduleTarget, AssistantModuleTarget.events);
-      expect(plan.steps[0].status, AssistantExecutionStatus.blocked);
-      expect(plan.steps[0].blockReason, contains('Data ausente'));
-      expect(
-        plan.steps[0].confirmationPolicy,
-        AssistantConfirmationPolicy.requiredBeforeWrite,
-      );
+        expect(plan.steps[1].description, 'Criar Orçamento');
+        expect(plan.steps[1].dependencyStepIds, contains('step-create-event'));
+        expect(plan.steps[1].status, AssistantExecutionStatus.blocked);
 
-      expect(plan.steps[1].description, 'Criar Orçamento');
-      expect(plan.steps[1].dependencyStepIds, contains('step-create-event'));
-      expect(plan.steps[1].status, AssistantExecutionStatus.blocked);
+        expect(plan.steps[2].description, 'Consultar Disponibilidade');
+        expect(plan.steps[2].status, AssistantExecutionStatus.blocked);
+        expect(plan.steps[2].blockReason, 'Data ausente');
+        expect(plan.overallStatus, AssistantExecutionStatus.blocked);
+        expect(plan.summary, contains('Nenhuma operação será executada'));
+        expect(plan.readySteps, isEmpty);
+      },
+    );
 
-      expect(plan.steps[2].description, 'Consultar Disponibilidade');
-      expect(plan.steps[2].status, AssistantExecutionStatus.blocked);
-      expect(plan.steps[2].blockReason, 'Data ausente');
-      expect(plan.overallStatus, AssistantExecutionStatus.blocked);
-      expect(plan.summary, contains('Nenhuma operação será executada'));
-      expect(plan.readySteps, isEmpty);
-    });
+    test(
+      'complete data without executor yields unavailable not ready',
+      () async {
+        final plan = planner.plan(
+          baseResponse(
+            intent: AssistantIntentType.createQuote,
+            eventDraft: completeDraft(),
+          ),
+        );
 
-    test('complete data without executor yields unavailable not ready', () async {
-      final plan = planner.plan(
-        baseResponse(
-          intent: AssistantIntentType.createQuote,
-          eventDraft: completeDraft(),
-        ),
-      );
-
-      expect(plan.steps.first.status, AssistantExecutionStatus.unavailable);
-      expect(
-        plan.steps.first.blockReason,
-        contains('canExecuteCreateEvent=false'),
-      );
-      expect(plan.readySteps, isEmpty);
-      // Dependents stay blocked while the root step is unavailable.
-      expect(plan.overallStatus, AssistantExecutionStatus.blocked);
-      expect(plan.hasExecutableReadySteps, isFalse);
-      expect(
-        plan.steps
-            .where((s) => s.requiresConfirmation)
-            .every((s) => !s.isReady),
-        isTrue,
-      );
-    });
+        expect(plan.steps.first.status, AssistantExecutionStatus.unavailable);
+        expect(
+          plan.steps.first.blockReason,
+          contains('canExecuteCreateEvent=false'),
+        );
+        expect(plan.readySteps, isEmpty);
+        // Dependents stay blocked while the root step is unavailable.
+        expect(plan.overallStatus, AssistantExecutionStatus.blocked);
+        expect(plan.hasExecutableReadySteps, isFalse);
+        expect(
+          plan.steps
+              .where((s) => s.requiresConfirmation)
+              .every((s) => !s.isReady),
+          isTrue,
+        );
+      },
+    );
 
     test('end-to-end text produces blocked plan for missing date', () async {
       final now = DateTime(2026, 7, 18, 12);
@@ -160,7 +166,10 @@ void main() {
       );
 
       expect(plan.steps.first.status, AssistantExecutionStatus.unavailable);
-      expect(plan.steps.first.blockReason, contains('canPlanCreateEvent=false'));
+      expect(
+        plan.steps.first.blockReason,
+        contains('canPlanCreateEvent=false'),
+      );
       expect(plan.readySteps, isEmpty);
     });
 
@@ -172,15 +181,16 @@ void main() {
           eventDraft: completeDraft(),
         ),
       );
-      final after = LocalAssistantExecutionPlanner(
-        capabilities: caps,
-        confirmedStepIds: const {'step-create-event'},
-      ).plan(
-        baseResponse(
-          intent: AssistantIntentType.createEvent,
-          eventDraft: completeDraft(),
-        ),
-      );
+      final after =
+          LocalAssistantExecutionPlanner(
+            capabilities: caps,
+            confirmedStepIds: const {'step-create-event'},
+          ).plan(
+            baseResponse(
+              intent: AssistantIntentType.createEvent,
+              eventDraft: completeDraft(),
+            ),
+          );
 
       expect(caps.canExecuteCreateEvent, isFalse);
       expect(before.steps.first.status, AssistantExecutionStatus.unavailable);
@@ -190,33 +200,37 @@ void main() {
       expect(identical(caps, caps), isTrue);
     });
 
-    test('confirmation with simulated executor only reaches awaiting then ready', () async {
-      const caps = AssistantCapabilities(canExecuteCreateEvent: true);
-      final pending = LocalAssistantExecutionPlanner(capabilities: caps).plan(
-        baseResponse(
-          intent: AssistantIntentType.createEvent,
-          eventDraft: completeDraft(),
-        ),
-      );
-      expect(
-        pending.steps.first.status,
-        AssistantExecutionStatus.awaitingConfirmation,
-      );
-      expect(pending.readySteps, isEmpty);
+    test(
+      'confirmation with simulated executor only reaches awaiting then ready',
+      () async {
+        const caps = AssistantCapabilities(canExecuteCreateEvent: true);
+        final pending = LocalAssistantExecutionPlanner(capabilities: caps).plan(
+          baseResponse(
+            intent: AssistantIntentType.createEvent,
+            eventDraft: completeDraft(),
+          ),
+        );
+        expect(
+          pending.steps.first.status,
+          AssistantExecutionStatus.awaitingConfirmation,
+        );
+        expect(pending.readySteps, isEmpty);
 
-      final confirmed = LocalAssistantExecutionPlanner(
-        capabilities: caps,
-        confirmedStepIds: const {'step-create-event'},
-      ).plan(
-        baseResponse(
-          intent: AssistantIntentType.createEvent,
-          eventDraft: completeDraft(),
-        ),
-      );
-      expect(confirmed.steps.first.status, AssistantExecutionStatus.ready);
-      // Still no module/DB call — status is descriptive only.
-      expect(caps.canExecuteCreateQuote, isFalse);
-    });
+        final confirmed =
+            LocalAssistantExecutionPlanner(
+              capabilities: caps,
+              confirmedStepIds: const {'step-create-event'},
+            ).plan(
+              baseResponse(
+                intent: AssistantIntentType.createEvent,
+                eventDraft: completeDraft(),
+              ),
+            );
+        expect(confirmed.steps.first.status, AssistantExecutionStatus.ready);
+        // Still no module/DB call — status is descriptive only.
+        expect(caps.canExecuteCreateQuote, isFalse);
+      },
+    );
 
     test('searchClient uses explicit plan/execute capabilities', () async {
       final withName = planner.plan(
@@ -234,20 +248,26 @@ void main() {
           ],
         ),
       );
-      expect(withName.steps.single.status, AssistantExecutionStatus.unavailable);
+      expect(
+        withName.steps.single.status,
+        AssistantExecutionStatus.unavailable,
+      );
       expect(
         withName.steps.single.blockReason,
         contains('canExecuteClientSearch=false'),
       );
 
-      final noPlan = LocalAssistantExecutionPlanner(
-        capabilities: const AssistantCapabilities(canPlanSearchClient: false),
-      ).plan(
-        baseResponse(
-          intent: AssistantIntentType.searchClient,
-          eventDraft: const AssistantEventDraft(clientName: 'Maria'),
-        ),
-      );
+      final noPlan =
+          LocalAssistantExecutionPlanner(
+            capabilities: const AssistantCapabilities(
+              canPlanSearchClient: false,
+            ),
+          ).plan(
+            baseResponse(
+              intent: AssistantIntentType.searchClient,
+              eventDraft: const AssistantEventDraft(clientName: 'Maria'),
+            ),
+          );
       expect(noPlan.steps.single.status, AssistantExecutionStatus.unavailable);
       expect(
         noPlan.steps.single.blockReason,
@@ -345,17 +365,20 @@ void main() {
       expect(plan.readySteps, isEmpty);
     });
 
-    test('dependent step is not ready when dependency is unavailable', () async {
-      final plan = planner.plan(
-        baseResponse(
-          intent: AssistantIntentType.createQuote,
-          eventDraft: completeDraft(),
-        ),
-      );
-      expect(plan.steps[0].status, AssistantExecutionStatus.unavailable);
-      expect(plan.steps[1].isReady, isFalse);
-      expect(plan.steps[1].status, AssistantExecutionStatus.blocked);
-      expect(plan.steps[1].blockReason, contains('Dependência'));
-    });
+    test(
+      'dependent step is not ready when dependency is unavailable',
+      () async {
+        final plan = planner.plan(
+          baseResponse(
+            intent: AssistantIntentType.createQuote,
+            eventDraft: completeDraft(),
+          ),
+        );
+        expect(plan.steps[0].status, AssistantExecutionStatus.unavailable);
+        expect(plan.steps[1].isReady, isFalse);
+        expect(plan.steps[1].status, AssistantExecutionStatus.blocked);
+        expect(plan.steps[1].blockReason, contains('Dependência'));
+      },
+    );
   });
 }

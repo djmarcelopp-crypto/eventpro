@@ -124,8 +124,7 @@ abstract class QuotePdfFormatter {
     return _formatPhone(normalized);
   }
 
-  static const _approvalMessage =
-      'Quero confirmar e aprovar o orçamento.';
+  static const _approvalMessage = 'Quero confirmar e aprovar o orçamento.';
 
   static const acceptanceDeclarationText =
       'Declaro que li e estou de acordo com os itens, valores, '

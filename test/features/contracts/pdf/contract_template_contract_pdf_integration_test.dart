@@ -10,6 +10,7 @@ import 'package:eventpro/features/contracts/pdf/services/contract_pdf_generator_
 import 'package:eventpro/features/contracts/pdf/theme/contract_pdf_font_loader.dart';
 import 'package:eventpro/features/contracts/pdf/theme/contract_pdf_fonts.dart';
 import 'package:eventpro/features/contracts/utils/contract_service.dart';
+import 'package:eventpro/features/contracts/utils/contract_write_transaction.dart';
 import 'package:eventpro/features/quotes/models/quote.dart';
 import 'package:eventpro/features/quotes/models/quote_client_snapshot.dart';
 import 'package:eventpro/features/quotes/models/quote_client_type.dart';
@@ -27,6 +28,7 @@ import '../../quotes/fakes/fake_quote_company_logo_storage_service.dart';
 import '../../quotes/fakes/fake_quote_repository.dart';
 import '../fakes/fake_contract_clause_library_repository.dart';
 import '../fakes/fake_contract_clause_repository.dart';
+import '../fakes/fake_contract_event_snapshot_repository.dart';
 import '../fakes/fake_contract_repository.dart';
 import '../fakes/fake_contract_template_repository.dart';
 import 'pdf_text_extractor.dart';
@@ -180,7 +182,12 @@ void main() {
       final libraryRepository = FakeContractClauseLibraryRepository(
         initialItems: buildLibrary(),
       );
-      final quoteRepository = FakeQuoteRepository(initialQuotes: [buildQuote()]);
+      final quoteRepository = FakeQuoteRepository(
+        initialQuotes: [buildQuote()],
+      );
+      // Instância única compartilhada com o gerador: o snapshot gravado pelo
+      // ContractService na criação é exatamente o que o PDF lê.
+      final eventSnapshotRepository = FakeContractEventSnapshotRepository();
 
       final contractService = ContractService(
         contractRepository: contractRepository,
@@ -188,6 +195,8 @@ void main() {
         quoteRepository: quoteRepository,
         clauseRepository: clauseRepository,
         libraryRepository: libraryRepository,
+        eventSnapshotRepository: eventSnapshotRepository,
+        runInTransaction: directContractWrite,
         clock: () => now,
       );
 
@@ -239,11 +248,12 @@ void main() {
         clauseRepository: clauseRepository,
         companyProfileRepository: const _NullCompanyProfileRepository(),
         logoStorage: FakeQuoteCompanyLogoStorageService(),
+        eventSnapshotRepository: eventSnapshotRepository,
         fontLoader: loadFonts,
       );
-      final pdf = await generator.generate(contract.copyWith(
-        status: ContractStatus.generated,
-      ));
+      final pdf = await generator.generate(
+        contract.copyWith(status: ContractStatus.generated),
+      );
 
       expect(pdf.isSuccess, isTrue);
       final content = _latin1(pdf.bytes!);
@@ -254,77 +264,89 @@ void main() {
       // Conteúdo das cláusulas COPIADAS aparece no documento.
       expect(_compact(text), contains(_compact('OBJETO DO CONTRATO')));
       expect(_compact(text), contains(_compact('SERVIÇOS CONTRATADOS')));
-      expect(_compact(text), contains(_compact('VALOR E CONDIÇÕES DE PAGAMENTO')));
+      expect(
+        _compact(text),
+        contains(_compact('VALOR E CONDIÇÕES DE PAGAMENTO')),
+      );
       // A cláusula adicionada DEPOIS ao modelo (FORO) NÃO aparece no PDF.
       expect(_compact(text), isNot(contains(_compact('FORO'))));
     },
   );
 
-  test('editar cláusula no contrato não altera modelo nem biblioteca', () async {
-    final templateRepository = FakeContractTemplateRepository(
-      initialTemplates: [buildTemplate()],
-    );
-    final clauseRepository = FakeContractClauseRepository();
-    final libraryRepository = FakeContractClauseLibraryRepository(
-      initialItems: buildLibrary(),
-    );
-    final quoteRepository = FakeQuoteRepository(initialQuotes: [buildQuote()]);
+  test(
+    'editar cláusula no contrato não altera modelo nem biblioteca',
+    () async {
+      final templateRepository = FakeContractTemplateRepository(
+        initialTemplates: [buildTemplate()],
+      );
+      final clauseRepository = FakeContractClauseRepository();
+      final libraryRepository = FakeContractClauseLibraryRepository(
+        initialItems: buildLibrary(),
+      );
+      final quoteRepository = FakeQuoteRepository(
+        initialQuotes: [buildQuote()],
+      );
+      final eventSnapshotRepository = FakeContractEventSnapshotRepository();
 
-    final contractService = ContractService(
-      contractRepository: FakeContractRepository(),
-      templateRepository: templateRepository,
-      quoteRepository: quoteRepository,
-      clauseRepository: clauseRepository,
-      libraryRepository: libraryRepository,
-      clock: () => now,
-    );
+      final contractService = ContractService(
+        contractRepository: FakeContractRepository(),
+        templateRepository: templateRepository,
+        quoteRepository: quoteRepository,
+        clauseRepository: clauseRepository,
+        libraryRepository: libraryRepository,
+        eventSnapshotRepository: eventSnapshotRepository,
+        runInTransaction: directContractWrite,
+        clock: () => now,
+      );
 
-    final created = await contractService.create(
-      quoteId: 'quote-1',
-      templateId: 'tpl-1',
-    );
-    final clauses = await clauseRepository.listByContractId(
-      created.contract!.id,
-    );
+      final created = await contractService.create(
+        quoteId: 'quote-1',
+        templateId: 'tpl-1',
+      );
+      final clauses = await clauseRepository.listByContractId(
+        created.contract!.id,
+      );
 
-    // Edita a cópia dentro do contrato.
-    await clauseRepository.update(
-      clauses.first.copyWith(
-        title: 'OBJETO (EDITADO NO CONTRATO)',
-        content: 'Texto exclusivo do contrato.',
-        editedFromLibrary: true,
-        updatedAt: now.add(const Duration(days: 1)),
-      ),
-    );
+      // Edita a cópia dentro do contrato.
+      await clauseRepository.update(
+        clauses.first.copyWith(
+          title: 'OBJETO (EDITADO NO CONTRATO)',
+          content: 'Texto exclusivo do contrato.',
+          editedFromLibrary: true,
+          updatedAt: now.add(const Duration(days: 1)),
+        ),
+      );
 
-    // Modelo permanece com a referência original.
-    final template = await templateRepository.findById('tpl-1');
-    expect(template!.clauses.first.libraryClauseId, 'seed-clause-01');
-    // Biblioteca permanece intocada.
-    final libraryItem = await libraryRepository.findById('seed-clause-01');
-    expect(libraryItem!.title, 'OBJETO DO CONTRATO');
-    expect(
-      _compact(libraryItem.content),
-      isNot(contains(_compact('Texto exclusivo do contrato'))),
-    );
-    // PDF reflete o conteúdo editado no contrato.
-    final generator = ContractPdfGeneratorService(
-      quoteRepository: quoteRepository,
-      clauseRepository: clauseRepository,
-      companyProfileRepository: const _NullCompanyProfileRepository(),
-      logoStorage: FakeQuoteCompanyLogoStorageService(),
-      fontLoader: loadFonts,
-    );
-    final pdf = await generator.generate(
-      created.contract!.copyWith(status: ContractStatus.generated),
-    );
-    expect(pdf.isSuccess, isTrue);
-    final text = _joinedText(pdf.bytes!);
-    expect(
-      _compact(text),
-      contains(_compact('OBJETO (EDITADO NO CONTRATO)')),
-    );
-  });
+      // Modelo permanece com a referência original.
+      final template = await templateRepository.findById('tpl-1');
+      expect(template!.clauses.first.libraryClauseId, 'seed-clause-01');
+      // Biblioteca permanece intocada.
+      final libraryItem = await libraryRepository.findById('seed-clause-01');
+      expect(libraryItem!.title, 'OBJETO DO CONTRATO');
+      expect(
+        _compact(libraryItem.content),
+        isNot(contains(_compact('Texto exclusivo do contrato'))),
+      );
+      // PDF reflete o conteúdo editado no contrato.
+      final generator = ContractPdfGeneratorService(
+        quoteRepository: quoteRepository,
+        clauseRepository: clauseRepository,
+        companyProfileRepository: const _NullCompanyProfileRepository(),
+        logoStorage: FakeQuoteCompanyLogoStorageService(),
+        eventSnapshotRepository: eventSnapshotRepository,
+        fontLoader: loadFonts,
+      );
+      final pdf = await generator.generate(
+        created.contract!.copyWith(status: ContractStatus.generated),
+      );
+      expect(pdf.isSuccess, isTrue);
+      final text = _joinedText(pdf.bytes!);
+      expect(
+        _compact(text),
+        contains(_compact('OBJETO (EDITADO NO CONTRATO)')),
+      );
+    },
+  );
 }
 
 class _NullCompanyProfileRepository implements CompanyProfileRepository {

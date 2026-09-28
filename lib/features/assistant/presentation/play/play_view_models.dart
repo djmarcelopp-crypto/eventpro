@@ -1,5 +1,6 @@
 import '../../domain/commercial/commercial.dart';
 import '../../domain/context_memory/context_memory.dart';
+import '../../domain/operational_memory/operational_memory.dart';
 import '../../domain/cross_module_insights/cross_module_insights.dart';
 import '../../domain/play_response_builder/play_response_builder.dart';
 import '../../domain/executive_timeline/executive_timeline.dart';
@@ -25,6 +26,10 @@ import '../../domain/play_consented_request_envelope/play_consented_request_enve
 import '../../domain/play_authorized_local_model_execution/play_authorized_local_model_execution.dart';
 import '../../domain/play_model_output_integrity/play_model_output_integrity.dart';
 import '../../domain/play_local_photo/play_local_photo.dart';
+import '../../domain/play_date_resolution/play_date_resolution.dart';
+import '../../domain/play_module_query/play_module_query.dart';
+import '../../domain/play_query_planner/play_query_planner.dart';
+import '../../domain/play_synthesis/play_synthesis.dart';
 import 'play_conversation_types.dart';
 
 /// FEATURE-003 — presentation models (do not mutate domain types).
@@ -904,6 +909,281 @@ class PlayContextMemoryDebugViewModel {
       empty: !session.active && handoff.conversation.entities.isEmpty,
     );
   }
+}
+
+/// C5.10 — operational conversation memory debug panel (read-only, audit).
+class PlayOperationalMemoryDebugViewModel {
+  const PlayOperationalMemoryDebugViewModel({
+    required this.enabled,
+    this.currentTopic,
+    this.currentModule,
+    this.currentIntentTypeName,
+    this.currentEntityKind,
+    this.currentEntityLabel,
+    this.currentDateLabel,
+    this.pendingAuthorization = false,
+    this.pendingActionLabel,
+    this.pendingModule,
+    this.pendingQuestion,
+    this.lastQueryResultKind,
+    this.empty = false,
+  });
+
+  final bool enabled;
+  final String? currentTopic;
+  final String? currentModule;
+  final String? currentIntentTypeName;
+  final String? currentEntityKind;
+  final String? currentEntityLabel;
+  final String? currentDateLabel;
+  final bool pendingAuthorization;
+  final String? pendingActionLabel;
+  final String? pendingModule;
+  final String? pendingQuestion;
+  final String? lastQueryResultKind;
+  final bool empty;
+
+  factory PlayOperationalMemoryDebugViewModel.fromState(
+    LocalOperationalConversationMemory memory, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayOperationalMemoryDebugViewModel(
+        enabled: false,
+        empty: true,
+      );
+    }
+    final state = memory.state;
+    return PlayOperationalMemoryDebugViewModel(
+      enabled: true,
+      currentTopic: state.currentTopic,
+      currentModule: state.currentModule?.labelPt,
+      currentIntentTypeName: state.currentIntentTypeName,
+      currentEntityKind: state.currentEntityKind,
+      currentEntityLabel: state.currentEntityLabel,
+      currentDateLabel: state.currentDateLabel,
+      pendingAuthorization: state.pendingAuthorization,
+      pendingActionLabel: state.pendingActionLabel,
+      pendingModule: state.pendingModule?.labelPt,
+      pendingQuestion: state.pendingQuestion,
+      lastQueryResultKind: state.lastQueryResultKind,
+      empty:
+          !state.pendingAuthorization &&
+          state.currentTopic == null &&
+          state.currentModule == null,
+    );
+  }
+}
+
+/// AI Orchestrator C1 — date resolution debug panel (read-only).
+class PlayDateResolutionDebugViewModel {
+  const PlayDateResolutionDebugViewModel({
+    required this.enabled,
+    this.kind,
+    this.dateFrom,
+    this.dateTo,
+    this.label,
+    this.originalPhrase,
+    this.issues = const [],
+    this.resolved = false,
+    this.empty = false,
+  });
+
+  final bool enabled;
+  final String? kind;
+  final String? dateFrom;
+  final String? dateTo;
+  final String? label;
+  final String? originalPhrase;
+  final List<String> issues;
+  final bool resolved;
+  final bool empty;
+
+  factory PlayDateResolutionDebugViewModel.fromResolution(
+    PlayDateResolution? resolution, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayDateResolutionDebugViewModel(
+        enabled: false,
+        empty: true,
+      );
+    }
+    if (resolution == null) {
+      return const PlayDateResolutionDebugViewModel(enabled: true, empty: true);
+    }
+    return PlayDateResolutionDebugViewModel(
+      enabled: true,
+      kind: resolution.kind.name,
+      dateFrom: resolution.dateFrom?.toIso8601String().substring(0, 10),
+      dateTo: resolution.dateTo?.toIso8601String().substring(0, 10),
+      label: resolution.label,
+      originalPhrase: resolution.originalPhrase,
+      issues: resolution.issues,
+      resolved: resolution.resolved,
+      empty: !resolution.resolved,
+    );
+  }
+
+  Map<String, Object?> toDeterministicMap() => {
+    'enabled': enabled,
+    'kind': kind,
+    'dateFrom': dateFrom,
+    'dateTo': dateTo,
+    'label': label,
+    'originalPhrase': originalPhrase,
+    'issues': issues,
+    'resolved': resolved,
+    'empty': empty,
+  };
+}
+
+/// AI Orchestrator C3 — query planner debug panel (read-only).
+class PlayQueryPlannerDebugViewModel {
+  const PlayQueryPlannerDebugViewModel({
+    required this.enabled,
+    this.kind,
+    this.moduleIds = const [],
+    this.disabledCapabilities = const [],
+    this.dateFrom,
+    this.dateTo,
+    this.dateLabel,
+    this.clarificationReason,
+    this.reason,
+    this.resultSummaries = const [],
+    this.totalFoundRecords = 0,
+    this.needsClarification = false,
+    this.empty = false,
+  });
+
+  final bool enabled;
+  final String? kind;
+  final List<String> moduleIds;
+  final List<String> disabledCapabilities;
+  final String? dateFrom;
+  final String? dateTo;
+  final String? dateLabel;
+  final String? clarificationReason;
+  final String? reason;
+  final List<String> resultSummaries;
+  final int totalFoundRecords;
+  final bool needsClarification;
+  final bool empty;
+
+  factory PlayQueryPlannerDebugViewModel.fromExecution(
+    PlayQueryPlannerExecutionResult execution, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlayQueryPlannerDebugViewModel(enabled: false, empty: true);
+    }
+    final plan = execution.plan;
+    final summaries = <String>[
+      for (final module in execution.sequence)
+        '$module:${_summaryOf(execution.results[module])}',
+    ];
+    return PlayQueryPlannerDebugViewModel(
+      enabled: true,
+      kind: plan.kind.name,
+      moduleIds: plan.steps.map((s) => s.module.name).toList(growable: false),
+      disabledCapabilities: plan.disabledCapabilities,
+      dateFrom: plan.dateFrom?.toIso8601String().substring(0, 10),
+      dateTo: plan.dateTo?.toIso8601String().substring(0, 10),
+      dateLabel: plan.dateLabel,
+      clarificationReason: plan.clarificationReason,
+      reason: plan.reason,
+      resultSummaries: summaries,
+      totalFoundRecords: execution.totalFoundRecords,
+      needsClarification: plan.needsClarification,
+      empty: !plan.isQuery && plan.steps.isEmpty,
+    );
+  }
+
+  static String _summaryOf(PlayModuleQueryResult? result) {
+    if (result == null) return 'não-executado';
+    return '${result.kind.name}(${result.totalMatched})';
+  }
+
+  Map<String, Object?> toDeterministicMap() => {
+    'enabled': enabled,
+    'kind': kind,
+    'moduleIds': moduleIds,
+    'disabledCapabilities': disabledCapabilities,
+    'dateFrom': dateFrom,
+    'dateTo': dateTo,
+    'dateLabel': dateLabel,
+    'clarificationReason': clarificationReason,
+    'reason': reason,
+    'resultSummaries': resultSummaries,
+    'totalFoundRecords': totalFoundRecords,
+    'needsClarification': needsClarification,
+    'empty': empty,
+  };
+}
+
+/// C4 — synthesis debug view model (internal only; never part of replyText).
+class PlaySynthesisDebugViewModel {
+  const PlaySynthesisDebugViewModel({
+    required this.enabled,
+    this.kind,
+    this.replyTextLength = 0,
+    this.summaryLength = 0,
+    this.sectionCount = 0,
+    this.itemCount = 0,
+    this.alertCount = 0,
+    this.recommendationCount = 0,
+    this.hasFollowUp = false,
+    this.empty = false,
+  });
+
+  final bool enabled;
+  final String? kind;
+  final int replyTextLength;
+  final int summaryLength;
+  final int sectionCount;
+  final int itemCount;
+  final int alertCount;
+  final int recommendationCount;
+  final bool hasFollowUp;
+  final bool empty;
+
+  factory PlaySynthesisDebugViewModel.fromHandoff(
+    PlaySynthesisHandoff handoff, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return const PlaySynthesisDebugViewModel(enabled: false, empty: true);
+    }
+    final response = handoff.response;
+    return PlaySynthesisDebugViewModel(
+      enabled: true,
+      kind: response.kind.name,
+      replyTextLength: handoff.replyText.length,
+      summaryLength: response.summary.length,
+      sectionCount: response.sections.length,
+      itemCount: response.sections.fold(
+        response.items.length,
+        (n, s) => n + s.items.length,
+      ),
+      alertCount: response.alerts.length,
+      recommendationCount: response.recommendations.length,
+      hasFollowUp: response.followUp != null,
+      empty: !response.hasSubstance,
+    );
+  }
+
+  Map<String, Object?> toDeterministicMap() => {
+    'enabled': enabled,
+    'kind': kind,
+    'replyTextLength': replyTextLength,
+    'summaryLength': summaryLength,
+    'sectionCount': sectionCount,
+    'itemCount': itemCount,
+    'alertCount': alertCount,
+    'recommendationCount': recommendationCount,
+    'hasFollowUp': hasFollowUp,
+    'empty': empty,
+  };
 }
 
 class PlayExecutiveTimelineDebugViewModel {
@@ -1897,7 +2177,6 @@ class PlayAuthorizedLocalExecutionDebugViewModel {
   };
 }
 
-
 /// FEATURE-025 — presentation derived from 024 + 025.
 class PlayModelOutputPresentationViewModel {
   const PlayModelOutputPresentationViewModel({
@@ -1943,9 +2222,8 @@ class PlayModelOutputPresentationViewModel {
 
     if (useLegacy) {
       return PlayModelOutputPresentationViewModel(
-        statusLabel: integrity025?.status.name ??
-            execution024?.status.name ??
-            'none',
+        statusLabel:
+            integrity025?.status.name ?? execution024?.status.name ?? 'none',
         displayAllowed: completed,
         displayWithCaution: false,
         displayText: completed ? output.text : null,
@@ -1993,7 +2271,6 @@ class PlayModelOutputPresentationViewModel {
     'reviewId': reviewId,
   };
 }
-
 
 /// FEATURE-025 — debug VM (never carries displayText).
 class PlayModelOutputIntegrityDebugViewModel {

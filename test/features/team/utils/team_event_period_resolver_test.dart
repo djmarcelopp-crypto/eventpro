@@ -11,10 +11,7 @@ void main() {
 
     test('uses full-day defaults when times are missing', () {
       final period = TeamEventPeriodResolver.resolve(
-        QuoteEventSnapshot(
-          name: 'Evento',
-          date: DateTime(2026, 8, 1),
-        ),
+        QuoteEventSnapshot(name: 'Evento', date: DateTime(2026, 8, 1)),
       );
 
       expect(period, isNotNull);

@@ -74,7 +74,9 @@ class _NewFinancialEntryScreenState
     }
     _initializedForEdit = true;
     _descriptionController.text = entry.description;
-    _amountController.text = QuoteMoneyDisplay.formatForInput(entry.amountCents);
+    _amountController.text = QuoteMoneyDisplay.formatForInput(
+      entry.amountCents,
+    );
     _notesController.text = entry.notes ?? '';
     _kind = entry.kind;
     _status = entry.status;
@@ -265,9 +267,7 @@ class _NewFinancialEntryScreenState
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
-                          inputFormatters: [
-                            BrazilianCurrencyInputFormatter(),
-                          ],
+                          inputFormatters: [BrazilianCurrencyInputFormatter()],
                           validator: (value) {
                             if (QuoteMoneyDisplay.parseToCents(value) == null) {
                               return 'Informe um valor válido.';
@@ -300,9 +300,10 @@ class _NewFinancialEntryScreenState
                             key: ValueKey(
                               'financial_entry_category_${_kind.name}_${_categoryId ?? 'none'}',
                             ),
-                            initialValue: compatible.any(
-                              (category) => category.id == _categoryId,
-                            )
+                            initialValue:
+                                compatible.any(
+                                  (category) => category.id == _categoryId,
+                                )
                                 ? _categoryId
                                 : null,
                             decoration: const InputDecoration(
@@ -318,7 +319,7 @@ class _NewFinancialEntryScreenState
                             onChanged: _isSaving
                                 ? null
                                 : (value) =>
-                                    setState(() => _categoryId = value),
+                                      setState(() => _categoryId = value),
                             validator: (value) {
                               if (value == null || value.isEmpty) {
                                 return 'Selecione uma categoria.';
@@ -369,7 +370,9 @@ class _NewFinancialEntryScreenState
                           subtitle: Text(
                             quote == null
                                 ? 'Sem vínculo com evento/orçamento'
-                                : (quote.eventSnapshot.name?.trim().isNotEmpty ==
+                                : (quote.eventSnapshot.name
+                                              ?.trim()
+                                              .isNotEmpty ==
                                           true
                                       ? quote.eventSnapshot.name!
                                       : quote.clientSnapshot.displayName),
@@ -379,9 +382,7 @@ class _NewFinancialEntryScreenState
                             children: [
                               if (_quoteId != null)
                                 IconButton(
-                                  key: const Key(
-                                    'financial_entry_clear_quote',
-                                  ),
+                                  key: const Key('financial_entry_clear_quote'),
                                   icon: const Icon(Icons.clear),
                                   onPressed: _isSaving
                                       ? null

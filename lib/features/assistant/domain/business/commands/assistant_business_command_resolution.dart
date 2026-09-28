@@ -30,13 +30,13 @@ class AssistantBusinessCommandResolution {
   bool get ready => resolutionStatus.isReady;
 
   Map<String, Object?> toDeterministicMap() => {
-        'commandId': commandId,
-        'resolutionStatus': resolutionStatus.name,
-        'commandStatus': commandStatus.name,
-        'ready': ready,
-        'operationCode': command?.operationCode,
-        'resolvedCapabilityId': resolvedCapability?.id.value,
-        'command': command?.toDeterministicMap(),
-        'messages': messages,
-      };
+    'commandId': commandId,
+    'resolutionStatus': resolutionStatus.name,
+    'commandStatus': commandStatus.name,
+    'ready': ready,
+    'operationCode': command?.operationCode,
+    'resolvedCapabilityId': resolvedCapability?.id.value,
+    'command': command?.toDeterministicMap(),
+    'messages': messages,
+  };
 }

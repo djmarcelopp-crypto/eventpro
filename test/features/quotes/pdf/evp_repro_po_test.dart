@@ -71,103 +71,103 @@ void main() {
 }
 
 Quote _buildRealQuote() {
-    final items = <QuoteLineItem>[
-      QuoteLineItem(
-        name: 'Painel de Led p3.9',
-        unit: 'Unidade',
-        quantity: 12,
-        unitPriceCents: 20000,
-        lineTotalCents: 240000,
-      ),
-      QuoteLineItem(
-        name: 'Caixa SoundKing Artos 1200',
-        unit: 'Unidade',
-        quantity: 1,
-        unitPriceCents: 50000,
-        lineTotalCents: 50000,
-      ),
-      QuoteLineItem(
-        name: 'Microfone Shure BETA',
-        unit: 'Unidade',
-        quantity: 1,
-        unitPriceCents: 10000,
-        lineTotalCents: 10000,
-      ),
-      QuoteLineItem(
-        name: 'Ribalta P5',
-        unit: 'Unidade',
-        quantity: 2,
-        unitPriceCents: 30000,
-        lineTotalCents: 60000,
-      ),
-    ];
-    return Quote(
-      id: '1785852105263243',
-      number: 'ORC-2026-0011',
-      status: QuoteStatus.draft,
-      clientSnapshot: QuoteClientSnapshot.fromClient(
-        Client(
-          id: '019fb437-b578-74ac-9f6e-656eab8d31af',
-          createdAt: DateTime(2026, 8, 5),
-          type: ClientType.company,
-          name: 'FRIGORIFICO SUL LTDA',
-          tradeName: 'FRIGOSUL',
-          document: '02591772000170',
-          phone: '6735659000',
-          address: const ClientAddress(
-            street: 'RODOVIA BR 158 KM 152',
-            city: 'APARECIDA DO TABOADO',
-            state: 'MS',
-          ),
-        ),
-      ),
-      eventSnapshot: QuoteEventSnapshot(
-        name: 'FRIGOSUL',
-        type: 'COPORATIVO',
-        date: DateTime(2026, 12, 12),
-        startTime: '10:00',
-        endTime: '13:00',
-        venueName: 'CASARAO',
-        addressSummary: 'PRAÇA',
-        guestCount: 1000,
-      ),
-      items: items,
-      subtotalCents: 360000,
-      discountCents: 20000,
-      freightCents: 0,
-      totalCents: 340000,
-      statusHistory: [
-        QuoteStatusHistoryEntry(
-          previousStatus: null,
-          newStatus: QuoteStatus.draft,
-          changedAt: DateTime(2026, 8, 5),
-        ),
-      ],
-      companySnapshot: QuoteCompanySnapshot(
-        identification: const QuoteCompanyIdentification(
-          tradeName: 'MARCELO PP FESTAS & EVENTOS',
-          legalName: 'Marcelo Pereira Matias - ME',
-          cnpjDigits: '06094656000105',
-          stateRegistration: 'insento',
-        ),
-        contact: const QuoteCompanyContact(
-          phoneDigits: '67981495959',
-          whatsAppDigits: '5567981495959',
-          email: 'marcelodjpp@hotmail.com',
-          instagram: '@djmarcelopp_oficial',
-        ),
-        address: const QuoteCompanyAddress(
-          street: 'Rua Das Acacias',
-          number: '825',
-          neighborhood: 'Jardim Ipiranga',
-          city: 'Paranaíba',
+  final items = <QuoteLineItem>[
+    QuoteLineItem(
+      name: 'Painel de Led p3.9',
+      unit: 'Unidade',
+      quantity: 12,
+      unitPriceCents: 20000,
+      lineTotalCents: 240000,
+    ),
+    QuoteLineItem(
+      name: 'Caixa SoundKing Artos 1200',
+      unit: 'Unidade',
+      quantity: 1,
+      unitPriceCents: 50000,
+      lineTotalCents: 50000,
+    ),
+    QuoteLineItem(
+      name: 'Microfone Shure BETA',
+      unit: 'Unidade',
+      quantity: 1,
+      unitPriceCents: 10000,
+      lineTotalCents: 10000,
+    ),
+    QuoteLineItem(
+      name: 'Ribalta P5',
+      unit: 'Unidade',
+      quantity: 2,
+      unitPriceCents: 30000,
+      lineTotalCents: 60000,
+    ),
+  ];
+  return Quote(
+    id: '1785852105263243',
+    number: 'ORC-2026-0011',
+    status: QuoteStatus.draft,
+    clientSnapshot: QuoteClientSnapshot.fromClient(
+      Client(
+        id: '019fb437-b578-74ac-9f6e-656eab8d31af',
+        createdAt: DateTime(2026, 8, 5),
+        type: ClientType.company,
+        name: 'FRIGORIFICO SUL LTDA',
+        tradeName: 'FRIGOSUL',
+        document: '02591772000170',
+        phone: '6735659000',
+        address: const ClientAddress(
+          street: 'RODOVIA BR 158 KM 152',
+          city: 'APARECIDA DO TABOADO',
           state: 'MS',
         ),
-        captureStatus: QuoteCompanyCaptureStatus.configured,
-        capturedAt: DateTime(2026, 8, 5),
       ),
-      validUntil: DateTime(2026, 8, 11),
-      createdAt: DateTime(2026, 8, 5),
-      updatedAt: DateTime(2026, 8, 5),
-    );
+    ),
+    eventSnapshot: QuoteEventSnapshot(
+      name: 'FRIGOSUL',
+      type: 'COPORATIVO',
+      date: DateTime(2026, 12, 12),
+      startTime: '10:00',
+      endTime: '13:00',
+      venueName: 'CASARAO',
+      addressSummary: 'PRAÇA',
+      guestCount: 1000,
+    ),
+    items: items,
+    subtotalCents: 360000,
+    discountCents: 20000,
+    freightCents: 0,
+    totalCents: 340000,
+    statusHistory: [
+      QuoteStatusHistoryEntry(
+        previousStatus: null,
+        newStatus: QuoteStatus.draft,
+        changedAt: DateTime(2026, 8, 5),
+      ),
+    ],
+    companySnapshot: QuoteCompanySnapshot(
+      identification: const QuoteCompanyIdentification(
+        tradeName: 'MARCELO PP FESTAS & EVENTOS',
+        legalName: 'Marcelo Pereira Matias - ME',
+        cnpjDigits: '06094656000105',
+        stateRegistration: 'insento',
+      ),
+      contact: const QuoteCompanyContact(
+        phoneDigits: '67981495959',
+        whatsAppDigits: '5567981495959',
+        email: 'marcelodjpp@hotmail.com',
+        instagram: '@djmarcelopp_oficial',
+      ),
+      address: const QuoteCompanyAddress(
+        street: 'Rua Das Acacias',
+        number: '825',
+        neighborhood: 'Jardim Ipiranga',
+        city: 'Paranaíba',
+        state: 'MS',
+      ),
+      captureStatus: QuoteCompanyCaptureStatus.configured,
+      capturedAt: DateTime(2026, 8, 5),
+    ),
+    validUntil: DateTime(2026, 8, 11),
+    createdAt: DateTime(2026, 8, 5),
+    updatedAt: DateTime(2026, 8, 5),
+  );
 }

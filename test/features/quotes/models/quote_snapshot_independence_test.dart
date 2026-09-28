@@ -22,10 +22,7 @@ void main() {
 
     test('alterar item do catálogo não altera QuoteLineItem', () {
       final catalogItem = sampleCatalogItem(name: 'Caixa de som', price: 1500);
-      final lineItem = QuoteLineItem.fromCatalogItem(
-        catalogItem,
-        quantity: 1,
-      );
+      final lineItem = QuoteLineItem.fromCatalogItem(catalogItem, quantity: 1);
 
       final updatedItem = catalogItem.copyWith(
         name: 'Caixa premium',
@@ -59,10 +56,7 @@ void main() {
 
     test('snapshot de cliente não contém internalNotes', () {
       final snapshot = QuoteClientSnapshot.fromClient(
-        sampleClient(
-          type: ClientType.company,
-          internalNotes: 'Nota secreta',
-        ),
+        sampleClient(type: ClientType.company, internalNotes: 'Nota secreta'),
       );
 
       expect(snapshot.displayName, isNot(contains('Nota secreta')));

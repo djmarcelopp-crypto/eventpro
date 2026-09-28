@@ -12,11 +12,11 @@ import '../operations/providers/operations_provider_overrides.dart';
 import 'quotes_test_helpers.dart';
 
 void main() {
-  final approved = sampleQuoteDraft(id: 'quote-1', status: QuoteStatus.approved);
-  final notApproved = sampleQuoteDraft(
+  final approved = sampleQuoteDraft(
     id: 'quote-1',
-    status: QuoteStatus.sent,
+    status: QuoteStatus.approved,
   );
+  final notApproved = sampleQuoteDraft(id: 'quote-1', status: QuoteStatus.sent);
 
   Future<void> pumpSection(
     WidgetTester tester, {
@@ -42,9 +42,8 @@ void main() {
         ),
         GoRoute(
           path: '/operations/lots/:id',
-          builder: (context, state) => Scaffold(
-            body: Text('LOT_DETAIL_${state.pathParameters['id']}'),
-          ),
+          builder: (context, state) =>
+              Scaffold(body: Text('LOT_DETAIL_${state.pathParameters['id']}')),
         ),
       ],
     );
@@ -59,34 +58,30 @@ void main() {
   }
 
   group('QuoteOperationSection', () {
-    testWidgets('C) orçamento não aprovado não mostra a ação operacional',
-        (tester) async {
+    testWidgets('C) orçamento não aprovado não mostra a ação operacional', (
+      tester,
+    ) async {
       await pumpSection(
         tester,
         lotRepository: FakeOperationalLotRepository(),
         quote: notApproved,
       );
 
-      expect(
-        find.byKey(const Key('quote_operation_section')),
-        findsNothing,
-      );
+      expect(find.byKey(const Key('quote_operation_section')), findsNothing);
       expect(find.text('Iniciar operação'), findsNothing);
       expect(find.text('OPERAÇÃO DO EVENTO'), findsNothing);
     });
 
-    testWidgets('B) aprovado sem lote abre novo lote com quoteId informado',
-        (tester) async {
+    testWidgets('B) aprovado sem lote abre novo lote com quoteId informado', (
+      tester,
+    ) async {
       await pumpSection(
         tester,
         lotRepository: FakeOperationalLotRepository(),
         quote: approved,
       );
 
-      expect(
-        find.byKey(const Key('quote_operation_section')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('quote_operation_section')), findsOneWidget);
       expect(find.text('OPERAÇÃO DO EVENTO'), findsOneWidget);
       expect(
         find.text('Prepare, confira e acompanhe a execução deste evento.'),
@@ -99,16 +94,13 @@ void main() {
       expect(find.text('NEW_LOT_quote-1'), findsOneWidget);
     });
 
-    testWidgets('A) aprovado com lote existente abre a ficha do lote',
-        (tester) async {
+    testWidgets('A) aprovado com lote existente abre a ficha do lote', (
+      tester,
+    ) async {
       final lotRepository = FakeOperationalLotRepository()
         ..insert(buildOperationalLot(id: 'lot-1', quoteId: 'quote-1'));
 
-      await pumpSection(
-        tester,
-        lotRepository: lotRepository,
-        quote: approved,
-      );
+      await pumpSection(tester, lotRepository: lotRepository, quote: approved);
 
       await tester.tap(find.byKey(const Key('quote_operation_open_button')));
       await tester.pumpAndSettle();

@@ -110,10 +110,7 @@ void main() {
           .read(operationalLotFiltersProvider.notifier)
           .setStatus(OperationalLotStatus.cancelled);
 
-      expect(
-        container.read(filteredOperationalLotsProvider).value,
-        isEmpty,
-      );
+      expect(container.read(filteredOperationalLotsProvider).value, isEmpty);
     });
   });
 

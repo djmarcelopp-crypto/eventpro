@@ -41,8 +41,10 @@ void main() {
       );
       coordinator = LocalAssistantWriteCoordinator(
         idempotencyService: LocalAssistantIdempotencyService(
-          completedLookup:
-              quoteIdempotencyCompletedLookup(repository, clock: () => now),
+          completedLookup: quoteIdempotencyCompletedLookup(
+            repository,
+            clock: () => now,
+          ),
           clock: () => now,
         ),
         clock: () => now,
@@ -99,7 +101,9 @@ void main() {
           clock: () => now,
           executionMode: mode,
           writeGateway: gateway,
-          capabilities: const AssistantCapabilities(canExecuteCreateQuote: true),
+          capabilities: const AssistantCapabilities(
+            canExecuteCreateQuote: true,
+          ),
         );
         final response = await orch.handle(
           AssistantRequest(
@@ -115,52 +119,54 @@ void main() {
         expect(response.executionReport?.mutatedErp, isFalse);
         expect(
           response.friendlyMessage,
-          contains('Nenhuma alteração foi realizada no EventPRO'),
+          contains('Nenhuma alteração foi realizada no OPPERAI'),
         );
       }
       expect(await repository.listAll(), isEmpty);
     });
 
-    test('production sem confirmação / sem auth / target inválido não escreve',
-        () async {
-      final noConfirm = await coordinator.prepareAndMaybeExecute(
-        request: quoteRequest(requireConfirmation: true),
-        context: ctx(),
-        confirmationSatisfied: false,
-        writeGateway: gateway,
-      );
-      expect(noConfirm.writeResult.executed, isFalse);
-      expect(
-        noConfirm.writeResult.failure?.code,
-        AssistantWriteFailureCode.confirmationRequired,
-      );
+    test(
+      'production sem confirmação / sem auth / target inválido não escreve',
+      () async {
+        final noConfirm = await coordinator.prepareAndMaybeExecute(
+          request: quoteRequest(requireConfirmation: true),
+          context: ctx(),
+          confirmationSatisfied: false,
+          writeGateway: gateway,
+        );
+        expect(noConfirm.writeResult.executed, isFalse);
+        expect(
+          noConfirm.writeResult.failure?.code,
+          AssistantWriteFailureCode.confirmationRequired,
+        );
 
-      final denied = await coordinator.prepareAndMaybeExecute(
-        request: quoteRequest(granted: false),
-        context: ctx(),
-        confirmationSatisfied: true,
-        writeGateway: gateway,
-      );
-      expect(denied.writeResult.executed, isFalse);
-      expect(
-        denied.writeResult.failure?.code,
-        AssistantWriteFailureCode.authorizationDenied,
-      );
+        final denied = await coordinator.prepareAndMaybeExecute(
+          request: quoteRequest(granted: false),
+          context: ctx(),
+          confirmationSatisfied: true,
+          writeGateway: gateway,
+        );
+        expect(denied.writeResult.executed, isFalse);
+        expect(
+          denied.writeResult.failure?.code,
+          AssistantWriteFailureCode.authorizationDenied,
+        );
 
-      final badTarget = await coordinator.prepareAndMaybeExecute(
-        request: quoteRequest(target: AssistantWriteTarget.event),
-        context: ctx(),
-        confirmationSatisfied: true,
-        writeGateway: gateway,
-      );
-      expect(badTarget.writeResult.executed, isFalse);
-      expect(
-        badTarget.writeResult.failure?.code,
-        AssistantWriteFailureCode.productionNotAllowed,
-      );
+        final badTarget = await coordinator.prepareAndMaybeExecute(
+          request: quoteRequest(target: AssistantWriteTarget.event),
+          context: ctx(),
+          confirmationSatisfied: true,
+          writeGateway: gateway,
+        );
+        expect(badTarget.writeResult.executed, isFalse);
+        expect(
+          badTarget.writeResult.failure?.code,
+          AssistantWriteFailureCode.productionNotAllowed,
+        );
 
-      expect(await repository.listAll(), isEmpty);
-    });
+        expect(await repository.listAll(), isEmpty);
+      },
+    );
 
     test('production válida cria um único Draft e é idempotente', () async {
       final first = await coordinator.prepareAndMaybeExecute(

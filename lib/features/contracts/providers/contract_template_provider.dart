@@ -30,10 +30,7 @@ class ContractTemplateNotifier extends AsyncNotifier<List<ContractTemplate>> {
   ) async {
     final result = await _service.create(draft);
     if (result.isSuccess && result.template != null) {
-      _replaceAll([
-        ...?state.value,
-        result.template!,
-      ]);
+      _replaceAll([...?state.value, result.template!]);
     }
     return result;
   }
@@ -54,10 +51,7 @@ class ContractTemplateNotifier extends AsyncNotifier<List<ContractTemplate>> {
   Future<ContractTemplateOperationResult> duplicateTemplate(String id) async {
     final result = await _service.duplicate(id);
     if (result.isSuccess && result.template != null) {
-      _replaceAll([
-        ...?state.value,
-        result.template!,
-      ]);
+      _replaceAll([...?state.value, result.template!]);
     }
     return result;
   }
@@ -77,8 +71,9 @@ class ContractTemplateNotifier extends AsyncNotifier<List<ContractTemplate>> {
     String id, {
     required bool active,
   }) async {
-    final result =
-        active ? await _service.activate(id) : await _service.deactivate(id);
+    final result = active
+        ? await _service.activate(id)
+        : await _service.deactivate(id);
     if (result.isSuccess && result.template != null) {
       _replaceAll([
         for (final item in state.value ?? const <ContractTemplate>[])
@@ -101,5 +96,5 @@ class ContractTemplateNotifier extends AsyncNotifier<List<ContractTemplate>> {
 
 final contractTemplateProvider =
     AsyncNotifierProvider<ContractTemplateNotifier, List<ContractTemplate>>(
-  ContractTemplateNotifier.new,
-);
+      ContractTemplateNotifier.new,
+    );

@@ -53,12 +53,6 @@ class QuoteEquipment {
   }
 
   @override
-  int get hashCode => Object.hash(
-        id,
-        quoteId,
-        equipmentId,
-        quantity,
-        createdAt,
-        updatedAt,
-      );
+  int get hashCode =>
+      Object.hash(id, quoteId, equipmentId, quantity, createdAt, updatedAt);
 }

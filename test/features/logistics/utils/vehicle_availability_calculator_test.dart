@@ -108,9 +108,7 @@ void main() {
       final q1 = quote(id: 'q1', eventDate: DateTime(2026, 8, 1));
       final result = VehicleAvailabilityCalculator.calculateForVehicle(
         vehicle: vehicle(),
-        quoteVehicles: [
-          link(id: 'l1', quoteId: 'q1', vehicleId: 'vehicle-1'),
-        ],
+        quoteVehicles: [link(id: 'l1', quoteId: 'q1', vehicleId: 'vehicle-1')],
         quotesById: {'q1': q1},
       );
 
@@ -135,8 +133,14 @@ void main() {
         quotesById: {'q1': q1},
       );
 
-      expect(result.consumingQuotes.single.eventPeriod.start, DateTime(2026, 8, 1, 8));
-      expect(result.consumingQuotes.single.eventPeriod.end, DateTime(2026, 8, 1, 18));
+      expect(
+        result.consumingQuotes.single.eventPeriod.start,
+        DateTime(2026, 8, 1, 8),
+      );
+      expect(
+        result.consumingQuotes.single.eventPeriod.end,
+        DateTime(2026, 8, 1, 18),
+      );
     });
 
     test('consecutive touching periods do not conflict', () {
@@ -245,11 +249,7 @@ void main() {
           link(id: 'l2', quoteId: 'q2', vehicleId: 'vehicle-1'),
           link(id: 'l3', quoteId: 'q3', vehicleId: 'vehicle-1'),
         ],
-        quotesById: {
-          'q1': approved,
-          'q2': cancelled,
-          'q3': rejected,
-        },
+        quotesById: {'q1': approved, 'q2': cancelled, 'q3': rejected},
       );
 
       expect(result.consumingQuotes.map((c) => c.quoteId), ['q1']);
@@ -260,9 +260,7 @@ void main() {
       final withoutDate = quote(id: 'q1');
       final result = VehicleAvailabilityCalculator.calculateForVehicle(
         vehicle: vehicle(),
-        quoteVehicles: [
-          link(id: 'l1', quoteId: 'q1', vehicleId: 'vehicle-1'),
-        ],
+        quoteVehicles: [link(id: 'l1', quoteId: 'q1', vehicleId: 'vehicle-1')],
         quotesById: {'q1': withoutDate},
       );
 
@@ -286,9 +284,7 @@ void main() {
       final q1 = quote(id: 'q1', eventDate: DateTime(2026, 8, 1));
       final result = VehicleAvailabilityCalculator.calculateForVehicle(
         vehicle: vehicle(),
-        quoteVehicles: [
-          link(id: 'l1', quoteId: 'q1', vehicleId: 'vehicle-1'),
-        ],
+        quoteVehicles: [link(id: 'l1', quoteId: 'q1', vehicleId: 'vehicle-1')],
         quotesById: {'q1': q1},
         queryPeriod: VehicleEventPeriod(
           start: DateTime(2026, 9, 1),

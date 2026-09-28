@@ -30,15 +30,16 @@ class AssistantConversationSnapshot {
   final int version;
 
   Map<String, Object?> toDeterministicMap() => {
-        'conversationId': conversationId.toDeterministicMap(),
-        'status': status.name,
-        'metadata': metadata.toDeterministicMap(),
-        'state': state.toDeterministicMap(),
-        'recentTurns':
-            recentTurns.map((t) => t.toDeterministicMap()).toList(growable: false),
-        'summary': summary.toDeterministicMap(),
-        'createdAt': createdAt.toUtc().toIso8601String(),
-        'updatedAt': updatedAt.toUtc().toIso8601String(),
-        'version': version,
-      };
+    'conversationId': conversationId.toDeterministicMap(),
+    'status': status.name,
+    'metadata': metadata.toDeterministicMap(),
+    'state': state.toDeterministicMap(),
+    'recentTurns': recentTurns
+        .map((t) => t.toDeterministicMap())
+        .toList(growable: false),
+    'summary': summary.toDeterministicMap(),
+    'createdAt': createdAt.toUtc().toIso8601String(),
+    'updatedAt': updatedAt.toUtc().toIso8601String(),
+    'version': version,
+  };
 }

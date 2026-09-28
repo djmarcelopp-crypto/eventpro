@@ -34,11 +34,7 @@ CatalogItem buildPackage({
         quantityPerPackage: 2,
       ),
       CatalogPackageComponent.fromCatalogItem(
-        item: sampleCatalogItem(
-          id: 'svc-1',
-          name: 'DJ',
-          price: 2500,
-        ).copyWith(
+        item: sampleCatalogItem(id: 'svc-1', name: 'DJ', price: 2500).copyWith(
           type: CatalogItemType.service,
           category: CatalogCategory.dj,
           unit: 'Evento',
@@ -168,10 +164,7 @@ void main() {
       expect(line.packageComponents, frozenSnapshots);
       expect(line.packageComponents, hasLength(2));
       expect(line.quantity, 1.5);
-      expect(
-        line.packageComponents!.first.effectiveQuantity(1.5),
-        3,
-      );
+      expect(line.packageComponents!.first.effectiveQuantity(1.5), 3);
     });
 
     test('linha existente preserva pacote inativo ou ausente', () {
@@ -227,9 +220,7 @@ void main() {
       final line = sampleLineItem(
         name: 'Pacote Festa',
         unit: CatalogPackageConstants.unit,
-      ).copyWith(
-        packageComponents: packageSnapshots(),
-      );
+      ).copyWith(packageComponents: packageSnapshots());
 
       final draft = QuoteFormInitializer.lineDraftFromItem(
         line,

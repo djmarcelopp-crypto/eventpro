@@ -6,9 +6,7 @@ import '../models/assistant_provenance.dart';
 /// Extracts client / contractor name patterns.
 abstract class ClientExtractor {
   static final _patterns = <RegExp>[
-    RegExp(
-      r'\bcliente\s+([A-ZÁÉÍÓÚ][\wÁ-ú]+(?:\s+[A-ZÁÉÍÓÚ][\wÁ-ú]+){0,3})',
-    ),
+    RegExp(r'\bcliente\s+([A-ZÁÉÍÓÚ][\wÁ-ú]+(?:\s+[A-ZÁÉÍÓÚ][\wÁ-ú]+){0,3})'),
     RegExp(
       r'\bpara a empresa\s+([A-ZÁÉÍÓÚ0-9][\wÁ-ú0-9&]+(?:\s+[A-ZÁÉÍÓÚ0-9][\wÁ-ú0-9&]+){0,4})',
       caseSensitive: false,

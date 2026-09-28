@@ -7,7 +7,7 @@ import '../../../core/theme/app_text_styles.dart';
 
 /// Page header for the quote detail following the approved reference:
 /// "← Orçamento" back breadcrumb, "COMERCIAL" eyebrow and
-/// "ORÇAMENTO {number}" title on the left, with the EVENTPRO brand on the
+/// "ORÇAMENTO {number}" title on the left, with the OPPERAI brand on the
 /// right.
 class QuoteDetailPageHeader extends StatelessWidget
     implements PreferredSizeWidget {
@@ -88,7 +88,7 @@ class QuoteDetailPageHeader extends StatelessWidget
                     vertical: 2,
                   ),
                   child: Text(
-                    'EVENTPRO',
+                    'OPPERAI',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.primary,
                       fontSize: 13,

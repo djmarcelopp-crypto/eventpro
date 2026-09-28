@@ -62,10 +62,7 @@ class TeamSummaryCards extends StatelessWidget {
             runSpacing: 12,
             children: [
               for (final card in cards)
-                SizedBox(
-                  width: (constraints.maxWidth - 12) / 2,
-                  child: card,
-                ),
+                SizedBox(width: (constraints.maxWidth - 12) / 2, child: card),
             ],
           );
         }

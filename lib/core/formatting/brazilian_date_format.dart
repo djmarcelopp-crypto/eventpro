@@ -37,7 +37,8 @@ abstract class BrazilianDateFormat {
     }
 
     final normalized = DateTime(year, month, day);
-    final isRealCalendarDate = normalized.year == year &&
+    final isRealCalendarDate =
+        normalized.year == year &&
         normalized.month == month &&
         normalized.day == day;
 

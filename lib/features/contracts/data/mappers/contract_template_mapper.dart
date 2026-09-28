@@ -18,11 +18,15 @@ abstract class ContractTemplateMapper {
     );
   }
 
-  static ContractTemplatesCompanion toInsertCompanion(ContractTemplate template) {
+  static ContractTemplatesCompanion toInsertCompanion(
+    ContractTemplate template,
+  ) {
     return _toCompanion(template);
   }
 
-  static ContractTemplatesCompanion toUpdateCompanion(ContractTemplate template) {
+  static ContractTemplatesCompanion toUpdateCompanion(
+    ContractTemplate template,
+  ) {
     return _toCompanion(template);
   }
 

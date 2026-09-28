@@ -75,6 +75,45 @@ class QuoteInvoiceNotifier extends AsyncNotifier<List<Invoice>> {
     return result;
   }
 
+  /// Reverts a `paid` invoice (estorno), delegating to the audited
+  /// [InvoiceNotifier.revertPayment] flow: the original invoice, its payment
+  /// record and the linked revenue are all preserved, and a compensating
+  /// entry is posted to Financeiro in the same transaction.
+  Future<InvoiceOperationResult> reverse(String invoiceId) async {
+    final result = await ref
+        .read(invoiceProvider.notifier)
+        .revertPayment(invoiceId);
+    if (result.isSuccess && result.invoice != null) {
+      _replace(result.invoice!);
+    }
+    return result;
+  }
+
+  /// Deletes an invoice that carries no financial footprint (`draft`,
+  /// `issued` or `cancelled` — never `paid`/`reversed`, which the domain
+  /// refuses so that payment + estorno history survives).
+  ///
+  /// Delegates to [InvoiceNotifier.deleteInvoice], which burns the
+  /// `INV-ANO-####` number idempotently and already invalidates this
+  /// quote-scoped provider; the local list is trimmed so the card disappears
+  /// without waiting for the rebuild.
+  Future<InvoiceOperationResult> delete(String invoiceId) async {
+    final result = await ref
+        .read(invoiceProvider.notifier)
+        .deleteInvoice(invoiceId);
+    if (result.isSuccess && result.invoice != null) {
+      final removed = result.invoice!;
+      final current = state.value ?? const <Invoice>[];
+      state = AsyncValue.data(
+        List.unmodifiable([
+          for (final item in current)
+            if (item.id != removed.id) item,
+        ]),
+      );
+    }
+    return result;
+  }
+
   void _replace(Invoice invoice) {
     final current = state.value ?? const <Invoice>[];
     state = AsyncValue.data(
@@ -93,22 +132,17 @@ class QuoteInvoiceNotifier extends AsyncNotifier<List<Invoice>> {
 /// database, so an invoice created elsewhere (e.g. global "Novo faturamento")
 /// is visible immediately after reopening — no stale empty list is kept while
 /// the app session lives.
-final quoteInvoiceProvider = AsyncNotifierProvider.family.autoDispose<
-  QuoteInvoiceNotifier,
-  List<Invoice>,
-  String
->(QuoteInvoiceNotifier.new);
-
-final quoteInvoiceSummaryProvider =
-    Provider.family.autoDispose<AsyncValue<QuoteInvoiceSummary>, String>(
-      (ref, quoteId) {
-        return ref
-            .watch(quoteInvoiceProvider(quoteId))
-            .whenData(
-              (invoices) => QuoteInvoiceSummary(
-                quoteId: quoteId,
-                invoices: invoices,
-              ),
-            );
-      },
+final quoteInvoiceProvider = AsyncNotifierProvider.family
+    .autoDispose<QuoteInvoiceNotifier, List<Invoice>, String>(
+      QuoteInvoiceNotifier.new,
     );
+
+final quoteInvoiceSummaryProvider = Provider.family
+    .autoDispose<AsyncValue<QuoteInvoiceSummary>, String>((ref, quoteId) {
+      return ref
+          .watch(quoteInvoiceProvider(quoteId))
+          .whenData(
+            (invoices) =>
+                QuoteInvoiceSummary(quoteId: quoteId, invoices: invoices),
+          );
+    });

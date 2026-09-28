@@ -10,10 +10,7 @@ import '../models/team_schedule_conflict.dart';
 import 'team_event_period_resolver.dart';
 
 class _Assignment {
-  const _Assignment({
-    required this.quote,
-    required this.period,
-  });
+  const _Assignment({required this.quote, required this.period});
 
   final Quote quote;
   final TeamEventPeriod period;
@@ -146,23 +143,17 @@ abstract class TeamAvailabilityCalculator {
     );
   }
 
-  static bool _periodsOverlap(
-    TeamEventPeriod first,
-    TeamEventPeriod second,
-  ) {
+  static bool _periodsOverlap(TeamEventPeriod first, TeamEventPeriod second) {
     return first.start.isBefore(second.end) && second.start.isBefore(first.end);
   }
 
   /// Total overlap when one period contains the other (or they are equal);
   /// otherwise partial.
-  static String _overlapReason(
-    TeamEventPeriod first,
-    TeamEventPeriod second,
-  ) {
-    final firstContainsSecond = !first.start.isAfter(second.start) &&
-        !first.end.isBefore(second.end);
-    final secondContainsFirst = !second.start.isAfter(first.start) &&
-        !second.end.isBefore(first.end);
+  static String _overlapReason(TeamEventPeriod first, TeamEventPeriod second) {
+    final firstContainsSecond =
+        !first.start.isAfter(second.start) && !first.end.isBefore(second.end);
+    final secondContainsFirst =
+        !second.start.isAfter(first.start) && !second.end.isBefore(first.end);
     if (firstContainsSecond || secondContainsFirst) {
       return totalOverlapReason;
     }

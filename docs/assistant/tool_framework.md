@@ -1,6 +1,6 @@
-# Assistente EventPRO — Tool Calling Framework (AI-028)
+# Assistente OPPERAI — Tool Calling Framework (AI-028)
 
-Infraestrutura para o Assistente **invocar ferramentas** do EventPRO de forma
+Infraestrutura para o Assistente **invocar ferramentas** do OPPERAI de forma
 segura, auditável e desacoplada.
 
 > Nesta sprint: **somente contratos**, registry, router e mock executor.

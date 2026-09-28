@@ -47,6 +47,7 @@ class QuotePdfFinish {
   /// back to [gold] when not set, keeping the other finishes unchanged.
   final PdfColor? actionColor;
   PdfColor get action => actionColor ?? gold;
+
   /// Alternate row color used to create the zebra effect on dark bodies, or
   /// null when the finish does not use a striped table.
   static const PdfColor? _noZebra = null;
@@ -202,14 +203,17 @@ class QuotePdfTheme {
   /// Soft shadow reused by premium cards (drawn as a subtle border/edge to
   /// keep the print robust, since true blur is expensive in the PDF layer).
   static pw.BoxShadow cardShadow(PdfColor color) => pw.BoxShadow(
-        color: color.withAlpha(0.1),
-        blurRadius: 1.5,
-        spreadRadius: 0,
-        offset: const PdfPoint(0, 1),
-      );
+    color: color.withAlpha(0.1),
+    blurRadius: 1.5,
+    spreadRadius: 0,
+    offset: const PdfPoint(0, 1),
+  );
 
   static const pageFormat = PdfPageFormat.a4;
-  static const pageMargin = pw.EdgeInsets.symmetric(horizontal: 36, vertical: 32);
+  static const pageMargin = pw.EdgeInsets.symmetric(
+    horizontal: 36,
+    vertical: 32,
+  );
 
   static const double logoMaxHeight = 72;
   static const double logoHeaderHeight = 48;

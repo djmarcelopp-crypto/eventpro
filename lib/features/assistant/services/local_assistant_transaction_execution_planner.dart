@@ -14,9 +14,8 @@ import '../models/assistant_write_idempotency_key.dart';
 /// Validates confirmed pending and consumes the token before returning a request.
 class LocalAssistantTransactionExecutionPlanner
     implements AssistantTransactionExecutionPlanner {
-  LocalAssistantTransactionExecutionPlanner({
-    DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+  LocalAssistantTransactionExecutionPlanner({DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
 
   final DateTime Function() _clock;
 
@@ -24,7 +23,8 @@ class LocalAssistantTransactionExecutionPlanner
   ({
     AssistantTransactionExecutionRequest? request,
     AssistantTransactionExecutionResult? rejection,
-  }) plan({
+  })
+  plan({
     required AssistantTransactionExecutionIntent intent,
     required String requestId,
     required String? sessionId,
@@ -38,9 +38,7 @@ class LocalAssistantTransactionExecutionPlanner
       ExecuteConfirmedTransactionIntent(:final token) => token,
     };
 
-    if (sessionId == null ||
-        sessionId.trim().isEmpty ||
-        session == null) {
+    if (sessionId == null || sessionId.trim().isEmpty || session == null) {
       return (
         request: null,
         rejection: _reject(
@@ -236,7 +234,9 @@ class LocalAssistantTransactionExecutionPlanner
         sessionId: sessionId,
         token: pending.token,
         operationKind: pending.operationKind,
-        attributes: Map<String, String>.unmodifiable(pending.approvedAttributes),
+        attributes: Map<String, String>.unmodifiable(
+          pending.approvedAttributes,
+        ),
         planFingerprint: pending.approvedPlanFingerprint,
         idempotencyKey: idempotencyKey,
       ),

@@ -58,15 +58,17 @@ void main() {
       expect(request.allConstraintsSatisfied, isFalse);
       expect(request.isReservedOperation, isFalse);
       expect(
-        request.copyWith(
-          constraints: const [
-            AssistantWriteConstraint(
-              id: 'c-date',
-              description: 'Data informada',
-              satisfied: true,
-            ),
-          ],
-        ).allConstraintsSatisfied,
+        request
+            .copyWith(
+              constraints: const [
+                AssistantWriteConstraint(
+                  id: 'c-date',
+                  description: 'Data informada',
+                  satisfied: true,
+                ),
+              ],
+            )
+            .allConstraintsSatisfied,
         isTrue,
       );
       expect(

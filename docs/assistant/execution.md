@@ -1,4 +1,4 @@
-# Assistente EventPRO — Transaction Execution Engine (AI-014)
+# Assistente OPPERAI — Transaction Execution Engine (AI-014)
 
 Conecta o Safe Confirmation Engine (AI-013) ao Write Pipeline de forma
 determinística. Nesta sprint, a única operação real é **Create Quote Draft**.

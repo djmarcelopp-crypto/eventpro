@@ -82,10 +82,7 @@ void main() {
         approvedAt: DateTime(2026, 7, 13, 14, 30),
       );
 
-      const forbiddenTerms = [
-        'assinatura eletrônica',
-        'assinatura digital',
-      ];
+      const forbiddenTerms = ['assinatura eletrônica', 'assinatura digital'];
 
       final texts = [
         section.title,

@@ -10,7 +10,7 @@ import '../models/demo_seed_manifest.dart';
 /// Persists demo IDs outside SQLite so production schema stays untouched.
 class DemoManifestStore {
   DemoManifestStore({Future<Directory> Function()? documentsDirectory})
-      : _documentsDirectory = documentsDirectory;
+    : _documentsDirectory = documentsDirectory;
 
   final Future<Directory> Function()? _documentsDirectory;
 

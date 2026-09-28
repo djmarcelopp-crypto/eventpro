@@ -40,8 +40,7 @@ class OperationalLotTransitionResult {
       status: OperationalLotTransitionStatus.invalidTransition,
       from: from,
       to: to,
-      message:
-          'Transição de ${from.label} para ${to.label} não é permitida.',
+      message: 'Transição de ${from.label} para ${to.label} não é permitida.',
     );
   }
 

@@ -13,7 +13,7 @@ import 'package:eventpro/features/quotes/pick_proposal_template_screen.dart';
 /// Comparator that stores any captured golden image directly under build/.
 class _BuildDirComparator extends LocalFileComparator {
   _BuildDirComparator()
-      : super(Uri.file(File('${Directory.current.path}/dummy_test.dart').path));
+    : super(Uri.file(File('${Directory.current.path}/dummy_test.dart').path));
 
   @override
   Future<bool> compare(Uint8List bytes, Uri golden) async {

@@ -6,11 +6,10 @@ class ContractClauseLibraryDao extends DatabaseAccessor<AppDatabase>
   ContractClauseLibraryDao(super.db);
 
   Future<List<ContractClauseLibraryRow>> getAllOrdered() {
-    return (select(contractClauseLibrary)
-          ..orderBy([
-            (row) => OrderingTerm.asc(row.position),
-            (row) => OrderingTerm.desc(row.updatedAt),
-          ]))
+    return (select(contractClauseLibrary)..orderBy([
+          (row) => OrderingTerm.asc(row.position),
+          (row) => OrderingTerm.desc(row.updatedAt),
+        ]))
         .get();
   }
 
@@ -28,9 +27,9 @@ class ContractClauseLibraryDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<int> nextPosition() async {
-    final aggregate = await (select(contractClauseLibrary)
-          ..orderBy([(row) => OrderingTerm.desc(row.position)]))
-        .get();
+    final aggregate = await (select(
+      contractClauseLibrary,
+    )..orderBy([(row) => OrderingTerm.desc(row.position)])).get();
     final maxPosition = aggregate.isEmpty
         ? -1
         : aggregate.map((row) => row.position).reduce((a, b) => a > b ? a : b);

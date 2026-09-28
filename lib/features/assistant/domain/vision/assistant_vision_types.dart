@@ -28,12 +28,7 @@ enum AssistantVisionCapability {
 }
 
 /// Confidence band for vision facts (not business decisions).
-enum AssistantVisionConfidence {
-  high,
-  medium,
-  low,
-  unknown,
-}
+enum AssistantVisionConfidence { high, medium, low, unknown }
 
 /// Standardized vision error codes (AI-026 CP-13).
 enum AssistantVisionErrorCode {

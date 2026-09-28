@@ -9,9 +9,6 @@ abstract class CepLookupErrorMapper {
       return const CepLookupException(CepLookupFailure.network);
     }
 
-    return CepLookupException(
-      CepLookupFailure.unknown,
-      message: error.message,
-    );
+    return CepLookupException(CepLookupFailure.unknown, message: error.message);
   }
 }

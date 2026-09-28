@@ -1,6 +1,7 @@
 import 'package:eventpro/features/contracts/contract_clause_library_screen.dart';
 import 'package:eventpro/features/contracts/contract_detail_screen.dart';
 import 'package:eventpro/features/contracts/contract_editor_screen.dart';
+import 'package:eventpro/features/contracts/contract_pdf_preview_screen.dart';
 import 'package:eventpro/features/contracts/contract_template_detail_screen.dart';
 import 'package:eventpro/features/contracts/contract_templates_screen.dart';
 import 'package:eventpro/features/contracts/contracts_screen.dart';
@@ -36,12 +37,15 @@ import 'fakes/fake_contract_clause_repository.dart';
 import 'fakes/fake_contract_repository.dart';
 import 'fakes/fake_contract_template_repository.dart';
 
-Quote buildTestQuote({String id = 'quote-1'}) {
+Quote buildTestQuote({
+  String id = 'quote-1',
+  QuoteStatus status = QuoteStatus.approved,
+}) {
   final now = DateTime(2026, 7, 13, 10);
   return Quote(
     id: id,
     number: 'ORC-001',
-    status: QuoteStatus.draft,
+    status: status,
     clientSnapshot: const QuoteClientSnapshot(
       sourceClientId: 'client-1',
       type: QuoteClientType.individual,
@@ -173,17 +177,20 @@ Future<ProviderContainer> pumpContractsApp(
   FakeContractClauseRepository? clauseRepository,
   FakeContractClauseLibraryRepository? clauseLibraryRepository,
   DateTime Function()? clock,
+  bool hydrateQuotes = true,
 }) async {
   final resolvedTemplates = templates ?? [buildTestTemplate()];
   final contractRepo =
       contractRepository ?? FakeContractRepository(initialContracts: contracts);
-  final templateRepo = templateRepository ??
+  final templateRepo =
+      templateRepository ??
       FakeContractTemplateRepository(initialTemplates: resolvedTemplates);
   final quoteRepo =
       quoteRepository ?? FakeQuoteRepository(initialQuotes: quotes);
   final clausesRepo =
       clauseRepository ?? FakeContractClauseRepository(initialClauses: clauses);
-  final libraryRepo = clauseLibraryRepository ??
+  final libraryRepo =
+      clauseLibraryRepository ??
       FakeContractClauseLibraryRepository(initialItems: libraryItems);
 
   final container = ProviderContainer(
@@ -202,7 +209,9 @@ Future<ProviderContainer> pumpContractsApp(
 
   await container.read(contractProvider.future);
   await container.read(contractTemplateProvider.future);
-  container.read(quotesProvider.notifier).hydrate(quotes);
+  if (hydrateQuotes) {
+    container.read(quotesProvider.notifier).hydrate(quotes);
+  }
   if (initialLocation.contains('/contracts') &&
       initialLocation.startsWith('/quotes/')) {
     final quoteId = initialLocation.split('/')[2];
@@ -235,18 +244,22 @@ Future<ProviderContainer> pumpContractsApp(
           ),
           GoRoute(
             path: 'clauses',
-            builder: (context, state) =>
-                const ContractClauseLibraryScreen(),
+            builder: (context, state) => const ContractClauseLibraryScreen(),
           ),
           GoRoute(
             path: ':id',
-            builder: (context, state) => ContractDetailScreen(
-              contractId: state.pathParameters['id']!,
-            ),
+            builder: (context, state) =>
+                ContractDetailScreen(contractId: state.pathParameters['id']!),
             routes: [
               GoRoute(
                 path: 'edit',
                 builder: (context, state) => ContractEditorScreen(
+                  contractId: state.pathParameters['id']!,
+                ),
+              ),
+              GoRoute(
+                path: 'pdf',
+                builder: (context, state) => ContractPdfPreviewScreen(
                   contractId: state.pathParameters['id']!,
                 ),
               ),
@@ -256,9 +269,8 @@ Future<ProviderContainer> pumpContractsApp(
       ),
       GoRoute(
         path: '/quotes/:id/contracts',
-        builder: (context, state) => QuoteContractsScreen(
-          quoteId: state.pathParameters['id']!,
-        ),
+        builder: (context, state) =>
+            QuoteContractsScreen(quoteId: state.pathParameters['id']!),
       ),
     ],
   );

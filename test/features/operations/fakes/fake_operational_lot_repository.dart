@@ -56,16 +56,13 @@ class FakeOperationalLotRepository implements OperationalLotRepository {
 
   @override
   Future<List<OperationalLot>> listByQuoteId(String quoteId) async {
-    final matches =
-        _lots.where((lot) => lot.quoteId == quoteId).toList()
-          ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final matches = _lots.where((lot) => lot.quoteId == quoteId).toList()
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     return List<OperationalLot>.unmodifiable(matches);
   }
 
   @override
-  Future<List<OperationalLot>> listByStatus(
-    OperationalLotStatus status,
-  ) async {
+  Future<List<OperationalLot>> listByStatus(OperationalLotStatus status) async {
     final matches = _lots.where((lot) => lot.status == status).toList()
       ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     return List<OperationalLot>.unmodifiable(matches);
@@ -121,9 +118,7 @@ class FakeOperationalLotRepository implements OperationalLotRepository {
   }
 
   List<LotEquipmentItem> equipmentItemsOf(String lotId) =>
-      List.unmodifiable(
-        _equipmentItems.where((item) => item.lotId == lotId),
-      );
+      List.unmodifiable(_equipmentItems.where((item) => item.lotId == lotId));
 
   List<LotTeamMember> teamMembersOf(String lotId) =>
       List.unmodifiable(_teamMembers.where((item) => item.lotId == lotId));
@@ -132,9 +127,7 @@ class FakeOperationalLotRepository implements OperationalLotRepository {
       List.unmodifiable(_vehicles.where((item) => item.lotId == lotId));
 
   List<LotChecklistItem> checklistItemsOf(String lotId) =>
-      List.unmodifiable(
-        _checklistItems.where((item) => item.lotId == lotId),
-      );
+      List.unmodifiable(_checklistItems.where((item) => item.lotId == lotId));
 
   void _failIfRequested() {
     if (!shouldFailOnNextOperation) {

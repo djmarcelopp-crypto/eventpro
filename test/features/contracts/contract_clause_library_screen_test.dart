@@ -8,30 +8,23 @@ import 'contracts_test_helpers.dart';
 void main() {
   final now = DateTime(2026, 7, 17, 12);
 
-  testWidgets('clause library shows premium header and empty state',
-      (tester) async {
-    await pumpContractsApp(
-      tester,
-      initialLocation: '/contracts/clauses',
-    );
+  testWidgets('clause library shows premium header and empty state', (
+    tester,
+  ) async {
+    await pumpContractsApp(tester, initialLocation: '/contracts/clauses');
 
-    expect(
-      find.text('BIBLIOTECA DE CLÁUSULAS • 0'),
-      findsOneWidget,
-    );
+    expect(find.text('BIBLIOTECA DE CLÁUSULAS • 0'), findsOneWidget);
     expect(
       find.byKey(const Key('contract_clause_library_search')),
       findsOneWidget,
     );
     expect(find.text('Biblioteca ainda vazia'), findsOneWidget);
-    expect(
-      find.textContaining('o contrato recebe uma cópia'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('o contrato recebe uma cópia'), findsOneWidget);
   });
 
-  testWidgets('clause library lists real items with active badges',
-      (tester) async {
+  testWidgets('clause library lists real items with active badges', (
+    tester,
+  ) async {
     await pumpContractsApp(
       tester,
       initialLocation: '/contracts/clauses',
@@ -104,8 +97,9 @@ void main() {
     expect(find.text('DA CONTRATAÇÃO'), findsNothing);
   });
 
-  testWidgets('clause library delete asks for confirmation and removes item',
-      (tester) async {
+  testWidgets('clause library delete asks for confirmation and removes item', (
+    tester,
+  ) async {
     await pumpContractsApp(
       tester,
       initialLocation: '/contracts/clauses',
@@ -122,15 +116,11 @@ void main() {
       ],
     );
 
-    await tester.tap(
-      find.byKey(const Key('contract_library_delete_lib-1')),
-    );
+    await tester.tap(find.byKey(const Key('contract_library_delete_lib-1')));
     await tester.pumpAndSettle();
     expect(find.text('Excluir cláusula'), findsOneWidget);
 
-    await tester.tap(
-      find.byKey(const Key('contract_library_delete_confirm')),
-    );
+    await tester.tap(find.byKey(const Key('contract_library_delete_confirm')));
     await tester.pumpAndSettle();
 
     expect(find.text('BIBLIOTECA DE CLÁUSULAS • 0'), findsOneWidget);
@@ -188,9 +178,7 @@ void main() {
     expect(find.text('FORO'), findsNothing);
 
     // Volta para Todos e reexibe a lista completa.
-    await tester.tap(
-      find.byKey(const Key('contract_library_filter_todos')),
-    );
+    await tester.tap(find.byKey(const Key('contract_library_filter_todos')));
     await tester.pumpAndSettle();
 
     expect(find.text('OBJETO DO CONTRATO'), findsOneWidget);
@@ -198,8 +186,9 @@ void main() {
     expect(find.text('FORO'), findsOneWidget);
   });
 
-  testWidgets('clause library shows applicability badge and summary',
-      (tester) async {
+  testWidgets('clause library shows applicability badge and summary', (
+    tester,
+  ) async {
     await pumpContractsApp(
       tester,
       initialLocation: '/contracts/clauses',
@@ -223,8 +212,9 @@ void main() {
     expect(find.text('01'), findsOneWidget);
   });
 
-  testWidgets('clause library form allows editing summary and applicability',
-      (tester) async {
+  testWidgets('clause library form allows editing summary and applicability', (
+    tester,
+  ) async {
     await pumpContractsApp(
       tester,
       initialLocation: '/contracts/clauses',

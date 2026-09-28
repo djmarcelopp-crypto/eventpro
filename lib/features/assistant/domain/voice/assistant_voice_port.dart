@@ -17,18 +17,13 @@ class AssistantVoiceHealth {
   bool get isHealthy => status == AssistantVoiceHealthStatus.healthy;
 
   Map<String, Object?> toDeterministicMap() => {
-        'status': status.name,
-        'checkedAt': checkedAt.toUtc().toIso8601String(),
-        'message': message,
-      };
+    'status': status.name,
+    'checkedAt': checkedAt.toUtc().toIso8601String(),
+    'message': message,
+  };
 }
 
-enum AssistantVoiceHealthStatus {
-  healthy,
-  degraded,
-  unavailable,
-  unknown,
-}
+enum AssistantVoiceHealthStatus { healthy, degraded, unavailable, unknown }
 
 /// Port for Voice Engine (AI-027 CP-5).
 ///
@@ -73,13 +68,13 @@ class AssistantVoiceSelectionCriteria {
   final bool allowFallback;
 
   Map<String, Object?> toDeterministicMap() => {
-        'audioType': audioType?.name,
-        'mimeType': mimeType,
-        'requiredCapabilities':
-            requiredCapabilities.map((c) => c.name).toList()..sort(),
-        'preferEngineId': preferEngineId,
-        'allowFallback': allowFallback,
-      };
+    'audioType': audioType?.name,
+    'mimeType': mimeType,
+    'requiredCapabilities': requiredCapabilities.map((c) => c.name).toList()
+      ..sort(),
+    'preferEngineId': preferEngineId,
+    'allowFallback': allowFallback,
+  };
 }
 
 class AssistantVoiceEngineRegistration {
@@ -98,12 +93,12 @@ class AssistantVoiceEngineRegistration {
   final List<String> supportedMimePrefixes;
 
   Map<String, Object?> toDeterministicMap() => {
-        'engineId': engineId,
-        'priority': priority,
-        'supportedAudioTypes':
-            supportedAudioTypes.map((t) => t.name).toList()..sort(),
-        'supportedMimePrefixes': supportedMimePrefixes,
-      };
+    'engineId': engineId,
+    'priority': priority,
+    'supportedAudioTypes': supportedAudioTypes.map((t) => t.name).toList()
+      ..sort(),
+    'supportedMimePrefixes': supportedMimePrefixes,
+  };
 }
 
 class AssistantVoiceSelection {
@@ -120,10 +115,10 @@ class AssistantVoiceSelection {
   AssistantVoicePort get port => registration.port;
 
   Map<String, Object?> toDeterministicMap() => {
-        'engineId': registration.engineId,
-        'reason': reason,
-        'fallbackUsed': fallbackUsed,
-      };
+    'engineId': registration.engineId,
+    'reason': reason,
+    'fallbackUsed': fallbackUsed,
+  };
 }
 
 abstract class AssistantVoiceRouter {

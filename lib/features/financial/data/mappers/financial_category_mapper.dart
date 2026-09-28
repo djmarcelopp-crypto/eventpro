@@ -26,9 +26,7 @@ abstract class FinancialCategoryMapper {
     return _toCompanion(category);
   }
 
-  static FinancialCategoriesCompanion _toCompanion(
-    FinancialCategory category,
-  ) {
+  static FinancialCategoriesCompanion _toCompanion(FinancialCategory category) {
     return FinancialCategoriesCompanion.insert(
       id: category.id,
       name: category.name,

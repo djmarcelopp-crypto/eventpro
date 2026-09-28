@@ -9,7 +9,9 @@ import '../data/services/file_picker_catalog_image_picker_service.dart';
 import '../data/services/image_picker_catalog_image_picker_service.dart';
 import '../data/services/local_catalog_image_storage_service.dart';
 
-final catalogImageMemoryCacheProvider = Provider<CatalogImageMemoryCache>((ref) {
+final catalogImageMemoryCacheProvider = Provider<CatalogImageMemoryCache>((
+  ref,
+) {
   return CatalogImageMemoryCache();
 });
 

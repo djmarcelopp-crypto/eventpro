@@ -12,8 +12,8 @@ class QuoteContractService {
   QuoteContractService({
     required ContractService contractService,
     required ContractWorkflowService workflowService,
-  })  : _contractService = contractService,
-        _workflowService = workflowService;
+  }) : _contractService = contractService,
+       _workflowService = workflowService;
 
   final ContractService _contractService;
   final ContractWorkflowService _workflowService;
@@ -52,5 +52,11 @@ class QuoteContractService {
 
   Future<ContractOperationResult> cancelContract(String contractId) {
     return _workflowService.cancel(contractId);
+  }
+
+  /// Exclui um contrato descartável (segundo a política de exclusão do
+  /// [ContractService.delete]), aplicando o mesmo gate de proteção.
+  Future<ContractOperationResult> deleteContract(String contractId) {
+    return _contractService.delete(contractId);
   }
 }

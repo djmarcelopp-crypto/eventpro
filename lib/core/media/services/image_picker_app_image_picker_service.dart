@@ -5,7 +5,7 @@ import 'app_image_picker_service.dart';
 
 class ImagePickerAppImagePickerService implements AppImagePickerService {
   ImagePickerAppImagePickerService({ImagePicker? picker})
-      : _picker = picker ?? ImagePicker();
+    : _picker = picker ?? ImagePicker();
 
   final ImagePicker _picker;
 

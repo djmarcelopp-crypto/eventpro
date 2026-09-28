@@ -30,8 +30,7 @@ class _ContractFiltersBarState extends State<ContractFiltersBar> {
   @override
   void initState() {
     super.initState();
-    _queryController =
-        TextEditingController(text: widget.filters.numberQuery);
+    _queryController = TextEditingController(text: widget.filters.numberQuery);
   }
 
   @override
@@ -57,7 +56,7 @@ class _ContractFiltersBarState extends State<ContractFiltersBar> {
       children: [
         AppTextField(
           key: const Key('contract_filter_number'),
-          label: 'Buscar número ou orçamento',
+          label: 'Buscar contrato (número ou orçamento vinculado)',
           controller: _queryController,
           onChanged: widget.onNumberQueryChanged,
         ),
@@ -116,9 +115,7 @@ class _ContractFiltersBarState extends State<ContractFiltersBar> {
               onPressed: widget.onClear,
               child: Text(
                 'Limpar filtros',
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.primary,
-                ),
+                style: AppTextStyles.caption.copyWith(color: AppColors.primary),
               ),
             ),
           ),

@@ -24,8 +24,7 @@ class ClientListUiState {
 
   static const int pageSize = 8;
 
-  bool get hasActiveFilters =>
-      query.trim().isNotEmpty || typeFilter != null;
+  bool get hasActiveFilters => query.trim().isNotEmpty || typeFilter != null;
 
   ClientListUiState copyWith({
     String? query,
@@ -87,8 +86,8 @@ class ClientListController extends Notifier<ClientListUiState> {
 
 final clientListControllerProvider =
     NotifierProvider<ClientListController, ClientListUiState>(
-  ClientListController.new,
-);
+      ClientListController.new,
+    );
 
 /// Applies the query + type filter (no sorting or pagination).
 List<Client> filterClientsByState(
@@ -137,11 +136,14 @@ bool isBirthdayToday(DateTime? birthday, DateTime now) {
 /// Only the month is considered — the birth year is ignored, so a client born
 /// on 15/08/2000 is still an "Aniversariante do mês" on 15/08/2026.
 List<Client> birthdayClientsOf(List<Client> clients, DateTime now) {
-  final birthdays = clients
-      .where((client) =>
-          client.birthday != null && client.birthday!.month == now.month)
-      .toList()
-    ..sort((a, b) => a.birthday!.day.compareTo(b.birthday!.day));
+  final birthdays =
+      clients
+          .where(
+            (client) =>
+                client.birthday != null && client.birthday!.month == now.month,
+          )
+          .toList()
+        ..sort((a, b) => a.birthday!.day.compareTo(b.birthday!.day));
   return birthdays;
 }
 
@@ -226,13 +228,15 @@ ClientListView computeClientListView({
   final pool = sorted;
 
   final totalFiltered = pool.length;
-  final totalPages =
-      totalFiltered == 0 ? 0 : (totalFiltered / ClientListUiState.pageSize).ceil();
+  final totalPages = totalFiltered == 0
+      ? 0
+      : (totalFiltered / ClientListUiState.pageSize).ceil();
 
   final start = state.page * ClientListUiState.pageSize;
   final end = (start + ClientListUiState.pageSize).clamp(0, pool.length);
-  final pageItems =
-      start >= pool.length ? const <Client>[] : pool.sublist(start, end);
+  final pageItems = start >= pool.length
+      ? const <Client>[]
+      : pool.sublist(start, end);
 
   return ClientListView(
     pageItems: pageItems,

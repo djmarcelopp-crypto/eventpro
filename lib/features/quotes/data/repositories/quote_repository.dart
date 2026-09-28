@@ -1,5 +1,7 @@
 import 'package:eventpro/features/quotes/models/quote.dart';
 
+import 'quote_deletion_result.dart';
+
 abstract class QuoteRepository {
   Future<List<Quote>> listAll();
 
@@ -10,4 +12,8 @@ abstract class QuoteRepository {
   Future<Quote> insert(Quote quote);
 
   Future<void> update(Quote quote);
+
+  /// Physically deletes a quote graph. Blocked (with reasons) while business
+  /// dependencies exist; see [QuoteDeletionResult].
+  Future<QuoteDeletionResult> delete(String id);
 }

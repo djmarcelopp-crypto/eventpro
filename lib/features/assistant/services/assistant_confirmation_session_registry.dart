@@ -3,7 +3,7 @@ import '../models/assistant_confirmation_session.dart';
 /// In-memory registry of confirmation sessions — injectable, not a singleton.
 class AssistantConfirmationSessionRegistry {
   AssistantConfirmationSessionRegistry({DateTime Function()? clock})
-      : _clock = clock ?? DateTime.now;
+    : _clock = clock ?? DateTime.now;
 
   final DateTime Function() _clock;
   final Map<String, AssistantConfirmationSession> _sessions = {};

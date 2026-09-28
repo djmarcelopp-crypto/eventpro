@@ -135,18 +135,7 @@ class PlayAuthorizedLocalExecutionRecord {
     String? consumedReceiptKey,
     String? outputId,
   }) =>
-      'paer|${playAuthorizedLocalStableDigest(computeCanonicalMaterial(
-        planId: planId,
-        messageId: messageId,
-        requestContentDigest: requestContentDigest,
-        promptScalarCount: promptScalarCount,
-        outcomeKind: outcomeKind,
-        consentConsumed: consentConsumed,
-        providerInvoked: providerInvoked,
-        timeout: timeout,
-        consumedReceiptKey: consumedReceiptKey,
-        outputId: outputId,
-      ))}';
+      'paer|${playAuthorizedLocalStableDigest(computeCanonicalMaterial(planId: planId, messageId: messageId, requestContentDigest: requestContentDigest, promptScalarCount: promptScalarCount, outcomeKind: outcomeKind, consentConsumed: consentConsumed, providerInvoked: providerInvoked, timeout: timeout, consumedReceiptKey: consumedReceiptKey, outputId: outputId))}';
 
   Map<String, Object?> toDeterministicMap() => {
     'id': id,

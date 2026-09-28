@@ -83,5 +83,6 @@ class CatalogNotifier extends Notifier<List<CatalogItem>> {
   }
 }
 
-final catalogProvider =
-    NotifierProvider<CatalogNotifier, List<CatalogItem>>(CatalogNotifier.new);
+final catalogProvider = NotifierProvider<CatalogNotifier, List<CatalogItem>>(
+  CatalogNotifier.new,
+);

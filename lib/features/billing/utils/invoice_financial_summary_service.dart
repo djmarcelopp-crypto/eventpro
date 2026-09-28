@@ -7,7 +7,7 @@ import '../models/invoice_financial_summary.dart';
 /// without creating or mutating FinancialEntry records.
 class InvoiceFinancialSummaryService {
   InvoiceFinancialSummaryService({required InvoiceRepository invoiceRepository})
-      : _invoiceRepository = invoiceRepository;
+    : _invoiceRepository = invoiceRepository;
 
   final InvoiceRepository _invoiceRepository;
 

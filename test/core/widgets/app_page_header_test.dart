@@ -12,9 +12,7 @@ void main() {
         routes: [
           GoRoute(
             path: '/list',
-            builder: (context, state) => const Scaffold(
-              body: Text('LIST'),
-            ),
+            builder: (context, state) => const Scaffold(body: Text('LIST')),
             routes: [
               GoRoute(
                 path: 'detail',
@@ -27,9 +25,8 @@ void main() {
           ),
           GoRoute(
             path: AppRoutes.dashboard,
-            builder: (context, state) => const Scaffold(
-              body: Text('DASHBOARD'),
-            ),
+            builder: (context, state) =>
+                const Scaffold(body: Text('DASHBOARD')),
           ),
         ],
       );
@@ -46,7 +43,9 @@ void main() {
       expect(find.text('DASHBOARD'), findsNothing);
     });
 
-    testWidgets('falls back to dashboard when there is no stack', (tester) async {
+    testWidgets('falls back to dashboard when there is no stack', (
+      tester,
+    ) async {
       final router = GoRouter(
         initialLocation: '/clients',
         routes: [
@@ -59,9 +58,8 @@ void main() {
           ),
           GoRoute(
             path: AppRoutes.dashboard,
-            builder: (context, state) => const Scaffold(
-              body: Text('DASHBOARD'),
-            ),
+            builder: (context, state) =>
+                const Scaffold(body: Text('DASHBOARD')),
           ),
         ],
       );

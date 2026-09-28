@@ -47,7 +47,10 @@ class FinancialMonthlyEvolutionChart extends StatelessWidget {
           height: _height,
           width: double.infinity,
           child: CustomPaint(
-            painter: _EvolutionChartPainter(points: points, monthLabels: monthLabels),
+            painter: _EvolutionChartPainter(
+              points: points,
+              monthLabels: monthLabels,
+            ),
           ),
         ),
       ],
@@ -117,14 +120,20 @@ class _EvolutionChartPainter extends CustomPainter {
         maxValue,
         math.max(
           point.incomeCents.toDouble(),
-          math.max(point.expenseCents.toDouble(), point.balanceCents.toDouble()),
+          math.max(
+            point.expenseCents.toDouble(),
+            point.balanceCents.toDouble(),
+          ),
         ),
       );
       minValue = math.min(
         minValue,
         math.min(
           point.incomeCents.toDouble(),
-          math.min(point.expenseCents.toDouble(), point.balanceCents.toDouble()),
+          math.min(
+            point.expenseCents.toDouble(),
+            point.balanceCents.toDouble(),
+          ),
         ),
       );
     }
@@ -157,7 +166,11 @@ class _EvolutionChartPainter extends CustomPainter {
       if (y < _top || y > size.height - _bottom) {
         continue;
       }
-      canvas.drawLine(Offset(_left, y), Offset(_left + chartWidth, y), gridPaint);
+      canvas.drawLine(
+        Offset(_left, y),
+        Offset(_left + chartWidth, y),
+        gridPaint,
+      );
     }
 
     // Zero baseline slightly stronger.
@@ -173,7 +186,8 @@ class _EvolutionChartPainter extends CustomPainter {
     }
 
     // Area fill under the balance line, from the line down to the zero line.
-    final areaPath = Path()..moveTo(xFor(0), yFor(points[0].balanceCents.toDouble()));
+    final areaPath = Path()
+      ..moveTo(xFor(0), yFor(points[0].balanceCents.toDouble()));
     for (var i = 1; i < points.length; i++) {
       areaPath.lineTo(xFor(i), yFor(points[i].balanceCents.toDouble()));
     }
@@ -261,7 +275,10 @@ class _EvolutionChartPainter extends CustomPainter {
         textDirection: TextDirection.ltr,
         maxLines: 1,
       )..layout();
-      final cx = xFor(i).clamp(_left + painter.width / 2, size.width - _right - painter.width / 2);
+      final cx = xFor(i).clamp(
+        _left + painter.width / 2,
+        size.width - _right - painter.width / 2,
+      );
       painter.paint(
         canvas,
         Offset(cx - painter.width / 2, size.height - _bottom + 8),
@@ -288,6 +305,7 @@ class _EvolutionChartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _EvolutionChartPainter oldDelegate) {
-    return oldDelegate.points != points || oldDelegate.monthLabels != monthLabels;
+    return oldDelegate.points != points ||
+        oldDelegate.monthLabels != monthLabels;
   }
 }

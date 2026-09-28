@@ -97,10 +97,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(container.read(equipmentProvider).value, hasLength(1));
-    expect(
-      container.read(equipmentProvider).value!.single.name,
-      'Subwoofer',
-    );
+    expect(container.read(equipmentProvider).value!.single.name, 'Subwoofer');
   });
 
   testWidgets('saves a new equipment with a manually typed barcode', (

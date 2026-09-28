@@ -10,9 +10,8 @@ import 'local_assistant_business_registry.dart';
 ///
 /// Contains no ERP business rules; only registry lookup + handler dispatch.
 class LocalAssistantBusinessGateway implements AssistantBusinessGateway {
-  LocalAssistantBusinessGateway({
-    AssistantBusinessRegistry? registry,
-  }) : _registry = registry ?? LocalAssistantBusinessRegistry.defaults();
+  LocalAssistantBusinessGateway({AssistantBusinessRegistry? registry})
+    : _registry = registry ?? LocalAssistantBusinessRegistry.defaults();
 
   final AssistantBusinessRegistry _registry;
 

@@ -19,16 +19,18 @@ import 'local_assistant_execution_validator.dart';
 ///
 /// Flow: Validator → Confirmation → Report.
 /// Never calls gateways, repositories, or ERP modules.
-class LocalAssistantExecutionDispatcher implements AssistantExecutionDispatcher {
+class LocalAssistantExecutionDispatcher
+    implements AssistantExecutionDispatcher {
   LocalAssistantExecutionDispatcher({
     required AssistantCapabilities capabilities,
     AssistantExecutionValidator? validator,
     AssistantConfirmationEngine? confirmationEngine,
-  })  : _capabilities = capabilities,
-        _validator = validator ??
-            LocalAssistantExecutionValidator(capabilities: capabilities),
-        _confirmation =
-            confirmationEngine ?? const LocalAssistantConfirmationEngine();
+  }) : _capabilities = capabilities,
+       _validator =
+           validator ??
+           LocalAssistantExecutionValidator(capabilities: capabilities),
+       _confirmation =
+           confirmationEngine ?? const LocalAssistantConfirmationEngine();
 
   final AssistantCapabilities _capabilities;
   final AssistantExecutionValidator _validator;
@@ -84,8 +86,8 @@ class LocalAssistantExecutionDispatcher implements AssistantExecutionDispatcher 
             request.context.policy.requireConfirmationForWrites,
       );
 
-      final needsAwait = confirmation ==
-              AssistantConfirmationStatus.requiredMissing ||
+      final needsAwait =
+          confirmation == AssistantConfirmationStatus.requiredMissing ||
           (step.status == AssistantExecutionStatus.awaitingConfirmation &&
               confirmation != AssistantConfirmationStatus.providedValid);
 
@@ -126,14 +128,14 @@ class LocalAssistantExecutionDispatcher implements AssistantExecutionDispatcher 
           stepId: step.id,
           outcome: AssistantExecutionOutcome.simulated,
           message: request.context.mode == AssistantExecutionMode.simulation
-              ? 'Simulado — nenhuma alteração no EventPRO'
-              : 'Dry-run — nenhuma alteração no EventPRO',
+              ? 'Simulado — nenhuma alteração no OPPERAI'
+              : 'Dry-run — nenhuma alteração no OPPERAI',
         ),
       );
     }
 
     warnings.add(
-      'O assistente simulou a execução. Nenhuma alteração foi realizada no EventPRO.',
+      'O assistente simulou a execução. Nenhuma alteração foi realizada no OPPERAI.',
     );
 
     final audit = AssistantExecutionAudit(
@@ -169,7 +171,7 @@ class LocalAssistantExecutionDispatcher implements AssistantExecutionDispatcher 
           '${simulated.length} simulado(s), ${blocked.length} bloqueado(s), '
           '${unavailable.length} indisponível(is), '
           '${awaiting.length} aguardando confirmação. '
-          'Nenhuma alteração foi realizada no EventPRO.',
+          'Nenhuma alteração foi realizada no OPPERAI.',
       eligibleSteps: List.unmodifiable(eligible),
       blockedSteps: List.unmodifiable(blocked),
       unavailableSteps: List.unmodifiable(unavailable),
@@ -205,10 +207,11 @@ class LocalAssistantExecutionDispatcher implements AssistantExecutionDispatcher 
     return AssistantExecutionReport(
       mode: request.context.mode,
       audit: audit,
-      summary: 'Execução rejeitada pela validação. Nenhuma alteração no EventPRO.',
+      summary:
+          'Execução rejeitada pela validação. Nenhuma alteração no OPPERAI.',
       warnings: [
         ...issues,
-        'O assistente simulou a execução. Nenhuma alteração foi realizada no EventPRO.',
+        'O assistente simulou a execução. Nenhuma alteração foi realizada no OPPERAI.',
       ],
       results: [
         for (final step in request.plan.steps)

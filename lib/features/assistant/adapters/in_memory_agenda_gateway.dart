@@ -9,9 +9,8 @@ import '../models/assistant_module_result.dart';
 
 /// In-memory agenda fixture. Always [AssistantModuleDataSource.inMemory].
 class InMemoryAgendaGateway implements AgendaGateway {
-  InMemoryAgendaGateway({
-    List<InMemoryAgendaSlot> seed = const [],
-  }) : _slots = List.unmodifiable(seed);
+  InMemoryAgendaGateway({List<InMemoryAgendaSlot> seed = const []})
+    : _slots = List.unmodifiable(seed);
 
   final List<InMemoryAgendaSlot> _slots;
 
@@ -115,10 +114,7 @@ class InMemoryAgendaGateway implements AgendaGateway {
 }
 
 class InMemoryAgendaSlot {
-  const InMemoryAgendaSlot({
-    required this.date,
-    required this.title,
-  });
+  const InMemoryAgendaSlot({required this.date, required this.title});
 
   /// ISO date `yyyy-MM-dd`.
   final String date;

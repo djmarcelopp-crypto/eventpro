@@ -16,12 +16,13 @@ class LocalAssistantAuditEventFactory implements AssistantAuditEventFactory {
     DateTime Function()? clock,
     String Function()? idFactory,
     AssistantAuditTokenFingerprinter? tokenFingerprinter,
-  })  : _clock = clock ?? DateTime.now,
-        _idFactory = idFactory,
-        _tokenFingerprinter = tokenFingerprinter ??
-            HmacSha256AssistantAuditTokenFingerprinter(
-              keyMaterial: AssistantAuditLocalKeyMaterial.inMemoryEphemeral,
-            );
+  }) : _clock = clock ?? DateTime.now,
+       _idFactory = idFactory,
+       _tokenFingerprinter =
+           tokenFingerprinter ??
+           HmacSha256AssistantAuditTokenFingerprinter(
+             keyMaterial: AssistantAuditLocalKeyMaterial.inMemoryEphemeral,
+           );
 
   final DateTime Function() _clock;
   final String Function()? _idFactory;
@@ -47,24 +48,26 @@ class LocalAssistantAuditEventFactory implements AssistantAuditEventFactory {
     Map<String, String>? extra,
     AssistantAuditWarning? warning,
   }) {
-    final fingerprint =
-        rawToken == null || rawToken.isEmpty ? null : tokenFingerprint(rawToken);
+    final fingerprint = rawToken == null || rawToken.isEmpty
+        ? null
+        : tokenFingerprint(rawToken);
     final safeExtra = _sanitizeExtra(extra);
     return AssistantAuditEvent(
       eventId: AssistantAuditEventId(
-        _idFactory?.call() ?? 'aud-${_clock().millisecondsSinceEpoch}-${++_seq}',
+        _idFactory?.call() ??
+            'aud-${_clock().millisecondsSinceEpoch}-${++_seq}',
       ),
       eventType: eventType,
       timestamp: _clock().toUtc(),
       sessionId: sessionId,
       correlationId: correlationId,
-      actor: actor ??
+      actor:
+          actor ??
           const AssistantAuditActor(
             kind: AssistantAuditActorKind.assistant,
             label: 'assistant',
           ),
-      target: target ??
-          const AssistantAuditTarget(kind: 'transactionCycle'),
+      target: target ?? const AssistantAuditTarget(kind: 'transactionCycle'),
       metadata: AssistantAuditMetadata(
         tokenFingerprint: fingerprint,
         planFingerprint: planFingerprint,
@@ -86,8 +89,7 @@ class LocalAssistantAuditEventFactory implements AssistantAuditEventFactory {
   String correlationIdFor({
     required String sessionId,
     required String tokenFingerprint,
-  }) =>
-      'corr-$sessionId-$tokenFingerprint';
+  }) => 'corr-$sessionId-$tokenFingerprint';
 
   Map<String, String> _sanitizeExtra(Map<String, String>? extra) {
     if (extra == null || extra.isEmpty) return const {};

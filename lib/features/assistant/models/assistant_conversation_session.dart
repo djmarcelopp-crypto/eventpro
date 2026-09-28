@@ -10,8 +10,8 @@ class AssistantConversationSession {
     required this.sessionId,
     DateTime Function()? clock,
     AssistantConversationContext? initialContext,
-  })  : _clock = clock ?? DateTime.now,
-        _context = initialContext ?? AssistantConversationContext.empty;
+  }) : _clock = clock ?? DateTime.now,
+       _context = initialContext ?? AssistantConversationContext.empty;
 
   final String sessionId;
   final DateTime Function() _clock;
@@ -48,19 +48,20 @@ class AssistantConversationSession {
         lastQuoteNumber: detail.displayName.isNotEmpty
             ? detail.displayName
             : detail.attributes['number'],
-        lastClientName: detail.attributes['clientDisplayName'] ??
+        lastClientName:
+            detail.attributes['clientDisplayName'] ??
             _extractClientFilter(query.filters),
         focusedIndex: focusedIndex,
       );
       return;
     }
 
-    final index = focusedIndex ??
+    final index =
+        focusedIndex ??
         (records.isEmpty ? null : (records.length == 1 ? 0 : null));
-    final focused =
-        index != null && index >= 0 && index < records.length
-            ? records[index]
-            : (records.isNotEmpty ? records.first : null);
+    final focused = index != null && index >= 0 && index < records.length
+        ? records[index]
+        : (records.isNotEmpty ? records.first : null);
 
     _context = AssistantConversationContext(
       version: _context.version + 1,
@@ -74,7 +75,8 @@ class AssistantConversationSession {
       lastQuoteNumber: focused?.displayName.isNotEmpty == true
           ? focused!.displayName
           : focused?.attributes['number'] ?? _context.lastQuoteNumber,
-      lastClientName: focused?.attributes['clientDisplayName'] ??
+      lastClientName:
+          focused?.attributes['clientDisplayName'] ??
           _extractClientFilter(query.filters) ??
           _context.lastClientName,
       focusedIndex: index ?? (records.isNotEmpty ? 0 : null),

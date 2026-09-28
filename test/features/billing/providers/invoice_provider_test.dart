@@ -160,17 +160,16 @@ void main() {
 
         // Tela do orçamento aberta, ainda SEM faturas (caso do bug original).
         final events = <int>[];
-        _keepAlive(container, 'quote-1', onData: (data) {
-          events.add(
-            data.value?.length ?? 0,
-          );
-        });
+        _keepAlive(
+          container,
+          'quote-1',
+          onData: (data) {
+            events.add(data.value?.length ?? 0);
+          },
+        );
 
         await container.read(quoteInvoiceProvider('quote-1').future);
-        expect(
-          container.read(quoteInvoiceProvider('quote-1')).value,
-          isEmpty,
-        );
+        expect(container.read(quoteInvoiceProvider('quote-1')).value, isEmpty);
 
         // Criação feita pelo fluxo GLOBAL ("＋ Novo faturamento"), fora do
         // provider quote-escopado — precisa aparecer na hora, sem reabrir.

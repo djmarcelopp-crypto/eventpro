@@ -15,10 +15,7 @@ import 'package:eventpro/features/quotes/widgets/quote_line_items_section.dart';
 
 import '../quotes_test_helpers.dart';
 
-CatalogItem buildPackageCatalogItem({
-  String id = 'pkg-1',
-  bool active = true,
-}) {
+CatalogItem buildPackageCatalogItem({String id = 'pkg-1', bool active = true}) {
   return CatalogItem.fromForm(
     type: CatalogItemType.package,
     name: 'Pacote Festa',
@@ -81,16 +78,23 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('quote_package_badge')), findsOneWidget);
-      expect(find.byKey(const Key('quote_package_summary_line_1')), findsOneWidget);
+      expect(
+        find.byKey(const Key('quote_package_summary_line_1')),
+        findsOneWidget,
+      );
       expect(find.text('1 item incluído'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('quote_package_components_expand')));
+      await tester.tap(
+        find.byKey(const Key('quote_package_components_expand')),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Caixa de som'), findsOneWidget);
       expect(find.text('Qtd. efetiva: 4'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('quote_package_components_collapse')));
+      await tester.tap(
+        find.byKey(const Key('quote_package_components_collapse')),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Qtd. efetiva: 4'), findsNothing);
@@ -142,9 +146,7 @@ void main() {
   });
 
   group('QuoteLineItemsSection package', () {
-    QuoteLineItem buildPackageLine({
-      double quantity = 2,
-    }) {
+    QuoteLineItem buildPackageLine({double quantity = 2}) {
       return QuoteLineItem(
         catalogItemId: 'pkg-1',
         name: 'Pacote Festa',
@@ -175,7 +177,9 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.byKey(const Key('quote_package_components_expand')));
+      await tester.tap(
+        find.byKey(const Key('quote_package_components_expand')),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Qtd. efetiva: 4'), findsOneWidget);

@@ -7,7 +7,7 @@ import '../models/operational_lot_status.dart';
 /// Status chip used across the LOTES OPERACIONAIS screens.
 ///
 /// Colors are a presentation concern (kept out of the domain): the limited
-/// EventPRO palette is reused so every status stays on-brand.
+/// OPPERAI palette is reused so every status stays on-brand.
 Color operationalLotStatusColor(OperationalLotStatus status) {
   return switch (status) {
     OperationalLotStatus.planned => AppColors.secondaryText,

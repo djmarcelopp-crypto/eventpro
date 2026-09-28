@@ -18,11 +18,11 @@ class AssistantAuditMetadata {
   final Map<String, String> extra;
 
   Map<String, Object?> toDeterministicMap() => {
-        'tokenFingerprint': tokenFingerprint,
-        'planFingerprint': planFingerprint,
-        'outcomeCode': outcomeCode,
-        'errorCode': errorCode,
-        'sequence': sequence,
-        'extra': extra,
-      };
+    'tokenFingerprint': tokenFingerprint,
+    'planFingerprint': planFingerprint,
+    'outcomeCode': outcomeCode,
+    'errorCode': errorCode,
+    'sequence': sequence,
+    'extra': extra,
+  };
 }

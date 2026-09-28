@@ -31,17 +31,19 @@ void main() {
       expect(caps.canUseLLM, isFalse);
     });
 
-    test('copyWith can simulate future executors without enabling by default',
-        () {
-      final caps = AssistantCapabilities.localDefaults().copyWith(
-        canExecuteCreateEvent: true,
-        canPlanSearchClient: false,
-      );
-      expect(caps.canExecuteCreateEvent, isTrue);
-      expect(caps.canPlanSearchClient, isFalse);
-      expect(caps.canExecuteCreateQuote, isFalse);
-      expect(caps.anyExecutionEnabled, isTrue);
-    });
+    test(
+      'copyWith can simulate future executors without enabling by default',
+      () {
+        final caps = AssistantCapabilities.localDefaults().copyWith(
+          canExecuteCreateEvent: true,
+          canPlanSearchClient: false,
+        );
+        expect(caps.canExecuteCreateEvent, isTrue);
+        expect(caps.canPlanSearchClient, isFalse);
+        expect(caps.canExecuteCreateQuote, isFalse);
+        expect(caps.anyExecutionEnabled, isTrue);
+      },
+    );
 
     test('localReadIntegration enables only in-memory read executors', () {
       final caps = AssistantCapabilities.localReadIntegration();
@@ -55,44 +57,53 @@ void main() {
       expect(caps.claimsErpIntegration, isFalse);
     });
 
-    test('canPlayLocalPhotoAttach default false; localPlayUi on; factory off',
-        () {
-      expect(const AssistantCapabilities().canPlayLocalPhotoAttach, isFalse);
-      expect(
-        AssistantCapabilities.localPlayLocalPhotoAttach().canPlayLocalPhotoAttach,
-        isFalse,
-      );
-      final ui = AssistantCapabilities.localPlayUi();
-      expect(ui.canPlayLocalPhotoAttach, isTrue);
-      final copied = ui.copyWith(canPlayLocalPhotoAttach: false);
-      expect(copied.canPlayLocalPhotoAttach, isFalse);
-      expect(copied == ui, isFalse);
-      expect(copied.hashCode, isNot(ui.hashCode));
-      final same = AssistantCapabilities.localPlayUi();
-      expect(same, ui);
-      expect(same.hashCode, ui.hashCode);
-    });
+    test(
+      'canPlayLocalPhotoAttach default false; localPlayUi on; factory off',
+      () {
+        expect(const AssistantCapabilities().canPlayLocalPhotoAttach, isFalse);
+        expect(
+          AssistantCapabilities.localPlayLocalPhotoAttach()
+              .canPlayLocalPhotoAttach,
+          isFalse,
+        );
+        final ui = AssistantCapabilities.localPlayUi();
+        expect(ui.canPlayLocalPhotoAttach, isTrue);
+        final copied = ui.copyWith(canPlayLocalPhotoAttach: false);
+        expect(copied.canPlayLocalPhotoAttach, isFalse);
+        expect(copied == ui, isFalse);
+        expect(copied.hashCode, isNot(ui.hashCode));
+        final same = AssistantCapabilities.localPlayUi();
+        expect(same, ui);
+        expect(same.hashCode, ui.hashCode);
+      },
+    );
 
-    test('canPlayLocalSpeechInput default false; localPlayUi on; factory off',
-        () {
-      expect(const AssistantCapabilities().canPlayLocalSpeechInput, isFalse);
-      expect(
-        AssistantCapabilities.localPlayLocalSpeechInput().canPlayLocalSpeechInput,
-        isFalse,
-      );
-      final ui = AssistantCapabilities.localPlayUi();
-      expect(ui.canPlayLocalSpeechInput, isTrue);
-      final copied = ui.copyWith(canPlayLocalSpeechInput: false);
-      expect(copied.canPlayLocalSpeechInput, isFalse);
-      expect(copied == ui, isFalse);
-      expect(copied.hashCode, isNot(ui.hashCode));
-      final same = AssistantCapabilities.localPlayUi();
-      expect(same, ui);
-      expect(same.hashCode, ui.hashCode);
-    });
+    test(
+      'canPlayLocalSpeechInput default false; localPlayUi on; factory off',
+      () {
+        expect(const AssistantCapabilities().canPlayLocalSpeechInput, isFalse);
+        expect(
+          AssistantCapabilities.localPlayLocalSpeechInput()
+              .canPlayLocalSpeechInput,
+          isFalse,
+        );
+        final ui = AssistantCapabilities.localPlayUi();
+        expect(ui.canPlayLocalSpeechInput, isTrue);
+        final copied = ui.copyWith(canPlayLocalSpeechInput: false);
+        expect(copied.canPlayLocalSpeechInput, isFalse);
+        expect(copied == ui, isFalse);
+        expect(copied.hashCode, isNot(ui.hashCode));
+        final same = AssistantCapabilities.localPlayUi();
+        expect(same, ui);
+        expect(same.hashCode, ui.hashCode);
+      },
+    );
 
     test('canPlayModelOutputIntegrity default false; localPlayUi on', () {
-      expect(const AssistantCapabilities().canPlayModelOutputIntegrity, isFalse);
+      expect(
+        const AssistantCapabilities().canPlayModelOutputIntegrity,
+        isFalse,
+      );
       expect(
         const AssistantCapabilities().canPlayModelOutputIntegrityDebug,
         isFalse,
@@ -102,7 +113,9 @@ void main() {
       expect(ui.canPlayModelOutputIntegrityDebug, isFalse);
       final demo = AssistantCapabilities.localPlayUi(demoFriendly: true);
       expect(demo.canPlayModelOutputIntegrityDebug, isTrue);
-      final off = AssistantCapabilities.localPlayUi(enableCognitivePanels: false);
+      final off = AssistantCapabilities.localPlayUi(
+        enableCognitivePanels: false,
+      );
       expect(off.canPlayModelOutputIntegrity, isFalse);
       final copied = ui.copyWith(canPlayModelOutputIntegrity: false);
       expect(copied.canPlayModelOutputIntegrity, isFalse);

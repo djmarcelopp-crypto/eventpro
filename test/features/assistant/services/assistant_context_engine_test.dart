@@ -72,7 +72,10 @@ void main() {
       expect(ctx.normalizedInputText, 'buscar cliente');
       expect(ctx.commandIds, ['cmd.search_client']);
       expect(ctx.executionPlanId, 'plan-1');
-      expect(ctx.traceHints.any((h) => h.startsWith('conversationId:')), isTrue);
+      expect(
+        ctx.traceHints.any((h) => h.startsWith('conversationId:')),
+        isTrue,
+      );
     });
   });
 

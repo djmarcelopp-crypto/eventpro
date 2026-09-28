@@ -16,8 +16,7 @@ class AssistantWorkflowExecutionState {
   final List<AssistantWorkflowWarning> warnings;
   final bool interrupted;
 
-  int get completedStepCount =>
-      stepResults.where((r) => r.success).length;
+  int get completedStepCount => stepResults.where((r) => r.success).length;
 
   AssistantWorkflowExecutionState appendResult(
     AssistantWorkflowStepResult result,
@@ -34,7 +33,9 @@ class AssistantWorkflowExecutionState {
     );
   }
 
-  AssistantWorkflowExecutionState withWarning(AssistantWorkflowWarning warning) {
+  AssistantWorkflowExecutionState withWarning(
+    AssistantWorkflowWarning warning,
+  ) {
     return AssistantWorkflowExecutionState(
       context: context,
       stepResults: stepResults,
@@ -53,11 +54,10 @@ class AssistantWorkflowExecutionState {
   }
 
   Map<String, Object?> toDeterministicMap() => {
-        'interrupted': interrupted,
-        'completedStepCount': completedStepCount,
-        'context': context.toDeterministicMap(),
-        'stepResults':
-            stepResults.map((r) => r.toDeterministicMap()).toList(),
-        'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
-      };
+    'interrupted': interrupted,
+    'completedStepCount': completedStepCount,
+    'context': context.toDeterministicMap(),
+    'stepResults': stepResults.map((r) => r.toDeterministicMap()).toList(),
+    'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
+  };
 }

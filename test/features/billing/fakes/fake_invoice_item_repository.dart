@@ -3,7 +3,7 @@ import 'package:eventpro/features/billing/models/invoice_item.dart';
 
 class FakeInvoiceItemRepository implements InvoiceItemRepository {
   FakeInvoiceItemRepository({List<InvoiceItem>? initialItems})
-      : _items = List<InvoiceItem>.from(initialItems ?? const []);
+    : _items = List<InvoiceItem>.from(initialItems ?? const []);
 
   final List<InvoiceItem> _items;
   var shouldFailOnNextOperation = false;
@@ -23,8 +23,9 @@ class FakeInvoiceItemRepository implements InvoiceItemRepository {
 
   @override
   Future<List<InvoiceItem>> listByInvoiceId(String invoiceId) async {
-    final matches =
-        _items.where((item) => item.invoiceId == invoiceId).toList();
+    final matches = _items
+        .where((item) => item.invoiceId == invoiceId)
+        .toList();
     return List.unmodifiable(matches);
   }
 

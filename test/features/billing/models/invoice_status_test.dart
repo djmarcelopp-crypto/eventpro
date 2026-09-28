@@ -9,6 +9,7 @@ void main() {
         InvoiceStatus.issued,
         InvoiceStatus.paid,
         InvoiceStatus.cancelled,
+        InvoiceStatus.reversed,
       ]);
     });
 

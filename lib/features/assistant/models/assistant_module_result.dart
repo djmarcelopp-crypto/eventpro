@@ -57,8 +57,7 @@ class AssistantModuleResult {
       dataSource: dataSource ?? this.dataSource,
       found: found ?? this.found,
       summary: summary ?? this.summary,
-      displayName:
-          clearDisplayName ? null : (displayName ?? this.displayName),
+      displayName: clearDisplayName ? null : (displayName ?? this.displayName),
       identifier: clearIdentifier ? null : (identifier ?? this.identifier),
       confidence: clearConfidence ? null : (confidence ?? this.confidence),
       metadata: metadata ?? this.metadata,
@@ -82,16 +81,16 @@ class AssistantModuleResult {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        capability,
-        dataSource,
-        found,
-        summary,
-        displayName,
-        identifier,
-        confidence,
-        Object.hashAll(metadata.entries),
-      );
+    id,
+    capability,
+    dataSource,
+    found,
+    summary,
+    displayName,
+    identifier,
+    confidence,
+    Object.hashAll(metadata.entries),
+  );
 
   static bool _mapEquals(Map<String, Object?> a, Map<String, Object?> b) {
     if (identical(a, b)) return true;

@@ -1,10 +1,8 @@
 /// Injectable elapsed-time helper for deterministic write observability.
 class AssistantWriteTimer {
-  AssistantWriteTimer({
-    DateTime Function()? clock,
-    DateTime? startedAt,
-  })  : _clock = clock ?? DateTime.now,
-        _startedAt = startedAt ?? (clock ?? DateTime.now)();
+  AssistantWriteTimer({DateTime Function()? clock, DateTime? startedAt})
+    : _clock = clock ?? DateTime.now,
+      _startedAt = startedAt ?? (clock ?? DateTime.now)();
 
   final DateTime Function() _clock;
   final DateTime _startedAt;

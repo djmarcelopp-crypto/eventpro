@@ -30,9 +30,9 @@ class Quote {
     required this.createdAt,
     required this.updatedAt,
     this.approvedAt,
-  })  : items = List.unmodifiable(items),
-        statusHistory = List.unmodifiable(statusHistory),
-        revisionChanges = List.unmodifiable(revisionChanges);
+  }) : items = List.unmodifiable(items),
+       statusHistory = List.unmodifiable(statusHistory),
+       revisionChanges = List.unmodifiable(revisionChanges);
 
   final String id;
   final String number;
@@ -114,15 +114,17 @@ class Quote {
       statusHistory: statusHistory ?? this.statusHistory,
       validUntil: clearValidUntil ? null : (validUntil ?? this.validUntil),
       notes: clearNotes ? null : (notes ?? this.notes),
-      internalNotes:
-          clearInternalNotes ? null : (internalNotes ?? this.internalNotes),
+      internalNotes: clearInternalNotes
+          ? null
+          : (internalNotes ?? this.internalNotes),
       companySnapshot: companySnapshot ?? this.companySnapshot,
       revision: revision ?? this.revision,
       responsibleName: clearResponsibleName
           ? null
           : (responsibleName ?? this.responsibleName),
-      paymentTerms:
-          clearPaymentTerms ? null : (paymentTerms ?? this.paymentTerms),
+      paymentTerms: clearPaymentTerms
+          ? null
+          : (paymentTerms ?? this.paymentTerms),
       revisionChanges: revisionChanges ?? this.revisionChanges,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,

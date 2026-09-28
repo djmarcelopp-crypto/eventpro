@@ -53,8 +53,7 @@ class AssistantWorkflowExecutionPlan {
     required AssistantWorkflowDefinition definition,
     required String requestId,
     required DateTime generatedAt,
-    List<AssistantBusinessCapabilityResolution> resolvedCapabilities =
-        const [],
+    List<AssistantBusinessCapabilityResolution> resolvedCapabilities = const [],
     List<CapabilityExecutionNode> executionNodes = const [],
     List<AssistantBusinessCommandResolution> resolvedCommands = const [],
     List<CommandExecutionNode> commandExecutionNodes = const [],
@@ -98,19 +97,23 @@ class AssistantWorkflowExecutionPlan {
   }
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id.value,
-        'requestId': requestId,
-        'definitionId': definitionId,
-        'label': label,
-        'steps': steps.map((s) => s.toDeterministicMap()).toList(),
-        'metadata': metadata.toDeterministicMap(),
-        'resolvedCapabilities':
-            resolvedCapabilities.map((r) => r.toDeterministicMap()).toList(),
-        'executionNodes':
-            executionNodes.map((n) => n.toDeterministicMap()).toList(),
-        'resolvedCommands':
-            resolvedCommands.map((r) => r.toDeterministicMap()).toList(),
-        'commandExecutionNodes':
-            commandExecutionNodes.map((n) => n.toDeterministicMap()).toList(),
-      };
+    'id': id.value,
+    'requestId': requestId,
+    'definitionId': definitionId,
+    'label': label,
+    'steps': steps.map((s) => s.toDeterministicMap()).toList(),
+    'metadata': metadata.toDeterministicMap(),
+    'resolvedCapabilities': resolvedCapabilities
+        .map((r) => r.toDeterministicMap())
+        .toList(),
+    'executionNodes': executionNodes
+        .map((n) => n.toDeterministicMap())
+        .toList(),
+    'resolvedCommands': resolvedCommands
+        .map((r) => r.toDeterministicMap())
+        .toList(),
+    'commandExecutionNodes': commandExecutionNodes
+        .map((n) => n.toDeterministicMap())
+        .toList(),
+  };
 }

@@ -36,13 +36,13 @@ class CapabilityExecutionNode {
   bool get ready => status.isReady;
 
   Map<String, Object?> toDeterministicMap() => {
-        'index': index,
-        'capabilityId': capabilityId.toDeterministicMap(),
-        'version': version?.toDeterministicMap(),
-        'category': category?.name,
-        'status': status.name,
-        'operationCode': operationCode,
-        'stepId': stepId,
-        'resolution': resolution.toDeterministicMap(),
-      };
+    'index': index,
+    'capabilityId': capabilityId.toDeterministicMap(),
+    'version': version?.toDeterministicMap(),
+    'category': category?.name,
+    'status': status.name,
+    'operationCode': operationCode,
+    'stepId': stepId,
+    'resolution': resolution.toDeterministicMap(),
+  };
 }

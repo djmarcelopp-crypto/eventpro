@@ -46,10 +46,7 @@ class QuoteLineEditor extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (compact)
-                _buildCompactHeader()
-              else
-                _buildWideHeader(),
+              if (compact) _buildCompactHeader() else _buildWideHeader(),
               if (catalogWarning != null) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -132,10 +129,7 @@ class QuoteLineEditor extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Total da linha',
-                      style: AppTextStyles.bodyMedium,
-                    ),
+                    Text('Total da linha', style: AppTextStyles.bodyMedium),
                     const SizedBox(height: 4),
                     Text(
                       QuoteMoneyDisplay.format(calculation.lineTotalCents),
@@ -148,10 +142,7 @@ class QuoteLineEditor extends StatelessWidget {
               else
                 Row(
                   children: [
-                    Text(
-                      'Total da linha',
-                      style: AppTextStyles.bodyMedium,
-                    ),
+                    Text('Total da linha', style: AppTextStyles.bodyMedium),
                     const Spacer(),
                     Text(
                       QuoteMoneyDisplay.format(calculation.lineTotalCents),
@@ -184,10 +175,7 @@ class QuoteLineEditor extends StatelessWidget {
           key: Key('quote_line_remove_${draft.draftId}'),
           tooltip: 'Remover item',
           onPressed: onRemove,
-          icon: const Icon(
-            Icons.delete_outline,
-            color: AppColors.error,
-          ),
+          icon: const Icon(Icons.delete_outline, color: AppColors.error),
         ),
       ],
     );
@@ -203,10 +191,7 @@ class QuoteLineEditor extends StatelessWidget {
             key: Key('quote_line_remove_${draft.draftId}'),
             tooltip: 'Remover item',
             onPressed: onRemove,
-            icon: const Icon(
-              Icons.delete_outline,
-              color: AppColors.error,
-            ),
+            icon: const Icon(Icons.delete_outline, color: AppColors.error),
           ),
         ),
         _buildHeaderContent(),
@@ -233,10 +218,7 @@ class QuoteLineEditor extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        Text(
-          draft.unit,
-          style: AppTextStyles.bodyMedium,
-        ),
+        Text(draft.unit, style: AppTextStyles.bodyMedium),
         if (draft.isPackageLine) ...[
           const SizedBox(height: 4),
           Text(

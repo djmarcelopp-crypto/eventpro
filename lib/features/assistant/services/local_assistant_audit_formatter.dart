@@ -8,13 +8,11 @@ class LocalAssistantAuditFormatter implements AssistantAuditFormatter {
 
   @override
   AssistantAuditPresentation format(AssistantAuditResult result) {
-    final nl = result.summary ??
+    final nl =
+        result.summary ??
         (result.events.isEmpty
             ? 'Nenhum evento de auditoria encontrado.'
             : 'Auditoria: ${result.returnedCount} evento(s).');
-    return AssistantAuditPresentation.fromResult(
-      result,
-      naturalLanguage: nl,
-    );
+    return AssistantAuditPresentation.fromResult(result, naturalLanguage: nl);
   }
 }

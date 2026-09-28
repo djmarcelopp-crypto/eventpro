@@ -60,6 +60,23 @@ class ContractNotifier extends AsyncNotifier<List<Contract>> {
     return result;
   }
 
+  /// Exclui um contrato descartável (draft/generated/cancelled) respeitando os
+  /// gates de negócio do [ContractService.delete]. Ao excluir, atualiza a
+  /// lista local e invalida qualquer lista quote-scoped dependente.
+  Future<ContractOperationResult> deleteContract(String id) async {
+    final result = await _service.delete(id);
+    if (result.isDeleted) {
+      final current = state.value ?? const <Contract>[];
+      state = AsyncValue.data(
+        List.unmodifiable([
+          for (final item in current)
+            if (item.id != id) item,
+        ]),
+      );
+    }
+    return result;
+  }
+
   Future<ContractOperationResult> markSent(String id) async {
     final result = await _workflow.markSent(id);
     if (result.isSuccess && result.contract != null) {

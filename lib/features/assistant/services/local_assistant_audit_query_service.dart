@@ -6,9 +6,8 @@ import '../domain/audit/assistant_audit_warning.dart';
 
 /// Applies filters + mandatory limit and returns an immutable result.
 class LocalAssistantAuditQueryService implements AssistantAuditQueryService {
-  LocalAssistantAuditQueryService({
-    required AssistantAuditGateway gateway,
-  }) : _gateway = gateway;
+  LocalAssistantAuditQueryService({required AssistantAuditGateway gateway})
+    : _gateway = gateway;
 
   final AssistantAuditGateway _gateway;
 
@@ -49,7 +48,7 @@ class LocalAssistantAuditQueryService implements AssistantAuditQueryService {
       summary: events.isEmpty
           ? 'Nenhum evento de auditoria encontrado.'
           : 'Encontrados ${events.length} evento(s) de auditoria '
-              '(total correspondente: $totalMatched).',
+                '(total correspondente: $totalMatched).',
       valid: true,
     );
   }

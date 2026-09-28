@@ -29,18 +29,17 @@ class AssistantInsightResult {
   final bool valid;
   final String? failureMessage;
 
-  bool get isEmpty =>
-      insights.isEmpty && metrics.isEmpty && dimensions.isEmpty;
+  bool get isEmpty => insights.isEmpty && metrics.isEmpty && dimensions.isEmpty;
 
   Map<String, Object?> toDeterministicMap() => {
-        'requestId': requestId,
-        'valid': valid,
-        'failureMessage': failureMessage,
-        'summary': summary?.toDeterministicMap(),
-        'insights': insights.map((i) => i.toDeterministicMap()).toList(),
-        'metrics': metrics.map((m) => m.toDeterministicMap()).toList(),
-        'dimensions': dimensions.map((d) => d.toDeterministicMap()).toList(),
-        'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
-        'metadata': metadata.toDeterministicMap(),
-      };
+    'requestId': requestId,
+    'valid': valid,
+    'failureMessage': failureMessage,
+    'summary': summary?.toDeterministicMap(),
+    'insights': insights.map((i) => i.toDeterministicMap()).toList(),
+    'metrics': metrics.map((m) => m.toDeterministicMap()).toList(),
+    'dimensions': dimensions.map((d) => d.toDeterministicMap()).toList(),
+    'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
+    'metadata': metadata.toDeterministicMap(),
+  };
 }

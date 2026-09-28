@@ -1,7 +1,7 @@
 import 'assistant_context.dart';
 import 'assistant_input_origin.dart';
 
-/// Immutable intake payload for the Assistente EventPRO.
+/// Immutable intake payload for the Assistente OPPERAI.
 class AssistantRequest {
   const AssistantRequest({
     required this.id,
@@ -56,13 +56,6 @@ class AssistantRequest {
   }
 
   @override
-  int get hashCode => Object.hash(
-        id,
-        rawText,
-        locale,
-        timezone,
-        timestamp,
-        origin,
-        context,
-      );
+  int get hashCode =>
+      Object.hash(id, rawText, locale, timezone, timestamp, origin, context);
 }

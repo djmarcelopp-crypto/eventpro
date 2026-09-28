@@ -46,10 +46,7 @@ void main() {
     });
 
     test('usa fallback quando número sanitizado fica vazio', () {
-      expect(
-        QuotePdfFilenameBuilder.build('///'),
-        'orcamento_orcamento.pdf',
-      );
+      expect(QuotePdfFilenameBuilder.build('///'), 'orcamento_orcamento.pdf');
     });
 
     test('usa fallback padrão quando nome do evento está em branco', () {

@@ -98,10 +98,7 @@ class _CompactTypeDropdown extends StatelessWidget {
           DropdownMenuItem(
             value: type,
             enabled: !disabledTypes.contains(type),
-            child: Text(
-              type.label,
-              style: AppTextStyles.bodyMedium,
-            ),
+            child: Text(type.label, style: AppTextStyles.bodyMedium),
           ),
       ],
       onChanged: (value) {

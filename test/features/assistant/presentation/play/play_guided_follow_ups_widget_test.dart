@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:eventpro/features/assistant/domain/play_conversation/play_conversation.dart';
 import 'package:eventpro/features/assistant/domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import 'package:eventpro/features/assistant/domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import 'package:eventpro/features/assistant/models/assistant_intent_type.dart';
@@ -469,7 +470,7 @@ void main() {
         ),
       );
       expect(
-        find.text(PlayConversationController.emptyGreeting),
+        find.textContaining(PlaySocialReplyComposer.selfIntroduction),
         findsOneWidget,
       );
     });

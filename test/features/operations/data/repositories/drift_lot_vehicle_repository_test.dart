@@ -17,9 +17,7 @@ void main() {
     final stamp = DateTime(2026, 7, 1, 9);
 
     setUp(() async {
-      tempDir = await Directory.systemTemp.createTemp(
-        'lot_vehicle_repo_test_',
-      );
+      tempDir = await Directory.systemTemp.createTemp('lot_vehicle_repo_test_');
       dbFile = File('${tempDir.path}/eventpro.sqlite');
       database = AppDatabase.forTesting(dbFile);
       repository = DriftLotVehicleRepository(database);
@@ -81,9 +79,9 @@ void main() {
         ),
       );
 
-      await (database.delete(database.operationalLots)
-            ..where((row) => row.id.equals('lot-1')))
-          .go();
+      await (database.delete(
+        database.operationalLots,
+      )..where((row) => row.id.equals('lot-1'))).go();
 
       expect(await repository.listByLotId('lot-1'), isEmpty);
     });
@@ -101,9 +99,9 @@ void main() {
       );
 
       await expectLater(
-        (database.delete(database.vehicles)
-              ..where((row) => row.id.equals('veh-1')))
-            .go(),
+        (database.delete(
+          database.vehicles,
+        )..where((row) => row.id.equals('veh-1'))).go(),
         throwsA(anything),
       );
     });
@@ -121,9 +119,9 @@ void main() {
         ),
       );
 
-      await (database.delete(database.teamMembers)
-            ..where((row) => row.id.equals('member-2')))
-          .go();
+      await (database.delete(
+        database.teamMembers,
+      )..where((row) => row.id.equals('member-2'))).go();
 
       final persisted = await repository.findById('lv-1');
       expect(persisted?.driverTeamMemberId, isNull);

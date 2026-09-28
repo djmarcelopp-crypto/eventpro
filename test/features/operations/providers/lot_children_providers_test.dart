@@ -40,11 +40,16 @@ void main() {
       buildLotEquipmentItem(id: 'lei-1', lotId: 'lot-1'),
     );
 
-    final items = await container.read(lotEquipmentItemsProvider('lot-1').future);
+    final items = await container.read(
+      lotEquipmentItemsProvider('lot-1').future,
+    );
 
     expect(items, hasLength(1));
     expect(items.first.equipmentName, 'Caixa de Som');
-    expect(container.read(lotEquipmentItemsProvider('lot-9')), isA<AsyncValue>());
+    expect(
+      container.read(lotEquipmentItemsProvider('lot-9')),
+      isA<AsyncValue>(),
+    );
   });
 
   test('carrega equipe do lote', () async {
@@ -60,9 +65,7 @@ void main() {
   });
 
   test('carrega veículos do lote', () async {
-    lotVehicleRepository.insert(
-      buildLotVehicle(id: 'lv-1', lotId: 'lot-1'),
-    );
+    lotVehicleRepository.insert(buildLotVehicle(id: 'lv-1', lotId: 'lot-1'));
 
     final items = await container.read(lotVehiclesProvider('lot-1').future);
 
@@ -75,7 +78,9 @@ void main() {
       buildLotChecklistItem(id: 'lci-1', lotId: 'lot-1'),
     );
 
-    final items = await container.read(lotChecklistItemsProvider('lot-1').future);
+    final items = await container.read(
+      lotChecklistItemsProvider('lot-1').future,
+    );
 
     expect(items, hasLength(1));
     expect(items.first.title, 'Documentação do evento conferida');

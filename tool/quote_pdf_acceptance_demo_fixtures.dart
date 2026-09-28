@@ -34,7 +34,7 @@ List<QuoteLineItem> buildAcceptanceDemoItems({int count = 4}) {
         name: 'Item demonstrativo $i',
         description: count > 4
             ? 'Descrição extensa do item $i com especificações técnicas, '
-                'montagem, operação e observações para validar quebra de página.'
+                  'montagem, operação e observações para validar quebra de página.'
             : 'Descrição resumida do item $i para revisão visual.',
         unit: 'Unidade',
         quantity: i % 2 == 0 ? 2 : 1,
@@ -80,7 +80,9 @@ QuoteCompanySnapshot buildAcceptanceDemoCompanySnapshot({
     ),
     legalRepresentative: withRepresentative
         ? QuoteCompanyLegalRepresentative(
-            fullName: longNames ? _longRepresentativeName : _demoRepresentativeName,
+            fullName: longNames
+                ? _longRepresentativeName
+                : _demoRepresentativeName,
             cpfDigits: _demoRepresentativeCpf,
             role: _demoRepresentativeRole,
           )
@@ -142,9 +144,8 @@ Quote _buildAcceptanceDemoQuote({
   bool longCompanyNames = false,
 }) {
   final subtotalCents = computeAcceptanceDemoSubtotal(items);
-  final totalCents = subtotalCents -
-      acceptanceDemoDiscountCents +
-      acceptanceDemoFreightCents;
+  final totalCents =
+      subtotalCents - acceptanceDemoDiscountCents + acceptanceDemoFreightCents;
 
   return Quote(
     id: 'demo-acceptance-${status.name}',

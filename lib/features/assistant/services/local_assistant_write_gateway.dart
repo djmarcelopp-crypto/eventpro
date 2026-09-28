@@ -7,9 +7,8 @@ import '../models/assistant_write_failure_code.dart';
 
 /// Local write gateway — routes to a registered quote-draft adapter only.
 class LocalAssistantWriteGateway implements AssistantWriteGateway {
-  const LocalAssistantWriteGateway({
-    AssistantWriteAdapter? quoteDraftAdapter,
-  }) : _quoteDraftAdapter = quoteDraftAdapter;
+  const LocalAssistantWriteGateway({AssistantWriteAdapter? quoteDraftAdapter})
+    : _quoteDraftAdapter = quoteDraftAdapter;
 
   final AssistantWriteAdapter? _quoteDraftAdapter;
 
@@ -17,8 +16,7 @@ class LocalAssistantWriteGateway implements AssistantWriteGateway {
   AssistantWriteAdapter? get quoteDraftAdapter => _quoteDraftAdapter;
 
   @override
-  bool get isAvailable =>
-      _quoteDraftAdapter != null;
+  bool get isAvailable => _quoteDraftAdapter != null;
 
   @override
   Future<AssistantWriteAdapterResult> execute(
@@ -43,8 +41,6 @@ class LocalAssistantWriteGateway implements AssistantWriteGateway {
         ),
       );
     }
-    return adapter.execute(
-      transaction.copyWith(adapterName: adapter.name),
-    );
+    return adapter.execute(transaction.copyWith(adapterName: adapter.name));
   }
 }

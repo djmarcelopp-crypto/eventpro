@@ -48,11 +48,10 @@ class FinancialEntryService {
     }
 
     final now = _clock();
-    final normalized = _normalizeStatus(draft, now: now).copyWith(
-      id: _uuid.v7(),
-      createdAt: now,
-      updatedAt: now,
-    );
+    final normalized = _normalizeStatus(
+      draft,
+      now: now,
+    ).copyWith(id: _uuid.v7(), createdAt: now, updatedAt: now);
 
     try {
       await _entryRepository.insert(normalized);
@@ -82,11 +81,10 @@ class FinancialEntryService {
     }
 
     final now = _clock();
-    final normalized = _normalizeStatus(entry, now: now).copyWith(
-      id: existing.id,
-      createdAt: existing.createdAt,
-      updatedAt: now,
-    );
+    final normalized = _normalizeStatus(
+      entry,
+      now: now,
+    ).copyWith(id: existing.id, createdAt: existing.createdAt, updatedAt: now);
 
     try {
       await _entryRepository.update(normalized);

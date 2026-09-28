@@ -11,8 +11,8 @@ class LocalAssistantActionGateway implements AssistantActionGateway {
   LocalAssistantActionGateway({
     AssistantActionAdapter? adapter,
     DateTime Function()? clock,
-  })  : _adapter = adapter ?? LocalAssistantActionAdapter(clock: clock),
-        _clock = clock ?? DateTime.now;
+  }) : _adapter = adapter ?? LocalAssistantActionAdapter(clock: clock),
+       _clock = clock ?? DateTime.now;
 
   final AssistantActionAdapter _adapter;
   final DateTime Function() _clock;

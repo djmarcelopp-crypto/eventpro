@@ -191,13 +191,15 @@ int resolveSpeechInsertionOffset({
   final left = original.substring(0, o);
   final right = original.substring(o);
   final mid = insert;
-  final leftJoin = left.isNotEmpty &&
+  final leftJoin =
+      left.isNotEmpty &&
           !left.endsWith(' ') &&
           mid.isNotEmpty &&
           !mid.startsWith(' ')
       ? ' '
       : '';
-  final rightJoin = right.isNotEmpty &&
+  final rightJoin =
+      right.isNotEmpty &&
           !right.startsWith(' ') &&
           mid.isNotEmpty &&
           !mid.endsWith(' ')

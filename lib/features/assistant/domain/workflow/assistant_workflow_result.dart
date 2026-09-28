@@ -37,16 +37,15 @@ class AssistantWorkflowResult {
   List<AssistantWorkflowStepResult> get stepResults => stepOutcomes;
 
   Map<String, Object?> toDeterministicMap() => {
-        'requestId': requestId,
-        'workflowId': workflowId,
-        'valid': valid,
-        'completed': completed,
-        'interrupted': interrupted,
-        'summary': summary,
-        'context': context.toDeterministicMap(),
-        'stepOutcomes':
-            stepOutcomes.map((o) => o.toDeterministicMap()).toList(),
-        'metadata': metadata.toDeterministicMap(),
-        'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
-      };
+    'requestId': requestId,
+    'workflowId': workflowId,
+    'valid': valid,
+    'completed': completed,
+    'interrupted': interrupted,
+    'summary': summary,
+    'context': context.toDeterministicMap(),
+    'stepOutcomes': stepOutcomes.map((o) => o.toDeterministicMap()).toList(),
+    'metadata': metadata.toDeterministicMap(),
+    'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
+  };
 }

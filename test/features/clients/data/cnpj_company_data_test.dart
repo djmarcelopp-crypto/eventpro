@@ -53,16 +53,19 @@ void main() {
       expect(data.street, 'AVENIDA PAULISTA');
     });
 
-    test('prioriza celular válido para WhatsApp e mantém telefone principal', () {
-      final data = CnpjCompanyData.fromJson({
-        'razao_social': 'Empresa Exemplo LTDA',
-        'ddd_telefone_1': '1133334444',
-        'ddd_telefone_2': '11987654321',
-      });
+    test(
+      'prioriza celular válido para WhatsApp e mantém telefone principal',
+      () {
+        final data = CnpjCompanyData.fromJson({
+          'razao_social': 'Empresa Exemplo LTDA',
+          'ddd_telefone_1': '1133334444',
+          'ddd_telefone_2': '11987654321',
+        });
 
-      expect(data.phoneDigits, '1133334444');
-      expect(data.whatsAppDigits, '5511987654321');
-    });
+        expect(data.phoneDigits, '1133334444');
+        expect(data.whatsAppDigits, '5511987654321');
+      },
+    );
 
     test('aceita campos numéricos retornados pela API', () {
       final data = CnpjCompanyData.fromJson({

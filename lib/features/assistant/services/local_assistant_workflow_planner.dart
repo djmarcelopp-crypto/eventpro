@@ -37,19 +37,23 @@ class LocalAssistantWorkflowPlanner implements AssistantWorkflowPlanner {
     AssistantBusinessCommandRegistry? commandRegistry,
     AssistantBusinessCommandResolver? commandResolver,
   }) {
-    final capabilities = capabilityRegistry ??
+    final capabilities =
+        capabilityRegistry ??
         LocalAssistantBusinessCapabilityRegistry.defaults();
     final commands =
         commandRegistry ?? LocalAssistantBusinessCommandRegistry.defaults();
     return LocalAssistantWorkflowPlanner._(
       clock: clock ?? DateTime.now,
-      definitions: definitionRegistry ??
+      definitions:
+          definitionRegistry ??
           LocalAssistantWorkflowDefinitionRegistry.defaults(),
       capabilities: capabilities,
-      capabilityResolver: capabilityResolver ??
+      capabilityResolver:
+          capabilityResolver ??
           LocalAssistantBusinessCapabilityResolver(registry: capabilities),
       commands: commands,
-      commandResolver: commandResolver ??
+      commandResolver:
+          commandResolver ??
           LocalAssistantBusinessCommandResolver(
             registry: commands,
             capabilityRegistry: capabilities,
@@ -64,12 +68,12 @@ class LocalAssistantWorkflowPlanner implements AssistantWorkflowPlanner {
     required AssistantBusinessCapabilityResolver capabilityResolver,
     required AssistantBusinessCommandRegistry commands,
     required AssistantBusinessCommandResolver commandResolver,
-  })  : _clock = clock,
-        _definitions = definitions,
-        _capabilities = capabilities,
-        _capabilityResolver = capabilityResolver,
-        _commands = commands,
-        _commandResolver = commandResolver;
+  }) : _clock = clock,
+       _definitions = definitions,
+       _capabilities = capabilities,
+       _capabilityResolver = capabilityResolver,
+       _commands = commands,
+       _commandResolver = commandResolver;
 
   final DateTime Function() _clock;
   final AssistantWorkflowDefinitionRegistry _definitions;
@@ -95,11 +99,7 @@ class LocalAssistantWorkflowPlanner implements AssistantWorkflowPlanner {
     required String requestId,
     required AssistantRequest request,
   }) {
-    final plan = planExecution(
-      intent,
-      requestId: requestId,
-      request: request,
-    );
+    final plan = planExecution(intent, requestId: requestId, request: request);
     return plan?.toWorkflow();
   }
 
@@ -125,8 +125,9 @@ class LocalAssistantWorkflowPlanner implements AssistantWorkflowPlanner {
       final operation = step.params['operation']?.trim();
       if (operation == null || operation.isEmpty) return null;
 
-      final AssistantBusinessCommand? command =
-          _commands.findByOperationCode(operation);
+      final AssistantBusinessCommand? command = _commands.findByOperationCode(
+        operation,
+      );
       if (command == null) return null;
 
       commandIds.add(command.id);
@@ -138,11 +139,11 @@ class LocalAssistantWorkflowPlanner implements AssistantWorkflowPlanner {
 
     final List<AssistantBusinessCommandResolution> commandResolutions =
         commandIds.isEmpty
-            ? const []
-            : _commandResolver.resolveSequence(
-                ids: commandIds,
-                parametersByCommandId: paramsByCommandId,
-              );
+        ? const []
+        : _commandResolver.resolveSequence(
+            ids: commandIds,
+            parametersByCommandId: paramsByCommandId,
+          );
 
     if (commandIds.isNotEmpty && commandResolutions.any((r) => !r.ready)) {
       return null;
@@ -166,11 +167,11 @@ class LocalAssistantWorkflowPlanner implements AssistantWorkflowPlanner {
 
     final List<AssistantBusinessCapabilityResolution> capabilityResolutions =
         capabilityIds.isEmpty
-            ? const []
-            : _capabilityResolver.resolveSequence(
-                ids: capabilityIds,
-                inputsByCapabilityId: inputsByCapabilityId,
-              );
+        ? const []
+        : _capabilityResolver.resolveSequence(
+            ids: capabilityIds,
+            inputsByCapabilityId: inputsByCapabilityId,
+          );
 
     if (capabilityIds.isNotEmpty &&
         capabilityResolutions.any((r) => !r.ready)) {
@@ -195,8 +196,9 @@ class LocalAssistantWorkflowPlanner implements AssistantWorkflowPlanner {
         if (producer != null) deps.add(producer);
       }
 
-      final produced =
-          command.results.map((r) => r.key).toList(growable: false);
+      final produced = command.results
+          .map((r) => r.key)
+          .toList(growable: false);
       for (final key in produced) {
         outputProducerIndex[key] = i;
       }

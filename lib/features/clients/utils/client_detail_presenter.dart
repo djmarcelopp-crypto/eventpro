@@ -5,10 +5,7 @@ import 'client_display_formatter.dart';
 import 'text_input_masks.dart';
 
 class ClientDetailItem {
-  const ClientDetailItem({
-    required this.label,
-    required this.value,
-  });
+  const ClientDetailItem({required this.label, required this.value});
 
   final String label;
   final String value;

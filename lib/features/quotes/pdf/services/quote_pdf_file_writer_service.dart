@@ -2,10 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 abstract class QuotePdfFileWriterService {
-  Future<bool> writeBytes({
-    required String path,
-    required Uint8List bytes,
-  });
+  Future<bool> writeBytes({required String path, required Uint8List bytes});
 }
 
 class LocalQuotePdfFileWriterService implements QuotePdfFileWriterService {

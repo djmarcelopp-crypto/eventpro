@@ -53,7 +53,9 @@ class QuoteVehiclesScreen extends ConsumerWidget {
                 lastDate: DateTime(2100),
               );
               if (picked != null) {
-                setState(() => departureAt = QuoteDateFormatter.dateOnly(picked));
+                setState(
+                  () => departureAt = QuoteDateFormatter.dateOnly(picked),
+                );
               }
             }
 
@@ -164,7 +166,9 @@ class QuoteVehiclesScreen extends ConsumerWidget {
     if (confirmed != true || vehicleId == null || !context.mounted) return;
 
     final cents = QuoteMoneyDisplay.parseToCents(freightText) ?? -1;
-    final result = await ref.read(quoteVehicleProvider(quoteId).notifier).add(
+    final result = await ref
+        .read(quoteVehicleProvider(quoteId).notifier)
+        .add(
           vehicleId: vehicleId!,
           driverTeamMemberId: driverId,
           plannedDepartureAt: departureAt,

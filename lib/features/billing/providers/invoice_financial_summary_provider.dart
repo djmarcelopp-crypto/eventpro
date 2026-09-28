@@ -5,5 +5,7 @@ import 'invoice_financial_summary_service_provider.dart';
 
 final invoiceFinancialSummaryProvider =
     FutureProvider.family<InvoiceFinancialSummary, String>((ref, quoteId) {
-  return ref.watch(invoiceFinancialSummaryServiceProvider).forQuote(quoteId);
-});
+      return ref
+          .watch(invoiceFinancialSummaryServiceProvider)
+          .forQuote(quoteId);
+    });

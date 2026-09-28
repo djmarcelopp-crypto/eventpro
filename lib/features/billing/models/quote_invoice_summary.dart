@@ -5,10 +5,8 @@ import 'invoice_status.dart';
 ///
 /// For Financeiro-oriented totals use [InvoiceFinancialSummary] instead.
 class QuoteInvoiceSummary {
-  QuoteInvoiceSummary({
-    required this.quoteId,
-    required List<Invoice> invoices,
-  }) : invoices = List.unmodifiable(invoices);
+  QuoteInvoiceSummary({required this.quoteId, required List<Invoice> invoices})
+    : invoices = List.unmodifiable(invoices);
 
   final String quoteId;
   final List<Invoice> invoices;
@@ -26,13 +24,18 @@ class QuoteInvoiceSummary {
       invoices.any((invoice) => invoice.status == InvoiceStatus.paid);
 
   bool get hasCancellable => invoices.any(
-        (invoice) =>
-            invoice.status != InvoiceStatus.paid &&
-            invoice.status != InvoiceStatus.cancelled,
-      );
+    (invoice) =>
+        invoice.status != InvoiceStatus.paid &&
+        invoice.status != InvoiceStatus.cancelled &&
+        invoice.status != InvoiceStatus.reversed,
+  );
 
   int get totalBilledCents => invoices
-      .where((invoice) => invoice.status != InvoiceStatus.cancelled)
+      .where(
+        (invoice) =>
+            invoice.status != InvoiceStatus.cancelled &&
+            invoice.status != InvoiceStatus.reversed,
+      )
       .fold<int>(0, (sum, invoice) => sum + invoice.totalCents);
 
   int get totalPaidCents => invoices

@@ -92,9 +92,7 @@ abstract class QuoteMapper {
     );
   }
 
-  static QuoteClientSnapshotsCompanion toClientSnapshotCompanion(
-    Quote quote,
-  ) {
+  static QuoteClientSnapshotsCompanion toClientSnapshotCompanion(Quote quote) {
     final snapshot = quote.clientSnapshot;
     return QuoteClientSnapshotsCompanion.insert(
       quoteId: quote.id,
@@ -122,6 +120,7 @@ abstract class QuoteMapper {
       venueName: Value(snapshot.venueName),
       addressSummary: Value(snapshot.addressSummary),
       guestCount: Value(snapshot.guestCount),
+      honoreeName: Value(snapshot.honoreeName),
     );
   }
 
@@ -141,9 +140,7 @@ abstract class QuoteMapper {
       identTradeName: snapshot.identification.tradeName,
       identLegalName: Value(snapshot.identification.legalName),
       identCnpjDigits: Value(snapshot.identification.cnpjDigits),
-      identStateRegistration: Value(
-        snapshot.identification.stateRegistration,
-      ),
+      identStateRegistration: Value(snapshot.identification.stateRegistration),
       contactPhoneDigits: Value(snapshot.contact.phoneDigits),
       contactWhatsappDigits: Value(snapshot.contact.whatsAppDigits),
       contactEmail: Value(snapshot.contact.email),
@@ -345,9 +342,7 @@ abstract class QuoteMapper {
     );
   }
 
-  static QuoteEventSnapshot _eventSnapshotToDomain(
-    QuoteEventSnapshotRow row,
-  ) {
+  static QuoteEventSnapshot _eventSnapshotToDomain(QuoteEventSnapshotRow row) {
     return QuoteEventSnapshot(
       name: row.name,
       type: row.type,
@@ -357,6 +352,7 @@ abstract class QuoteMapper {
       venueName: row.venueName,
       addressSummary: row.addressSummary,
       guestCount: row.guestCount,
+      honoreeName: row.honoreeName,
     );
   }
 
@@ -364,8 +360,11 @@ abstract class QuoteMapper {
     QuoteCompanySnapshotRow row,
   ) {
     final hasLegalRepresentative =
-        row.repFullName != null || row.repCpfDigits != null || row.repRole != null;
-    final hasPayment = row.payPixKeyType != null ||
+        row.repFullName != null ||
+        row.repCpfDigits != null ||
+        row.repRole != null;
+    final hasPayment =
+        row.payPixKeyType != null ||
         row.payPixKey != null ||
         row.payBeneficiaryName != null ||
         row.payPaymentTerms != null;

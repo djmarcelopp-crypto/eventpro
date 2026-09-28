@@ -4,6 +4,8 @@ enum ContractOperationStatus {
   success,
   validationFailed,
   quoteNotFound,
+  quoteNotApproved,
+  duplicateActiveContract,
   templateNotFound,
   templateInactive,
   duplicateNumber,
@@ -12,6 +14,9 @@ enum ContractOperationStatus {
   cannotSignCancelled,
   cannotCancelSigned,
   deleted,
+  cannotDeleteSent,
+  cannotDeleteSigned,
+  cannotDeleteExpired,
   failure,
 }
 
@@ -39,6 +44,18 @@ class ContractOperationResult {
   factory ContractOperationResult.quoteNotFound() {
     return const ContractOperationResult._(
       status: ContractOperationStatus.quoteNotFound,
+    );
+  }
+
+  factory ContractOperationResult.quoteNotApproved() {
+    return const ContractOperationResult._(
+      status: ContractOperationStatus.quoteNotApproved,
+    );
+  }
+
+  factory ContractOperationResult.duplicateActiveContract() {
+    return const ContractOperationResult._(
+      status: ContractOperationStatus.duplicateActiveContract,
     );
   }
 
@@ -81,6 +98,24 @@ class ContractOperationResult {
   factory ContractOperationResult.cannotCancelSigned() {
     return const ContractOperationResult._(
       status: ContractOperationStatus.cannotCancelSigned,
+    );
+  }
+
+  factory ContractOperationResult.cannotDeleteSent() {
+    return const ContractOperationResult._(
+      status: ContractOperationStatus.cannotDeleteSent,
+    );
+  }
+
+  factory ContractOperationResult.cannotDeleteSigned() {
+    return const ContractOperationResult._(
+      status: ContractOperationStatus.cannotDeleteSigned,
+    );
+  }
+
+  factory ContractOperationResult.cannotDeleteExpired() {
+    return const ContractOperationResult._(
+      status: ContractOperationStatus.cannotDeleteExpired,
     );
   }
 

@@ -37,9 +37,7 @@ class QuoteVehicleNotifier extends AsyncNotifier<List<QuoteVehicle>> {
     );
     if (result.isSuccess && result.item != null) {
       final current = state.value ?? const <QuoteVehicle>[];
-      state = AsyncValue.data(
-        List.unmodifiable([...current, result.item!]),
-      );
+      state = AsyncValue.data(List.unmodifiable([...current, result.item!]));
     }
     return result;
   }
@@ -73,15 +71,18 @@ class QuoteVehicleNotifier extends AsyncNotifier<List<QuoteVehicle>> {
   }
 }
 
-final quoteVehicleProvider = AsyncNotifierProvider.family<
-  QuoteVehicleNotifier,
-  List<QuoteVehicle>,
-  String
->(QuoteVehicleNotifier.new);
+final quoteVehicleProvider =
+    AsyncNotifierProvider.family<
+      QuoteVehicleNotifier,
+      List<QuoteVehicle>,
+      String
+    >(QuoteVehicleNotifier.new);
 
 final quoteVehicleSummaryProvider =
     Provider.family<AsyncValue<QuoteVehicleSummary>, String>((ref, quoteId) {
-      return ref.watch(quoteVehicleProvider(quoteId)).whenData(
+      return ref
+          .watch(quoteVehicleProvider(quoteId))
+          .whenData(
             (items) => QuoteVehicleSummary(quoteId: quoteId, items: items),
           );
     });

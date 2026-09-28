@@ -64,16 +64,16 @@ String extractPdfText(Uint8List bytes) {
     ).firstMatch(body);
     if (contentsMatch == null) continue;
     final contentObjects = <int>[];
-    for (final r in RegExp(r'(\d+)\s+0\s+R').allMatches(contentsMatch.group(1)!)) {
+    for (final r in RegExp(
+      r'(\d+)\s+0\s+R',
+    ).allMatches(contentsMatch.group(1)!)) {
       contentObjects.add(int.parse(r.group(1)!));
     }
 
     for (final contentObject in contentObjects) {
       final range = objects[contentObject];
       if (range == null) continue;
-      final decoded = _decompressStream(
-        s.substring(range.start, range.end),
-      );
+      final decoded = _decompressStream(s.substring(range.start, range.end));
       if (decoded == null) continue;
       output.write(
         _decodeContent(decoded, pageFonts, fontToUnicode, toUnicodeMap),
@@ -117,14 +117,20 @@ Map<int, String> _parseCmap(String body) {
   final text = _decompressStream(body);
   if (text == null) return map;
 
-  for (final m in RegExp(r'beginbfchar(.*?)endbfchar', dotAll: true).allMatches(text)) {
+  for (final m in RegExp(
+    r'beginbfchar(.*?)endbfchar',
+    dotAll: true,
+  ).allMatches(text)) {
     for (final e in RegExp(
       r'<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>',
     ).allMatches(m.group(1)!)) {
       map[int.parse(e.group(1)!, radix: 16)] = _hexToUnicode(e.group(2)!);
     }
   }
-  for (final m in RegExp(r'beginbfrange(.*?)endbfrange', dotAll: true).allMatches(text)) {
+  for (final m in RegExp(
+    r'beginbfrange(.*?)endbfrange',
+    dotAll: true,
+  ).allMatches(text)) {
     for (final line in m.group(1)!.split('\n')) {
       final multi = RegExp(
         r'<([0-9A-Fa-f]+)>\s+<([0-9A-Fa-f]+)>\s+\[(.*?)\]',
@@ -132,9 +138,10 @@ Map<int, String> _parseCmap(String body) {
       if (multi != null) {
         final lo = int.parse(multi.group(1)!, radix: 16);
         final hi = int.parse(multi.group(2)!, radix: 16);
-        final dsts = RegExp(
-          r'<([0-9A-Fa-f]+)>',
-        ).allMatches(multi.group(3)!).map((e) => _hexToUnicode(e.group(1)!)).toList();
+        final dsts = RegExp(r'<([0-9A-Fa-f]+)>')
+            .allMatches(multi.group(3)!)
+            .map((e) => _hexToUnicode(e.group(1)!))
+            .toList();
         for (var c = lo, i = 0; c <= hi && i < dsts.length; c++, i++) {
           map[c] = dsts[i];
         }
@@ -203,7 +210,9 @@ String _decodeContent(
           output.write(glyphMap[value] ?? '');
         }
       }
-      for (final lit in RegExp(r'\(([^()\\]*(?:\\.[^()\\]*)*)\)').allMatches(inner)) {
+      for (final lit in RegExp(
+        r'\(([^()\\]*(?:\\.[^()\\]*)*)\)',
+      ).allMatches(inner)) {
         output.write(_unescape(lit.group(1)!));
       }
       i = end + 1;

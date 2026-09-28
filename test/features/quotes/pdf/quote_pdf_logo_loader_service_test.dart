@@ -9,8 +9,7 @@ class _EmptyQuoteCompanyLogoStorage implements QuoteCompanyLogoStorageService {
     required String settingsLogoReference,
     required String quoteId,
     required DateTime timestamp,
-  }) async =>
-      null;
+  }) async => null;
 
   @override
   Future<void> deleteCommitted(String? imageReference) async {}
@@ -35,10 +34,9 @@ void main() {
       expect(bytes, isNotNull);
       expect(bytes!.isNotEmpty, isTrue);
 
-      final assetBytes =
-          (await rootBundle.load(DefaultQuotePdfLogoLoaderService.fallbackAsset))
-              .buffer
-              .asUint8List();
+      final assetBytes = (await rootBundle.load(
+        DefaultQuotePdfLogoLoaderService.fallbackAsset,
+      )).buffer.asUint8List();
       expect(bytes.length, assetBytes.length);
     });
   });

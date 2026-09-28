@@ -37,7 +37,8 @@ class OperationalChecklistPdfDocumentBuilder {
       _pageWidth - 2 * ContractPdfTheme.pagePadding;
 
   /// Altura útil aproximada da página (desconta margens, cabeçalho e rodapé).
-  static const double _pageUsableHeight = _pageHeight -
+  static const double _pageUsableHeight =
+      _pageHeight -
       2 * ContractPdfTheme.pagePadding -
       52 - // cabeçalho
       22; // rodapé
@@ -61,12 +62,9 @@ class OperationalChecklistPdfDocumentBuilder {
   pw.Document build() {
     final document = pw.Document(
       title: 'Checklist operacional ${data.lotNumber}',
-      author: 'EventPRO',
-      creator: 'EventPRO',
-      theme: pw.ThemeData.withFont(
-        base: fonts.regular,
-        bold: fonts.semiBold,
-      ),
+      author: 'OPPERAI',
+      creator: 'OPPERAI',
+      theme: pw.ThemeData.withFont(base: fonts.regular, bold: fonts.semiBold),
     );
     document.addPage(
       pw.MultiPage(
@@ -162,7 +160,7 @@ class OperationalChecklistPdfDocumentBuilder {
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
           pw.Text(
-            'EVENTPRO  •  Checklist Operacional  •  ${data.lotNumber}',
+            'OPPERAI  •  Checklist Operacional  •  ${data.lotNumber}',
             style: pw.TextStyle(
               font: fonts.regular,
               fontSize: 7.5,
@@ -221,16 +219,16 @@ class OperationalChecklistPdfDocumentBuilder {
   }
 
   pw.TextStyle get _bodyStyle => pw.TextStyle(
-        font: fonts.regular,
-        fontSize: 9.5,
-        color: ContractPdfTheme.ink,
-      );
+    font: fonts.regular,
+    fontSize: 9.5,
+    color: ContractPdfTheme.ink,
+  );
 
   pw.TextStyle get _bodyMutedStyle => pw.TextStyle(
-        font: fonts.regular,
-        fontSize: 8.5,
-        color: ContractPdfTheme.inkMuted,
-      );
+    font: fonts.regular,
+    fontSize: 8.5,
+    color: ContractPdfTheme.inkMuted,
+  );
 
   // -------------------------------------------------------------------------
   // Estimativa de altura (paginação editorial)
@@ -239,8 +237,11 @@ class OperationalChecklistPdfDocumentBuilder {
   // avanço de linha ~1,21×fontSize e largura por caractere ~0,635×fontSize.
 
   /// Altura estimada de uma tabela de N linhas com [rowHeight] por linha.
-  double _estimateTableHeight(int rowCount,
-      {double headerHeight = 22, double rowHeight = 20}) {
+  double _estimateTableHeight(
+    int rowCount, {
+    double headerHeight = 22,
+    double rowHeight = 20,
+  }) {
     return headerHeight + rowCount * rowHeight;
   }
 
@@ -248,10 +249,7 @@ class OperationalChecklistPdfDocumentBuilder {
     double estimatedHeight, {
     required List<pw.Widget> children,
   }) {
-    return [
-      pw.NewPage(freeSpace: estimatedHeight + _minRespite),
-      ...children,
-    ];
+    return [pw.NewPage(freeSpace: estimatedHeight + _minRespite), ...children];
   }
 
   // -------------------------------------------------------------------------
@@ -295,10 +293,7 @@ class OperationalChecklistPdfDocumentBuilder {
           width: double.infinity,
           padding: const pw.EdgeInsets.all(12),
           decoration: pw.BoxDecoration(
-            border: pw.Border.all(
-              color: ContractPdfTheme.hairline,
-              width: 0.6,
-            ),
+            border: pw.Border.all(color: ContractPdfTheme.hairline, width: 0.6),
             borderRadius: pw.BorderRadius.circular(4),
           ),
           child: pw.Row(
@@ -326,11 +321,7 @@ class OperationalChecklistPdfDocumentBuilder {
                   children: [
                     _idRow('LOCAL', data.venueName),
                     _idRow('RESPONSÁVEL', data.responsibleName),
-                    _idRow(
-                      'STATUS',
-                      data.statusLabel,
-                      badge: data.statusLabel,
-                    ),
+                    _idRow('STATUS', data.statusLabel, badge: data.statusLabel),
                   ],
                 ),
               ),
@@ -599,10 +590,7 @@ class OperationalChecklistPdfDocumentBuilder {
 
     final blocks = <pw.Widget>[
       _sectionTitle('CHECKLIST OPERACIONAL'),
-      pw.Text(
-        '$done de $total itens concluídos',
-        style: _bodyMutedStyle,
-      ),
+      pw.Text('$done de $total itens concluídos', style: _bodyMutedStyle),
       pw.SizedBox(height: 6),
     ];
 
@@ -619,10 +607,7 @@ class OperationalChecklistPdfDocumentBuilder {
     if (estimated <= _maxKeepTogether) {
       return _keepTogether(estimated, children: blocks);
     }
-    return [
-      pw.NewPage(freeSpace: 40),
-      ...blocks,
-    ];
+    return [pw.NewPage(freeSpace: 40), ...blocks];
   }
 
   pw.Widget _checklistGroup(OperationalChecklistPdfChecklistGroup group) {
@@ -752,11 +737,7 @@ class OperationalChecklistPdfDocumentBuilder {
     if (estimatedHeight <= _maxKeepTogether) {
       return _keepTogether(
         estimatedHeight,
-        children: [
-          _sectionTitle('EQUIPE'),
-          pw.SizedBox(height: 4),
-          table,
-        ],
+        children: [_sectionTitle('EQUIPE'), pw.SizedBox(height: 4), table],
       );
     }
     return [
@@ -769,13 +750,7 @@ class OperationalChecklistPdfDocumentBuilder {
 
   pw.Widget _teamTable(List<OperationalChecklistPdfTeamMember> members) {
     return pw.TableHelper.fromTextArray(
-      headers: const [
-        'NOME',
-        'FUNÇÃO',
-        'DIÁRIA',
-        'AVALIAÇÃO',
-        'RESPONSÁVEL',
-      ],
+      headers: const ['NOME', 'FUNÇÃO', 'DIÁRIA', 'AVALIAÇÃO', 'RESPONSÁVEL'],
       data: [
         for (final member in members)
           [
@@ -857,11 +832,7 @@ class OperationalChecklistPdfDocumentBuilder {
     if (estimatedHeight <= _maxKeepTogether) {
       return _keepTogether(
         estimatedHeight,
-        children: [
-          _sectionTitle('VEÍCULOS'),
-          pw.SizedBox(height: 4),
-          table,
-        ],
+        children: [_sectionTitle('VEÍCULOS'), pw.SizedBox(height: 4), table],
       );
     }
     return [
@@ -874,13 +845,7 @@ class OperationalChecklistPdfDocumentBuilder {
 
   pw.Widget _vehiclesTable(List<OperationalChecklistPdfVehicle> vehicles) {
     return pw.TableHelper.fromTextArray(
-      headers: const [
-        'VEÍCULO',
-        'PLACA',
-        'MOTORISTA',
-        'SAÍDA',
-        'RETORNO',
-      ],
+      headers: const ['VEÍCULO', 'PLACA', 'MOTORISTA', 'SAÍDA', 'RETORNO'],
       data: [
         for (final vehicle in vehicles)
           [
@@ -1080,7 +1045,13 @@ class OperationalChecklistPdfDocumentBuilder {
         pw.SizedBox(height: 22),
         pw.Row(
           children: [
-            pw.Expanded(child: pw.Container(width: 90, height: 0.6, color: ContractPdfTheme.hairline)),
+            pw.Expanded(
+              child: pw.Container(
+                width: 90,
+                height: 0.6,
+                color: ContractPdfTheme.hairline,
+              ),
+            ),
             pw.SizedBox(width: 10),
             pw.Text('Nome', style: _bodyMutedStyle),
           ],
@@ -1088,7 +1059,13 @@ class OperationalChecklistPdfDocumentBuilder {
         pw.SizedBox(height: 16),
         pw.Row(
           children: [
-            pw.Expanded(child: pw.Container(width: 90, height: 0.6, color: ContractPdfTheme.hairline)),
+            pw.Expanded(
+              child: pw.Container(
+                width: 90,
+                height: 0.6,
+                color: ContractPdfTheme.hairline,
+              ),
+            ),
             pw.SizedBox(width: 10),
             pw.Text('Data', style: _bodyMutedStyle),
           ],
@@ -1116,10 +1093,7 @@ class OperationalChecklistPdfDocumentBuilder {
         width: double.infinity,
         padding: const pw.EdgeInsets.all(10),
         decoration: pw.BoxDecoration(
-          border: pw.Border.all(
-            color: ContractPdfTheme.hairline,
-            width: 0.6,
-          ),
+          border: pw.Border.all(color: ContractPdfTheme.hairline, width: 0.6),
           borderRadius: pw.BorderRadius.circular(3),
         ),
         child: pw.Column(
@@ -1155,10 +1129,7 @@ class OperationalChecklistPdfDocumentBuilder {
   List<pw.Widget> _closingBlocks() {
     return _keepTogether(
       _closingBlockHeight,
-      children: [
-        ..._signatureContent(),
-        ..._observationsContent(),
-      ],
+      children: [..._signatureContent(), ..._observationsContent()],
     );
   }
 

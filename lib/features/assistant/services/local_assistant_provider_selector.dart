@@ -22,8 +22,7 @@ class LocalAssistantProviderSelector implements AssistantProviderSelector {
 
     if (criteria.providerId != null) {
       final hit = registry.find(criteria.providerId!);
-      if (hit != null &&
-          _supports(hit, criteria.requiredCapabilities)) {
+      if (hit != null && _supports(hit, criteria.requiredCapabilities)) {
         return AssistantProviderSelection(
           registration: hit,
           reason: 'provider_id',
@@ -34,9 +33,7 @@ class LocalAssistantProviderSelector implements AssistantProviderSelector {
 
     if (criteria.name != null) {
       final needle = criteria.name!.toLowerCase();
-      final named = all.where(
-        (r) => r.provider.name.toLowerCase() == needle,
-      );
+      final named = all.where((r) => r.provider.name.toLowerCase() == needle);
       final capable = named
           .where((r) => _supports(r, criteria.requiredCapabilities))
           .toList();

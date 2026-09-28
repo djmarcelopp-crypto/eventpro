@@ -56,7 +56,10 @@ void main() {
 
       expect(snapshot.contact.phoneDigits, '67911112222');
       expect(snapshot.contact.whatsAppDigits, '67933334444');
-      expect(snapshot.contact.phoneDigits, isNot(snapshot.contact.whatsAppDigits));
+      expect(
+        snapshot.contact.phoneDigits,
+        isNot(snapshot.contact.whatsAppDigits),
+      );
     });
 
     test('apenas telefone sem WhatsApp é válido', () {

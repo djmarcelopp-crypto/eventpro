@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 /// Dados reais prontos para a geração do PDF do contrato.
 ///
-/// Todas as informações vêm do EventPRO (contrato + orçamento + snapshots +
+/// Todas as informações vêm do OPPERAI (contrato + orçamento + snapshots +
 /// perfil da empresa). Nenhum dado fictício é inserido aqui.
 class ContractPdfReadyData {
   const ContractPdfReadyData({
@@ -82,6 +82,7 @@ class ContractPdfEventData {
     this.venueName,
     this.addressSummary,
     this.guestCount,
+    this.honoreeName,
   });
 
   final String? name;
@@ -92,6 +93,12 @@ class ContractPdfEventData {
   final String? venueName;
   final String? addressSummary;
   final int? guestCount;
+
+  /// Nome do homenageado do evento (aniversariante, debutante, formando…).
+  ///
+  /// Campo genérico: a seção continua sendo "DOS DADOS DO EVENTO". Quando
+  /// nulo ou vazio nenhuma linha é impressa.
+  final String? honoreeName;
 }
 
 class ContractPdfServiceItem {

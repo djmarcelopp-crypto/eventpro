@@ -56,8 +56,7 @@ class ContractTemplate {
     return ContractTemplate(
       id: id ?? this.id,
       name: name ?? this.name,
-      description:
-          clearDescription ? null : (description ?? this.description),
+      description: clearDescription ? null : (description ?? this.description),
       active: active ?? this.active,
       category: category ?? this.category,
       sortOrder: sortOrder ?? this.sortOrder,
@@ -84,16 +83,16 @@ class ContractTemplate {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        name,
-        description,
-        active,
-        category,
-        sortOrder,
-        Object.hashAll(clauses),
-        createdAt,
-        updatedAt,
-      );
+    id,
+    name,
+    description,
+    active,
+    category,
+    sortOrder,
+    Object.hashAll(clauses),
+    createdAt,
+    updatedAt,
+  );
 
   bool _sameClauses(List<ContractTemplateClause> other) {
     if (other.length != clauses.length) return false;

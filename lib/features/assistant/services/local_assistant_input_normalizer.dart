@@ -166,9 +166,7 @@ class LocalAssistantInputNormalizer implements AssistantInputNormalizer {
       correlationId: input.effectiveCorrelationId,
       status: AssistantInputNormalizationStatus.requiresProcessing,
       input: input,
-      normalizedContent: AssistantInputContent(
-        attachment: attachment,
-      ),
+      normalizedContent: AssistantInputContent(attachment: attachment),
       messages: [
         AssistantInputMessage(
           code: AssistantInputMessage.requiresSpecializedProcessing,
@@ -180,10 +178,9 @@ class LocalAssistantInputNormalizer implements AssistantInputNormalizer {
 
   static String _collapseExcessWhitespace(String raw) {
     final trimmed = raw.trim();
-    return trimmed.replaceAll(RegExp(r'[ \t]+'), ' ').replaceAll(
-          RegExp(r'\n{3,}'),
-          '\n\n',
-        );
+    return trimmed
+        .replaceAll(RegExp(r'[ \t]+'), ' ')
+        .replaceAll(RegExp(r'\n{3,}'), '\n\n');
   }
 
   static bool _wildcardMatch(String mime, Set<String> allowed) {

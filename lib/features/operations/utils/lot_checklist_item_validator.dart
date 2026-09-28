@@ -6,8 +6,7 @@ abstract class LotChecklistItemValidator {
   static const titleRequiredError = 'Informe o título do item';
   static const categoryRequiredError = 'Selecione uma categoria';
   static const invalidSortOrderError = 'Ordem inválida';
-  static const completedAtRequiredError =
-      'Informe a data de conclusão do item';
+  static const completedAtRequiredError = 'Informe a data de conclusão do item';
   static const completedAtWithoutDoneError =
       'O item concluído deve estar marcado como feito';
 

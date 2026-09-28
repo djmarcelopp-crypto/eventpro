@@ -10,9 +10,8 @@ import 'local_assistant_write_authorizer.dart';
 
 /// Validates write intents locally — never queries ERP, repositories, or DAOs.
 class LocalAssistantWriteValidator implements AssistantWriteValidator {
-  const LocalAssistantWriteValidator({
-    AssistantWriteAuthorizer? authorizer,
-  }) : _authorizer = authorizer ?? const LocalAssistantWriteAuthorizer();
+  const LocalAssistantWriteValidator({AssistantWriteAuthorizer? authorizer})
+    : _authorizer = authorizer ?? const LocalAssistantWriteAuthorizer();
 
   final AssistantWriteAuthorizer _authorizer;
 
@@ -66,12 +65,15 @@ class LocalAssistantWriteValidator implements AssistantWriteValidator {
       }
     }
 
-    final blockedConstraints =
-        request.constraints.where((c) => !c.satisfied).toList(growable: false);
+    final blockedConstraints = request.constraints
+        .where((c) => !c.satisfied)
+        .toList(growable: false);
 
     if (request.attributes.isEmpty &&
         request.operation == AssistantWriteOperation.create) {
-      warnings.add('create sem attributes — intenção incompleta para pipeline futuro');
+      warnings.add(
+        'create sem attributes — intenção incompleta para pipeline futuro',
+      );
     }
 
     final authorizationStatus = _authorizer.authorize(request);
@@ -114,7 +116,7 @@ class LocalAssistantWriteValidator implements AssistantWriteValidator {
   }
 
   static ({AssistantWriteOperation operation, AssistantWriteTarget target})?
-      _expectedShape(AssistantWriteCapability capability) {
+  _expectedShape(AssistantWriteCapability capability) {
     switch (capability) {
       case AssistantWriteCapability.createEvent:
         return (

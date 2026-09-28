@@ -7,15 +7,14 @@ import '../quotes_test_helpers.dart';
 void main() {
   group('QuotePdf security — view model', () {
     test('internalNotes nunca entra no documento', () {
-      final quote = sampleQuoteDraft(
-        companySnapshot: sampleCompanySnapshot(),
-      ).copyWith(
-        number: 'ORC-2026-0099',
-        notes: 'Observação pública',
-        internalNotes: 'Segredo interno da equipe',
-        status: QuoteStatus.draft,
-        approvedAt: null,
-      );
+      final quote = sampleQuoteDraft(companySnapshot: sampleCompanySnapshot())
+          .copyWith(
+            number: 'ORC-2026-0099',
+            notes: 'Observação pública',
+            internalNotes: 'Segredo interno da equipe',
+            status: QuoteStatus.draft,
+            approvedAt: null,
+          );
 
       final result = QuotePdfDocumentBuilder.build(quote);
       final data = (result as QuotePdfBuildSuccess).data;
@@ -29,10 +28,7 @@ void main() {
 
       final quote = sampleQuoteDraft(
         companySnapshot: snapshot,
-      ).copyWith(
-        number: 'ORC-2026-0100',
-        approvedAt: null,
-      );
+      ).copyWith(number: 'ORC-2026-0100', approvedAt: null);
 
       final firstData =
           (QuotePdfDocumentBuilder.build(quote) as QuotePdfBuildSuccess).data;

@@ -72,14 +72,14 @@ class ContractClause {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        contractId,
-        sourceLibraryId,
-        position,
-        title,
-        content,
-        editedFromLibrary,
-        createdAt,
-        updatedAt,
-      );
+    id,
+    contractId,
+    sourceLibraryId,
+    position,
+    title,
+    content,
+    editedFromLibrary,
+    createdAt,
+    updatedAt,
+  );
 }

@@ -17,7 +17,8 @@ abstract class ContractClauseEditPolicy {
   static bool isEditable(ContractStatus status) =>
       editableStatuses.contains(status);
 
-  static bool isFrozen(ContractStatus status) => status == ContractStatus.signed;
+  static bool isFrozen(ContractStatus status) =>
+      status == ContractStatus.signed;
 }
 
 /// Orquestra a edição de cláusulas de um contrato (CRUD + cópia da biblioteca
@@ -34,9 +35,9 @@ class ContractClauseService {
     required ContractRepository contractRepository,
     required ContractClauseRepository clauseRepository,
     DateTime Function()? clock,
-  })  : _contractRepository = contractRepository,
-        _clauseRepository = clauseRepository,
-        _clock = clock ?? DateTime.now;
+  }) : _contractRepository = contractRepository,
+       _clauseRepository = clauseRepository,
+       _clock = clock ?? DateTime.now;
 
   static const _uuid = Uuid();
 
@@ -233,9 +234,9 @@ class ContractClauseService {
 
     final targetIndex = targetPosition - 1;
     if (targetIndex < 0 || targetIndex >= clauses.length) {
-      return ContractClauseOperationResult.validationFailed(
-        const ['Posição fora do intervalo.'],
-      );
+      return ContractClauseOperationResult.validationFailed(const [
+        'Posição fora do intervalo.',
+      ]);
     }
     if (targetIndex == index) {
       return ContractClauseOperationResult.successAll(clauses);
@@ -260,7 +261,9 @@ class ContractClauseService {
     }
   }
 
-  Future<ContractClauseOperationResult?> _guardEditable(String contractId) async {
+  Future<ContractClauseOperationResult?> _guardEditable(
+    String contractId,
+  ) async {
     final contract = await _contractRepository.findById(contractId);
     if (contract == null) {
       return ContractClauseOperationResult.contractNotFound();
@@ -274,7 +277,10 @@ class ContractClauseService {
     return null;
   }
 
-  ContractClauseOperationResult? _validateContent(String title, String content) {
+  ContractClauseOperationResult? _validateContent(
+    String title,
+    String content,
+  ) {
     final errors = <String>[];
     if (title.trim().isEmpty) {
       errors.add('Informe o título da cláusula.');
@@ -290,9 +296,7 @@ class ContractClauseService {
     final clauses = await _clauseRepository.listByContractId(contractId);
     for (var i = 0; i < clauses.length; i++) {
       if (clauses[i].position == i + 1) continue;
-      await _clauseRepository.update(
-        clauses[i].copyWith(position: i + 1),
-      );
+      await _clauseRepository.update(clauses[i].copyWith(position: i + 1));
     }
   }
 }

@@ -1,3 +1,4 @@
+import 'package:eventpro/features/quotes/data/repositories/quote_deletion_result.dart';
 import 'package:eventpro/features/quotes/data/repositories/quote_repository.dart';
 import 'package:eventpro/features/quotes/models/quote.dart';
 
@@ -8,6 +9,10 @@ class FakeQuoteRepository implements QuoteRepository {
   final List<Quote> _quotes;
   final Map<int, int> _lastSequenceByYear = {};
   var shouldFailOnNextOperation = false;
+
+  /// Quote ids that must be rejected with a blocked deletion (simulated
+  /// business dependencies).
+  final Set<String> blockedDeletionIds = {};
 
   @override
   Future<List<Quote>> listAll() async {
@@ -47,6 +52,23 @@ class FakeQuoteRepository implements QuoteRepository {
       throw StateError('Quote not found for update: ${quote.id}');
     }
     _quotes[index] = quote;
+  }
+
+  @override
+  Future<QuoteDeletionResult> delete(String id) async {
+    _failIfRequested();
+    final index = _quotes.indexWhere((current) => current.id == id);
+    if (index == -1) {
+      return const QuoteDeletionResult(status: QuoteDeletionStatus.notFound);
+    }
+    if (blockedDeletionIds.contains(id)) {
+      return const QuoteDeletionResult(
+        status: QuoteDeletionStatus.blocked,
+        blockReasons: [QuoteDeletionBlockReason.contracts],
+      );
+    }
+    _quotes.removeAt(index);
+    return const QuoteDeletionResult(status: QuoteDeletionStatus.deleted);
   }
 
   void _failIfRequested() {

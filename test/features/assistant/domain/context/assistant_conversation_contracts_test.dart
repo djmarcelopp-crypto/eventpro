@@ -37,14 +37,8 @@ void main() {
       expect(conversation.id.value, 'c1');
       expect(conversation.lastTurn?.intentLabel, 'create_quote');
       expect(conversation.toSnapshot().recentTurns, hasLength(1));
-      expect(
-        conversation.toDeterministicMap()['status'],
-        'active',
-      );
-      expect(
-        conversation.summary,
-        AssistantConversationSummary.empty,
-      );
+      expect(conversation.toDeterministicMap()['status'], 'active');
+      expect(conversation.summary, AssistantConversationSummary.empty);
     });
 
     test('status e summary tipados', () {

@@ -30,15 +30,15 @@ class AssistantConfirmationRequest {
   final Map<String, String> approvedAttributes;
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id,
-        'requestId': requestId,
-        'intentKind': intentKind,
-        'sessionId': sessionId,
-        'operationKind': operationKind?.name,
-        'token': token?.value,
-        'ttlMs': ttl?.inMilliseconds,
-        'approvedAttributes': approvedAttributes,
-      };
+    'id': id,
+    'requestId': requestId,
+    'intentKind': intentKind,
+    'sessionId': sessionId,
+    'operationKind': operationKind?.name,
+    'token': token?.value,
+    'ttlMs': ttl?.inMilliseconds,
+    'approvedAttributes': approvedAttributes,
+  };
 }
 
 /// Capability key for the safe confirmation engine.

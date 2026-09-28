@@ -127,7 +127,7 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 31);
+        expect(upgraded.schemaVersion, 33);
 
         // As 2 colunas novas existem em contract_clause_library.
         final libraryColumns = await upgraded

@@ -10,11 +10,7 @@ import '../utils/client_display_formatter.dart';
 import 'client_avatar.dart';
 
 class ClientListItem extends StatelessWidget {
-  const ClientListItem({
-    super.key,
-    required this.client,
-    required this.onTap,
-  });
+  const ClientListItem({super.key, required this.client, required this.onTap});
 
   final Client client;
   final VoidCallback onTap;
@@ -30,8 +26,8 @@ class ClientListItem extends StatelessWidget {
     final primaryContact = whatsApp?.isNotEmpty == true
         ? ClientDisplayFormatter.formatWhatsApp(whatsApp!)
         : (phone?.isNotEmpty == true
-            ? ClientDisplayFormatter.formatPhone(phone!)
-            : null);
+              ? ClientDisplayFormatter.formatPhone(phone!)
+              : null);
     final typeAbbrev = client.type == ClientType.individual ? 'PF' : 'PJ';
     final meta = cityState == null ? typeAbbrev : '$typeAbbrev • $cityState';
 

@@ -72,13 +72,13 @@ void main() {
 
       final text = _compact(extractPdfText(bytes)).toUpperCase();
 
-        expect(text, isNot(contains('RASCUNHO')));
-        expect(text, isNot(contains('STATUS')));
-        expect(text, isNot(contains('DRAFT')));
+      expect(text, isNot(contains('RASCUNHO')));
+      expect(text, isNot(contains('STATUS')));
+      expect(text, isNot(contains('DRAFT')));
 
-        // O conteúdo comercial continua íntegro no documento limpo.
-        expect(text, contains('ORÇAMENTO'));
-        expect(text, contains('AÇÃOBENEFICENTE'));
+      // O conteúdo comercial continua íntegro no documento limpo.
+      expect(text, contains('ORÇAMENTO'));
+      expect(text, contains('AÇÃOBENEFICENTE'));
     });
 
     test('orçamento enviado mantém badge comercial ENVIADO', () async {

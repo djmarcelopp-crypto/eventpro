@@ -5,7 +5,5 @@ import '../services/cep_lookup_service.dart';
 import 'http_client_provider.dart';
 
 final cepLookupServiceProvider = Provider<CepLookupService>((ref) {
-  return BrasilApiCepLookupService(
-    client: ref.watch(httpClientProvider),
-  );
+  return BrasilApiCepLookupService(client: ref.watch(httpClientProvider));
 });

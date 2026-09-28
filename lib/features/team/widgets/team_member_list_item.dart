@@ -23,10 +23,10 @@ class TeamMemberListItem extends StatelessWidget {
   final VoidCallback onTap;
 
   Color get _statusColor => switch (member.status) {
-        TeamMemberStatus.active => AppColors.success,
-        TeamMemberStatus.unavailable => AppColors.warning,
-        TeamMemberStatus.inactive => AppColors.white.withValues(alpha: 0.5),
-      };
+    TeamMemberStatus.active => AppColors.success,
+    TeamMemberStatus.unavailable => AppColors.warning,
+    TeamMemberStatus.inactive => AppColors.white.withValues(alpha: 0.5),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -84,13 +84,9 @@ class TeamMemberListItem extends StatelessWidget {
                 runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
+                  _Chip(label: member.status.label, color: _statusColor),
                   _Chip(
-                    label: member.status.label,
-                    color: _statusColor,
-                  ),
-                  _Chip(
-                    label:
-                        '${QuoteMoneyDisplay.format(member.dailyRate)}/dia',
+                    label: '${QuoteMoneyDisplay.format(member.dailyRate)}/dia',
                     color: AppColors.primary,
                     glyph: AppIconGlyph.stack,
                   ),

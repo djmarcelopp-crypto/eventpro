@@ -48,23 +48,23 @@ class DemoSeedManifest {
       agendaBlockIds.isEmpty;
 
   Map<String, dynamic> toJson() => {
-        'clientIds': clientIds,
-        'quoteIds': quoteIds,
-        'contractIds': contractIds,
-        'contractClauseIds': contractClauseIds,
-        'clauseLibraryIds': clauseLibraryIds,
-        'invoiceIds': invoiceIds,
-        'teamRoleIds': teamRoleIds,
-        'teamMemberIds': teamMemberIds,
-        'equipmentCategoryIds': equipmentCategoryIds,
-        'equipmentIds': equipmentIds,
-        'vehicleTypeIds': vehicleTypeIds,
-        'vehicleIds': vehicleIds,
-        'financialCategoryIds': financialCategoryIds,
-        'financialEntryIds': financialEntryIds,
-        'agendaBlockIds': agendaBlockIds,
-        'seededAt': seededAt?.toIso8601String(),
-      };
+    'clientIds': clientIds,
+    'quoteIds': quoteIds,
+    'contractIds': contractIds,
+    'contractClauseIds': contractClauseIds,
+    'clauseLibraryIds': clauseLibraryIds,
+    'invoiceIds': invoiceIds,
+    'teamRoleIds': teamRoleIds,
+    'teamMemberIds': teamMemberIds,
+    'equipmentCategoryIds': equipmentCategoryIds,
+    'equipmentIds': equipmentIds,
+    'vehicleTypeIds': vehicleTypeIds,
+    'vehicleIds': vehicleIds,
+    'financialCategoryIds': financialCategoryIds,
+    'financialEntryIds': financialEntryIds,
+    'agendaBlockIds': agendaBlockIds,
+    'seededAt': seededAt?.toIso8601String(),
+  };
 
   /// Tolerates missing/partial keys and non-string entries.
   ///

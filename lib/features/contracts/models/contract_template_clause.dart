@@ -53,11 +53,11 @@ class ContractTemplateClause {
 
   @override
   int get hashCode => Object.hash(
-        templateId,
-        libraryClauseId,
-        position,
-        isMandatory,
-        createdAt,
-        updatedAt,
-      );
+    templateId,
+    libraryClauseId,
+    position,
+    isMandatory,
+    createdAt,
+    updatedAt,
+  );
 }

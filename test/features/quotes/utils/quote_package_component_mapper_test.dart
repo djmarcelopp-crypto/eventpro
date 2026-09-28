@@ -14,7 +14,9 @@ void main() {
         quantityPerPackage: 2,
       );
 
-      final snapshot = QuotePackageComponentMapper.fromCatalogComponent(component);
+      final snapshot = QuotePackageComponentMapper.fromCatalogComponent(
+        component,
+      );
 
       expect(snapshot.catalogItemId, 'eq-1');
       expect(snapshot.name, 'Caixa de som');

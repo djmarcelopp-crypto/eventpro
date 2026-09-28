@@ -11,40 +11,43 @@ import '../fakes/fake_invoice_item_repository.dart';
 import '../fakes/fake_invoice_repository.dart';
 
 void main() {
-  test('invoiceWorkflowSummaryProvider reflects transitions via notifier',
-      () async {
-    final container = ProviderContainer(
-      overrides: billingRepositoryOverrides(
-        invoiceRepository: FakeInvoiceRepository(
-          initialInvoices: [
-            buildTestInvoice(status: InvoiceStatus.draft),
-          ],
+  test(
+    'invoiceWorkflowSummaryProvider reflects transitions via notifier',
+    () async {
+      final container = ProviderContainer(
+        overrides: billingRepositoryOverrides(
+          invoiceRepository: FakeInvoiceRepository(
+            initialInvoices: [buildTestInvoice(status: InvoiceStatus.draft)],
+          ),
+          itemRepository: FakeInvoiceItemRepository(),
+          quoteRepository: FakeQuoteRepository(
+            initialQuotes: [buildTestQuote()],
+          ),
+          clock: () => DateTime(2026, 7, 17, 12),
         ),
-        itemRepository: FakeInvoiceItemRepository(),
-        quoteRepository: FakeQuoteRepository(
-          initialQuotes: [buildTestQuote()],
-        ),
-        clock: () => DateTime(2026, 7, 17, 12),
-      ),
-    );
-    addTearDown(container.dispose);
+      );
+      addTearDown(container.dispose);
 
-    await container.read(invoiceProvider.future);
+      await container.read(invoiceProvider.future);
 
-    var summary =
-        container.read(invoiceWorkflowSummaryProvider('invoice-1')).value!;
-    expect(summary.canIssue, isTrue);
-    expect(summary.canMarkPaid, isFalse);
+      var summary = container
+          .read(invoiceWorkflowSummaryProvider('invoice-1'))
+          .value!;
+      expect(summary.canIssue, isTrue);
+      expect(summary.canMarkPaid, isFalse);
 
-    final issued =
-        await container.read(invoiceProvider.notifier).issueInvoice('invoice-1');
-    expect(issued.isSuccess, isTrue);
+      final issued = await container
+          .read(invoiceProvider.notifier)
+          .issueInvoice('invoice-1');
+      expect(issued.isSuccess, isTrue);
 
-    summary =
-        container.read(invoiceWorkflowSummaryProvider('invoice-1')).value!;
-    expect(summary.canIssue, isFalse);
-    expect(summary.canMarkPaid, isTrue);
-    expect(summary.canCancel, isTrue);
-    expect(summary.nextStatus, InvoiceStatus.paid);
-  });
+      summary = container
+          .read(invoiceWorkflowSummaryProvider('invoice-1'))
+          .value!;
+      expect(summary.canIssue, isFalse);
+      expect(summary.canMarkPaid, isTrue);
+      expect(summary.canCancel, isTrue);
+      expect(summary.nextStatus, InvoiceStatus.paid);
+    },
+  );
 }

@@ -25,9 +25,8 @@ class FakeQuoteEquipmentRepository implements QuoteEquipmentRepository {
 
   @override
   Future<List<QuoteEquipment>> listByQuoteId(String quoteId) async {
-    final matches =
-        _items.where((item) => item.quoteId == quoteId).toList()
-          ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final matches = _items.where((item) => item.quoteId == quoteId).toList()
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     return List<QuoteEquipment>.unmodifiable(matches);
   }
 

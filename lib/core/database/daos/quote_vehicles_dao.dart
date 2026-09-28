@@ -6,10 +6,9 @@ class QuoteVehiclesDao extends DatabaseAccessor<AppDatabase>
   QuoteVehiclesDao(super.db);
 
   Future<List<QuoteVehicleRow>> getAllOrdered() {
-    return (select(quoteVehicles)..orderBy([
-          (row) => OrderingTerm.asc(row.createdAt),
-        ]))
-        .get();
+    return (select(
+      quoteVehicles,
+    )..orderBy([(row) => OrderingTerm.asc(row.createdAt)])).get();
   }
 
   Future<QuoteVehicleRow?> getById(String id) {

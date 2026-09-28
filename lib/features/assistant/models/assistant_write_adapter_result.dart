@@ -68,16 +68,16 @@ class AssistantWriteAdapterResult {
 
   @override
   int get hashCode => Object.hash(
-        transactionStatus,
-        idempotencyStatus,
-        executed,
-        mutatedErp,
-        draftId,
-        draftNumber,
-        resultingState,
-        failure,
-        rollbackAttempted,
-        rollbackSucceeded,
-        summary,
-      );
+    transactionStatus,
+    idempotencyStatus,
+    executed,
+    mutatedErp,
+    draftId,
+    draftNumber,
+    resultingState,
+    failure,
+    rollbackAttempted,
+    rollbackSucceeded,
+    summary,
+  );
 }

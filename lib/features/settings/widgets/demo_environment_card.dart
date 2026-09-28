@@ -102,7 +102,7 @@ class _DemoEnvironmentBody extends ConsumerWidget {
                     message: state.isSeeded
                         ? 'Os dados demo atuais serão limpos e recriados. Continuar?'
                         : 'Serão criados clientes, orçamentos, contratos, '
-                            'faturamentos e recursos operacionais de exemplo. Continuar?',
+                              'faturamentos e recursos operacionais de exemplo. Continuar?',
                     confirmLabel: 'Continuar',
                   );
                   if (!confirmed) return;

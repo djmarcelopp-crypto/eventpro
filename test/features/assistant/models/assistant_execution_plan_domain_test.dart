@@ -61,8 +61,7 @@ void main() {
             intendedAction: 'createEvent',
             description: 'Criar Evento',
             status: AssistantExecutionStatus.blocked,
-            confirmationPolicy:
-                AssistantConfirmationPolicy.requiredBeforeWrite,
+            confirmationPolicy: AssistantConfirmationPolicy.requiredBeforeWrite,
             blockReason: 'Data ausente',
           ),
           AssistantExecutionStep(
@@ -73,8 +72,7 @@ void main() {
             description: 'Criar Orçamento',
             status: AssistantExecutionStatus.blocked,
             dependencyStepIds: ['s1'],
-            confirmationPolicy:
-                AssistantConfirmationPolicy.requiredBeforeWrite,
+            confirmationPolicy: AssistantConfirmationPolicy.requiredBeforeWrite,
             blockReason: 'Dependência não satisfeita',
           ),
           AssistantExecutionStep(

@@ -60,10 +60,9 @@ class QuotePdfDetailActionsController
       }
 
       final ready = _cachedReady!;
-      return await ref.read(quotePdfExportServiceProvider).export(
-            bytes: ready.bytes,
-            filename: ready.filename,
-          );
+      return await ref
+          .read(quotePdfExportServiceProvider)
+          .export(bytes: ready.bytes, filename: ready.filename);
     } finally {
       _operationInFlight = false;
       if (ref.mounted) {
@@ -74,7 +73,8 @@ class QuotePdfDetailActionsController
 }
 
 final quotePdfDetailActionsControllerProvider = NotifierProvider.autoDispose
-    .family<QuotePdfDetailActionsController, QuotePdfDetailActionsState,
-        String>(
-  QuotePdfDetailActionsController.new,
-);
+    .family<
+      QuotePdfDetailActionsController,
+      QuotePdfDetailActionsState,
+      String
+    >(QuotePdfDetailActionsController.new);

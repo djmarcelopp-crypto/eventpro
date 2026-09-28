@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import 'data/repositories/quote_deletion_result.dart';
 import 'models/quote.dart';
 import 'models/quote_status.dart';
 import 'providers/quotes_provider.dart';
@@ -13,6 +14,7 @@ import 'state/quote_form_state.dart';
 import 'utils/quote_detail_presenter.dart';
 import 'utils/quotes_navigation.dart';
 import 'widgets/quote_company_snapshot_missing_notice.dart';
+import 'widgets/quote_delete_action.dart';
 import 'widgets/quote_detail_page_header.dart';
 import 'widgets/quote_detail_section.dart';
 import 'widgets/quote_financial_summary.dart';
@@ -26,10 +28,7 @@ import 'widgets/quote_status_history_list.dart';
 import 'widgets/quote_summary_card.dart';
 
 class QuoteDetailScreen extends ConsumerStatefulWidget {
-  const QuoteDetailScreen({
-    super.key,
-    required this.quoteId,
-  });
+  const QuoteDetailScreen({super.key, required this.quoteId});
 
   final String quoteId;
 
@@ -133,6 +132,84 @@ class _QuoteDetailScreenState extends ConsumerState<QuoteDetailScreen> {
     }
   }
 
+  Future<void> _deleteQuote() async {
+    if (_transitioning) {
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: const Text('Excluir orçamento?'),
+          content: const Text(
+            'Esta ação remove o orçamento e todo o seu histórico. '
+            'Não é possível desfazer. A exclusão é bloqueada se o orçamento '
+            'estiver vinculado a contrato, fatura, lote operacional ou '
+            'lançamento financeiro.',
+          ),
+          actions: [
+            TextButton(
+              key: const Key('quote_delete_dialog_cancel'),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            TextButton(
+              key: const Key('quote_delete_dialog_confirm'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: TextButton.styleFrom(foregroundColor: AppColors.error),
+              child: const Text('Excluir'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) {
+      return;
+    }
+
+    setState(() {
+      _transitioning = true;
+    });
+
+    try {
+      final result = await ref
+          .read(quotesProvider.notifier)
+          .deleteQuote(widget.quoteId);
+
+      if (!mounted) {
+        return;
+      }
+
+      if (result.isDeleted) {
+        QuoteListFeedbackPresenter.showSnackBar(QuoteListFeedback.deleted);
+        QuotesNavigation.leaveQuoteDetail(context);
+        return;
+      }
+
+      if (result.status == QuoteDeletionStatus.blocked) {
+        QuoteListFeedbackPresenter.showText(
+          QuoteListFeedbackPresenter.blockingDeletionMessage(
+            result.blockReasons,
+          ),
+          isError: true,
+        );
+        return;
+      }
+
+      // notFound — the quote is already gone.
+      QuotesNavigation.leaveQuoteDetail(context);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _transitioning = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final quotes = ref.watch(quotesProvider);
@@ -167,10 +244,12 @@ class _QuoteDetailScreenState extends ConsumerState<QuoteDetailScreen> {
     }
 
     final resolvedQuote = quote;
-    final clientItems =
-        QuoteDetailPresenter.clientItems(resolvedQuote.clientSnapshot);
-    final eventItems =
-        QuoteDetailPresenter.eventItems(resolvedQuote.eventSnapshot);
+    final clientItems = QuoteDetailPresenter.clientItems(
+      resolvedQuote.clientSnapshot,
+    );
+    final eventItems = QuoteDetailPresenter.eventItems(
+      resolvedQuote.eventSnapshot,
+    );
     final companyIssuerItems = resolvedQuote.companySnapshot == null
         ? const <QuoteDetailItem>[]
         : QuoteDetailPresenter.companyIssuerItems(
@@ -210,16 +289,10 @@ class _QuoteDetailScreenState extends ConsumerState<QuoteDetailScreen> {
                       showFreightOnlyWhenPresent: true,
                     ),
                     const SizedBox(height: 16),
-                    QuoteDetailSection(
-                      title: 'Cliente',
-                      items: clientItems,
-                    ),
+                    QuoteDetailSection(title: 'Cliente', items: clientItems),
                     if (eventItems.isNotEmpty) ...[
                       const SizedBox(height: 16),
-                      QuoteDetailSection(
-                        title: 'Evento',
-                        items: eventItems,
-                      ),
+                      QuoteDetailSection(title: 'Evento', items: eventItems),
                     ],
                     if (companyIssuerItems.isNotEmpty) ...[
                       const SizedBox(height: 16),
@@ -276,63 +349,79 @@ class _QuoteDetailScreenState extends ConsumerState<QuoteDetailScreen> {
                       onEdit: resolvedQuote.status == QuoteStatus.draft
                           ? _openEdit
                           : null,
+                      onReviseEventData:
+                          resolvedQuote.status == QuoteStatus.approved
+                          ? _openEdit
+                          : null,
                       onMarkAsSent: resolvedQuote.status == QuoteStatus.draft
                           ? () => _transitionStatus(
-                                target: QuoteStatus.sent,
-                                dialogTitle: 'Marcar orçamento como enviado?',
-                                dialogContent:
-                                    'O orçamento será registrado como enviado. '
-                                    'Esta ação não envia e-mail nem WhatsApp.',
-                                successFeedback: QuoteListFeedback.markedAsSent,
-                              )
+                              target: QuoteStatus.sent,
+                              dialogTitle: 'Marcar orçamento como enviado?',
+                              dialogContent:
+                                  'O orçamento será registrado como enviado. '
+                                  'Esta ação não envia e-mail nem WhatsApp.',
+                              successFeedback: QuoteListFeedback.markedAsSent,
+                            )
                           : null,
                       onApprove: resolvedQuote.status == QuoteStatus.sent
                           ? () => _transitionStatus(
-                                target: QuoteStatus.approved,
-                                dialogTitle: 'Aprovar orçamento?',
-                                dialogContent:
-                                    'O orçamento será marcado como aprovado. '
-                                    'Nenhum contrato será gerado automaticamente.',
-                                successFeedback: QuoteListFeedback.approved,
-                              )
+                              target: QuoteStatus.approved,
+                              dialogTitle: 'Aprovar orçamento?',
+                              dialogContent:
+                                  'O orçamento será marcado como aprovado. '
+                                  'Nenhum contrato será gerado automaticamente.',
+                              successFeedback: QuoteListFeedback.approved,
+                            )
                           : null,
                       onReject: resolvedQuote.status == QuoteStatus.sent
                           ? () => _transitionStatus(
-                                target: QuoteStatus.rejected,
-                                dialogTitle: 'Recusar orçamento?',
-                                dialogContent:
-                                    'O orçamento será marcado como recusado.',
-                                successFeedback: QuoteListFeedback.rejected,
-                              )
+                              target: QuoteStatus.rejected,
+                              dialogTitle: 'Recusar orçamento?',
+                              dialogContent:
+                                  'O orçamento será marcado como recusado.',
+                              successFeedback: QuoteListFeedback.rejected,
+                            )
                           : null,
                       onReopenForEditing:
                           resolvedQuote.status == QuoteStatus.approved
-                              ? () => _transitionStatus(
-                                    target: QuoteStatus.draft,
-                                    dialogTitle: 'Reabrir orçamento para edição?',
-                                    dialogContent:
-                                        'Ao reabrir, este orçamento voltará para '
-                                        'Rascunho e deverá ser enviado e aprovado '
-                                        'novamente.',
-                                    successFeedback:
-                                        QuoteListFeedback.reopenedForEditing,
-                                  )
-                              : null,
-                      onCancel: resolvedQuote.status == QuoteStatus.draft ||
+                          ? () => _transitionStatus(
+                              target: QuoteStatus.draft,
+                              dialogTitle: 'Reabrir orçamento para edição?',
+                              dialogContent:
+                                  'Ao reabrir, este orçamento voltará para '
+                                  'Rascunho e deverá ser enviado e aprovado '
+                                  'novamente.',
+                              successFeedback:
+                                  QuoteListFeedback.reopenedForEditing,
+                            )
+                          : null,
+                      onGenerateContract:
+                          resolvedQuote.status == QuoteStatus.approved
+                          ? () => context.push(
+                              AppRoutes.quotesContracts(widget.quoteId),
+                            )
+                          : null,
+                      onCancel:
+                          resolvedQuote.status == QuoteStatus.draft ||
                               resolvedQuote.status == QuoteStatus.sent ||
                               resolvedQuote.status == QuoteStatus.approved
                           ? () => _transitionStatus(
-                                target: QuoteStatus.cancelled,
-                                dialogTitle: 'Cancelar orçamento?',
-                                dialogContent:
-                                    'O orçamento será marcado como cancelado.',
-                                successFeedback: QuoteListFeedback.cancelled,
-                              )
+                              target: QuoteStatus.cancelled,
+                              dialogTitle: 'Cancelar orçamento?',
+                              dialogContent:
+                                  'O orçamento será marcado como cancelado.',
+                              successFeedback: QuoteListFeedback.cancelled,
+                            )
                           : null,
                     ),
                     const SizedBox(height: 16),
                     QuoteStatusHistoryList(
                       entries: resolvedQuote.statusHistory,
+                    ),
+                    const SizedBox(height: 16),
+                    QuoteDeleteAction(
+                      onDelete: _deleteQuote,
+                      disabled: _transitioning,
                     ),
                   ],
                 ),

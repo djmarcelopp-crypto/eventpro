@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_router.dart';
@@ -7,10 +8,17 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../clients/models/client.dart';
+import '../../clients/providers/clients_provider.dart';
 import '../../clients/utils/client_display_formatter.dart';
 import '../utils/quote_client_search.dart';
 
-class QuoteClientSelectorSheet extends StatefulWidget {
+/// Seletor de cliente no fluxo de montagem do orçamento.
+///
+/// Trabalha com os dados VIVOS de [clientsProvider]: mescla a lista base
+/// recebida no construtor com o conteúdo vigente do provider, de modo que um
+/// cliente recém-cadastrado (sem sair do orçamento) apareça imediatamente na
+/// lista — mesmo padrão do seletor de itens do catálogo.
+class QuoteClientSelectorSheet extends ConsumerStatefulWidget {
   const QuoteClientSelectorSheet({
     super.key,
     required this.clients,
@@ -23,11 +31,12 @@ class QuoteClientSelectorSheet extends StatefulWidget {
   final BuildContext pageContext;
 
   @override
-  State<QuoteClientSelectorSheet> createState() =>
+  ConsumerState<QuoteClientSelectorSheet> createState() =>
       _QuoteClientSelectorSheetState();
 }
 
-class _QuoteClientSelectorSheetState extends State<QuoteClientSelectorSheet> {
+class _QuoteClientSelectorSheetState
+    extends ConsumerState<QuoteClientSelectorSheet> {
   final _searchController = TextEditingController();
   String _query = '';
 
@@ -37,17 +46,61 @@ class _QuoteClientSelectorSheetState extends State<QuoteClientSelectorSheet> {
     super.dispose();
   }
 
-  List<Client> get _filteredClients {
-    return QuoteClientSearch.filter(widget.clients, _query);
+  /// Mescla a lista de base recebida no construtor com os clientes vigentes
+  /// de [clientsProvider], de modo que um cliente recém-cadastrado (com id
+  /// ausente em [widget.clients]) apareça imediatamente, sem substituir a base
+  /// e sem duplicar.
+  List<Client> get _clients {
+    final base = widget.clients;
+    final byId = {for (final client in base) client.id};
+    return [
+      ...base,
+      for (final client in ref.watch(clientsProvider))
+        if (!byId.contains(client.id)) client,
+    ];
   }
 
+  List<Client> get _filteredClients {
+    return QuoteClientSearch.filter(_clients, _query);
+  }
+
+  /// Abre o cadastro de novo cliente por cima da modal, preservando a busca.
+  /// Ao voltar com sucesso, localiza o cliente recém-criado em
+  /// [clientsProvider] e o seleciona automaticamente (Fecha a modal devolvendo
+  /// esse cliente para o orçamento).
   Future<void> _openNewClient() async {
-    Navigator.of(context).pop();
-    await widget.pageContext.push<bool>(AppRoutes.clientsNew);
+    // Snapshot dos ids da BASE recebida no construtor ANTES do cadastro, para
+    // reconhecer o cliente recém-criado após o retorno (mesmo padrão do
+    // seletor de itens do catálogo).
+    final knownBefore = <String>{
+      for (final client in widget.clients) client.id,
+    };
+
+    final created = await widget.pageContext.push<bool>(AppRoutes.clientsNew);
+
+    if (!mounted || created != true) {
+      return;
+    }
+
+    // Relê o provider (já atualizado pelo novo cadastro) e procura o cliente
+    // que ainda não existia na base antes — o recém-criado.
+    final clientsAfter = ref.read(clientsProvider);
+    final newlyCreated = clientsAfter
+        .where((client) => !knownBefore.contains(client.id))
+        .toList();
+
+    if (newlyCreated.isEmpty) {
+      return;
+    }
+
+    // Seleciona automaticamente o cliente recém-criado (em caso de mais de um
+    // recém-criado improvável, prioriza o último).
+    Navigator.of(context).pop(newlyCreated.last);
   }
 
   @override
   Widget build(BuildContext context) {
+    final clients = _clients;
     final filtered = _filteredClients;
 
     return SafeArea(
@@ -62,10 +115,7 @@ class _QuoteClientSelectorSheetState extends State<QuoteClientSelectorSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Selecionar cliente',
-              style: AppTextStyles.titleMedium,
-            ),
+            Text('Selecionar cliente', style: AppTextStyles.titleMedium),
             const SizedBox(height: 16),
             AppTextField(
               key: const Key('quote_client_search_field'),
@@ -73,8 +123,22 @@ class _QuoteClientSelectorSheetState extends State<QuoteClientSelectorSheet> {
               controller: _searchController,
               onChanged: (value) => setState(() => _query = value),
             ),
+            const SizedBox(height: 12),
+            // Ação permanente: cadastrar um novo cliente sem sair do orçamento,
+            // mesmo quando já existem clientes cadastrados ou a busca está vazia.
+            OutlinedButton.icon(
+              key: const Key('quote_new_client_button'),
+              onPressed: _openNewClient,
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Novo cliente'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                side: BorderSide(color: AppColors.primary),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
             const SizedBox(height: 16),
-            if (widget.clients.isEmpty) ...[
+            if (clients.isEmpty) ...[
               Text(
                 'Nenhum cliente cadastrado. Cadastre um cliente para '
                 'continuar o orçamento.',
@@ -104,8 +168,7 @@ class _QuoteClientSelectorSheetState extends State<QuoteClientSelectorSheet> {
                     final tradeName = client.tradeName?.trim();
                     final hasTradeName =
                         tradeName != null && tradeName.isNotEmpty;
-                    final primaryName =
-                        hasTradeName ? tradeName : client.name;
+                    final primaryName = hasTradeName ? tradeName : client.name;
 
                     return Material(
                       color: Colors.transparent,

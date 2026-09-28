@@ -62,7 +62,10 @@ void main() {
     expect(find.byKey(const Key('financial_report_income')), findsOneWidget);
     expect(find.byKey(const Key('financial_report_expense')), findsOneWidget);
     expect(find.byKey(const Key('financial_report_balance')), findsOneWidget);
-    expect(find.byKey(const Key('financial_report_entry_count')), findsOneWidget);
+    expect(
+      find.byKey(const Key('financial_report_entry_count')),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const Key('financial_report_pending_count')),
       findsOneWidget,

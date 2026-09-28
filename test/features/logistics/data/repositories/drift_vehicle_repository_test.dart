@@ -72,10 +72,10 @@ void main() {
           updatedAt: updatedAt,
         ),
       );
-      expect(
-        (await typeRepository.listAll()).map((t) => t.name).toList(),
-        ['Alpha', 'Van'],
-      );
+      expect((await typeRepository.listAll()).map((t) => t.name).toList(), [
+        'Alpha',
+        'Van',
+      ]);
 
       await vehicleRepository.insert(buildVehicle(id: 'v-z', plate: 'ZZZ9Z99'));
       await vehicleRepository.insert(
@@ -86,13 +86,15 @@ void main() {
         ),
       );
 
-      expect(
-        (await vehicleRepository.listAll()).map((v) => v.plate).toList(),
-        ['AAA1A11', 'ZZZ9Z99'],
-      );
+      expect((await vehicleRepository.listAll()).map((v) => v.plate).toList(), [
+        'AAA1A11',
+        'ZZZ9Z99',
+      ]);
 
-      final updated = buildVehicle(id: 'v-a', plate: 'AAA1A11')
-          .copyWith(payloadCapacityKg: 1000);
+      final updated = buildVehicle(
+        id: 'v-a',
+        plate: 'AAA1A11',
+      ).copyWith(payloadCapacityKg: 1000);
       await vehicleRepository.update(updated);
       expect(
         (await vehicleRepository.findById('v-a'))?.payloadCapacityKg,
@@ -103,23 +105,28 @@ void main() {
       expect(await vehicleRepository.findById('v-a'), isNull);
     });
 
-    test('FK restrict blocks orphan insert and type delete while in use',
-        () async {
-      await vehicleRepository.insert(buildVehicle(id: 'v-1', plate: 'ABC1D23'));
+    test(
+      'FK restrict blocks orphan insert and type delete while in use',
+      () async {
+        await vehicleRepository.insert(
+          buildVehicle(id: 'v-1', plate: 'ABC1D23'),
+        );
 
-      expect(
-        () => vehicleRepository.insert(
-          buildVehicle(id: 'v-2', plate: 'DEF2E34').copyWith(
-            vehicleTypeId: 'missing',
+        expect(
+          () => vehicleRepository.insert(
+            buildVehicle(
+              id: 'v-2',
+              plate: 'DEF2E34',
+            ).copyWith(vehicleTypeId: 'missing'),
           ),
-        ),
-        throwsA(isA<Exception>()),
-      );
+          throwsA(isA<Exception>()),
+        );
 
-      expect(
-        () => typeRepository.delete('type-1'),
-        throwsA(isA<Exception>()),
-      );
-    });
+        expect(
+          () => typeRepository.delete('type-1'),
+          throwsA(isA<Exception>()),
+        );
+      },
+    );
   });
 }

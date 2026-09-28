@@ -65,10 +65,7 @@ class AssistantConfirmationSession {
   ///
   /// Returns `false` when the pending is missing, mismatched, cancelled,
   /// expired, not confirmed, or already consumed.
-  bool tryConsume({
-    AssistantConfirmationToken? token,
-    DateTime? now,
-  }) {
+  bool tryConsume({AssistantConfirmationToken? token, DateTime? now}) {
     final current = _pending;
     if (current == null) return false;
     if (token != null && current.token != token) return false;

@@ -1,9 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 class AppImageValidationResult {
-  const AppImageValidationResult.valid()
-      : isValid = true,
-        errorMessage = null;
+  const AppImageValidationResult.valid() : isValid = true, errorMessage = null;
 
   const AppImageValidationResult.invalid(this.errorMessage) : isValid = false;
 
@@ -32,9 +30,7 @@ abstract class AppImageValidator {
     }
 
     if (!_hasSupportedImageSignature(bytes)) {
-      return const AppImageValidationResult.invalid(
-        unsupportedFormatMessage,
-      );
+      return const AppImageValidationResult.invalid(unsupportedFormatMessage);
     }
 
     return const AppImageValidationResult.valid();

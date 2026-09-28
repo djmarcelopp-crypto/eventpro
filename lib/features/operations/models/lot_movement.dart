@@ -49,9 +49,7 @@ class LotMovement {
     return LotMovement(
       id: id ?? this.id,
       lotId: lotId ?? this.lotId,
-      lotVehicleId: clearVehicle
-          ? null
-          : (lotVehicleId ?? this.lotVehicleId),
+      lotVehicleId: clearVehicle ? null : (lotVehicleId ?? this.lotVehicleId),
       kind: kind ?? this.kind,
       occurredAt: occurredAt ?? this.occurredAt,
       responsibleTeamMemberId: clearResponsible
@@ -78,13 +76,13 @@ class LotMovement {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        lotId,
-        lotVehicleId,
-        kind,
-        occurredAt,
-        responsibleTeamMemberId,
-        notes,
-        createdAt,
-      );
+    id,
+    lotId,
+    lotVehicleId,
+    kind,
+    occurredAt,
+    responsibleTeamMemberId,
+    notes,
+    createdAt,
+  );
 }

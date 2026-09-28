@@ -71,15 +71,11 @@ void main() {
           expect(bytes, isNotEmpty);
           expect(hasPdfSignature(bytes), isTrue);
 
-          await writeFile(
-            'orcamento_${backgroundType.name}_draft.pdf',
-            bytes,
-          );
+          await writeFile('orcamento_${backgroundType.name}_draft.pdf', bytes);
 
-          final text =
-              extractPdfText(bytes)
-                  .replaceAll(RegExp(r'\s+'), '')
-                  .toUpperCase();
+          final text = extractPdfText(
+            bytes,
+          ).replaceAll(RegExp(r'\s+'), '').toUpperCase();
           for (final mark in [
             'RASCUNHO',
             'DRAFT',
@@ -122,47 +118,46 @@ void main() {
 
       await writeFile('orcamento_basico_sent.pdf', bytes);
 
-      final text =
-          extractPdfText(bytes).replaceAll(RegExp(r'\s+'), '').toUpperCase();
+      final text = extractPdfText(
+        bytes,
+      ).replaceAll(RegExp(r'\s+'), '').toUpperCase();
       expect(text, contains('ENVIADO'));
       expect(text, isNot(contains('RASCUNHO')));
     });
 
-    test(
-      'gera Premium enviado e valida que o documento não carrega marcas de '
-      'desenvolvimento',
-      () async {
-        final fonts = await loadQuotePdfTestFonts();
-        const generator = QuotePdfGeneratorService();
-        final eventProLogo = await loadEventProLogo();
-        final issuerLogo = await loadIssuerLogo();
+    test('gera Premium enviado e valida que o documento não carrega marcas de '
+        'desenvolvimento', () async {
+      final fonts = await loadQuotePdfTestFonts();
+      const generator = QuotePdfGeneratorService();
+      final eventProLogo = await loadEventProLogo();
+      final issuerLogo = await loadIssuerLogo();
 
-        final quote = buildDemoQuote(itemCount: 12);
-        final build = QuotePdfDocumentBuilder.build(quote);
-        expect(build, isA<QuotePdfBuildSuccess>());
-        final data = (build as QuotePdfBuildSuccess).data;
-        expect(data.statusOverlay.badgeText, 'ENVIADO');
+      final quote = buildDemoQuote(itemCount: 12);
+      final build = QuotePdfDocumentBuilder.build(quote);
+      expect(build, isA<QuotePdfBuildSuccess>());
+      final data = (build as QuotePdfBuildSuccess).data;
+      expect(data.statusOverlay.badgeText, 'ENVIADO');
 
-        final bytes = await generator.generate(
-          data: data,
-          fonts: fonts,
-          logoBytes: issuerLogo,
-          eventProLogoBytes: eventProLogo,
-          backgroundType: QuotePdfBackgroundType.darkPremium,
+      final bytes = await generator.generate(
+        data: data,
+        fonts: fonts,
+        logoBytes: issuerLogo,
+        eventProLogoBytes: eventProLogo,
+        backgroundType: QuotePdfBackgroundType.darkPremium,
+      );
+
+      await writeFile('orcamento_premium_sent.pdf', bytes);
+
+      final text = extractPdfText(
+        bytes,
+      ).replaceAll(RegExp(r'\s+'), '').toUpperCase();
+      for (final mark in ['RASCUNHO', 'DRAFT', 'DEMO', 'PREVIEW', 'TESTE']) {
+        expect(
+          text,
+          isNot(contains(mark)),
+          reason: 'a marca "$mark" não pode aparecer no PDF',
         );
-
-        await writeFile('orcamento_premium_sent.pdf', bytes);
-
-        final text =
-            extractPdfText(bytes).replaceAll(RegExp(r'\s+'), '').toUpperCase();
-        for (final mark in ['RASCUNHO', 'DRAFT', 'DEMO', 'PREVIEW', 'TESTE']) {
-          expect(
-            text,
-            isNot(contains(mark)),
-            reason: 'a marca "$mark" não pode aparecer no PDF',
-          );
-        }
-      },
-    );
+      }
+    });
   });
 }

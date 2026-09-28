@@ -13,6 +13,7 @@ import '../clients/utils/client_display_formatter.dart';
 import 'models/quote.dart';
 import 'models/quote_client_snapshot.dart';
 import 'models/quote_company_snapshot.dart';
+import 'models/quote_edit_mode.dart';
 import 'models/quote_event_snapshot.dart';
 import 'models/quote_line_draft.dart';
 import 'models/quote_line_item.dart';
@@ -28,6 +29,7 @@ import 'utils/quote_form_initializer.dart';
 import 'utils/quote_line_draft_saver.dart';
 import 'utils/quote_date_formatter.dart';
 import 'utils/quote_draft_id_generator.dart';
+import 'utils/quote_event_revision_service.dart';
 import 'utils/quote_form_validators.dart';
 import 'utils/quote_money.dart';
 import 'utils/quote_package_component_mapper.dart';
@@ -39,6 +41,7 @@ import 'widgets/quote_event_section.dart';
 import 'widgets/quote_financial_summary.dart';
 import 'widgets/quote_line_editor.dart';
 import 'widgets/quote_company_profile_banner.dart';
+import 'widgets/quote_event_revision_notice.dart';
 import 'widgets/quote_validity_notes_section.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
@@ -67,6 +70,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
 
   final _eventNameController = TextEditingController();
   final _eventTypeController = TextEditingController();
+  final _eventHonoreeNameController = TextEditingController();
   final _eventStartTimeController = TextEditingController();
   final _eventEndTimeController = TextEditingController();
   final _eventVenueController = TextEditingController();
@@ -102,7 +106,25 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
   String? _validUntilError;
   String? _saveError;
 
+  /// Aviso neutro do modo revisão (ex.: nada foi alterado). Separado de
+  /// [_saveError] porque não é erro e não deve ser pintado de vermelho.
+  String? _revisionNotice;
+
   bool get _isEditing => widget.quoteId != null;
+
+  /// Regime da tela. A tela é única; o que muda é o que cada estado libera.
+  QuoteEditMode get _editMode {
+    if (!_isEditing) {
+      return QuoteEditMode.creation;
+    }
+    final quote = ref.read(quotesProvider.notifier).findById(widget.quoteId!);
+    if (quote == null) {
+      return QuoteEditMode.locked;
+    }
+    return QuoteEditModeResolver.resolve(quote.status);
+  }
+
+  bool get _isRevisionMode => _editMode == QuoteEditMode.eventRevision;
 
   bool get _canPopWithoutDialog =>
       !_saving && (!_isDirty || _formSaved || _discardConfirmed);
@@ -123,6 +145,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
     for (final controller in [
       _eventNameController,
       _eventTypeController,
+      _eventHonoreeNameController,
       _eventVenueController,
       _eventAddressController,
       _guestCountController,
@@ -139,6 +162,39 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _initializeForEditIfNeeded();
+  }
+
+  @override
+  void didUpdateWidget(covariant NewQuoteScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.quoteId == widget.quoteId) {
+      return;
+    }
+
+    // A tela passou a editar OUTRO orçamento. Sem este reset, o estado do
+    // orçamento anterior sobreviveria (o GoRouter reaproveita o elemento da
+    // rota, já que a rota é a mesma e só o path param muda) e o formulário
+    // mostraria — e salvaria — os dados errados.
+    _initializedForEdit = false;
+    _editingQuoteId = null;
+    _isDirty = false;
+    _formSaved = false;
+    _discardConfirmed = false;
+    _saveError = null;
+    _revisionNotice = null;
+    _guestCountError = null;
+    _validUntilError = null;
+    _clientError = null;
+    _linesError = null;
+    _applyingDefaults = true;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      _applyingDefaults = false;
+      _initializeForEditIfNeeded();
+    });
   }
 
   void _applyNewQuoteDefaultsOnce() {
@@ -174,7 +230,8 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
       return;
     }
 
-    if (quote.status != QuoteStatus.draft) {
+    // Orçamento enviado/recusado/cancelado não entra na tela: nada a editar.
+    if (!QuoteEditModeResolver.resolve(quote.status).isEditable) {
       _initializedForEdit = true;
       return;
     }
@@ -195,6 +252,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
 
     _eventNameController.text = values.eventName;
     _eventTypeController.text = values.eventType;
+    _eventHonoreeNameController.text = values.honoreeName;
     _eventStartTimeController.text = values.eventStartTimeText;
     _eventEndTimeController.text = values.eventEndTimeText;
     _eventVenueController.text = values.eventVenueName;
@@ -292,6 +350,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
   void dispose() {
     _eventNameController.dispose();
     _eventTypeController.dispose();
+    _eventHonoreeNameController.dispose();
     _eventStartTimeController.dispose();
     _eventEndTimeController.dispose();
     _eventVenueController.dispose();
@@ -661,6 +720,11 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
       return;
     }
 
+    if (_isRevisionMode) {
+      await _saveEventRevision();
+      return;
+    }
+
     if (!_validateBeforeSave()) {
       return;
     }
@@ -781,6 +845,70 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
     }
   }
 
+  /// Salva a revisão dos DADOS DO EVENTO de um orçamento aprovado.
+  ///
+  /// O orçamento proposto é DERIVADO do atual (`current.copyWith`), nunca
+  /// montado do zero a partir do formulário: assim itens, valores, desconto,
+  /// frete, condições de pagamento, snapshots, `approvedAt`, `revision` e
+  /// histórico chegam ao domínio fisicamente idênticos — o formulário não tem
+  /// como sobrescrevê-los, mesmo que a UI falhe em desabilitar um campo.
+  Future<void> _saveEventRevision() async {
+    final current = ref.read(quotesProvider.notifier).findById(widget.quoteId!);
+    if (current == null) {
+      setState(() {
+        _saveError = 'Orçamento não encontrado.';
+      });
+      return;
+    }
+
+    if (_guestCountError != null) {
+      setState(() {
+        _saveError = _guestCountError;
+      });
+      return;
+    }
+
+    setState(() {
+      _saving = true;
+      _saveError = null;
+      _revisionNotice = null;
+    });
+
+    final proposed = current.copyWith(
+      eventSnapshot: _buildRevisionEventSnapshot(current),
+    );
+
+    final result = await ref
+        .read(quotesProvider.notifier)
+        .reviseEventData(proposed);
+
+    if (!mounted) {
+      return;
+    }
+
+    switch (result.status) {
+      case QuoteEventRevisionStatus.success:
+        setState(() {
+          _formSaved = true;
+          _isDirty = false;
+          _saving = false;
+        });
+        context.pop(true);
+      case QuoteEventRevisionStatus.noChanges:
+        setState(() {
+          _saving = false;
+          _revisionNotice = 'Nenhuma alteração nos dados do evento.';
+        });
+      case QuoteEventRevisionStatus.blocked:
+      case QuoteEventRevisionStatus.notApproved:
+      case QuoteEventRevisionStatus.persistenceFailed:
+        setState(() {
+          _saving = false;
+          _saveError = result.errorMessage;
+        });
+    }
+  }
+
   QuoteEventSnapshot _buildEventSnapshot() {
     final guestCountText = _guestCountController.text.trim();
     final guestCount = guestCountText.isEmpty
@@ -796,6 +924,26 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
       venueName: _optionalText(_eventVenueController.text),
       addressSummary: _optionalText(_eventAddressController.text),
       guestCount: guestCount,
+      honoreeName: _optionalText(_eventHonoreeNameController.text),
+    );
+  }
+
+  /// Snapshot do evento para a REVISÃO de um orçamento aprovado.
+  ///
+  /// Data e horário vêm do orçamento atual, nunca do formulário: mesmo que a
+  /// UI falhasse em travar os campos, o dado enviado ao domínio continuaria
+  /// sem alteração temporal. O serviço de revisão tem o mesmo bloqueio do lado
+  /// dele — a duplicação é intencional, é defesa em profundidade.
+  QuoteEventSnapshot _buildRevisionEventSnapshot(Quote current) {
+    final proposed = _buildEventSnapshot();
+    final frozen = current.eventSnapshot;
+    return proposed.copyWith(
+      date: frozen.date,
+      clearDate: frozen.date == null,
+      startTime: frozen.startTime,
+      clearStartTime: frozen.startTime == null,
+      endTime: frozen.endTime,
+      clearEndTime: frozen.endTime == null,
     );
   }
 
@@ -843,7 +991,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
         );
       }
 
-      if (quote.status != QuoteStatus.draft) {
+      if (!_editMode.isEditable) {
         return Scaffold(
           appBar: AppBar(
             leading: IconButton(
@@ -867,7 +1015,9 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
-                'Somente orçamentos em rascunho podem ser editados.',
+                'Este orçamento não pode ser editado no estado atual. '
+                'Orçamentos aprovados permitem apenas a revisão dos dados '
+                'do evento.',
                 style: AppTextStyles.bodyLarge,
                 textAlign: TextAlign.center,
               ),
@@ -879,7 +1029,12 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
 
     final selectedClient = _selectedClient;
     final summary = _summary;
-    final pageTitle = _isEditing ? 'Editar orçamento' : 'Novo orçamento';
+    final pageTitle = switch (_editMode) {
+      QuoteEditMode.eventRevision => 'Revisar dados do evento',
+      QuoteEditMode.draftEdit => 'Editar orçamento',
+      QuoteEditMode.creation => 'Novo orçamento',
+      QuoteEditMode.locked => 'Editar orçamento',
+    };
 
     final quoteClockNow = ref.read(quoteClockProvider)();
     final validUntilFirstDate = DateTime(quoteClockNow.year - 1);
@@ -938,11 +1093,18 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
                           ),
                           const SizedBox(height: _fieldSpacing),
                         ],
-                        _buildClientSection(selectedClient),
-                        const SizedBox(height: _fieldSpacing),
+                        if (_isRevisionMode) ...[
+                          const QuoteEventRevisionBanner(),
+                          const SizedBox(height: _fieldSpacing),
+                        ],
+                        if (!_isRevisionMode)
+                          _buildClientSection(selectedClient),
+                        if (!_isRevisionMode)
+                          const SizedBox(height: _fieldSpacing),
                         QuoteEventSection(
                           nameController: _eventNameController,
                           typeController: _eventTypeController,
+                          honoreeNameController: _eventHonoreeNameController,
                           eventDate: _eventDate,
                           eventDateFirstDate: eventDateFirstDate,
                           eventDateLastDate: eventDateLastDate,
@@ -967,91 +1129,110 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
                             });
                             _markDirty();
                           },
+                          revisionMode: _isRevisionMode,
                         ),
                         const SizedBox(height: _fieldSpacing),
-                        _buildItemsSection(),
-                        const SizedBox(height: _fieldSpacing),
-                        ..._lines.map((draft) {
-                          final calculation = QuoteFormState.calculateLine(
-                            draft,
-                          );
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
-                            child: QuoteLineEditor(
-                              draft: draft,
-                              quantityController:
-                                  _quantityControllers[draft.draftId]!,
-                              priceController:
-                                  _priceControllers[draft.draftId]!,
-                              calculation: calculation,
-                              onQuantityChanged: (value) {
-                                _syncLineText(
-                                  draft.draftId,
-                                  quantityText: value,
-                                );
-                              },
-                              onPriceChanged: (value) {
-                                _syncLineText(draft.draftId, priceText: value);
-                              },
-                              onRemove: () => _removeLine(draft.draftId),
-                              catalogWarning: _catalogWarningForLine(draft),
+                        if (!_isRevisionMode) ...[
+                          _buildItemsSection(),
+                          const SizedBox(height: _fieldSpacing),
+                          ..._lines.map((draft) {
+                            final calculation = QuoteFormState.calculateLine(
+                              draft,
+                            );
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: QuoteLineEditor(
+                                draft: draft,
+                                quantityController:
+                                    _quantityControllers[draft.draftId]!,
+                                priceController:
+                                    _priceControllers[draft.draftId]!,
+                                calculation: calculation,
+                                onQuantityChanged: (value) {
+                                  _syncLineText(
+                                    draft.draftId,
+                                    quantityText: value,
+                                  );
+                                },
+                                onPriceChanged: (value) {
+                                  _syncLineText(
+                                    draft.draftId,
+                                    priceText: value,
+                                  );
+                                },
+                                onRemove: () => _removeLine(draft.draftId),
+                                catalogWarning: _catalogWarningForLine(draft),
+                              ),
+                            );
+                          }),
+                          const SizedBox(height: _fieldSpacing),
+                        ] else ...[
+                          QuoteEventRevisionLockedCommercialNotice(),
+                          const SizedBox(height: _fieldSpacing),
+                          QuoteFinancialSummary(summary: summary),
+                          const SizedBox(height: _fieldSpacing),
+                        ],
+                        if (!_isRevisionMode) ...[
+                          AppCard(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  'Desconto e frete',
+                                  style: AppTextStyles.titleMedium,
+                                ),
+                                const SizedBox(height: 16),
+                                AppTextField(
+                                  key: const Key('quote_discount_field'),
+                                  label: 'Desconto (R\$)',
+                                  controller: _discountController,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  inputFormatters: [
+                                    BrazilianCurrencyInputFormatter(),
+                                  ],
+                                  onChanged: (_) => _markDirty(),
+                                ),
+                                const SizedBox(height: 16),
+                                AppTextField(
+                                  key: const Key('quote_freight_field'),
+                                  label: 'Frete (R\$)',
+                                  controller: _freightController,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  inputFormatters: [
+                                    BrazilianCurrencyInputFormatter(),
+                                  ],
+                                  onChanged: (_) => _markDirty(),
+                                ),
+                              ],
                             ),
-                          );
-                        }),
-                        const SizedBox(height: _fieldSpacing),
-                        AppCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                'Desconto e frete',
-                                style: AppTextStyles.titleMedium,
-                              ),
-                              const SizedBox(height: 16),
-                              AppTextField(
-                                key: const Key('quote_discount_field'),
-                                label: 'Desconto (R\$)',
-                                controller: _discountController,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                inputFormatters: [
-                                  BrazilianCurrencyInputFormatter(),
-                                ],
-                                onChanged: (_) => _markDirty(),
-                              ),
-                              const SizedBox(height: 16),
-                              AppTextField(
-                                key: const Key('quote_freight_field'),
-                                label: 'Frete (R\$)',
-                                controller: _freightController,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                inputFormatters: [
-                                  BrazilianCurrencyInputFormatter(),
-                                ],
-                                onChanged: (_) => _markDirty(),
-                              ),
-                            ],
                           ),
-                        ),
-                        const SizedBox(height: _fieldSpacing),
-                        QuoteFinancialSummary(summary: summary),
-                        const SizedBox(height: _fieldSpacing),
-                        QuoteValidityNotesSection(
-                          validUntil: _validUntil,
-                          validUntilError: _validUntilError,
-                          validUntilFirstDate: validUntilFirstDate,
-                          validUntilLastDate: validUntilLastDate,
-                          validUntilInitialPickerDate:
-                              validUntilInitialPickerDate,
-                          notesController: _notesController,
-                          internalNotesController: _internalNotesController,
-                          onValidUntilChanged: _onValidUntilChanged,
-                        ),
+                          const SizedBox(height: _fieldSpacing),
+                          QuoteFinancialSummary(summary: summary),
+                          const SizedBox(height: _fieldSpacing),
+                          QuoteValidityNotesSection(
+                            validUntil: _validUntil,
+                            validUntilError: _validUntilError,
+                            validUntilFirstDate: validUntilFirstDate,
+                            validUntilLastDate: validUntilLastDate,
+                            validUntilInitialPickerDate:
+                                validUntilInitialPickerDate,
+                            notesController: _notesController,
+                            internalNotesController: _internalNotesController,
+                            onValidUntilChanged: _onValidUntilChanged,
+                          ),
+                        ],
+                        if (_revisionNotice != null) ...[
+                          const SizedBox(height: _fieldSpacing),
+                          QuoteEventRevisionNoChangesNotice(
+                            message: _revisionNotice!,
+                          ),
+                        ],
                         if (_saveError != null) ...[
                           const SizedBox(height: _fieldSpacing),
                           Text(
@@ -1062,44 +1243,51 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
                           ),
                         ],
                         const SizedBox(height: 32),
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final saveButton = SecondaryButton(
-                              key: const Key('quote_save_button'),
-                              label: _isEditing
-                                  ? 'Salvar alterações'
-                                  : 'Salvar rascunho',
-                              onPressed: _saving ? null : () => _save(),
-                            );
-                            final saveAndGeneratePdfButton = PrimaryButton(
-                              key: const Key(
-                                'quote_save_and_generate_pdf_button',
-                              ),
-                              label: 'Salvar e gerar PDF',
-                              onPressed: _saving
-                                  ? null
-                                  : () => _save(openPdfAfterSave: true),
-                            );
+                        if (_isRevisionMode)
+                          SecondaryButton(
+                            key: const Key('quote_save_button'),
+                            label: 'Salvar correção',
+                            onPressed: _saving ? null : () => _save(),
+                          )
+                        else
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final saveButton = SecondaryButton(
+                                key: const Key('quote_save_button'),
+                                label: _isEditing
+                                    ? 'Salvar alterações'
+                                    : 'Salvar rascunho',
+                                onPressed: _saving ? null : () => _save(),
+                              );
+                              final saveAndGeneratePdfButton = PrimaryButton(
+                                key: const Key(
+                                  'quote_save_and_generate_pdf_button',
+                                ),
+                                label: 'Salvar e gerar PDF',
+                                onPressed: _saving
+                                    ? null
+                                    : () => _save(openPdfAfterSave: true),
+                              );
 
-                            if (constraints.maxWidth < 520) {
-                              return Column(
+                              if (constraints.maxWidth < 520) {
+                                return Column(
+                                  children: [
+                                    saveButton,
+                                    const SizedBox(height: 12),
+                                    saveAndGeneratePdfButton,
+                                  ],
+                                );
+                              }
+
+                              return Row(
                                 children: [
-                                  saveButton,
-                                  const SizedBox(height: 12),
-                                  saveAndGeneratePdfButton,
+                                  Expanded(child: saveButton),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: saveAndGeneratePdfButton),
                                 ],
                               );
-                            }
-
-                            return Row(
-                              children: [
-                                Expanded(child: saveButton),
-                                const SizedBox(width: 12),
-                                Expanded(child: saveAndGeneratePdfButton),
-                              ],
-                            );
-                          },
-                        ),
+                            },
+                          ),
                       ],
                     ),
                   ),

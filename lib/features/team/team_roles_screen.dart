@@ -37,12 +37,11 @@ class TeamRolesScreen extends ConsumerWidget {
     });
   }
 
-  Future<void> _edit(
-    BuildContext context,
-    WidgetRef ref,
-    TeamRole role,
-  ) async {
-    final draft = await showTeamRoleFormDialog(context: context, existing: role);
+  Future<void> _edit(BuildContext context, WidgetRef ref, TeamRole role) async {
+    final draft = await showTeamRoleFormDialog(
+      context: context,
+      existing: role,
+    );
     if (draft == null) {
       return;
     }
@@ -106,8 +105,9 @@ class TeamRolesScreen extends ConsumerWidget {
       return;
     }
 
-    final result =
-        await ref.read(teamRoleProvider.notifier).deleteRole(role.id);
+    final result = await ref
+        .read(teamRoleProvider.notifier)
+        .deleteRole(role.id);
     if (!result.isDeleted) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         TeamFeedbackPresenter.showError(
@@ -288,8 +288,9 @@ class _RoleStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color =
-        active ? AppColors.success : AppColors.white.withValues(alpha: 0.5);
+    final color = active
+        ? AppColors.success
+        : AppColors.white.withValues(alpha: 0.5);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(

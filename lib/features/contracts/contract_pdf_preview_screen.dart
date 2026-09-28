@@ -7,18 +7,28 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/primary_button.dart';
 import 'contracts_feedback.dart';
-import 'pdf/models/contract_pdf_export_result.dart';
 import 'pdf/models/contract_pdf_preview_state.dart';
 import 'pdf/providers/contract_pdf_preview_controller.dart';
+import 'pdf/utils/contract_pdf_file_persistence.dart';
+import 'providers/contract_provider.dart';
 
-/// PRÉ-VISUALIZAÇÃO do PDF do contrato.
+/// VISUALIZAÇÃO do PDF do contrato.
 ///
 /// Gera o MESMO documento real da geração final (Contract + dados vinculados
-/// + ContractClauses persistidas). Nenhum conteúdo paralelo ou mock. As
-/// alterações devem estar salvas antes de abrir esta tela.
+/// + ContractClauses persistidas + fotografia congelada do evento). Nenhum
+/// conteúdo paralelo ou mock. As alterações devem estar salvas antes de abrir
+/// esta tela.
 ///
-/// O botão [GERAR PDF FINAL] exporta o documento, persiste `filePath` no
-/// contrato e abre o arquivo no visualizador padrão.
+/// O documento é renderizado EM MEMÓRIA a partir da fotografia congelada
+/// ([ContractEventSnapshot]) — não depende de nenhum arquivo externo em disco,
+/// o que garante a visualização em contrato congelado (`sent`/`signed`) mesmo
+/// sob o sandbox do macOS.
+///
+/// Ações:
+/// - Contrato EDITÁVEL (`draft`/`generated`): "Voltar e ajustar" + "Gerar PDF
+///   final" (exporta e registra `filePath` — comportamento homologado).
+/// - Contrato CONGELADO (`sent`/`signed`/`cancelled`/`expired`): "Baixar PDF" +
+///   "Reenviar contrato". Nenhum write no banco: apenas consulta e distribuição.
 class ContractPdfPreviewScreen extends ConsumerWidget {
   const ContractPdfPreviewScreen({super.key, required this.contractId});
 
@@ -26,9 +36,15 @@ class ContractPdfPreviewScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(
-      contractPdfPreviewControllerProvider(contractId),
-    );
+    final state = ref.watch(contractPdfPreviewControllerProvider(contractId));
+    final contract = ref
+        .watch(contractProvider)
+        .value
+        ?.where((item) => item.id == contractId)
+        .firstOrNull;
+    final frozen =
+        contract != null &&
+        !ContractPdfFilePersistence.allowsFilePathWrite(contract);
 
     return Scaffold(
       key: const Key('contract_pdf_preview_screen'),
@@ -38,9 +54,11 @@ class ContractPdfPreviewScreen extends ConsumerWidget {
           tooltip: 'Voltar',
           onPressed: () => Navigator.maybePop(context),
         ),
-        title: const Text(
-          'PRÉ-VISUALIZAÇÃO DO CONTRATO',
-          style: TextStyle(
+        title: Text(
+          frozen
+              ? 'CONTRATO CONGELADO'
+              : 'PRÉ-VISUALIZAÇÃO DO CONTRATO',
+          style: const TextStyle(
             color: AppColors.white,
             fontWeight: FontWeight.w600,
             letterSpacing: 1.2,
@@ -52,19 +70,24 @@ class ContractPdfPreviewScreen extends ConsumerWidget {
         elevation: 0,
       ),
       backgroundColor: AppColors.background,
-      body: _buildBody(context, ref, state),
-      bottomNavigationBar: _buildExportBar(context, ref, state),
+      body: _buildBody(context, ref, state, frozen: frozen),
+      bottomNavigationBar: _buildActionsBar(
+        context,
+        ref,
+        state,
+        frozen: frozen,
+      ),
     );
   }
 
-  Widget? _buildExportBar(
+  Widget? _buildActionsBar(
     BuildContext context,
     WidgetRef ref,
-    ContractPdfPreviewState state,
-  ) {
-    if (state is! ContractPdfPreviewReady) {
-      return null;
-    }
+    ContractPdfPreviewState state, {
+    required bool frozen,
+  }) {
+    if (state is! ContractPdfPreviewReady) return null;
+    final busy = state.busy;
 
     return Container(
       key: const Key('contract_pdf_export_bar'),
@@ -75,51 +98,99 @@ class ContractPdfPreviewScreen extends ConsumerWidget {
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  key: const Key('contract_pdf_preview_back_editor'),
-                  onPressed: () => Navigator.maybePop(context),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.mutedWhite,
-                    side: const BorderSide(color: AppColors.border),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  icon: const AppIcon(
-                    AppIconGlyph.edit,
-                    size: 18,
-                    color: AppColors.mutedWhite,
-                  ),
-                  label: const Text('Voltar e ajustar'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 2,
-                child: PrimaryButton(
-                  key: const Key('contract_pdf_generate_final'),
-                  label: state.isExporting
-                      ? 'Gerando PDF…'
-                      : 'Gerar PDF final',
-                  isLoading: state.isExporting,
-                  onPressed: state.isExporting
-                      ? null
-                      : () => _handleExport(context, ref),
-                ),
-              ),
-            ],
-          ),
+          child: frozen
+              ? _buildFrozenActions(context, ref, busy)
+              : _buildEditableActions(context, ref, state, busy),
         ),
       ),
+    );
+  }
+
+  /// Contrato editável: ajustar cláusulas e gerar o PDF final.
+  Widget _buildEditableActions(
+    BuildContext context,
+    WidgetRef ref,
+    ContractPdfPreviewReady state,
+    bool busy,
+  ) {
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            key: const Key('contract_pdf_preview_back_editor'),
+            onPressed: () => Navigator.maybePop(context),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.mutedWhite,
+              side: const BorderSide(color: AppColors.border),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+            ),
+            icon: const AppIcon(
+              AppIconGlyph.edit,
+              size: 18,
+              color: AppColors.mutedWhite,
+            ),
+            label: const Text('Voltar e ajustar'),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          flex: 2,
+          child: PrimaryButton(
+            key: const Key('contract_pdf_generate_final'),
+            label: state.isExporting ? 'Gerando PDF…' : 'Gerar PDF final',
+            isLoading: state.isExporting,
+            onPressed: busy ? null : () => _handleExport(context, ref),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Contrato congelado: documento histórico — baixar e reenviar.
+  Widget _buildFrozenActions(
+    BuildContext context,
+    WidgetRef ref,
+    bool busy,
+  ) {
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            key: const Key('contract_pdf_preview_download'),
+            onPressed: busy ? null : () => _handleExport(context, ref),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.mutedWhite,
+              side: const BorderSide(color: AppColors.border),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+            ),
+            icon: const AppIcon(
+              AppIconGlyph.pdf,
+              size: 18,
+              color: AppColors.mutedWhite,
+            ),
+            label: const Text('Baixar PDF'),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          flex: 2,
+          child: PrimaryButton(
+            key: const Key('contract_pdf_resend'),
+            label: 'Reenviar contrato',
+            isLoading: busy,
+            onPressed: busy ? null : () => _handleResend(context, ref),
+          ),
+        ),
+      ],
     );
   }
 
   Widget _buildBody(
     BuildContext context,
     WidgetRef ref,
-    ContractPdfPreviewState state,
-  ) {
+    ContractPdfPreviewState state, {
+    required bool frozen,
+  }) {
     return switch (state) {
       ContractPdfPreviewLoading() => const Center(
         key: Key('contract_pdf_preview_loading'),
@@ -129,9 +200,16 @@ class ContractPdfPreviewScreen extends ConsumerWidget {
         key: Key('contract_pdf_preview_not_found'),
         message: 'Contrato não encontrado.',
       ),
+      ContractPdfPreviewMissingSnapshot() => const _MessageState(
+        key: Key('contract_pdf_preview_missing_snapshot'),
+        message:
+            'Este contrato não possui a fotografia congelada do evento '
+            '(ContractEventSnapshot). O documento histórico não pode ser '
+            'reconstruído a partir do orçamento atual.',
+      ),
       ContractPdfPreviewError() => const _MessageState(
         key: Key('contract_pdf_preview_error'),
-        message: 'Não foi possível gerar a pré-visualização do PDF.',
+        message: 'Não foi possível gerar o PDF do contrato.',
       ),
       ContractPdfPreviewReady(:final bytes, :final filename) => Column(
         children: [
@@ -140,21 +218,25 @@ class ContractPdfPreviewScreen extends ConsumerWidget {
             width: double.infinity,
             color: AppColors.surface,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: const Row(
+            child: Row(
               children: [
                 AppIcon(
-                  AppIconGlyph.info,
+                  frozen ? AppIconGlyph.lock : AppIconGlyph.info,
                   size: 18,
-                  color: AppColors.mutedWhite,
+                  color: frozen ? AppColors.success : AppColors.mutedWhite,
                 ),
-                SizedBox(width: 10),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Pré-visualização gerada com os dados atuais do contrato. '
-                    'Cláusulas, observações e dados do orçamento são '
-                    'exatamente os persistidos.',
+                    frozen
+                        ? 'Documento congelado — visualização somente leitura. '
+                              'O conteúdo é exatamente o congelado na criação '
+                              'do contrato.'
+                        : 'Pré-visualização gerada com os dados atuais do '
+                              'contrato. Cláusulas, observações e dados do '
+                              'orçamento são exatamente os persistidos.',
                     style: TextStyle(
-                      color: AppColors.mutedWhite,
+                      color: frozen ? AppColors.success : AppColors.mutedWhite,
                       fontSize: 13,
                     ),
                   ),
@@ -220,6 +302,24 @@ class ContractPdfPreviewScreen extends ConsumerWidget {
     } else if (!result.isCancelled) {
       ContractsFeedbackPresenter.showError(
         'Não foi possível exportar o PDF do contrato.',
+      );
+    }
+  }
+
+  /// Reenvia o MESMO contrato ao cliente pelo compartilhamento nativo.
+  Future<void> _handleResend(BuildContext context, WidgetRef ref) async {
+    final shared = await ref
+        .read(contractPdfPreviewControllerProvider(contractId).notifier)
+        .sharePdf();
+    if (!context.mounted) return;
+
+    if (shared) {
+      ContractsFeedbackPresenter.showSnackBar(
+        ContractsFeedback.contractPdfResent,
+      );
+    } else {
+      ContractsFeedbackPresenter.showError(
+        ContractsFeedbackPdfError.resendUnavailable,
       );
     }
   }

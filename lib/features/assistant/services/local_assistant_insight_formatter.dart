@@ -45,7 +45,9 @@ class LocalAssistantInsightFormatter implements AssistantInsightFormatter {
     }
 
     if (result.metadata.scanCapped &&
-        !result.warnings.any((w) => w.code == AssistantInsightWarning.maxScanCode)) {
+        !result.warnings.any(
+          (w) => w.code == AssistantInsightWarning.maxScanCode,
+        )) {
       parts.add(
         'Os dados foram calculados sobre os primeiros '
         '${result.metadata.maxScan} registros.',

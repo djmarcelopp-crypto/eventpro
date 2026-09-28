@@ -1,9 +1,6 @@
 /// Non-fatal smart-action warning.
 class AssistantActionWarning {
-  const AssistantActionWarning({
-    required this.code,
-    required this.message,
-  });
+  const AssistantActionWarning({required this.code, required this.message});
 
   final String code;
   final String message;
@@ -13,9 +10,9 @@ class AssistantActionWarning {
   static const idempotentReplay = 'idempotentReplay';
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code,
-        'message': message,
-      };
+    'code': code,
+    'message': message,
+  };
 
   @override
   bool operator ==(Object other) {

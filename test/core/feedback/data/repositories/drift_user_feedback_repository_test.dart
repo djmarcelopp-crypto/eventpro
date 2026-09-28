@@ -30,7 +30,9 @@ void main() {
     }
 
     setUp(() async {
-      tempDir = await Directory.systemTemp.createTemp('user_feedback_repo_test_');
+      tempDir = await Directory.systemTemp.createTemp(
+        'user_feedback_repo_test_',
+      );
       dbFile = File('${tempDir.path}/eventpro.sqlite');
       database = AppDatabase.forTesting(dbFile);
       repository = DriftUserFeedbackRepository(database);
@@ -69,7 +71,10 @@ void main() {
 
     test('filters by context key', () async {
       await repository.insert(
-        buildFeedback(id: 'fb-busca', contextKey: UserFeedbackContextKeys.quotesSearch),
+        buildFeedback(
+          id: 'fb-busca',
+          contextKey: UserFeedbackContextKeys.quotesSearch,
+        ),
       );
       await repository.insert(
         buildFeedback(
@@ -98,10 +103,7 @@ void main() {
 
     test('close and reopen database keeps persisted feedback', () async {
       await repository.insert(
-        buildFeedback(
-          id: 'fb-persisted',
-          comment: 'Muito útil!',
-        ),
+        buildFeedback(id: 'fb-persisted', comment: 'Muito útil!'),
       );
       await database.close();
 

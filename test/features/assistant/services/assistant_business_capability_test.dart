@@ -79,10 +79,14 @@ void main() {
           ),
         ),
       );
-      expect(extended.contains(const AssistantBusinessCapabilityId('CustomCap')),
-          isTrue);
       expect(
-        extended.find(const AssistantBusinessCapabilityId('CustomCap'))?.version
+        extended.contains(const AssistantBusinessCapabilityId('CustomCap')),
+        isTrue,
+      );
+      expect(
+        extended
+            .find(const AssistantBusinessCapabilityId('CustomCap'))
+            ?.version
             .label,
         '2.1.0',
       );
@@ -91,16 +95,19 @@ void main() {
     test('resolver: valida inputs obrigatórios', () {
       final registry = LocalAssistantBusinessCapabilityRegistry.defaults()
           .register(
-        const AssistantBusinessCapability(
-          id: AssistantBusinessCapabilityId('NeedsQuery'),
-          metadata: AssistantBusinessCapabilityMetadata(label: 'Needs query'),
-          inputs: [
-            AssistantBusinessCapabilityInput(key: 'query', required: true),
-          ],
-        ),
+            const AssistantBusinessCapability(
+              id: AssistantBusinessCapabilityId('NeedsQuery'),
+              metadata: AssistantBusinessCapabilityMetadata(
+                label: 'Needs query',
+              ),
+              inputs: [
+                AssistantBusinessCapabilityInput(key: 'query', required: true),
+              ],
+            ),
+          );
+      final resolver = LocalAssistantBusinessCapabilityResolver(
+        registry: registry,
       );
-      final resolver =
-          LocalAssistantBusinessCapabilityResolver(registry: registry);
 
       final missing = resolver.resolve(
         id: const AssistantBusinessCapabilityId('NeedsQuery'),
@@ -150,27 +157,30 @@ void main() {
         sequence.every((r) => r.status == CapabilityResolutionStatus.ready),
         isTrue,
       );
-      expect(sequence.first.capability?.outputs.first.key,
-          AssistantWorkflowBusinessKeys.clientReference);
+      expect(
+        sequence.first.capability?.outputs.first.key,
+        AssistantWorkflowBusinessKeys.clientReference,
+      );
     });
 
     test('resolver: requiresPriorCapability', () {
       final registry = LocalAssistantBusinessCapabilityRegistry.defaults()
           .register(
-        const AssistantBusinessCapability(
-          id: AssistantBusinessCapabilityId('AfterFind'),
-          metadata: AssistantBusinessCapabilityMetadata(label: 'After'),
-          constraints: [
-            AssistantBusinessCapabilityConstraint(
-              kind: AssistantBusinessCapabilityConstraintKind
-                  .requiresPriorCapability,
-              key: 'FindClient',
+            const AssistantBusinessCapability(
+              id: AssistantBusinessCapabilityId('AfterFind'),
+              metadata: AssistantBusinessCapabilityMetadata(label: 'After'),
+              constraints: [
+                AssistantBusinessCapabilityConstraint(
+                  kind: AssistantBusinessCapabilityConstraintKind
+                      .requiresPriorCapability,
+                  key: 'FindClient',
+                ),
+              ],
             ),
-          ],
-        ),
+          );
+      final resolver = LocalAssistantBusinessCapabilityResolver(
+        registry: registry,
       );
-      final resolver =
-          LocalAssistantBusinessCapabilityResolver(registry: registry);
 
       final bad = resolver.resolveSequence(
         ids: const [AssistantBusinessCapabilityId('AfterFind')],
@@ -200,10 +210,14 @@ void main() {
       expect(plan.resolvedCapabilities.every((r) => r.ready), isTrue);
       expect(plan.executionNodes, hasLength(2));
       expect(plan.capabilitiesReady, isTrue);
-      expect(plan.executionNodes.first.category,
-          AssistantBusinessCapabilityCategory.lookup);
-      expect(plan.executionNodes.last.category,
-          AssistantBusinessCapabilityCategory.create);
+      expect(
+        plan.executionNodes.first.category,
+        AssistantBusinessCapabilityCategory.lookup,
+      );
+      expect(
+        plan.executionNodes.last.category,
+        AssistantBusinessCapabilityCategory.create,
+      );
       expect(
         plan.executionNodes.every(
           (n) => n.version == AssistantBusinessCapabilityVersion.v1,
@@ -236,17 +250,17 @@ void main() {
     });
 
     test('contexto: capabilities, entities, deps, outputs', () {
-      final resolutions =
-          LocalAssistantBusinessCapabilityResolver().resolveSequence(
-        ids: const [AssistantBusinessCapabilityIds.findClient],
-      );
+      final resolutions = LocalAssistantBusinessCapabilityResolver()
+          .resolveSequence(
+            ids: const [AssistantBusinessCapabilityIds.findClient],
+          );
       const client = ClientReference(id: 'c1');
       final ctx = const AssistantWorkflowContext()
           .withResolvedCapabilities(resolutions)
           .withProducedEntities([client])
-          .withSatisfiedDependencies(
-            {AssistantWorkflowBusinessKeys.clientReference},
-          )
+          .withSatisfiedDependencies({
+            AssistantWorkflowBusinessKeys.clientReference,
+          })
           .withSharedOutputs({'note': 'ok'});
 
       expect(ctx.resolvedCapabilities, hasLength(1));
@@ -259,10 +273,14 @@ void main() {
     });
 
     test('isolamento: capability model sem ERP', () {
-      final cap = LocalAssistantBusinessCapabilityRegistry.defaults()
-          .find(AssistantBusinessCapabilityIds.findClient)!;
+      final cap = LocalAssistantBusinessCapabilityRegistry.defaults().find(
+        AssistantBusinessCapabilityIds.findClient,
+      )!;
       expect(cap, isA<AssistantBusinessCapability>());
-      expect(cap.metadata.operationCode, AssistantBusinessOperationCodes.findClient);
+      expect(
+        cap.metadata.operationCode,
+        AssistantBusinessOperationCodes.findClient,
+      );
       expect(cap.version.label, '1.0.0');
       expect(cap.category, AssistantBusinessCapabilityCategory.lookup);
       expect(cap.toDeterministicMap()['id'], isNotNull);
@@ -285,10 +303,7 @@ void main() {
       expect(biz.workflowResult?.context.quoteReference, isNotNull);
 
       final legacy = await orch.handle(
-        req(
-          'Solicitar confirmação e mostrar auditoria',
-          id: 'orch-cap-legacy',
-        ),
+        req('Solicitar confirmação e mostrar auditoria', id: 'orch-cap-legacy'),
       );
       expect(legacy.workflowResult?.completed, isTrue);
     });

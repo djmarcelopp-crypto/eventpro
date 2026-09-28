@@ -9,7 +9,7 @@ import '../../../core/widgets/app_header_action.dart';
 
 /// Page header for the contract templates screen: "← Contratos" back
 /// breadcrumb, "CONTRATOS" eyebrow and "Modelos de contrato" title, with the
-/// add action and the EVENTPRO brand on the right.
+/// add action and the OPPERAI brand on the right.
 class ContractTemplatesPageHeader extends StatelessWidget
     implements PreferredSizeWidget {
   const ContractTemplatesPageHeader({
@@ -97,7 +97,7 @@ class ContractTemplatesPageHeader extends StatelessWidget
                     vertical: 2,
                   ),
                   child: Text(
-                    'EVENTPRO',
+                    'OPPERAI',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.primary,
                       fontSize: 13,

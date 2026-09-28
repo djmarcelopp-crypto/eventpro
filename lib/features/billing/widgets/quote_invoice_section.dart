@@ -36,7 +36,7 @@ class QuoteInvoiceSection extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                'Gere, emita e registre pagamentos',
+                'Gerencie cobranças, parcelas e pagamentos deste orçamento',
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.secondaryText,
                 ),

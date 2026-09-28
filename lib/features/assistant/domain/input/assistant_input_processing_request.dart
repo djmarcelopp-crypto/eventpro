@@ -12,9 +12,9 @@ class AssistantInputProcessingRequest {
   final AssistantInputProcessorId? processorId;
 
   Map<String, Object?> toDeterministicMap() => {
-        'inputId': input.id.value,
-        'type': input.type.name,
-        'processorId': processorId?.value,
-        'correlationId': input.effectiveCorrelationId,
-      };
+    'inputId': input.id.value,
+    'type': input.type.name,
+    'processorId': processorId?.value,
+    'correlationId': input.effectiveCorrelationId,
+  };
 }

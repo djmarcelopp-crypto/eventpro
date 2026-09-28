@@ -9,23 +9,24 @@ import '../data/services/file_picker_equipment_image_picker_service.dart';
 import '../data/services/image_picker_equipment_image_picker_service.dart';
 import '../data/services/local_equipment_image_storage_service.dart';
 
-final equipmentImageMemoryCacheProvider =
-    Provider<AppImageMemoryCache>((ref) {
-      return AppImageMemoryCache();
-    });
+final equipmentImageMemoryCacheProvider = Provider<AppImageMemoryCache>((ref) {
+  return AppImageMemoryCache();
+});
 
-final equipmentImagePickerProvider =
-    Provider<EquipmentImagePickerService>((ref) {
-      if (Platform.isAndroid || Platform.isIOS) {
-        return ImagePickerEquipmentImagePickerService();
-      }
+final equipmentImagePickerProvider = Provider<EquipmentImagePickerService>((
+  ref,
+) {
+  if (Platform.isAndroid || Platform.isIOS) {
+    return ImagePickerEquipmentImagePickerService();
+  }
 
-      return FilePickerEquipmentImagePickerService();
-    });
+  return FilePickerEquipmentImagePickerService();
+});
 
-final equipmentImageStorageProvider =
-    Provider<EquipmentImageStorageService>((ref) {
-      return LocalEquipmentImageStorageService(
-        cache: ref.watch(equipmentImageMemoryCacheProvider),
-      );
-    });
+final equipmentImageStorageProvider = Provider<EquipmentImageStorageService>((
+  ref,
+) {
+  return LocalEquipmentImageStorageService(
+    cache: ref.watch(equipmentImageMemoryCacheProvider),
+  );
+});

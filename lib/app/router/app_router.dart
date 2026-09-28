@@ -28,6 +28,7 @@ import '../../features/logistics/quote_vehicles_screen.dart';
 import '../../features/logistics/vehicle_detail_screen.dart';
 import '../../features/logistics/vehicle_types_screen.dart';
 import '../../features/logistics/vehicles_screen.dart';
+import '../../features/billing/edit_invoice_screen.dart';
 import '../../features/billing/invoice_detail_screen.dart';
 import '../../features/billing/invoices_screen.dart';
 import '../../features/billing/new_invoice_screen.dart';
@@ -60,9 +61,15 @@ import '../../core/navigation/app_shell.dart';
 import '../../features/dashboard/dashboard_screen.dart';
 import '../../features/assistant/presentation/play/play_page.dart';
 import '../../features/whatsapp/whatsapp_screen.dart';
+import '../../features/visual_preview/visual_preview_screen.dart';
+import '../../features/visual_preview/visual_preview_detail_screen.dart';
+import '../../features/assistant/services/assistant_capabilities.dart';
 import '../providers/play_ai_consent_destination_provider.dart';
+import '../providers/play_agenda_action_provider.dart';
 import '../providers/play_local_photo_provider.dart';
 import '../providers/play_local_speech_provider.dart';
+import '../providers/play_model_context_provider.dart';
+import '../providers/play_module_query_provider.dart';
 import '../providers/play_quote_summary_provider.dart';
 
 abstract class AppRoutes {
@@ -70,6 +77,7 @@ abstract class AppRoutes {
   static const dashboard = '/dashboard';
   static const assistant = '/assistant';
   static const whatsapp = '/whatsapp';
+  static const visualPreview = '/visual-preview';
   static const clients = '/clients';
   static const catalog = '/catalog';
   static const quotes = '/quotes';
@@ -104,6 +112,8 @@ abstract class AppRoutes {
   static String clientsEdit(String id) => '$clients/$id/edit';
   static const settings = '/settings';
   static const settingsCompany = '/settings/company';
+
+  static String visualPreviewDetail(String id) => '$visualPreview/$id';
 
   static const agenda = '/agenda';
   static const agendaNew = '/agenda/new';
@@ -162,6 +172,9 @@ abstract class AppRoutes {
 
   static String invoiceDetail(String id) => '$invoices/$id';
 
+  /// Edição de faturamento em rascunho (`/invoices/:id/edit`).
+  static String invoiceEdit(String id) => '$invoices/$id/edit';
+
   /// Lote Operacional (FASE 3D): rotas mínimas para integração.
   static const operationsLots = '/operations/lots';
 
@@ -187,410 +200,444 @@ abstract class AppRouter {
       ShellRoute(
         builder: (context, state, child) => AppShell(child: child),
         routes: [
-        GoRoute(
-          path: AppRoutes.dashboard,
-          builder: (context, state) => const DashboardScreen(),
-        ),
-        GoRoute(
-          path: AppRoutes.assistant,
-          builder: (context, state) => Consumer(
-            builder: (context, ref, _) {
-              final quoteSummaryPort = ref.watch(playQuoteSummaryPortProvider);
-              final aiConsentDestination =
-                  ref.watch(playAiConsentDestinationProvider);
-              return PlayPage(
-                quoteSummaryPort: quoteSummaryPort,
-                aiConsentDestination: aiConsentDestination,
-                photoPicker: ref.watch(playLocalPhotoPickerProvider),
-                photoStore: ref.watch(playLocalPhotoStoreProvider),
-                photoIngest: ref.watch(playLocalPhotoIngestProvider),
-                photoIdGenerator: ref.watch(playLocalPhotoIdGeneratorProvider),
-                speechPort: ref.watch(playLocalSpeechPortProvider),
-              );
-            },
+          GoRoute(
+            path: AppRoutes.dashboard,
+            builder: (context, state) => const DashboardScreen(),
           ),
-        ),
-        GoRoute(
-          path: AppRoutes.whatsapp,
-          builder: (context, state) => const WhatsAppScreen(),
-        ),
-        GoRoute(
-          path: AppRoutes.catalog,
-          builder: (context, state) => const CatalogScreen(),
-          routes: [
-            GoRoute(
-              path: 'new',
-              builder: (context, state) => NewCatalogItemScreen(
-                initialType: state.extra is CatalogItemType
-                    ? state.extra as CatalogItemType
-                    : null,
-              ),
-            ),
-            GoRoute(
-              path: ':id',
-              builder: (context, state) => CatalogItemDetailScreen(
-                itemId: state.pathParameters['id']!,
-              ),
-              routes: [
-                GoRoute(
-                  path: 'edit',
-                  builder: (context, state) => NewCatalogItemScreen(
-                    itemId: state.pathParameters['id'],
+          GoRoute(
+            path: AppRoutes.assistant,
+            builder: (context, state) => Consumer(
+              builder: (context, ref, _) {
+                final quoteSummaryPort = ref.watch(
+                  playQuoteSummaryPortProvider,
+                );
+                final aiConsentDestination = ref.watch(
+                  playAiConsentDestinationProvider,
+                );
+                return PlayPage(
+                  // C5.4 (PO decision) — activate the real DeepSeek reply on
+                  // the PLAY visual route, keeping C4 as safe fallback. No
+                  // visual surface is touched: the reply text is the only
+                  // behavior change.
+                  // C5.5 (PO decision) — the normal conversation is a single
+                  // chat screen: diagnostic surfaces stay off in production
+                  // (confidence/evidence/brief/traceability/debug cards are
+                  // preserved for tests via canPlayDiagnosticSurfaces).
+                  capabilities: AssistantCapabilities.localPlayUi().copyWith(
+                    canPlayModelContext: true,
+                    canPlayDiagnosticSurfaces: false,
+                    // CAMADA 2 — the DJ PRO AI can really create Agenda events
+                    // on the PLAY route only. Every other surface stays
+                    // read-only, exactly as before.
+                    canExecuteCreateEvent: true,
                   ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        GoRoute(
-          path: AppRoutes.quotes,
-          builder: (context, state) => const QuotesScreen(),
-          routes: [
-            GoRoute(
-              path: 'new',
-              builder: (context, state) => const NewQuoteScreen(),
-            ),
-            GoRoute(
-              path: 'feedback',
-              builder: (context, state) => const UserFeedbackListScreen(),
-            ),
-            GoRoute(
-              path: 'proposal-type',
-              builder: (context, state) => const PickProposalTemplateScreen(),
-            ),
-            GoRoute(
-              path: ':id',
-              builder: (context, state) => QuoteDetailScreen(
-                quoteId: state.pathParameters['id']!,
-              ),
-              routes: [
-                GoRoute(
-                  path: 'edit',
-                  builder: (context, state) => NewQuoteScreen(
-                    quoteId: state.pathParameters['id'],
+                  quoteSummaryPort: quoteSummaryPort,
+                  moduleQueryPort: ref.watch(playModuleQueryPortProvider),
+                  agendaTools: ref.watch(playAgendaToolsProvider),
+                  agendaActions: ref.watch(playAgendaActionPortProvider),
+                  aiConsentDestination: aiConsentDestination,
+                  modelOrchestrator: ref.watch(playModelOrchestratorProvider),
+                  photoPicker: ref.watch(playLocalPhotoPickerProvider),
+                  photoStore: ref.watch(playLocalPhotoStoreProvider),
+                  photoIngest: ref.watch(playLocalPhotoIngestProvider),
+                  photoIdGenerator: ref.watch(
+                    playLocalPhotoIdGeneratorProvider,
                   ),
-                ),
-                GoRoute(
-                  path: 'pdf',
-                  builder: (context, state) => QuotePdfPreviewScreen(
-                    quoteId: state.pathParameters['id']!,
-                  ),
-                ),
-                GoRoute(
-                  path: 'equipment',
-                  builder: (context, state) => QuoteEquipmentScreen(
-                    quoteId: state.pathParameters['id']!,
-                  ),
-                ),
-                GoRoute(
-                  path: 'team',
-                  builder: (context, state) => QuoteTeamScreen(
-                    quoteId: state.pathParameters['id']!,
-                  ),
-                ),
-                GoRoute(
-                  path: 'vehicles',
-                  builder: (context, state) => QuoteVehiclesScreen(
-                    quoteId: state.pathParameters['id']!,
-                  ),
-                ),
-                GoRoute(
-                  path: 'contracts',
-                  builder: (context, state) => QuoteContractsScreen(
-                    quoteId: state.pathParameters['id']!,
-                  ),
-                ),
-                GoRoute(
-                  path: 'invoices',
-                  builder: (context, state) => QuoteInvoicesScreen(
-                    quoteId: state.pathParameters['id']!,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        GoRoute(
-          path: AppRoutes.clients,
-          builder: (context, state) => const ClientsScreen(),
-          routes: [
-            GoRoute(
-              path: 'new',
-              builder: (context, state) => const NewClientScreen(),
-            ),
-            GoRoute(
-              path: ':id',
-              builder: (context, state) => ClientDetailScreen(
-                clientId: state.pathParameters['id']!,
-              ),
-              routes: [
-                GoRoute(
-                  path: 'edit',
-                  builder: (context, state) => NewClientScreen(
-                    clientId: state.pathParameters['id'],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        GoRoute(
-          path: AppRoutes.settings,
-          builder: (context, state) => const SettingsScreen(),
-          routes: [
-            GoRoute(
-              path: 'company',
-              builder: (context, state) => const CompanyProfileScreen(),
-            ),
-          ],
-        ),
-        GoRoute(
-          path: AppRoutes.agenda,
-          builder: (context, state) => const AgendaScreen(),
-          routes: [
-            GoRoute(
-              path: 'new',
-              builder: (context, state) => NewAgendaBlockScreen(
-                // PLAY FINAL v1.2 §2 — DUPLICAR: prefilled source para abrir
-                // em modo edição e salvar como novo compromisso.
-                duplicateSource: state.extra is AgendaBlock
-                    ? (state.extra as AgendaBlock)
-                    : null,
-              ),
-            ),
-            GoRoute(
-              path: ':id',
-              builder: (context, state) => AgendaBlockDetailScreen(
-                blockId: state.pathParameters['id']!,
-              ),
-              routes: [
-                GoRoute(
-                  path: 'edit',
-                  builder: (context, state) => NewAgendaBlockScreen(
-                    blockId: state.pathParameters['id'],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        GoRoute(
-          path: AppRoutes.financial,
-          builder: (context, state) => const FinancialScreen(),
-          routes: [
-            GoRoute(
-              path: 'new',
-              builder: (context, state) => const NewFinancialEntryScreen(),
-            ),
-            GoRoute(
-              path: 'categories',
-              builder: (context, state) => const FinancialCategoriesScreen(),
-            ),
-            GoRoute(
-              path: ':id',
-              builder: (context, state) => FinancialEntryDetailScreen(
-                entryId: state.pathParameters['id']!,
-              ),
-              routes: [
-                GoRoute(
-                  path: 'edit',
-                  builder: (context, state) => NewFinancialEntryScreen(
-                    entryId: state.pathParameters['id'],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        GoRoute(
-          path: AppRoutes.equipment,
-          builder: (context, state) => const EquipmentScreen(),
-          routes: [
-            GoRoute(
-              path: 'new',
-              builder: (context, state) => const NewEquipmentScreen(),
-            ),
-            GoRoute(
-              path: 'categories',
-              builder: (context, state) => const EquipmentCategoriesScreen(),
-            ),
-            GoRoute(
-              path: ':id',
-              builder: (context, state) => EquipmentDetailScreen(
-                equipmentId: state.pathParameters['id']!,
-              ),
-              routes: [
-                GoRoute(
-                  path: 'edit',
-                  builder: (context, state) => NewEquipmentScreen(
-                    equipmentId: state.pathParameters['id'],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        GoRoute(
-          path: AppRoutes.team,
-          builder: (context, state) => const TeamScreen(),
-          routes: [
-            GoRoute(
-              path: 'new',
-              builder: (context, state) => const NewTeamMemberScreen(),
-            ),
-            GoRoute(
-              path: 'roles',
-              builder: (context, state) => const TeamRolesScreen(),
-            ),
-            GoRoute(
-              path: ':id',
-              builder: (context, state) => TeamMemberDetailScreen(
-                memberId: state.pathParameters['id']!,
-              ),
-              routes: [
-                GoRoute(
-                  path: 'edit',
-                  builder: (context, state) => NewTeamMemberScreen(
-                    memberId: state.pathParameters['id'],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        GoRoute(
-          path: AppRoutes.vehicles,
-          builder: (context, state) => const VehiclesScreen(),
-          routes: [
-            GoRoute(
-              path: 'new',
-              builder: (context, state) => const NewVehicleScreen(),
-            ),
-            GoRoute(
-              path: 'types',
-              builder: (context, state) => const VehicleTypesScreen(),
-            ),
-            GoRoute(
-              path: ':id',
-              builder: (context, state) => VehicleDetailScreen(
-                vehicleId: state.pathParameters['id']!,
-              ),
-              routes: [
-                GoRoute(
-                  path: 'edit',
-                  builder: (context, state) => NewVehicleScreen(
-                    vehicleId: state.pathParameters['id'],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        GoRoute(
-          path: AppRoutes.contracts,
-          builder: (context, state) => const ContractsScreen(),
-          routes: [
-            GoRoute(
-              path: 'templates',
-              builder: (context, state) => const ContractTemplatesScreen(),
-              routes: [
-                GoRoute(
-                  path: 'new',
-                  builder: (context, state) =>
-                      const ContractTemplateDetailScreen(),
-                ),
-                GoRoute(
-                  path: ':id',
-                  builder: (context, state) => ContractTemplateDetailScreen(
-                    templateId: state.pathParameters['id'],
-                  ),
-                ),
-              ],
-            ),
-            GoRoute(
-              path: 'clauses',
-              builder: (context, state) =>
-                  const ContractClauseLibraryScreen(),
-            ),
-            GoRoute(
-              path: ':id',
-              builder: (context, state) => ContractDetailScreen(
-                contractId: state.pathParameters['id']!,
-              ),
-              routes: [
-                GoRoute(
-                  path: 'edit',
-                  builder: (context, state) => ContractEditorScreen(
-                    contractId: state.pathParameters['id']!,
-                  ),
-                ),
-                GoRoute(
-                  path: 'pdf',
-                  builder: (context, state) => ContractPdfPreviewScreen(
-                    contractId: state.pathParameters['id']!,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        GoRoute(
-          path: AppRoutes.invoices,
-          builder: (context, state) => const InvoicesScreen(),
-          routes: [
-            GoRoute(
-              path: 'new',
-              builder: (context, state) {
-                final quoteId = state.uri.queryParameters['quoteId'];
-                return NewInvoiceScreen(initialQuoteId: quoteId);
+                  speechPort: ref.watch(playLocalSpeechPortProvider),
+                );
               },
             ),
-            GoRoute(
-              path: ':id',
-              builder: (context, state) => InvoiceDetailScreen(
-                invoiceId: state.pathParameters['id']!,
-              ),
-            ),
-          ],
-        ),
-        GoRoute(
-          path: AppRoutes.operationsLots,
-          builder: (context, state) => const OperationalLotsScreen(),
-          routes: [
-            GoRoute(
-              path: 'new',
-              // Non-opaque page: keeps the list route's tickers alive while the
-              // form is open, so a provider refresh (lot created) is delivered
-              // normally instead of being replayed when the route below resumes
-              // mid-transition (which would flush a provider during build).
-              pageBuilder: (context, state) => CustomTransitionPage(
-                opaque: false,
-                transitionDuration: const Duration(milliseconds: 220),
-                reverseTransitionDuration: const Duration(milliseconds: 220),
-                transitionsBuilder:
-                    (context, animation, secondaryAnimation, child) {
-                      final curved = CurvedAnimation(
-                        parent: animation,
-                        curve: Curves.easeOutCubic,
-                      );
-                      return FadeTransition(
-                        opacity: curved,
-                        child: child,
-                      );
-                    },
-                child: NewOperationalLotScreen(
-                  initialQuoteId: state.uri.queryParameters['quoteId'],
+          ),
+          GoRoute(
+            path: AppRoutes.whatsapp,
+            builder: (context, state) => const WhatsAppScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.visualPreview,
+            builder: (context, state) => const VisualPreviewScreen(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => VisualPreviewDetailScreen(
+                  quoteId: state.pathParameters['id']!,
                 ),
               ),
-            ),
-            GoRoute(
-              path: ':id',
-              builder: (context, state) => OperationalLotDetailScreen(
-                lotId: state.pathParameters['id']!,
+            ],
+          ),
+          GoRoute(
+            path: AppRoutes.catalog,
+            builder: (context, state) => const CatalogScreen(),
+            routes: [
+              GoRoute(
+                path: 'new',
+                builder: (context, state) => NewCatalogItemScreen(
+                  initialType: state.extra is CatalogItemType
+                      ? state.extra as CatalogItemType
+                      : null,
+                ),
               ),
-            ),
-          ],
-        ),
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => CatalogItemDetailScreen(
+                  itemId: state.pathParameters['id']!,
+                ),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (context, state) => NewCatalogItemScreen(
+                      itemId: state.pathParameters['id'],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          GoRoute(
+            path: AppRoutes.quotes,
+            builder: (context, state) => const QuotesScreen(),
+            routes: [
+              GoRoute(
+                path: 'new',
+                builder: (context, state) => const NewQuoteScreen(),
+              ),
+              GoRoute(
+                path: 'feedback',
+                builder: (context, state) => const UserFeedbackListScreen(),
+              ),
+              GoRoute(
+                path: 'proposal-type',
+                builder: (context, state) => const PickProposalTemplateScreen(),
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (context, state) =>
+                    QuoteDetailScreen(quoteId: state.pathParameters['id']!),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (context, state) =>
+                        NewQuoteScreen(quoteId: state.pathParameters['id']),
+                  ),
+                  GoRoute(
+                    path: 'pdf',
+                    builder: (context, state) => QuotePdfPreviewScreen(
+                      quoteId: state.pathParameters['id']!,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'equipment',
+                    builder: (context, state) => QuoteEquipmentScreen(
+                      quoteId: state.pathParameters['id']!,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'team',
+                    builder: (context, state) =>
+                        QuoteTeamScreen(quoteId: state.pathParameters['id']!),
+                  ),
+                  GoRoute(
+                    path: 'vehicles',
+                    builder: (context, state) => QuoteVehiclesScreen(
+                      quoteId: state.pathParameters['id']!,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'contracts',
+                    builder: (context, state) => QuoteContractsScreen(
+                      quoteId: state.pathParameters['id']!,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'invoices',
+                    builder: (context, state) => QuoteInvoicesScreen(
+                      quoteId: state.pathParameters['id']!,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          GoRoute(
+            path: AppRoutes.clients,
+            builder: (context, state) => const ClientsScreen(),
+            routes: [
+              GoRoute(
+                path: 'new',
+                builder: (context, state) => const NewClientScreen(),
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (context, state) =>
+                    ClientDetailScreen(clientId: state.pathParameters['id']!),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (context, state) =>
+                        NewClientScreen(clientId: state.pathParameters['id']),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          GoRoute(
+            path: AppRoutes.settings,
+            builder: (context, state) => const SettingsScreen(),
+            routes: [
+              GoRoute(
+                path: 'company',
+                builder: (context, state) => const CompanyProfileScreen(),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: AppRoutes.agenda,
+            builder: (context, state) => const AgendaScreen(),
+            routes: [
+              GoRoute(
+                path: 'new',
+                builder: (context, state) => NewAgendaBlockScreen(
+                  // PLAY FINAL v1.2 §2 — DUPLICAR: prefilled source para abrir
+                  // em modo edição e salvar como novo compromisso.
+                  duplicateSource: state.extra is AgendaBlock
+                      ? (state.extra as AgendaBlock)
+                      : null,
+                ),
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => AgendaBlockDetailScreen(
+                  blockId: state.pathParameters['id']!,
+                ),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (context, state) => NewAgendaBlockScreen(
+                      blockId: state.pathParameters['id'],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          GoRoute(
+            path: AppRoutes.financial,
+            builder: (context, state) => const FinancialScreen(),
+            routes: [
+              GoRoute(
+                path: 'new',
+                builder: (context, state) => const NewFinancialEntryScreen(),
+              ),
+              GoRoute(
+                path: 'categories',
+                builder: (context, state) => const FinancialCategoriesScreen(),
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => FinancialEntryDetailScreen(
+                  entryId: state.pathParameters['id']!,
+                ),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (context, state) => NewFinancialEntryScreen(
+                      entryId: state.pathParameters['id'],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          GoRoute(
+            path: AppRoutes.equipment,
+            builder: (context, state) => const EquipmentScreen(),
+            routes: [
+              GoRoute(
+                path: 'new',
+                builder: (context, state) => const NewEquipmentScreen(),
+              ),
+              GoRoute(
+                path: 'categories',
+                builder: (context, state) => const EquipmentCategoriesScreen(),
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => EquipmentDetailScreen(
+                  equipmentId: state.pathParameters['id']!,
+                ),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (context, state) => NewEquipmentScreen(
+                      equipmentId: state.pathParameters['id'],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          GoRoute(
+            path: AppRoutes.team,
+            builder: (context, state) => const TeamScreen(),
+            routes: [
+              GoRoute(
+                path: 'new',
+                builder: (context, state) => const NewTeamMemberScreen(),
+              ),
+              GoRoute(
+                path: 'roles',
+                builder: (context, state) => const TeamRolesScreen(),
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => TeamMemberDetailScreen(
+                  memberId: state.pathParameters['id']!,
+                ),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (context, state) => NewTeamMemberScreen(
+                      memberId: state.pathParameters['id'],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          GoRoute(
+            path: AppRoutes.vehicles,
+            builder: (context, state) => const VehiclesScreen(),
+            routes: [
+              GoRoute(
+                path: 'new',
+                builder: (context, state) => const NewVehicleScreen(),
+              ),
+              GoRoute(
+                path: 'types',
+                builder: (context, state) => const VehicleTypesScreen(),
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (context, state) =>
+                    VehicleDetailScreen(vehicleId: state.pathParameters['id']!),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (context, state) =>
+                        NewVehicleScreen(vehicleId: state.pathParameters['id']),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          GoRoute(
+            path: AppRoutes.contracts,
+            builder: (context, state) => const ContractsScreen(),
+            routes: [
+              GoRoute(
+                path: 'templates',
+                builder: (context, state) => const ContractTemplatesScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    builder: (context, state) =>
+                        const ContractTemplateDetailScreen(),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    builder: (context, state) => ContractTemplateDetailScreen(
+                      templateId: state.pathParameters['id'],
+                    ),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: 'clauses',
+                builder: (context, state) =>
+                    const ContractClauseLibraryScreen(),
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => ContractDetailScreen(
+                  contractId: state.pathParameters['id']!,
+                ),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (context, state) => ContractEditorScreen(
+                      contractId: state.pathParameters['id']!,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'pdf',
+                    builder: (context, state) => ContractPdfPreviewScreen(
+                      contractId: state.pathParameters['id']!,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          GoRoute(
+            path: AppRoutes.invoices,
+            builder: (context, state) => const InvoicesScreen(),
+            routes: [
+              GoRoute(
+                path: 'new',
+                builder: (context, state) {
+                  final quoteId = state.uri.queryParameters['quoteId'];
+                  return NewInvoiceScreen(initialQuoteId: quoteId);
+                },
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (context, state) =>
+                    InvoiceDetailScreen(invoiceId: state.pathParameters['id']!),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (context, state) => EditInvoiceScreen(
+                      invoiceId: state.pathParameters['id']!,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          GoRoute(
+            path: AppRoutes.operationsLots,
+            builder: (context, state) => const OperationalLotsScreen(),
+            routes: [
+              GoRoute(
+                path: 'new',
+                // Non-opaque page: keeps the list route's tickers alive while the
+                // form is open, so a provider refresh (lot created) is delivered
+                // normally instead of being replayed when the route below resumes
+                // mid-transition (which would flush a provider during build).
+                pageBuilder: (context, state) => CustomTransitionPage(
+                  opaque: false,
+                  transitionDuration: const Duration(milliseconds: 220),
+                  reverseTransitionDuration: const Duration(milliseconds: 220),
+                  transitionsBuilder:
+                      (context, animation, secondaryAnimation, child) {
+                        final curved = CurvedAnimation(
+                          parent: animation,
+                          curve: Curves.easeOutCubic,
+                        );
+                        return FadeTransition(opacity: curved, child: child);
+                      },
+                  child: NewOperationalLotScreen(
+                    initialQuoteId: state.uri.queryParameters['quoteId'],
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => OperationalLotDetailScreen(
+                  lotId: state.pathParameters['id']!,
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     ],

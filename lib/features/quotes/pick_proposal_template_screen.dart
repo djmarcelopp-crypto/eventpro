@@ -19,11 +19,7 @@ typedef ProposalTemplateChosen = void Function(ProposalTemplate template);
 /// When injected with an [initial] selection it starts pre-selected,
 /// otherwise it preselects the recommended model.
 class PickProposalTemplateScreen extends StatefulWidget {
-  const PickProposalTemplateScreen({
-    super.key,
-    this.initial,
-    this.onContinue,
-  });
+  const PickProposalTemplateScreen({super.key, this.initial, this.onContinue});
 
   /// Optional starting selection. When null, the recommended model is used.
   final ProposalTemplate? initial;
@@ -46,7 +42,8 @@ class _PickProposalTemplateScreenState
   @override
   void initState() {
     super.initState();
-    _selected = widget.initial ??
+    _selected =
+        widget.initial ??
         (ProposalTemplate.values.firstWhere(
           (template) => template.recommended,
           orElse: () => ProposalTemplate.essential,
@@ -158,12 +155,9 @@ class _PickProposalTemplateScreenState
     final selected = template == _selected;
     final recommended = template.recommended;
 
-    final borderColor =
-        selected ? _officialBlue : AppColors.border;
+    final borderColor = selected ? _officialBlue : AppColors.border;
     final borderStroke = selected ? 1.4 : 1.0;
-    final background = selected
-        ? const Color(0xFF181C26)
-        : AppColors.surface;
+    final background = selected ? const Color(0xFF181C26) : AppColors.surface;
 
     return Material(
       key: Key('proposal_template_card_${template.name}'),
@@ -275,15 +269,8 @@ class _PickProposalTemplateScreenState
     return Container(
       width: 20,
       height: 20,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: _officialBlue,
-      ),
-      child: const Icon(
-        Icons.check_rounded,
-        size: 14,
-        color: AppColors.white,
-      ),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: _officialBlue),
+      child: const Icon(Icons.check_rounded, size: 14, color: AppColors.white),
     );
   }
 
@@ -291,9 +278,7 @@ class _PickProposalTemplateScreenState
     final pages = _selected.pages;
     final readingLabel = _selected.readingLabel;
 
-    final meta = readingLabel != null
-        ? '$pages • $readingLabel'
-        : pages;
+    final meta = readingLabel != null ? '$pages • $readingLabel' : pages;
 
     return Container(
       width: double.infinity,

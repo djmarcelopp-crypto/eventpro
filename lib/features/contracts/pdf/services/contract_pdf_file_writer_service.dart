@@ -3,13 +3,11 @@ import 'dart:typed_data';
 
 /// Grava os bytes do PDF em disco.
 abstract class ContractPdfFileWriterService {
-  Future<bool> writeBytes({
-    required String path,
-    required Uint8List bytes,
-  });
+  Future<bool> writeBytes({required String path, required Uint8List bytes});
 }
 
-class LocalContractPdfFileWriterService implements ContractPdfFileWriterService {
+class LocalContractPdfFileWriterService
+    implements ContractPdfFileWriterService {
   const LocalContractPdfFileWriterService();
 
   @override

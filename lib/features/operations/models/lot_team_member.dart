@@ -93,15 +93,15 @@ class LotTeamMember {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        lotId,
-        teamMemberId,
-        roleId,
-        name,
-        roleName,
-        dailyRate,
-        professionalRating,
-        isResponsible,
-        createdAt,
-      );
+    id,
+    lotId,
+    teamMemberId,
+    roleId,
+    name,
+    roleName,
+    dailyRate,
+    professionalRating,
+    isResponsible,
+    createdAt,
+  );
 }

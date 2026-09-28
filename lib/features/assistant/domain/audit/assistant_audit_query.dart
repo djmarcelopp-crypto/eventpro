@@ -29,11 +29,11 @@ class AssistantAuditQuery {
   }
 
   Map<String, Object?> toDeterministicMap() => {
-        'requestId': requestId,
-        'sessionId': sessionId,
-        'correlationId': correlationId,
-        'eventType': eventType?.name,
-        'latestOnly': latestOnly,
-        'limit': effectiveLimit,
-      };
+    'requestId': requestId,
+    'sessionId': sessionId,
+    'correlationId': correlationId,
+    'eventType': eventType?.name,
+    'latestOnly': latestOnly,
+    'limit': effectiveLimit,
+  };
 }

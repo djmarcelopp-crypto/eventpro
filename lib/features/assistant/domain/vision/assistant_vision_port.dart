@@ -19,18 +19,13 @@ class AssistantVisionHealth {
   bool get isHealthy => status == AssistantVisionHealthStatus.healthy;
 
   Map<String, Object?> toDeterministicMap() => {
-        'status': status.name,
-        'checkedAt': checkedAt.toUtc().toIso8601String(),
-        'message': message,
-      };
+    'status': status.name,
+    'checkedAt': checkedAt.toUtc().toIso8601String(),
+    'message': message,
+  };
 }
 
-enum AssistantVisionHealthStatus {
-  healthy,
-  degraded,
-  unavailable,
-  unknown,
-}
+enum AssistantVisionHealthStatus { healthy, degraded, unavailable, unknown }
 
 /// Port for Vision Engine (AI-026 CP-6).
 ///
@@ -78,13 +73,13 @@ class AssistantVisionSelectionCriteria {
   final bool allowFallback;
 
   Map<String, Object?> toDeterministicMap() => {
-        'inputType': inputType?.name,
-        'mimeType': mimeType,
-        'requiredCapabilities':
-            requiredCapabilities.map((c) => c.name).toList()..sort(),
-        'preferEngineId': preferEngineId,
-        'allowFallback': allowFallback,
-      };
+    'inputType': inputType?.name,
+    'mimeType': mimeType,
+    'requiredCapabilities': requiredCapabilities.map((c) => c.name).toList()
+      ..sort(),
+    'preferEngineId': preferEngineId,
+    'allowFallback': allowFallback,
+  };
 }
 
 /// Registered vision engine binding.
@@ -104,12 +99,12 @@ class AssistantVisionEngineRegistration {
   final List<String> supportedMimePrefixes;
 
   Map<String, Object?> toDeterministicMap() => {
-        'engineId': engineId,
-        'priority': priority,
-        'supportedInputTypes':
-            supportedInputTypes.map((t) => t.name).toList()..sort(),
-        'supportedMimePrefixes': supportedMimePrefixes,
-      };
+    'engineId': engineId,
+    'priority': priority,
+    'supportedInputTypes': supportedInputTypes.map((t) => t.name).toList()
+      ..sort(),
+    'supportedMimePrefixes': supportedMimePrefixes,
+  };
 }
 
 /// Selection outcome.
@@ -127,10 +122,10 @@ class AssistantVisionSelection {
   AssistantVisionPort get port => registration.port;
 
   Map<String, Object?> toDeterministicMap() => {
-        'engineId': registration.engineId,
-        'reason': reason,
-        'fallbackUsed': fallbackUsed,
-      };
+    'engineId': registration.engineId,
+    'reason': reason,
+    'fallbackUsed': fallbackUsed,
+  };
 }
 
 /// Routes requests to a vision engine without knowing vendors.

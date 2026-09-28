@@ -1,4 +1,4 @@
-# Assistente EventPRO — Voice Engine (AI-027)
+# Assistente OPPERAI — Voice Engine (AI-027)
 
 Infraestrutura de **voz/áudio** do Assistente.
 

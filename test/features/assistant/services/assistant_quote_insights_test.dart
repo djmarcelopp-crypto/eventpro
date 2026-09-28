@@ -69,7 +69,10 @@ void main() {
       final top = planner.plan(const TopEntityInsightIntent(), requestId: 'r1');
       expect(top.kind, AssistantInsightKind.topEntity);
 
-      final last = planner.plan(const LastCreatedInsightIntent(), requestId: 'r1');
+      final last = planner.plan(
+        const LastCreatedInsightIntent(),
+        requestId: 'r1',
+      );
       expect(last.kind, AssistantInsightKind.lastCreated);
 
       final month = planner.plan(
@@ -91,17 +94,19 @@ void main() {
       );
       expect(
         (resolver.resolve(
-          request: req('Quantos estão em aberto?'),
-          capabilities: caps,
-        ) as CountInsightIntent)
+                  request: req('Quantos estão em aberto?'),
+                  capabilities: caps,
+                )
+                as CountInsightIntent)
             .statusToken,
         'aberto',
       );
       expect(
         (resolver.resolve(
-          request: req('Quantos estão em rascunho?'),
-          capabilities: caps,
-        ) as CountInsightIntent)
+                  request: req('Quantos estão em rascunho?'),
+                  capabilities: caps,
+                )
+                as CountInsightIntent)
             .statusToken,
         'rascunho',
       );
@@ -149,140 +154,145 @@ void main() {
       );
     });
 
-    test('service: contagem, distribuição, top, último, mês, vazio, maxScan',
-        () async {
-      final emptyService = QuoteInsightService(
-        FakeQuoteRepository(),
-        clock: () => now,
-      );
-      final empty = await emptyService.compute(
-        planner.plan(const CountInsightIntent(), requestId: 'e'),
-      );
-      expect(empty.metrics.single.value, 0);
-      expect(empty.summary.text, contains('Existem 0'));
+    test(
+      'service: contagem, distribuição, top, último, mês, vazio, maxScan',
+      () async {
+        final emptyService = QuoteInsightService(
+          FakeQuoteRepository(),
+          clock: () => now,
+        );
+        final empty = await emptyService.compute(
+          planner.plan(const CountInsightIntent(), requestId: 'e'),
+        );
+        expect(empty.metrics.single.value, 0);
+        expect(empty.summary.text, contains('Existem 0'));
 
-      final repository = FakeQuoteRepository();
-      await repository.insert(
-        sampleQuoteDraft(
-          id: 'a',
-          status: QuoteStatus.draft,
-          createdAt: DateTime.utc(2026, 7, 1),
-        ).copyWith(
-          clientSnapshot:
-              QuoteClientSnapshot.fromClient(sampleClient(name: 'João')),
-        ),
-      );
-      await repository.insert(
-        sampleQuoteDraft(
-          id: 'b',
-          status: QuoteStatus.sent,
-          createdAt: DateTime.utc(2026, 7, 10),
-        ).copyWith(
-          clientSnapshot:
-              QuoteClientSnapshot.fromClient(sampleClient(name: 'João')),
-        ),
-      );
-      await repository.insert(
-        sampleQuoteDraft(
-          id: 'c',
-          status: QuoteStatus.approved,
-          createdAt: DateTime.utc(2026, 6, 1),
-        ).copyWith(
-          clientSnapshot:
-              QuoteClientSnapshot.fromClient(sampleClient(name: 'Maria')),
-        ),
-      );
-      await repository.insert(
-        sampleQuoteDraft(
-          id: 'd',
-          status: QuoteStatus.draft,
-          createdAt: DateTime.utc(2026, 7, 18),
-        ).copyWith(
-          clientSnapshot:
-              QuoteClientSnapshot.fromClient(sampleClient(name: 'João')),
-        ),
-      );
-
-      final service = QuoteInsightService(repository, clock: () => now);
-
-      final total = await service.compute(
-        planner.plan(const CountInsightIntent(), requestId: 't'),
-      );
-      expect(total.metrics.single.value, 4);
-
-      final open = await service.compute(
-        planner.plan(
-          const CountInsightIntent(statusToken: 'aberto'),
-          requestId: 'o',
-        ),
-      );
-      expect(open.metrics.single.value, 3);
-      expect(open.summary.text, contains('aberto'));
-
-      final draft = await service.compute(
-        planner.plan(
-          const CountInsightIntent(statusToken: 'rascunho'),
-          requestId: 'd',
-        ),
-      );
-      expect(draft.metrics.single.value, 2);
-
-      final dist = await service.compute(
-        planner.plan(const DistributionInsightIntent(), requestId: 'dist'),
-      );
-      expect(dist.dimensions, isNotEmpty);
-      expect(
-        dist.dimensions.firstWhere((d) => d.value == 'draft').count,
-        2,
-      );
-      expect(dist.summary.text, contains('status'));
-
-      final top = await service.compute(
-        planner.plan(const TopEntityInsightIntent(), requestId: 'top'),
-      );
-      expect(top.summary.text, contains('João'));
-      expect(top.summary.text, contains('3'));
-
-      final last = await service.compute(
-        planner.plan(const LastCreatedInsightIntent(), requestId: 'last'),
-      );
-      expect(last.insights.single.attributes['quoteId'], 'd');
-
-      final month = await service.compute(
-        planner.plan(
-          const CreatedThisMonthInsightIntent(),
-          requestId: 'm',
-          referenceTimestamp: now,
-        ),
-      );
-      expect(month.metrics.single.value, 3);
-
-      final cappedRepo = FakeQuoteRepository();
-      for (var i = 0; i < 5; i++) {
-        await cappedRepo.insert(
+        final repository = FakeQuoteRepository();
+        await repository.insert(
           sampleQuoteDraft(
-            id: 'cap-$i',
+            id: 'a',
             status: QuoteStatus.draft,
-            createdAt: now.subtract(Duration(days: i)),
+            createdAt: DateTime.utc(2026, 7, 1),
+          ).copyWith(
+            clientSnapshot: QuoteClientSnapshot.fromClient(
+              sampleClient(name: 'João'),
+            ),
           ),
         );
-      }
-      final cappedService = QuoteInsightService(
-        cappedRepo,
-        maxScan: 3,
-        clock: () => now,
-      );
-      final capped = await cappedService.compute(
-        planner.plan(const CountInsightIntent(), requestId: 'cap'),
-      );
-      expect(capped.scanCapped, isTrue);
-      expect(capped.scannedCount, 3);
-      expect(capped.metrics.single.value, 3);
-      expect(
-        capped.warnings.any((w) => w.code == AssistantInsightWarning.maxScanCode),
-        isTrue,
-      );
-    });
+        await repository.insert(
+          sampleQuoteDraft(
+            id: 'b',
+            status: QuoteStatus.sent,
+            createdAt: DateTime.utc(2026, 7, 10),
+          ).copyWith(
+            clientSnapshot: QuoteClientSnapshot.fromClient(
+              sampleClient(name: 'João'),
+            ),
+          ),
+        );
+        await repository.insert(
+          sampleQuoteDraft(
+            id: 'c',
+            status: QuoteStatus.approved,
+            createdAt: DateTime.utc(2026, 6, 1),
+          ).copyWith(
+            clientSnapshot: QuoteClientSnapshot.fromClient(
+              sampleClient(name: 'Maria'),
+            ),
+          ),
+        );
+        await repository.insert(
+          sampleQuoteDraft(
+            id: 'd',
+            status: QuoteStatus.draft,
+            createdAt: DateTime.utc(2026, 7, 18),
+          ).copyWith(
+            clientSnapshot: QuoteClientSnapshot.fromClient(
+              sampleClient(name: 'João'),
+            ),
+          ),
+        );
+
+        final service = QuoteInsightService(repository, clock: () => now);
+
+        final total = await service.compute(
+          planner.plan(const CountInsightIntent(), requestId: 't'),
+        );
+        expect(total.metrics.single.value, 4);
+
+        final open = await service.compute(
+          planner.plan(
+            const CountInsightIntent(statusToken: 'aberto'),
+            requestId: 'o',
+          ),
+        );
+        expect(open.metrics.single.value, 3);
+        expect(open.summary.text, contains('aberto'));
+
+        final draft = await service.compute(
+          planner.plan(
+            const CountInsightIntent(statusToken: 'rascunho'),
+            requestId: 'd',
+          ),
+        );
+        expect(draft.metrics.single.value, 2);
+
+        final dist = await service.compute(
+          planner.plan(const DistributionInsightIntent(), requestId: 'dist'),
+        );
+        expect(dist.dimensions, isNotEmpty);
+        expect(dist.dimensions.firstWhere((d) => d.value == 'draft').count, 2);
+        expect(dist.summary.text, contains('status'));
+
+        final top = await service.compute(
+          planner.plan(const TopEntityInsightIntent(), requestId: 'top'),
+        );
+        expect(top.summary.text, contains('João'));
+        expect(top.summary.text, contains('3'));
+
+        final last = await service.compute(
+          planner.plan(const LastCreatedInsightIntent(), requestId: 'last'),
+        );
+        expect(last.insights.single.attributes['quoteId'], 'd');
+
+        final month = await service.compute(
+          planner.plan(
+            const CreatedThisMonthInsightIntent(),
+            requestId: 'm',
+            referenceTimestamp: now,
+          ),
+        );
+        expect(month.metrics.single.value, 3);
+
+        final cappedRepo = FakeQuoteRepository();
+        for (var i = 0; i < 5; i++) {
+          await cappedRepo.insert(
+            sampleQuoteDraft(
+              id: 'cap-$i',
+              status: QuoteStatus.draft,
+              createdAt: now.subtract(Duration(days: i)),
+            ),
+          );
+        }
+        final cappedService = QuoteInsightService(
+          cappedRepo,
+          maxScan: 3,
+          clock: () => now,
+        );
+        final capped = await cappedService.compute(
+          planner.plan(const CountInsightIntent(), requestId: 'cap'),
+        );
+        expect(capped.scanCapped, isTrue);
+        expect(capped.scannedCount, 3);
+        expect(capped.metrics.single.value, 3);
+        expect(
+          capped.warnings.any(
+            (w) => w.code == AssistantInsightWarning.maxScanCode,
+          ),
+          isTrue,
+        );
+      },
+    );
 
     test('formatter NL + structured + warnings', () async {
       final repository = FakeQuoteRepository();
@@ -320,8 +330,9 @@ void main() {
           status: QuoteStatus.draft,
           createdAt: now.subtract(const Duration(days: 2)),
         ).copyWith(
-          clientSnapshot:
-              QuoteClientSnapshot.fromClient(sampleClient(name: 'Ana')),
+          clientSnapshot: QuoteClientSnapshot.fromClient(
+            sampleClient(name: 'Ana'),
+          ),
         ),
       );
       await repository.insert(
@@ -330,8 +341,9 @@ void main() {
           status: QuoteStatus.sent,
           createdAt: now.subtract(const Duration(days: 1)),
         ).copyWith(
-          clientSnapshot:
-              QuoteClientSnapshot.fromClient(sampleClient(name: 'Ana')),
+          clientSnapshot: QuoteClientSnapshot.fromClient(
+            sampleClient(name: 'Ana'),
+          ),
         ),
       );
       await repository.insert(
@@ -340,8 +352,9 @@ void main() {
           status: QuoteStatus.approved,
           createdAt: now,
         ).copyWith(
-          clientSnapshot:
-              QuoteClientSnapshot.fromClient(sampleClient(name: 'Bruno')),
+          clientSnapshot: QuoteClientSnapshot.fromClient(
+            sampleClient(name: 'Bruno'),
+          ),
         ),
       );
 
@@ -386,17 +399,13 @@ void main() {
       );
       expect(top.insightPresentation!.naturalLanguage, contains('Ana'));
 
-      final dist = await orch.handle(
-        req('Existe concentração por status?'),
-      );
+      final dist = await orch.handle(req('Existe concentração por status?'));
       expect(dist.insightResult!.dimensions, isNotEmpty);
 
       final last = await orch.handle(req('Qual foi o último orçamento?'));
       expect(last.insightResult!.insights.single.attributes['quoteId'], 'e3');
 
-      final month = await orch.handle(
-        req('Quantos foram criados este mês?'),
-      );
+      final month = await orch.handle(req('Quantos foram criados este mês?'));
       expect(month.insightResult!.metrics.single.value, 3);
 
       // AI-010 conversation follow-up still works (not stolen by insights).

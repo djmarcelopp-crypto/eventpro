@@ -201,11 +201,12 @@ void main() {
       );
       final playMsgs = c.messages.where((m) => m.role == PlayMessageRole.play);
       expect(playMsgs, isNotEmpty);
-      expect(
-        playMsgs.last.text.contains('Nenhuma ação automática foi executada') ||
-            playMsgs.last.text.contains('Interpretei como'),
-        isTrue,
-      );
+      // FASE CONVERSACIONAL — a resposta não anuncia ação automática: nem pelo
+      // aviso antigo, nem pelo relatório interno de interpretação.
+      final last = playMsgs.last.text.toLowerCase();
+      expect(last, isNot(contains('interpretei como')));
+      expect(last, isNot(contains('nenhuma ação automática')));
+      expect(last, isNot(contains('erp alterado')));
     });
 
     testWidgets('12 cap off keeps legacy reply without PRB sections header', (

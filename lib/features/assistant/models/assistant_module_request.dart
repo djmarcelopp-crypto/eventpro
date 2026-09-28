@@ -46,12 +46,12 @@ class AssistantModuleRequest {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        requestId,
-        capability,
-        query,
-        Object.hashAll(parameters.entries),
-      );
+    id,
+    requestId,
+    capability,
+    query,
+    Object.hashAll(parameters.entries),
+  );
 
   static bool _mapEquals(Map<String, String> a, Map<String, String> b) {
     if (identical(a, b)) return true;

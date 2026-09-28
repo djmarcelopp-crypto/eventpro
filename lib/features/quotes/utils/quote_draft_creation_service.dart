@@ -12,10 +12,8 @@ import 'quote_calculator.dart';
 /// Persistence is atomic via [QuoteRepository.insert] → `QuotesDao.insertQuoteGraph`
 /// (Drift transaction with automatic rollback on failure).
 class QuoteDraftCreationService {
-  QuoteDraftCreationService(
-    this._repository, {
-    DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+  QuoteDraftCreationService(this._repository, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
 
   final QuoteRepository _repository;
   final DateTime Function() _clock;
@@ -119,13 +117,12 @@ class QuoteDraftCreationOutcome {
   factory QuoteDraftCreationOutcome.failure(
     String message, {
     bool rolledBack = false,
-  }) =>
-      QuoteDraftCreationOutcome._(
-        success: false,
-        idempotentReplay: false,
-        rolledBack: rolledBack,
-        errorMessage: message,
-      );
+  }) => QuoteDraftCreationOutcome._(
+    success: false,
+    idempotentReplay: false,
+    rolledBack: rolledBack,
+    errorMessage: message,
+  );
 
   final bool success;
   final bool idempotentReplay;

@@ -5,7 +5,10 @@ import 'package:eventpro/features/catalog/catalog_form_validators.dart';
 void main() {
   group('CatalogFormValidators', () {
     test('validateName rejeita vazio e aceita nome válido', () {
-      expect(CatalogFormValidators.validateName(null), 'Informe o nome do item');
+      expect(
+        CatalogFormValidators.validateName(null),
+        'Informe o nome do item',
+      );
       expect(CatalogFormValidators.validateName(' '), 'Informe o nome do item');
       expect(CatalogFormValidators.validateName('A'), isNotNull);
       expect(CatalogFormValidators.validateName('Caixa de som'), isNull);

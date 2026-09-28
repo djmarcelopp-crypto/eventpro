@@ -56,10 +56,7 @@ void main() {
       }
     });
 
-    Future<void> seedSettingsLogo(
-      String fileName,
-      Uint8List bytes,
-    ) async {
+    Future<void> seedSettingsLogo(String fileName, Uint8List bytes) async {
       final reference =
           '${LocalCompanyLogoStorageService.committedPrefix}$fileName';
       final file = File('${tempDir.path}/settings_logo/$fileName');

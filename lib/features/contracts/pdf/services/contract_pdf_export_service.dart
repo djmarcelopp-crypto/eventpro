@@ -19,8 +19,9 @@ class PlatformContractPdfExportService implements ContractPdfExportService {
   const PlatformContractPdfExportService({
     ContractPdfSaveDialogService? saveDialog,
     ContractPdfFileWriterService? fileWriter,
-  })  : _saveDialog = saveDialog ?? const FilePickerContractPdfSaveDialogService(),
-        _fileWriter = fileWriter ?? const LocalContractPdfFileWriterService();
+  }) : _saveDialog =
+           saveDialog ?? const FilePickerContractPdfSaveDialogService(),
+       _fileWriter = fileWriter ?? const LocalContractPdfFileWriterService();
 
   final ContractPdfSaveDialogService _saveDialog;
   final ContractPdfFileWriterService _fileWriter;

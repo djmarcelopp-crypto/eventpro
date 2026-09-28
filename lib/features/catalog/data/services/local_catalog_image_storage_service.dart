@@ -11,13 +11,13 @@ class LocalCatalogImageStorageService implements CatalogImageStorageService {
     required CatalogImageMemoryCache cache,
     Future<Directory> Function()? documentsDirectoryProvider,
   }) : _delegate = LocalAppImageStorageService(
-          cache: cache,
-          stagedReferencePrefix: stagedPrefix,
-          committedReferencePrefix: committedPrefix,
-          stagedDirectoryName: 'catalog_images_staged',
-          committedDirectoryName: 'catalog_images',
-          documentsDirectoryProvider: documentsDirectoryProvider,
-        );
+         cache: cache,
+         stagedReferencePrefix: stagedPrefix,
+         committedReferencePrefix: committedPrefix,
+         stagedDirectoryName: 'catalog_images_staged',
+         committedDirectoryName: 'catalog_images',
+         documentsDirectoryProvider: documentsDirectoryProvider,
+       );
 
   static const stagedPrefix = 'catalog/images/staged/';
   static const committedPrefix = 'catalog/images/';

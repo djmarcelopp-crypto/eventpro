@@ -17,4 +17,11 @@ abstract class InvoiceRepository {
   Future<void> update(Invoice invoice);
 
   Future<void> delete(String id);
+
+  /// Reserves (and persists) the next sequential number for [year].
+  ///
+  /// Monotonic: the returned sequence is never reused afterwards, even if the
+  /// reserved invoice is later deleted. Implementors back it with a durable,
+  /// per-year high-watermark.
+  Future<int> reserveNextNumber(int year);
 }

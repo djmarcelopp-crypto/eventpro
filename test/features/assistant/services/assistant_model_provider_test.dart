@@ -18,39 +18,42 @@ void main() {
     final now = DateTime.utc(2026, 7, 20, 22);
     DateTime clock() => now;
 
-    test('mock complete / stream / tokens / health are deterministic', () async {
-      final observer = CollectingAssistantModelProviderObserver();
-      final mock = LocalMockProvider(clock: clock, observer: observer);
+    test(
+      'mock complete / stream / tokens / health are deterministic',
+      () async {
+        final observer = CollectingAssistantModelProviderObserver();
+        final mock = LocalMockProvider(clock: clock, observer: observer);
 
-      final request = AssistantModelRequest(
-        messages: const [
-          AssistantModelMessage(
-            role: AssistantModelRole.user,
-            content: 'criar orçamento',
-          ),
-        ],
-      );
+        final request = AssistantModelRequest(
+          messages: const [
+            AssistantModelMessage(
+              role: AssistantModelRole.user,
+              content: 'criar orçamento',
+            ),
+          ],
+        );
 
-      final response = await mock.complete(request);
-      expect(response.isSuccess, isTrue);
-      expect(response.content, 'mock:echo:criar orçamento');
-      expect(response.providerId, LocalMockProvider.defaultProviderId);
-      expect(response.usage.totalTokens, greaterThan(0));
+        final response = await mock.complete(request);
+        expect(response.isSuccess, isTrue);
+        expect(response.content, 'mock:echo:criar orçamento');
+        expect(response.providerId, LocalMockProvider.defaultProviderId);
+        expect(response.usage.totalTokens, greaterThan(0));
 
-      final streamed = await mock.stream(request).toList();
-      expect(streamed, hasLength(1));
-      expect(streamed.first.content, response.content);
+        final streamed = await mock.stream(request).toList();
+        expect(streamed, hasLength(1));
+        expect(streamed.first.content, response.content);
 
-      expect(await mock.countTokens(request), greaterThan(0));
-      expect(mock.supportsJson(), isTrue);
-      expect(mock.supportsVision(), isFalse);
-      expect(mock.supportsAudio(), isFalse);
-      expect(mock.supportsTools(), isFalse);
+        expect(await mock.countTokens(request), greaterThan(0));
+        expect(mock.supportsJson(), isTrue);
+        expect(mock.supportsVision(), isFalse);
+        expect(mock.supportsAudio(), isFalse);
+        expect(mock.supportsTools(), isFalse);
 
-      final health = await mock.health();
-      expect(health.isHealthy, isTrue);
-      expect(observer.records.map((r) => r.operation), contains('complete'));
-    });
+        final health = await mock.health();
+        expect(health.isHealthy, isTrue);
+        expect(observer.records.map((r) => r.operation), contains('complete'));
+      },
+    );
 
     test('registry register / default / find / list / unregister', () {
       final registry = LocalAssistantProviderRegistry();
@@ -58,15 +61,15 @@ void main() {
       registry.register(LocalMockProvider.registration(port: mock));
 
       expect(registry.defaultProviderId, LocalMockProvider.defaultProviderId);
-      expect(registry.findPort(LocalMockProvider.defaultProviderId), same(mock));
+      expect(
+        registry.findPort(LocalMockProvider.defaultProviderId),
+        same(mock),
+      );
       expect(registry.listProviders(), hasLength(1));
 
       registry.register(
         LocalMockProvider.registration(
-          port: LocalMockProvider(
-            providerId: 'local.mock.b',
-            clock: clock,
-          ),
+          port: LocalMockProvider(providerId: 'local.mock.b', clock: clock),
           priority: 10,
         ),
       );

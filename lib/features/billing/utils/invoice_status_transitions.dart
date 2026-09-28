@@ -9,21 +9,23 @@ abstract class InvoiceStatusTransitions {
   static const Map<InvoiceStatus, Set<InvoiceStatus>> forwardTransitions = {
     InvoiceStatus.draft: {InvoiceStatus.issued},
     InvoiceStatus.issued: {InvoiceStatus.paid},
-    InvoiceStatus.paid: {},
+    InvoiceStatus.paid: {InvoiceStatus.reversed},
     InvoiceStatus.cancelled: {},
+    InvoiceStatus.reversed: {},
   };
 
   static const Set<InvoiceStatus> cancellableStatuses = {
     InvoiceStatus.draft,
     InvoiceStatus.issued,
   };
+  static const Set<InvoiceStatus> reversibleStatuses = {InvoiceStatus.paid};
 
   static bool canTransition(InvoiceStatus from, InvoiceStatus to) {
     if (from == to) return false;
     if (to == InvoiceStatus.cancelled) {
       return cancellableStatuses.contains(from);
     }
-    if (from == InvoiceStatus.cancelled || from == InvoiceStatus.paid) {
+    if (from == InvoiceStatus.cancelled || from == InvoiceStatus.reversed) {
       return false;
     }
     return forwardTransitions[from]?.contains(to) ?? false;
@@ -34,6 +36,7 @@ abstract class InvoiceStatusTransitions {
       InvoiceStatus.draft: 0,
       InvoiceStatus.issued: 1,
       InvoiceStatus.paid: 2,
+      InvoiceStatus.reversed: 3,
     };
     final fromOrder = order[from];
     final toOrder = order[to];

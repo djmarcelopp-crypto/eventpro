@@ -9,7 +9,7 @@ import '../utils/client_count_formatter.dart';
 /// Page header for the clients list following the approved navigation pattern
 /// of the Catalog and Quotes modules: "COMERCIAL" eyebrow and "CLIENTES • N"
 /// aligned to the top-left corner, back affordance on the left, with the
-/// EVENTPRO brand and the "+ Novo cliente" action on the right.
+/// OPPERAI brand and the "+ Novo cliente" action on the right.
 class ClientsPageHeader extends StatelessWidget implements PreferredSizeWidget {
   const ClientsPageHeader({
     super.key,
@@ -88,7 +88,7 @@ class ClientsPageHeader extends StatelessWidget implements PreferredSizeWidget {
                     vertical: 2,
                   ),
                   child: Text(
-                    'EVENTPRO',
+                    'OPPERAI',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.primary,
                       fontSize: 13,

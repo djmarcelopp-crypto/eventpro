@@ -71,8 +71,11 @@ class LegacyCatalogPackageComponents extends Table {
   TextColumn get packageId =>
       text().references(LegacyCatalogItems, #id, onDelete: KeyAction.cascade)();
   @ReferenceName('component_usages')
-  TextColumn get componentItemId => text()
-      .references(LegacyCatalogItems, #id, onDelete: KeyAction.restrict)();
+  TextColumn get componentItemId => text().references(
+    LegacyCatalogItems,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   TextColumn get nameSnapshot => text()();
   TextColumn get unitSnapshot => text()();
   TextColumn get typeSnapshot => text()();
@@ -260,8 +263,11 @@ class LegacyQuoteLinePackageComponents extends Table {
   String get tableName => 'quote_line_package_components';
 
   TextColumn get id => text()();
-  TextColumn get lineItemId => text()
-      .references(LegacyQuoteLineItems, #id, onDelete: KeyAction.cascade)();
+  TextColumn get lineItemId => text().references(
+    LegacyQuoteLineItems,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   IntColumn get sortOrder => integer()();
   TextColumn get catalogItemId => text().nullable()();
   TextColumn get name => text()();

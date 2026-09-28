@@ -1,9 +1,6 @@
 /// Non-fatal warning attached to a business operation result.
 class AssistantBusinessWarning {
-  const AssistantBusinessWarning({
-    required this.code,
-    required this.message,
-  });
+  const AssistantBusinessWarning({required this.code, required this.message});
 
   static const unknownOperation = 'unknown_operation';
   static const missingParameter = 'missing_parameter';
@@ -15,7 +12,7 @@ class AssistantBusinessWarning {
   final String message;
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code,
-        'message': message,
-      };
+    'code': code,
+    'message': message,
+  };
 }

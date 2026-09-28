@@ -18,11 +18,11 @@ class AssistantMemoryResult {
   bool get isEmpty => entries.isEmpty;
 
   Map<String, Object?> toDeterministicMap() => {
-        'entries': entries.map((e) => e.toDeterministicMap()).toList(),
-        'totalMatched': totalMatched,
-        'query': query?.toDeterministicMap(),
-        'messages': messages,
-      };
+    'entries': entries.map((e) => e.toDeterministicMap()).toList(),
+    'totalMatched': totalMatched,
+    'query': query?.toDeterministicMap(),
+    'messages': messages,
+  };
 }
 
 /// Observability record for a memory operation (contracts only — AI-024 CP-8).
@@ -48,13 +48,13 @@ class AssistantMemoryOperationRecord {
   final List<String> details;
 
   Map<String, Object?> toDeterministicMap() => {
-        'operation': operation,
-        'timestamp': timestamp.toUtc().toIso8601String(),
-        'origin': origin,
-        'reason': reason,
-        'confidence': confidence,
-        'scope': scope,
-        'memoryId': memoryId,
-        'details': details,
-      };
+    'operation': operation,
+    'timestamp': timestamp.toUtc().toIso8601String(),
+    'origin': origin,
+    'reason': reason,
+    'confidence': confidence,
+    'scope': scope,
+    'memoryId': memoryId,
+    'details': details,
+  };
 }

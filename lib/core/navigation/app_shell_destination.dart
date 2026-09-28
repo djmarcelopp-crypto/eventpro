@@ -30,6 +30,18 @@ const List<AppShellDestination> appShellDestinations = [
     matchPrefixes: [AppRoutes.assistant],
   ),
   AppShellDestination(
+    label: 'WhatsApp',
+    glyph: AppIconGlyph.whatsapp,
+    route: AppRoutes.whatsapp,
+    matchPrefixes: [AppRoutes.whatsapp],
+  ),
+  AppShellDestination(
+    label: 'Visualização',
+    glyph: AppIconGlyph.visualPreview,
+    route: AppRoutes.visualPreview,
+    matchPrefixes: [AppRoutes.visualPreview],
+  ),
+  AppShellDestination(
     label: 'Clientes',
     glyph: AppIconGlyph.clients,
     route: AppRoutes.clients,
@@ -107,4 +119,24 @@ int appShellSelectedIndex(String location) {
     }
   }
   return 0;
+}
+
+/// Rotas "full-bleed": dispensam o menu lateral para dar ÁREA HORIZONTAL à
+/// composição aprovada. A Agenda é a única — a MASTER REFERENCE da Agenda
+/// OPPERAI (Agenda do Dia + Calendário/Próximos Eventos/DJ PRO AI) respira
+/// muito melhor ocupando a largura inteira.
+///
+/// Restrito a estas rotas: as demais telas mantêm o menu exatamente como
+/// antes. A navegação continua íntegra pelo botão de voltar da Agenda e pelo
+/// próprio shell ao sair dela.
+const List<String> appShellFullBleedPrefixes = [AppRoutes.agenda];
+
+/// True quando a rota atual deve ocupar a largura total, sem o menu lateral.
+bool appShellUsesFullBleed(String location) {
+  for (final prefix in appShellFullBleedPrefixes) {
+    if (location == prefix || location.startsWith('$prefix/')) {
+      return true;
+    }
+  }
+  return false;
 }

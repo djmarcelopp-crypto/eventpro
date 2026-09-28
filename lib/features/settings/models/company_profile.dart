@@ -76,11 +76,13 @@ class CompanyProfile {
       stateRegistration: clearStateRegistration
           ? null
           : (stateRegistration ?? this.stateRegistration),
-      logoReference:
-          clearLogoReference ? null : (logoReference ?? this.logoReference),
+      logoReference: clearLogoReference
+          ? null
+          : (logoReference ?? this.logoReference),
       phoneDigits: clearPhoneDigits ? null : (phoneDigits ?? this.phoneDigits),
-      whatsAppDigits:
-          clearWhatsAppDigits ? null : (whatsAppDigits ?? this.whatsAppDigits),
+      whatsAppDigits: clearWhatsAppDigits
+          ? null
+          : (whatsAppDigits ?? this.whatsAppDigits),
       email: clearEmail ? null : (email ?? this.email),
       instagram: clearInstagram ? null : (instagram ?? this.instagram),
       website: clearWebsite ? null : (website ?? this.website),
@@ -88,8 +90,7 @@ class CompanyProfile {
       legalRepresentative: clearLegalRepresentative
           ? null
           : (legalRepresentative ?? this.legalRepresentative),
-      paymentInfo:
-          clearPaymentInfo ? null : (paymentInfo ?? this.paymentInfo),
+      paymentInfo: clearPaymentInfo ? null : (paymentInfo ?? this.paymentInfo),
       quoteDefaults: quoteDefaults ?? this.quoteDefaults,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,

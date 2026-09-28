@@ -23,7 +23,9 @@ void main() {
       database = AppDatabase.forTesting(dbFile);
       templateRepository = DriftContractTemplateRepository(database);
       contractRepository = DriftContractRepository(database);
-      await database.into(database.quotes).insert(
+      await database
+          .into(database.quotes)
+          .insert(
             QuotesCompanion.insert(
               id: 'quote-1',
               number: 'ORC-1',

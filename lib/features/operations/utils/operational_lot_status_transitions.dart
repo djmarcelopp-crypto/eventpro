@@ -7,7 +7,7 @@ import '../models/operational_lot_status.dart';
 abstract class OperationalLotStatusTransitions {
   /// Happy-path forward edges (cancel is handled separately).
   static const Map<OperationalLotStatus, Set<OperationalLotStatus>>
-      forwardTransitions = {
+  forwardTransitions = {
     OperationalLotStatus.planned: {
       OperationalLotStatus.preparing,
       OperationalLotStatus.cancelled,
@@ -16,18 +16,10 @@ abstract class OperationalLotStatusTransitions {
       OperationalLotStatus.ready,
       OperationalLotStatus.cancelled,
     },
-    OperationalLotStatus.ready: {
-      OperationalLotStatus.inOperation,
-    },
-    OperationalLotStatus.inOperation: {
-      OperationalLotStatus.returning,
-    },
-    OperationalLotStatus.returning: {
-      OperationalLotStatus.review,
-    },
-    OperationalLotStatus.review: {
-      OperationalLotStatus.finalized,
-    },
+    OperationalLotStatus.ready: {OperationalLotStatus.inOperation},
+    OperationalLotStatus.inOperation: {OperationalLotStatus.returning},
+    OperationalLotStatus.returning: {OperationalLotStatus.review},
+    OperationalLotStatus.review: {OperationalLotStatus.finalized},
     OperationalLotStatus.finalized: {},
     OperationalLotStatus.cancelled: {},
   };
@@ -57,10 +49,7 @@ abstract class OperationalLotStatusTransitions {
 
   /// Forward-only enforcement: any target "behind" the current status in the
   /// linear flow is considered a regression.
-  static bool wouldRegress(
-    OperationalLotStatus from,
-    OperationalLotStatus to,
-  ) {
+  static bool wouldRegress(OperationalLotStatus from, OperationalLotStatus to) {
     const order = <OperationalLotStatus, int>{
       OperationalLotStatus.planned: 0,
       OperationalLotStatus.preparing: 1,

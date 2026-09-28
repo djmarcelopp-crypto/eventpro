@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Primeira integração **real** de escrita Assistente → EventPRO.
+Primeira integração **real** de escrita Assistente → OPPERAI.
 
 Operação única permitida:
 

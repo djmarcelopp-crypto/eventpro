@@ -9,7 +9,7 @@ O módulo **Contratos & Assinaturas** gerencia:
 3. **Contratos vinculados a orçamentos** — com cópia automática de cláusulas, edição/reordenação, pré-visualização e **geração de PDF Premium**.
 4. **Ciclo de vida interno de status** (rascunho → gerado → enviado → assinado), com cancelamento e expiração controlados.
 
-- Persistência local: Drift/SQLite (`schemaVersion` **21**).
+- Persistência local: Drift/SQLite (`schemaVersion` **33**).
 - PDF do contrato **implementado e fechado pelo PO**; assinatura digital e integrações externas estão **fora do escopo** desta fase.
 - `ContractSignatureStatus` existe no domínio para evolução futura, mas **não** é persistido como coluna do contrato.
 
@@ -109,6 +109,22 @@ Cláusula padrão da biblioteca:
 | `filePath` | Caminho do PDF gerado/exportado (nullable) |
 | `notes` | Texto; default `''` |
 
+### `ContractEventSnapshot` (fotografia do evento — 1:1 com o contrato)
+
+Fotografia congelada dos dados do evento, gravada **uma única vez**, na criação do contrato.
+
+| Campo | Regra |
+|-------|--------|
+| `contractId` | PK e FK **CASCADE** para `contracts` — a relação é **1:1** |
+| `name` / `type` / `eventDate` / `startTime` / `endTime` / `venueName` / `addressSummary` / `guestCount` / `honoreeName` | Dados do evento copiados do orçamento (todos nullable) |
+| `frozenAt` | Instante em que a fotografia foi tirada |
+
+- Criada na migração v33, que também fez o **backfill** dos contratos existentes a partir do orçamento de origem.
+- No backfill, `frozenAt` usa `contracts.generated_at` com fallback para `created_at` — nunca "agora", para não mentir sobre a data do congelamento.
+- O backfill é idempotente (`INSERT OR IGNORE` por `contract_id`) e **nunca** sobrescreve uma fotografia já gravada.
+- **Imutável:** não há operação de atualização nem de exclusão. A remoção acompanha o contrato, por `CASCADE`.
+- **Escopo restrito aos dados do evento.** Itens, valores, descontos e condições de pagamento continuam vindo do orçamento e não fazem parte desta fotografia.
+
 ### DTOs computados (não persistidos)
 
 - `QuoteContractSummary` — agrega contratos de um orçamento (contagem, status mais recente, flags).
@@ -135,6 +151,34 @@ Orçamento → Criação do Contrato → Cópia das cláusulas aplicáveis
    - se existe modelo ativo da categoria, usa a composição dele;
    - senão, usa as cláusulas ATIVAS da biblioteca "Todos" + da categoria, na ordem da biblioteca.
 5. Depois da criação, **o contrato passa a ser a única fonte de verdade** — o PDF nunca consulta a biblioteca diretamente.
+
+### Congelamento dos dados do evento (regra obrigatória)
+
+**O `ContractEventSnapshot` é criado e congelado no momento da CRIAÇÃO do contrato.**
+
+```text
+ContractService.create()
+    → cria o contrato
+    → cria o ContractEventSnapshot
+    → copia os dados atuais do QuoteEventSnapshot
+    → a fotografia torna-se imutável
+```
+
+`frozenAt` é o **mesmo instante** do `createdAt` do contrato.
+
+**O momento do congelamento é a criação — não a geração do PDF, nem o envio.**
+
+#### Consequência intencional
+
+Se o contrato já foi criado e o orçamento sofrer, depois, uma correção nos dados do evento, **o contrato NÃO acompanha automaticamente a alteração**. A fotografia permanece exatamente como estava.
+
+Essa correção posterior pertence ao fluxo de **revisão do orçamento** e só se refletiria no contrato por um **novo contrato** ou por uma **ação explícita de sincronização** — mecanismo que **não existe** e **não deve ser criado** por inferência. Enquanto essa regra não for formalmente definida, o contrato e o orçamento divergem de forma deliberada, e o contrato continua sendo a fonte de verdade do que foi pactuado.
+
+A mesma lógica vale para as transições de status (`generated` → `sent` → `signed`): nenhuma delas recria, regrava ou atualiza a fotografia.
+
+#### Atomicidade
+
+Contrato, fotografia do evento e cópia das cláusulas são gravados na **mesma transação**. Uma falha em qualquer etapa desfaz tudo — nunca sobra contrato sem fotografia, nem fotografia sem contrato.
 
 ### PDF sem cláusulas (estado honesto)
 

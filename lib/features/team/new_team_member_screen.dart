@@ -113,8 +113,9 @@ class _NewTeamMemberScreenState extends ConsumerState<NewTeamMemberScreen> {
     _nameController.text = member.name;
     _phoneController.text = member.phone;
     _emailController.text = member.email ?? '';
-    _dailyRateController.text =
-        QuoteMoneyDisplay.formatForInput(member.dailyRate);
+    _dailyRateController.text = QuoteMoneyDisplay.formatForInput(
+      member.dailyRate,
+    );
     _observationsController.text = member.observations;
     _roleId = member.roleId;
     _status = member.status;
@@ -233,8 +234,9 @@ class _NewTeamMemberScreenState extends ConsumerState<NewTeamMemberScreen> {
       return;
     }
 
-    final dailyRate =
-        QuoteMoneyDisplay.parseNonNegativeCents(_dailyRateController.text);
+    final dailyRate = QuoteMoneyDisplay.parseNonNegativeCents(
+      _dailyRateController.text,
+    );
     if (dailyRate == null) {
       TeamFeedbackPresenter.showError('Informe uma diária válida.');
       return;
@@ -300,9 +302,7 @@ class _NewTeamMemberScreenState extends ConsumerState<NewTeamMemberScreen> {
       final notifier = ref.read(teamMemberProvider.notifier);
       final result = _isEditing
           ? await notifier.updateMember(
-              draft.copyWith(
-                clearPhotoReference: clearPhotoReference,
-              ),
+              draft.copyWith(clearPhotoReference: clearPhotoReference),
             )
           : await notifier.addMember(draft);
 
@@ -419,8 +419,9 @@ class _NewTeamMemberScreenState extends ConsumerState<NewTeamMemberScreen> {
                             key: const Key('team_form_daily_rate'),
                             label: 'Diária',
                             controller: _dailyRateController,
-                            keyboardType: const TextInputType
-                                .numberWithOptions(decimal: true),
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             inputFormatters: [
                               BrazilianCurrencyInputFormatter(),
                             ],
@@ -439,8 +440,7 @@ class _NewTeamMemberScreenState extends ConsumerState<NewTeamMemberScreen> {
                             return Column(
                               children: [
                                 Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Expanded(child: nameField),
                                     const SizedBox(width: 16),
@@ -449,8 +449,7 @@ class _NewTeamMemberScreenState extends ConsumerState<NewTeamMemberScreen> {
                                 ),
                                 const SizedBox(height: 16),
                                 Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Expanded(child: emailField),
                                     const SizedBox(width: 16),
@@ -549,54 +548,56 @@ class _NewTeamMemberScreenState extends ConsumerState<NewTeamMemberScreen> {
                             label: 'Conta (opcional)',
                             controller: _accountController,
                           );
-                          final accountTypeField = DropdownButtonFormField<
-                              TeamMemberAccountType>(
-                            key: const Key('team_form_account_type'),
-                            initialValue: _accountType,
-                            decoration: const InputDecoration(
-                              labelText: 'Tipo de conta',
-                            ),
-                            items: [
-                              for (final type in TeamMemberAccountType.values)
-                                DropdownMenuItem(
-                                  value: type,
-                                  child: Text(type.label),
+                          final accountTypeField =
+                              DropdownButtonFormField<TeamMemberAccountType>(
+                                key: const Key('team_form_account_type'),
+                                initialValue: _accountType,
+                                decoration: const InputDecoration(
+                                  labelText: 'Tipo de conta',
                                 ),
-                            ],
-                            onChanged: (value) {
-                              if (value != null) {
-                                setState(() => _accountType = value);
-                              }
-                            },
-                          );
+                                items: [
+                                  for (final type
+                                      in TeamMemberAccountType.values)
+                                    DropdownMenuItem(
+                                      value: type,
+                                      child: Text(type.label),
+                                    ),
+                                ],
+                                onChanged: (value) {
+                                  if (value != null) {
+                                    setState(() => _accountType = value);
+                                  }
+                                },
+                              );
                           final accountHolderTypeField =
-                              DropdownButtonFormField<TeamMemberAccountHolderType>(
-                            key: const Key('team_form_account_holder_type'),
-                            initialValue: _accountHolderType,
-                            decoration: const InputDecoration(
-                              labelText: 'Tipo de titular',
-                            ),
-                            items: [
-                              for (final type
-                                  in TeamMemberAccountHolderType.values)
-                                DropdownMenuItem(
-                                  value: type,
-                                  child: Text(type.label),
+                              DropdownButtonFormField<
+                                TeamMemberAccountHolderType
+                              >(
+                                key: const Key('team_form_account_holder_type'),
+                                initialValue: _accountHolderType,
+                                decoration: const InputDecoration(
+                                  labelText: 'Tipo de titular',
                                 ),
-                            ],
-                            onChanged: (value) {
-                              if (value != null) {
-                                setState(() => _accountHolderType = value);
-                              }
-                            },
-                          );
+                                items: [
+                                  for (final type
+                                      in TeamMemberAccountHolderType.values)
+                                    DropdownMenuItem(
+                                      value: type,
+                                      child: Text(type.label),
+                                    ),
+                                ],
+                                onChanged: (value) {
+                                  if (value != null) {
+                                    setState(() => _accountHolderType = value);
+                                  }
+                                },
+                              );
 
                           if (constraints.maxWidth >= 640) {
                             return Column(
                               children: [
                                 Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Expanded(child: bankField),
                                     const SizedBox(width: 16),
@@ -605,8 +606,7 @@ class _NewTeamMemberScreenState extends ConsumerState<NewTeamMemberScreen> {
                                 ),
                                 const SizedBox(height: 16),
                                 Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Expanded(child: accountField),
                                     const SizedBox(width: 16),

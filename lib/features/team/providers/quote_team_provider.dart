@@ -67,11 +67,12 @@ class QuoteTeamNotifier extends AsyncNotifier<List<QuoteTeamMember>> {
   }
 }
 
-final quoteTeamProvider = AsyncNotifierProvider.family<
-  QuoteTeamNotifier,
-  List<QuoteTeamMember>,
-  String
->(QuoteTeamNotifier.new);
+final quoteTeamProvider =
+    AsyncNotifierProvider.family<
+      QuoteTeamNotifier,
+      List<QuoteTeamMember>,
+      String
+    >(QuoteTeamNotifier.new);
 
 final quoteTeamSummaryProvider =
     Provider.family<AsyncValue<QuoteTeamSummary>, String>((ref, quoteId) {

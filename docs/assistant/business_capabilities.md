@@ -1,4 +1,4 @@
-# Assistente EventPRO — Business Capability Engine (AI-018)
+# Assistente OPPERAI — Business Capability Engine (AI-018)
 
 Camada declarativa que descreve, valida e resolve as capacidades de
 negócio disponíveis **antes** da execução. O Workflow Engine permanece

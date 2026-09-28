@@ -22,12 +22,12 @@ class AssistantBusinessRequest {
   final ContractReference? contractReference;
 
   Map<String, Object?> toDeterministicMap() => {
-        'requestId': requestId,
-        'operation': operation.toDeterministicMap(),
-        'params': params,
-        'clientReference': clientReference?.toDeterministicMap(),
-        'quoteReference': quoteReference?.toDeterministicMap(),
-        'eventReference': eventReference?.toDeterministicMap(),
-        'contractReference': contractReference?.toDeterministicMap(),
-      };
+    'requestId': requestId,
+    'operation': operation.toDeterministicMap(),
+    'params': params,
+    'clientReference': clientReference?.toDeterministicMap(),
+    'quoteReference': quoteReference?.toDeterministicMap(),
+    'eventReference': eventReference?.toDeterministicMap(),
+    'contractReference': contractReference?.toDeterministicMap(),
+  };
 }

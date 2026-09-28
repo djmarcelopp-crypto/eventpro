@@ -27,9 +27,7 @@ class EquipmentSortSelector extends StatelessWidget {
       children: [
         Text(
           'Ordenar:',
-          style: AppTextStyles.caption.copyWith(
-            color: AppColors.secondaryText,
-          ),
+          style: AppTextStyles.caption.copyWith(color: AppColors.secondaryText),
         ),
         const SizedBox(width: 6),
         DropdownButtonHideUnderline(
@@ -39,10 +37,7 @@ class EquipmentSortSelector extends StatelessWidget {
             dropdownColor: AppColors.surface,
             borderRadius: BorderRadius.circular(12),
             style: AppTextStyles.bodyMedium,
-            icon: const Icon(
-              Icons.arrow_drop_down,
-              color: AppColors.primary,
-            ),
+            icon: const Icon(Icons.arrow_drop_down, color: AppColors.primary),
             items: [
               for (final value in EquipmentListSort.values)
                 DropdownMenuItem(

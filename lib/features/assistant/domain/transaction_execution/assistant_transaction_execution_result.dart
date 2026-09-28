@@ -26,21 +26,21 @@ class AssistantTransactionExecutionResult {
   final AssistantWriteResult? writeResult;
 
   Map<String, Object?> toDeterministicMap() => {
-        'requestId': requestId,
-        'outcome': outcome.name,
-        'valid': valid,
-        'executed': executed,
-        'summary': summary,
-        'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
-        'metadata': metadata.toDeterministicMap(),
-        'writeResult': writeResult == null
-            ? null
-            : {
-                'executed': writeResult!.executed,
-                'mutatedErp': writeResult!.mutatedErp,
-                'draftId': writeResult!.draftId,
-                'draftNumber': writeResult!.draftNumber,
-                'summary': writeResult!.summary,
-              },
-      };
+    'requestId': requestId,
+    'outcome': outcome.name,
+    'valid': valid,
+    'executed': executed,
+    'summary': summary,
+    'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
+    'metadata': metadata.toDeterministicMap(),
+    'writeResult': writeResult == null
+        ? null
+        : {
+            'executed': writeResult!.executed,
+            'mutatedErp': writeResult!.mutatedErp,
+            'draftId': writeResult!.draftId,
+            'draftNumber': writeResult!.draftNumber,
+            'summary': writeResult!.summary,
+          },
+  };
 }

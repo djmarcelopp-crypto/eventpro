@@ -22,7 +22,8 @@ class QuoteLinePackageComponents extends StatefulWidget {
       _QuoteLinePackageComponentsState();
 }
 
-class _QuoteLinePackageComponentsState extends State<QuoteLinePackageComponents> {
+class _QuoteLinePackageComponentsState
+    extends State<QuoteLinePackageComponents> {
   var _expanded = false;
 
   @override
@@ -80,11 +81,12 @@ class _ComponentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveQuantity =
-        component.effectiveQuantity(lineQuantity);
+    final effectiveQuantity = component.effectiveQuantity(lineQuantity);
 
     return Container(
-      key: Key('quote_package_component_${component.catalogItemId ?? component.name}'),
+      key: Key(
+        'quote_package_component_${component.catalogItemId ?? component.name}',
+      ),
       padding: EdgeInsets.all(compact ? 10 : 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -96,7 +98,9 @@ class _ComponentRow extends StatelessWidget {
         children: [
           Text(
             component.name,
-            style: compact ? AppTextStyles.bodyMedium : AppTextStyles.titleSmall,
+            style: compact
+                ? AppTextStyles.bodyMedium
+                : AppTextStyles.titleSmall,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -112,9 +116,7 @@ class _ComponentRow extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'Qtd. efetiva: ${QuotePackageLinePresenter.formatEffectiveQuantity(effectiveQuantity)}',
-            style: AppTextStyles.caption.copyWith(
-              color: AppColors.primary,
-            ),
+            style: AppTextStyles.caption.copyWith(color: AppColors.primary),
           ),
         ],
       ),
@@ -137,9 +139,7 @@ class QuotePackageBadge extends StatelessWidget {
       ),
       child: Text(
         'Pacote',
-        style: AppTextStyles.caption.copyWith(
-          color: AppColors.primary,
-        ),
+        style: AppTextStyles.caption.copyWith(color: AppColors.primary),
       ),
     );
   }

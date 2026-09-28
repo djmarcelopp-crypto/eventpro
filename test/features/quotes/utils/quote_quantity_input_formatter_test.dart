@@ -9,15 +9,11 @@ void main() {
     return formatter.formatEditUpdate(
       TextEditingValue(
         text: oldText,
-        selection: TextSelection.collapsed(
-          offset: cursor ?? oldText.length,
-        ),
+        selection: TextSelection.collapsed(offset: cursor ?? oldText.length),
       ),
       TextEditingValue(
         text: newText,
-        selection: TextSelection.collapsed(
-          offset: cursor ?? newText.length,
-        ),
+        selection: TextSelection.collapsed(offset: cursor ?? newText.length),
       ),
     );
   }

@@ -56,8 +56,9 @@ class _NewVehicleScreenState extends ConsumerState<NewVehicleScreen> {
 
   void _tryInitializeForEdit() {
     if (!_isEditing || _initializedForEdit) return;
-    final vehicle =
-        ref.read(vehicleProvider.notifier).findById(widget.vehicleId!);
+    final vehicle = ref
+        .read(vehicleProvider.notifier)
+        .findById(widget.vehicleId!);
     if (vehicle == null) return;
     _initializedForEdit = true;
     _plateController.text = vehicle.plate;
@@ -133,8 +134,9 @@ class _NewVehicleScreenState extends ConsumerState<NewVehicleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final types =
-        _typesForDropdown(ref.watch(vehicleTypeProvider).value ?? const []);
+    final types = _typesForDropdown(
+      ref.watch(vehicleTypeProvider).value ?? const [],
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -164,7 +166,10 @@ class _NewVehicleScreenState extends ConsumerState<NewVehicleScreen> {
             DropdownButtonFormField<String>(
               key: const Key('vehicle_form_type'),
               initialValue: _typeId,
-              decoration: const InputDecoration(labelText: 'Tipo', filled: true),
+              decoration: const InputDecoration(
+                labelText: 'Tipo',
+                filled: true,
+              ),
               items: [
                 for (final type in types)
                   DropdownMenuItem(value: type.id, child: Text(type.name)),
@@ -176,8 +181,9 @@ class _NewVehicleScreenState extends ConsumerState<NewVehicleScreen> {
               key: const Key('vehicle_form_payload'),
               label: 'Capacidade de carga (kg)',
               controller: _payloadController,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               validator: (value) {
                 final parsed = double.tryParse(value?.trim() ?? '');
                 if (parsed == null || parsed < 0) {
@@ -191,8 +197,9 @@ class _NewVehicleScreenState extends ConsumerState<NewVehicleScreen> {
               key: const Key('vehicle_form_volume'),
               label: 'Capacidade de volume (m³)',
               controller: _volumeController,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               validator: (value) {
                 final parsed = double.tryParse(value?.trim() ?? '');
                 if (parsed == null || parsed < 0) {
@@ -205,14 +212,13 @@ class _NewVehicleScreenState extends ConsumerState<NewVehicleScreen> {
             DropdownButtonFormField<VehicleStatus>(
               key: const Key('vehicle_form_status'),
               initialValue: _status,
-              decoration:
-                  const InputDecoration(labelText: 'Status', filled: true),
+              decoration: const InputDecoration(
+                labelText: 'Status',
+                filled: true,
+              ),
               items: [
                 for (final status in VehicleStatus.values)
-                  DropdownMenuItem(
-                    value: status,
-                    child: Text(status.label),
-                  ),
+                  DropdownMenuItem(value: status, child: Text(status.label)),
               ],
               onChanged: (value) {
                 if (value != null) setState(() => _status = value);

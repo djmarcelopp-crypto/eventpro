@@ -11,7 +11,9 @@ class VehicleAvailabilitySummary {
     required this.availabilityPercent,
   });
 
-  factory VehicleAvailabilitySummary.fromItems(List<VehicleAvailability> items) {
+  factory VehicleAvailabilitySummary.fromItems(
+    List<VehicleAvailability> items,
+  ) {
     var availableCount = 0;
     var unavailableCount = 0;
     var conflictCount = 0;

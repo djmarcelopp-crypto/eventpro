@@ -43,10 +43,12 @@ class AssistantConversationState {
     bool clearLastWorkflow = false,
   }) {
     return AssistantConversationState(
-      lastIntentLabel:
-          clearLastIntent ? null : (lastIntentLabel ?? this.lastIntentLabel),
-      lastWorkflowId:
-          clearLastWorkflow ? null : (lastWorkflowId ?? this.lastWorkflowId),
+      lastIntentLabel: clearLastIntent
+          ? null
+          : (lastIntentLabel ?? this.lastIntentLabel),
+      lastWorkflowId: clearLastWorkflow
+          ? null
+          : (lastWorkflowId ?? this.lastWorkflowId),
       lastCommandIds: lastCommandIds ?? this.lastCommandIds,
       lastCapabilityIds: lastCapabilityIds ?? this.lastCapabilityIds,
       lastEntityRefs: lastEntityRefs ?? this.lastEntityRefs,
@@ -59,15 +61,15 @@ class AssistantConversationState {
   }
 
   Map<String, Object?> toDeterministicMap() => {
-        'lastIntentLabel': lastIntentLabel,
-        'lastWorkflowId': lastWorkflowId,
-        'lastCommandIds': lastCommandIds,
-        'lastCapabilityIds': lastCapabilityIds,
-        'lastEntityRefs': lastEntityRefs,
-        'activeClientId': activeClientId,
-        'activeQuoteId': activeQuoteId,
-        'activeEventDate': activeEventDate,
-        'hints': hints,
-        'summary': summary.toDeterministicMap(),
-      };
+    'lastIntentLabel': lastIntentLabel,
+    'lastWorkflowId': lastWorkflowId,
+    'lastCommandIds': lastCommandIds,
+    'lastCapabilityIds': lastCapabilityIds,
+    'lastEntityRefs': lastEntityRefs,
+    'activeClientId': activeClientId,
+    'activeQuoteId': activeQuoteId,
+    'activeEventDate': activeEventDate,
+    'hints': hints,
+    'summary': summary.toDeterministicMap(),
+  };
 }

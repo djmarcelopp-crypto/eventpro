@@ -21,7 +21,9 @@ void main() {
       tempDir = await Directory.systemTemp.createTemp('vehicle_mapper_');
       dbFile = File('${tempDir.path}/eventpro.sqlite');
       database = AppDatabase.forTesting(dbFile);
-      await database.into(database.vehicleTypes).insert(
+      await database
+          .into(database.vehicleTypes)
+          .insert(
             VehicleTypeMapper.toInsertCompanion(
               VehicleType(
                 id: 'type-1',
@@ -53,59 +55,61 @@ void main() {
       await database
           .into(database.vehicleTypes)
           .insert(VehicleTypeMapper.toInsertCompanion(original));
-      final row = await (database.select(database.vehicleTypes)
-            ..where((tbl) => tbl.id.equals('type-2')))
-          .getSingle();
+      final row = await (database.select(
+        database.vehicleTypes,
+      )..where((tbl) => tbl.id.equals('type-2'))).getSingle();
       expect(VehicleTypeMapper.toDomain(row), original);
     });
 
-    test('VehicleMapper round-trips fields and empty observations as null',
-        () async {
-      final original = Vehicle(
-        id: 'vehicle-1',
-        plate: 'ABC1D23',
-        description: 'Van',
-        vehicleTypeId: 'type-1',
-        payloadCapacityKg: 800.5,
-        volumeCapacityM3: 8.25,
-        observations: 'Nota',
-        status: VehicleStatus.maintenance,
-        createdAt: createdAt,
-        updatedAt: updatedAt,
-      );
+    test(
+      'VehicleMapper round-trips fields and empty observations as null',
+      () async {
+        final original = Vehicle(
+          id: 'vehicle-1',
+          plate: 'ABC1D23',
+          description: 'Van',
+          vehicleTypeId: 'type-1',
+          payloadCapacityKg: 800.5,
+          volumeCapacityM3: 8.25,
+          observations: 'Nota',
+          status: VehicleStatus.maintenance,
+          createdAt: createdAt,
+          updatedAt: updatedAt,
+        );
 
-      final companion = VehicleMapper.toInsertCompanion(original);
-      expect(companion.status.value, 'maintenance');
-      expect(companion.observations.value, 'Nota');
+        final companion = VehicleMapper.toInsertCompanion(original);
+        expect(companion.status.value, 'maintenance');
+        expect(companion.observations.value, 'Nota');
 
-      await database.into(database.vehicles).insert(companion);
-      final row = await (database.select(database.vehicles)
-            ..where((tbl) => tbl.id.equals('vehicle-1')))
-          .getSingle();
-      expect(VehicleMapper.toDomain(row), original);
+        await database.into(database.vehicles).insert(companion);
+        final row = await (database.select(
+          database.vehicles,
+        )..where((tbl) => tbl.id.equals('vehicle-1'))).getSingle();
+        expect(VehicleMapper.toDomain(row), original);
 
-      await database.vehiclesDao.deleteById('vehicle-1');
+        await database.vehiclesDao.deleteById('vehicle-1');
 
-      final emptyObs = Vehicle(
-        id: 'vehicle-2',
-        plate: 'XYZ9Z99',
-        vehicleTypeId: 'type-1',
-        payloadCapacityKg: 0,
-        volumeCapacityM3: 0,
-        status: VehicleStatus.available,
-        createdAt: createdAt,
-        updatedAt: updatedAt,
-      );
-      final emptyCompanion = VehicleMapper.toInsertCompanion(emptyObs);
-      expect(emptyCompanion.observations.value, isNull);
+        final emptyObs = Vehicle(
+          id: 'vehicle-2',
+          plate: 'XYZ9Z99',
+          vehicleTypeId: 'type-1',
+          payloadCapacityKg: 0,
+          volumeCapacityM3: 0,
+          status: VehicleStatus.available,
+          createdAt: createdAt,
+          updatedAt: updatedAt,
+        );
+        final emptyCompanion = VehicleMapper.toInsertCompanion(emptyObs);
+        expect(emptyCompanion.observations.value, isNull);
 
-      await database.into(database.vehicles).insert(emptyCompanion);
-      final restored = VehicleMapper.toDomain(
-        await (database.select(database.vehicles)
-              ..where((tbl) => tbl.id.equals('vehicle-2')))
-            .getSingle(),
-      );
-      expect(restored.observations, '');
-    });
+        await database.into(database.vehicles).insert(emptyCompanion);
+        final restored = VehicleMapper.toDomain(
+          await (database.select(
+            database.vehicles,
+          )..where((tbl) => tbl.id.equals('vehicle-2'))).getSingle(),
+        );
+        expect(restored.observations, '');
+      },
+    );
   });
 }

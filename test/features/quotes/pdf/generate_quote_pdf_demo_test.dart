@@ -28,10 +28,22 @@ void main() {
       expect(buildResult, isA<QuotePdfBuildSuccess>());
 
       final data = (buildResult as QuotePdfBuildSuccess).data;
-      expect(data.financial.subtotalLabel, QuotePdfFormatter.formatMoney(1_830_000));
-      expect(data.financial.discountLabel, QuotePdfFormatter.formatMoney(demoDiscountCents));
-      expect(data.financial.freightLabel, QuotePdfFormatter.formatMoney(demoFreightCents));
-      expect(data.financial.totalLabel, QuotePdfFormatter.formatMoney(1_826_000));
+      expect(
+        data.financial.subtotalLabel,
+        QuotePdfFormatter.formatMoney(1_830_000),
+      );
+      expect(
+        data.financial.discountLabel,
+        QuotePdfFormatter.formatMoney(demoDiscountCents),
+      );
+      expect(
+        data.financial.freightLabel,
+        QuotePdfFormatter.formatMoney(demoFreightCents),
+      );
+      expect(
+        data.financial.totalLabel,
+        QuotePdfFormatter.formatMoney(1_826_000),
+      );
     });
 
     test('gera PDF de demonstração para revisão visual', () async {

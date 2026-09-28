@@ -5,7 +5,7 @@ import 'invoice_repository_provider.dart';
 
 final invoiceFinancialSummaryServiceProvider =
     Provider<InvoiceFinancialSummaryService>((ref) {
-  return InvoiceFinancialSummaryService(
-    invoiceRepository: ref.watch(invoiceRepositoryProvider),
-  );
-});
+      return InvoiceFinancialSummaryService(
+        invoiceRepository: ref.watch(invoiceRepositoryProvider),
+      );
+    });

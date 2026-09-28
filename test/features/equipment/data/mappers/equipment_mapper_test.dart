@@ -18,12 +18,12 @@ void main() {
     final updatedAt = DateTime(2026, 7, 2, 15);
 
     setUp(() async {
-      tempDir = await Directory.systemTemp.createTemp(
-        'equipment_mapper_test_',
-      );
+      tempDir = await Directory.systemTemp.createTemp('equipment_mapper_test_');
       dbFile = File('${tempDir.path}/eventpro.sqlite');
       database = AppDatabase.forTesting(dbFile);
-      await database.into(database.equipmentCategories).insert(
+      await database
+          .into(database.equipmentCategories)
+          .insert(
             EquipmentCategoryMapper.toInsertCompanion(
               EquipmentCategory(
                 id: 'cat-1',
@@ -46,47 +46,49 @@ void main() {
       await database
           .into(database.equipments)
           .insert(EquipmentMapper.toInsertCompanion(equipment));
-      final row = await (database.select(database.equipments)
-            ..where((tbl) => tbl.id.equals(equipment.id)))
-          .getSingle();
+      final row = await (database.select(
+        database.equipments,
+      )..where((tbl) => tbl.id.equals(equipment.id))).getSingle();
       return EquipmentMapper.toDomain(row);
     }
 
-    test('round-trips all fields and serializes EquipmentStatus by name',
-        () async {
-      final original = Equipment(
-        id: 'eq-1',
-        name: 'Caixa',
-        description: 'JBL 15"',
-        categoryId: 'cat-1',
-        serialNumber: 'SN-1',
-        barcode: '7891234567890',
-        imageReference: 'equipment/images/eq-1_1.jpg',
-        totalQuantity: 4,
-        status: EquipmentStatus.maintenance,
-        createdAt: createdAt,
-        updatedAt: updatedAt,
-      );
+    test(
+      'round-trips all fields and serializes EquipmentStatus by name',
+      () async {
+        final original = Equipment(
+          id: 'eq-1',
+          name: 'Caixa',
+          description: 'JBL 15"',
+          categoryId: 'cat-1',
+          serialNumber: 'SN-1',
+          barcode: '7891234567890',
+          imageReference: 'equipment/images/eq-1_1.jpg',
+          totalQuantity: 4,
+          status: EquipmentStatus.maintenance,
+          createdAt: createdAt,
+          updatedAt: updatedAt,
+        );
 
-      final companion = EquipmentMapper.toInsertCompanion(original);
-      expect(companion.status.value, 'maintenance');
-      expect(companion.barcode.value, '7891234567890');
-      expect(companion.imageReference.value, 'equipment/images/eq-1_1.jpg');
+        final companion = EquipmentMapper.toInsertCompanion(original);
+        expect(companion.status.value, 'maintenance');
+        expect(companion.barcode.value, '7891234567890');
+        expect(companion.imageReference.value, 'equipment/images/eq-1_1.jpg');
 
-      final restored = await persistAndReload(original);
+        final restored = await persistAndReload(original);
 
-      expect(restored.id, original.id);
-      expect(restored.name, original.name);
-      expect(restored.description, original.description);
-      expect(restored.categoryId, original.categoryId);
-      expect(restored.serialNumber, original.serialNumber);
-      expect(restored.barcode, original.barcode);
-      expect(restored.imageReference, original.imageReference);
-      expect(restored.totalQuantity, original.totalQuantity);
-      expect(restored.status, EquipmentStatus.maintenance);
-      expect(restored.createdAt, original.createdAt);
-      expect(restored.updatedAt, original.updatedAt);
-    });
+        expect(restored.id, original.id);
+        expect(restored.name, original.name);
+        expect(restored.description, original.description);
+        expect(restored.categoryId, original.categoryId);
+        expect(restored.serialNumber, original.serialNumber);
+        expect(restored.barcode, original.barcode);
+        expect(restored.imageReference, original.imageReference);
+        expect(restored.totalQuantity, original.totalQuantity);
+        expect(restored.status, EquipmentStatus.maintenance);
+        expect(restored.createdAt, original.createdAt);
+        expect(restored.updatedAt, original.updatedAt);
+      },
+    );
 
     test('maps null serialNumber, barcode and imageReference', () async {
       final original = Equipment(

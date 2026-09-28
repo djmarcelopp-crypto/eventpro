@@ -89,15 +89,15 @@ class Vehicle {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        plate,
-        description,
-        vehicleTypeId,
-        payloadCapacityKg,
-        volumeCapacityM3,
-        observations,
-        status,
-        createdAt,
-        updatedAt,
-      );
+    id,
+    plate,
+    description,
+    vehicleTypeId,
+    payloadCapacityKg,
+    volumeCapacityM3,
+    observations,
+    status,
+    createdAt,
+    updatedAt,
+  );
 }

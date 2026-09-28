@@ -31,7 +31,10 @@ void main() {
       expect(item.name, 'Pacote Festa');
       expect(item.unit, CatalogPackageConstants.unit);
       expect(item.components, hasLength(1));
-      expect(() => item.components.add(sampleComponent()), throwsUnsupportedError);
+      expect(
+        () => item.components.add(sampleComponent()),
+        throwsUnsupportedError,
+      );
     });
 
     test('itens simples ignoram componentes informados', () {

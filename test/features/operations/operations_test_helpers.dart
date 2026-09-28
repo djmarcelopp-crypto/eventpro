@@ -3,6 +3,7 @@ import 'package:eventpro/features/operations/models/lot_checklist_item.dart';
 import 'package:eventpro/features/operations/models/lot_equipment_item.dart';
 import 'package:eventpro/features/operations/models/lot_movement.dart';
 import 'package:eventpro/features/operations/models/lot_movement_kind.dart';
+import 'package:eventpro/features/operations/models/lot_status_history_entry.dart';
 import 'package:eventpro/features/operations/models/lot_team_member.dart';
 import 'package:eventpro/features/operations/models/lot_vehicle.dart';
 import 'package:eventpro/features/operations/models/operational_lot.dart';
@@ -118,8 +119,7 @@ LotVehicle buildLotVehicle({
     vehicleId: vehicleId,
     plate: plate,
     driverTeamMemberId: driverTeamMemberId,
-    plannedDepartureAt:
-        plannedDepartureAt ?? DateTime.utc(2026, 3, 14, 8, 0),
+    plannedDepartureAt: plannedDepartureAt ?? DateTime.utc(2026, 3, 14, 8, 0),
     plannedReturnAt: plannedReturnAt ?? DateTime.utc(2026, 3, 14, 23, 0),
     notes: notes,
     createdAt: createdAt ?? _baseCreatedAt,
@@ -168,5 +168,28 @@ LotMovement buildLotMovement({
     responsibleTeamMemberId: responsibleTeamMemberId,
     notes: notes,
     createdAt: createdAt ?? _baseCreatedAt,
+  );
+}
+
+LotStatusHistoryEntry buildLotStatusHistoryEntry({
+  String id = 'lsh-1',
+  String lotId = 'lot-1',
+  OperationalLotStatus fromStatus = OperationalLotStatus.planned,
+  OperationalLotStatus toStatus = OperationalLotStatus.preparing,
+  DateTime? changedAt,
+  String? responsibleTeamMemberId = 'tm-1',
+  String? observation,
+  DateTime? createdAt,
+}) {
+  final at = changedAt ?? _baseCreatedAt;
+  return LotStatusHistoryEntry(
+    id: id,
+    lotId: lotId,
+    fromStatus: fromStatus,
+    toStatus: toStatus,
+    changedAt: at,
+    responsibleTeamMemberId: responsibleTeamMemberId,
+    observation: observation,
+    createdAt: createdAt ?? at,
   );
 }

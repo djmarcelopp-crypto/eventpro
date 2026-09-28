@@ -93,11 +93,7 @@ class FinancialEntryListItem extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            const Icon(
-              Icons.chevron_right,
-              color: AppColors.primary,
-              size: 22,
-            ),
+            const Icon(Icons.chevron_right, color: AppColors.primary, size: 22),
           ],
         ),
       ),

@@ -7,7 +7,7 @@ import 'invoice_provider.dart';
 
 final filteredInvoicesProvider = Provider<AsyncValue<List<Invoice>>>((ref) {
   final filters = ref.watch(invoiceFiltersProvider);
-  return ref.watch(invoiceProvider).whenData(
-        (invoices) => InvoiceListFilter.apply(invoices, filters),
-      );
+  return ref
+      .watch(invoiceProvider)
+      .whenData((invoices) => InvoiceListFilter.apply(invoices, filters));
 });

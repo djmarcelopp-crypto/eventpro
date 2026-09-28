@@ -23,9 +23,6 @@ abstract class CatalogPackageDependencyChecker {
     return findDependentPackages(
       catalogItemId: catalogItemId,
       items: items,
-    )
-        .map((item) => item.name.trim())
-        .where((name) => name.isNotEmpty)
-        .toList();
+    ).map((item) => item.name.trim()).where((name) => name.isNotEmpty).toList();
   }
 }

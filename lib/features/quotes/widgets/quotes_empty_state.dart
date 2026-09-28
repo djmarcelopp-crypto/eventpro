@@ -3,10 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/widgets/feedback/app_empty_state.dart';
 
 class QuotesEmptyState extends StatelessWidget {
-  const QuotesEmptyState({
-    super.key,
-    required this.onNewQuote,
-  });
+  const QuotesEmptyState({super.key, required this.onNewQuote});
 
   final VoidCallback onNewQuote;
 
@@ -16,8 +13,7 @@ class QuotesEmptyState extends StatelessWidget {
       key: const Key('quotes_empty_state'),
       icon: Icons.request_quote_outlined,
       title: 'Nenhum orçamento cadastrado',
-      message:
-          'Crie orçamentos profissionais com clientes e itens do catálogo',
+      message: 'Crie orçamentos profissionais com clientes e itens do catálogo',
       primaryActionLabel: 'Novo orçamento',
       primaryActionKey: const Key('quotes_new_quote_button'),
       onPrimaryAction: onNewQuote,

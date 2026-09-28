@@ -3,10 +3,7 @@ import '../models/team_member.dart';
 
 /// Applies presentation filters to a team member list.
 abstract class TeamListFilter {
-  static List<TeamMember> apply(
-    List<TeamMember> members,
-    TeamFilters filters,
-  ) {
+  static List<TeamMember> apply(List<TeamMember> members, TeamFilters filters) {
     final query = filters.nameQuery.trim().toLowerCase();
     return [
       for (final member in members)
@@ -14,11 +11,7 @@ abstract class TeamListFilter {
     ];
   }
 
-  static bool _matches(
-    TeamMember member,
-    TeamFilters filters,
-    String query,
-  ) {
+  static bool _matches(TeamMember member, TeamFilters filters, String query) {
     if (filters.roleId != null && member.roleId != filters.roleId) {
       return false;
     }

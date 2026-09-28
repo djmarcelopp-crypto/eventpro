@@ -40,10 +40,9 @@ class QuoteTeamScreen extends ConsumerWidget {
       return;
     }
 
-    final result = await ref.read(quoteTeamProvider(quoteId).notifier).add(
-          teamMemberId: draft.teamMemberId,
-          notes: draft.notes,
-        );
+    final result = await ref
+        .read(quoteTeamProvider(quoteId).notifier)
+        .add(teamMemberId: draft.teamMemberId, notes: draft.notes);
     if (!result.isSuccess) {
       TeamFeedbackPresenter.showError(
         TeamFeedbackPresenter.quoteTeamWriteError(result),
@@ -86,8 +85,9 @@ class QuoteTeamScreen extends ConsumerWidget {
       return;
     }
 
-    final result =
-        await ref.read(quoteTeamProvider(quoteId).notifier).remove(id);
+    final result = await ref
+        .read(quoteTeamProvider(quoteId).notifier)
+        .remove(id);
     if (!result.isDeleted) {
       TeamFeedbackPresenter.showError(
         TeamFeedbackPresenter.quoteTeamDeleteError(result),
@@ -100,7 +100,9 @@ class QuoteTeamScreen extends ConsumerWidget {
   }
 
   String _memberName(WidgetRef ref, String memberId) {
-    return ref.read(teamMemberProvider).value
+    return ref
+            .read(teamMemberProvider)
+            .value
             ?.where((member) => member.id == memberId)
             .map((member) => member.name)
             .firstOrNull ??
@@ -108,7 +110,9 @@ class QuoteTeamScreen extends ConsumerWidget {
   }
 
   String _roleName(WidgetRef ref, String roleId) {
-    return ref.read(teamRoleProvider).value
+    return ref
+            .read(teamRoleProvider)
+            .value
             ?.where((role) => role.id == roleId)
             .map((role) => role.name)
             .firstOrNull ??
@@ -146,7 +150,8 @@ class QuoteTeamScreen extends ConsumerWidget {
       ),
       body: itemsAsync.when(
         data: (items) {
-          final summary = summaryAsync.value ??
+          final summary =
+              summaryAsync.value ??
               QuoteTeamSummary(quoteId: quoteId, items: items);
           return CustomScrollView(
             key: const Key('quote_team_scroll'),

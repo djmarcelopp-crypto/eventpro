@@ -21,7 +21,9 @@ void main() {
       tempDir = await Directory.systemTemp.createTemp('contract_mapper_');
       dbFile = File('${tempDir.path}/eventpro.sqlite');
       database = AppDatabase.forTesting(dbFile);
-      await database.into(database.quotes).insert(
+      await database
+          .into(database.quotes)
+          .insert(
             QuotesCompanion.insert(
               id: 'quote-1',
               number: 'ORC-1',
@@ -53,47 +55,51 @@ void main() {
         updatedAt: updatedAt,
       );
 
-      await database.into(database.contractTemplates).insert(
-            ContractTemplateMapper.toInsertCompanion(original),
-          );
-      final row = await (database.select(database.contractTemplates)
-            ..where((tbl) => tbl.id.equals('tpl-1')))
-          .getSingle();
+      await database
+          .into(database.contractTemplates)
+          .insert(ContractTemplateMapper.toInsertCompanion(original));
+      final row = await (database.select(
+        database.contractTemplates,
+      )..where((tbl) => tbl.id.equals('tpl-1'))).getSingle();
       expect(ContractTemplateMapper.toDomain(row), original);
     });
 
-    test('ContractMapper round-trips fields including nullable timestamps',
-        () async {
-      await database.into(database.contractTemplates).insert(
-            ContractTemplateMapper.toInsertCompanion(
-              ContractTemplate(
-                id: 'tpl-1',
-                name: 'Padrão',
-                createdAt: createdAt,
-                updatedAt: updatedAt,
+    test(
+      'ContractMapper round-trips fields including nullable timestamps',
+      () async {
+        await database
+            .into(database.contractTemplates)
+            .insert(
+              ContractTemplateMapper.toInsertCompanion(
+                ContractTemplate(
+                  id: 'tpl-1',
+                  name: 'Padrão',
+                  createdAt: createdAt,
+                  updatedAt: updatedAt,
+                ),
               ),
-            ),
-          );
+            );
 
-      final original = Contract(
-        id: 'ctr-1',
-        quoteId: 'quote-1',
-        templateId: 'tpl-1',
-        contractNumber: 'CTR-1',
-        status: ContractStatus.generated,
-        generatedAt: createdAt,
-        notes: 'ok',
-        createdAt: createdAt,
-        updatedAt: updatedAt,
-      );
+        final original = Contract(
+          id: 'ctr-1',
+          quoteId: 'quote-1',
+          templateId: 'tpl-1',
+          contractNumber: 'CTR-1',
+          status: ContractStatus.generated,
+          generatedAt: createdAt,
+          notes: 'ok',
+          createdAt: createdAt,
+          updatedAt: updatedAt,
+        );
 
-      await database
-          .into(database.contracts)
-          .insert(ContractMapper.toInsertCompanion(original));
-      final row = await (database.select(database.contracts)
-            ..where((tbl) => tbl.id.equals('ctr-1')))
-          .getSingle();
-      expect(ContractMapper.toDomain(row), original);
-    });
+        await database
+            .into(database.contracts)
+            .insert(ContractMapper.toInsertCompanion(original));
+        final row = await (database.select(
+          database.contracts,
+        )..where((tbl) => tbl.id.equals('ctr-1'))).getSingle();
+        expect(ContractMapper.toDomain(row), original);
+      },
+    );
   });
 }

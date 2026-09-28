@@ -11,9 +11,8 @@ void main() {
         routes: [
           GoRoute(
             path: '/dashboard',
-            builder: (context, state) => const Scaffold(
-              body: Text('Dashboard'),
-            ),
+            builder: (context, state) =>
+                const Scaffold(body: Text('Dashboard')),
           ),
           GoRoute(
             path: '/quotes',
@@ -45,9 +44,8 @@ void main() {
         routes: [
           GoRoute(
             path: '/dashboard',
-            builder: (context, state) => const Scaffold(
-              body: Text('Dashboard'),
-            ),
+            builder: (context, state) =>
+                const Scaffold(body: Text('Dashboard')),
           ),
           GoRoute(
             path: '/quotes',

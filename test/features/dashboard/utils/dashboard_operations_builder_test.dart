@@ -38,12 +38,12 @@ void main() {
           ),
         ],
         quotes: [
-          contracts.buildTestQuote(id: 'quote-1').copyWith(
-                status: QuoteStatus.sent,
-              ),
-          contracts.buildTestQuote(id: 'quote-2').copyWith(
-                status: QuoteStatus.approved,
-              ),
+          contracts
+              .buildTestQuote(id: 'quote-1')
+              .copyWith(status: QuoteStatus.sent),
+          contracts
+              .buildTestQuote(id: 'quote-2')
+              .copyWith(status: QuoteStatus.approved),
         ],
         contracts: [
           contracts.buildTestContract(
@@ -71,6 +71,7 @@ void main() {
           issued: 1,
           paid: 1,
           cancelled: 0,
+          reversed: 0,
           totalBilledCents: 14000,
           totalPaidCents: 9000,
           totalPendingCents: 5000,

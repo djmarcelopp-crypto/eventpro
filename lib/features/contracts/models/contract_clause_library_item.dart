@@ -84,14 +84,14 @@ class ContractClauseLibraryItem {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        title,
-        summary,
-        content,
-        applicability,
-        active,
-        position,
-        createdAt,
-        updatedAt,
-      );
+    id,
+    title,
+    summary,
+    content,
+    applicability,
+    active,
+    position,
+    createdAt,
+    updatedAt,
+  );
 }

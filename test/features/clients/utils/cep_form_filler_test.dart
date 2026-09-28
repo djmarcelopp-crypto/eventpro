@@ -63,10 +63,7 @@ void main() {
     });
 
     test('detecta conflitos', () {
-      const current = CepFormFieldValues(
-        street: 'Rua Manual',
-        state: 'SP',
-      );
+      const current = CepFormFieldValues(street: 'Rua Manual', state: 'SP');
 
       final conflicts = CepFormFiller.findConflicts(current, incoming);
 

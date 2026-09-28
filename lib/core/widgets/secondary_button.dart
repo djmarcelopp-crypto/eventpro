@@ -30,7 +30,8 @@ class SecondaryButton extends StatelessWidget {
         side: const BorderSide(color: AppColors.primary),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       ),
-      icon: iconWidget ??
+      icon:
+          iconWidget ??
           (icon == null ? const SizedBox.shrink() : Icon(icon, size: 18)),
       label: Text(label),
     );

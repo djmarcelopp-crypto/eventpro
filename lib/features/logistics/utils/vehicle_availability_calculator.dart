@@ -40,9 +40,7 @@ abstract class VehicleAvailabilityCalculator {
   static const totalOverlapReason =
       'Sobreposição total de período com outro orçamento';
 
-  static VehicleAvailabilitySummary summarize(
-    List<VehicleAvailability> items,
-  ) {
+  static VehicleAvailabilitySummary summarize(List<VehicleAvailability> items) {
     return VehicleAvailabilitySummary.fromItems(items);
   }
 
@@ -103,9 +101,7 @@ abstract class VehicleAvailabilityCalculator {
       if (period == null) {
         continue;
       }
-      assignments.add(
-        _Assignment(quote: quote, link: link, period: period),
-      );
+      assignments.add(_Assignment(quote: quote, link: link, period: period));
     }
 
     assignments.sort((a, b) => a.period.start.compareTo(b.period.start));
@@ -156,8 +152,7 @@ abstract class VehicleAvailabilityCalculator {
               if (_periodsOverlap(assignment.period, queryPeriod)) assignment,
           ];
 
-    final operationallyEligible =
-        vehicle.status == VehicleStatus.available;
+    final operationallyEligible = vehicle.status == VehicleStatus.available;
     final status = operationallyEligible && relevantAssignments.isEmpty
         ? VehicleAvailabilityStatus.available
         : VehicleAvailabilityStatus.unavailable;
@@ -166,7 +161,9 @@ abstract class VehicleAvailabilityCalculator {
       vehicleId: vehicle.id,
       operationalStatus: vehicle.status,
       status: status,
-      consumingQuotes: List<VehicleConsumingQuote>.unmodifiable(consumingQuotes),
+      consumingQuotes: List<VehicleConsumingQuote>.unmodifiable(
+        consumingQuotes,
+      ),
       conflicts: List<VehicleScheduleConflict>.unmodifiable(conflicts),
     );
   }
@@ -182,10 +179,10 @@ abstract class VehicleAvailabilityCalculator {
     VehicleEventPeriod first,
     VehicleEventPeriod second,
   ) {
-    final firstContainsSecond = !first.start.isAfter(second.start) &&
-        !first.end.isBefore(second.end);
-    final secondContainsFirst = !second.start.isAfter(first.start) &&
-        !second.end.isBefore(first.end);
+    final firstContainsSecond =
+        !first.start.isAfter(second.start) && !first.end.isBefore(second.end);
+    final secondContainsFirst =
+        !second.start.isAfter(first.start) && !second.end.isBefore(first.end);
     if (firstContainsSecond || secondContainsFirst) {
       return totalOverlapReason;
     }

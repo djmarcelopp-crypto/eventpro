@@ -17,25 +17,14 @@ extension AssistantMemoryTypeX on AssistantMemoryType {
 }
 
 /// Scope of a memory entry.
-enum AssistantMemoryScope {
-  session,
-  user,
-  company,
-  global,
-  system,
-}
+enum AssistantMemoryScope { session, user, company, global, system }
 
 extension AssistantMemoryScopeX on AssistantMemoryScope {
   Map<String, Object?> toDeterministicMap() => {'scope': name};
 }
 
 /// Lifecycle status of a memory entry.
-enum AssistantMemoryStatus {
-  active,
-  archived,
-  expired,
-  forgotten,
-}
+enum AssistantMemoryStatus { active, archived, expired, forgotten }
 
 extension AssistantMemoryStatusX on AssistantMemoryStatus {
   Map<String, Object?> toDeterministicMap() => {'status': name};

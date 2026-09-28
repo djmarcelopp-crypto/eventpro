@@ -82,13 +82,7 @@ class PlayAuthorizedLocalExecutionOutput {
     required int scalarCount,
     required bool truncated,
   }) =>
-      'paeo|${playAuthorizedLocalStableDigest(computeCanonicalMaterial(
-        planId: planId,
-        requestContentDigest: requestContentDigest,
-        contentDigest: contentDigest,
-        scalarCount: scalarCount,
-        truncated: truncated,
-      ))}';
+      'paeo|${playAuthorizedLocalStableDigest(computeCanonicalMaterial(planId: planId, requestContentDigest: requestContentDigest, contentDigest: contentDigest, scalarCount: scalarCount, truncated: truncated))}';
 
   Map<String, Object?> toDeterministicMap() => {
     'id': id,

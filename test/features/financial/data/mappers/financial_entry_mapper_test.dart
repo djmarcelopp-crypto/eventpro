@@ -167,47 +167,53 @@ void main() {
       expect(restored.amountCents, isA<int>());
     });
 
-    test('update companion clears notes and paidAt when both are null', () async {
-      final withValues = buildSampleEntry(
-        status: FinancialEntryStatus.paid,
-        paidAt: DateTime(2026, 8, 6, 10, 30),
-        notes: 'Pago via Pix',
-      );
-      await database
-          .into(database.financialEntries)
-          .insert(FinancialEntryMapper.toInsertCompanion(withValues));
+    test(
+      'update companion clears notes and paidAt when both are null',
+      () async {
+        final withValues = buildSampleEntry(
+          status: FinancialEntryStatus.paid,
+          paidAt: DateTime(2026, 8, 6, 10, 30),
+          notes: 'Pago via Pix',
+        );
+        await database
+            .into(database.financialEntries)
+            .insert(FinancialEntryMapper.toInsertCompanion(withValues));
 
-      final cleared = buildSampleEntry();
-      await database
-          .update(database.financialEntries)
-          .replace(FinancialEntryMapper.toUpdateCompanion(cleared));
+        final cleared = buildSampleEntry();
+        await database
+            .update(database.financialEntries)
+            .replace(FinancialEntryMapper.toUpdateCompanion(cleared));
 
-      final row = await (database.select(
-        database.financialEntries,
-      )..where((tbl) => tbl.id.equals(cleared.id))).getSingle();
+        final row = await (database.select(
+          database.financialEntries,
+        )..where((tbl) => tbl.id.equals(cleared.id))).getSingle();
 
-      expect(row.paidAt, isNull);
-      expect(row.notes, isNull);
-      expect(row.status, 'pending');
-    });
+        expect(row.paidAt, isNull);
+        expect(row.notes, isNull);
+        expect(row.status, 'pending');
+      },
+    );
 
-    test('update companion clears quoteId when unlinking from an event', () async {
-      await insertSampleQuote('quote-1');
-      final linked = buildSampleEntry(quoteId: 'quote-1');
-      await database
-          .into(database.financialEntries)
-          .insert(FinancialEntryMapper.toInsertCompanion(linked));
+    test(
+      'update companion clears quoteId when unlinking from an event',
+      () async {
+        await insertSampleQuote('quote-1');
+        final linked = buildSampleEntry(quoteId: 'quote-1');
+        await database
+            .into(database.financialEntries)
+            .insert(FinancialEntryMapper.toInsertCompanion(linked));
 
-      final unlinked = buildSampleEntry();
-      await database
-          .update(database.financialEntries)
-          .replace(FinancialEntryMapper.toUpdateCompanion(unlinked));
+        final unlinked = buildSampleEntry();
+        await database
+            .update(database.financialEntries)
+            .replace(FinancialEntryMapper.toUpdateCompanion(unlinked));
 
-      final row = await (database.select(
-        database.financialEntries,
-      )..where((tbl) => tbl.id.equals(unlinked.id))).getSingle();
+        final row = await (database.select(
+          database.financialEntries,
+        )..where((tbl) => tbl.id.equals(unlinked.id))).getSingle();
 
-      expect(row.quoteId, isNull);
-    });
+        expect(row.quoteId, isNull);
+      },
+    );
   });
 }

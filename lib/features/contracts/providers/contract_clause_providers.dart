@@ -134,9 +134,11 @@ class ContractClauseNotifier extends AsyncNotifier<List<ContractClause>> {
 }
 
 final contractClauseProvider =
-    AsyncNotifierProvider.family<ContractClauseNotifier, List<ContractClause>, String>(
-  ContractClauseNotifier.new,
-);
+    AsyncNotifierProvider.family<
+      ContractClauseNotifier,
+      List<ContractClause>,
+      String
+    >(ContractClauseNotifier.new);
 
 /// Biblioteca de cláusulas.
 class ContractClauseLibraryNotifier
@@ -223,6 +225,7 @@ class ContractClauseLibraryNotifier
 }
 
 final contractClauseLibraryProvider =
-    AsyncNotifierProvider<ContractClauseLibraryNotifier, List<ContractClauseLibraryItem>>(
-  ContractClauseLibraryNotifier.new,
-);
+    AsyncNotifierProvider<
+      ContractClauseLibraryNotifier,
+      List<ContractClauseLibraryItem>
+    >(ContractClauseLibraryNotifier.new);

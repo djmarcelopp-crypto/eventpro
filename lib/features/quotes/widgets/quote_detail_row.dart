@@ -3,11 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_text_styles.dart';
 
 class QuoteDetailRow extends StatelessWidget {
-  const QuoteDetailRow({
-    super.key,
-    required this.label,
-    required this.value,
-  });
+  const QuoteDetailRow({super.key, required this.label, required this.value});
 
   final String label;
   final String value;

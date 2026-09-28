@@ -35,8 +35,7 @@ class AssistantIntent {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(type, confidence, Object.hashAll(evidences));
+  int get hashCode => Object.hash(type, confidence, Object.hashAll(evidences));
 
   static bool _listEquals(List<String> a, List<String> b) {
     if (identical(a, b)) return true;

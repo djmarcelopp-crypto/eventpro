@@ -185,9 +185,6 @@ void main() {
 
         if (targetStatus == QuoteStatus.sent) {
           await transitionQuoteTo(container, quoteId, QuoteStatus.sent);
-        } else if (targetStatus == QuoteStatus.approved) {
-          await transitionQuoteTo(container, quoteId, QuoteStatus.sent);
-          await transitionQuoteTo(container, quoteId, QuoteStatus.approved);
         } else if (targetStatus == QuoteStatus.rejected) {
           await transitionQuoteTo(container, quoteId, QuoteStatus.sent);
           await transitionQuoteTo(container, quoteId, QuoteStatus.rejected);
@@ -199,15 +196,48 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.text('Somente orçamentos em rascunho podem ser editados.'),
+          find.text(
+            'Este orçamento não pode ser editado no estado atual. '
+            'Orçamentos aprovados permitem apenas a revisão dos dados '
+            'do evento.',
+          ),
           findsOneWidget,
         );
       }
 
       await expectBlocked(QuoteStatus.sent);
-      await expectBlocked(QuoteStatus.approved);
       await expectBlocked(QuoteStatus.rejected);
       await expectBlocked(QuoteStatus.cancelled);
+    });
+
+    // O orçamento aprovado deixou de ser bloqueado no CP-D2: ele entra na
+    // mesma tela em MODO REVISÃO (somente dados do evento). A cobertura
+    // detalhada desse fluxo está em `quote_event_revision_mode_test.dart`.
+    testWidgets('orçamento aprovado abre em modo revisão, não bloqueado', (
+      tester,
+    ) async {
+      final quoteId = 'quote-approved-revision';
+      await pumpQuoteAppWithContainer(tester);
+      final container = quoteTestContainer(tester);
+      await seedQuote(container, buildRichQuoteAddDraft(id: quoteId));
+      await transitionQuoteTo(container, quoteId, QuoteStatus.sent);
+      await transitionQuoteTo(container, quoteId, QuoteStatus.approved);
+
+      AppRouter.router.go(AppRoutes.quotesEdit(quoteId));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('quote_revision_banner')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Este orçamento não pode ser editado no estado atual. '
+          'Orçamentos aprovados permitem apenas a revisão dos dados '
+          'do evento.',
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('item existente inativo mostra aviso e salva snapshot', (
@@ -395,10 +425,10 @@ void main() {
             .findById('quote-approve')!;
         expect(quote.status, QuoteStatus.approved);
         expect(quote.approvedAt, quoteE2eFixedNow);
-      expect(quote.isApprovedForContract, isTrue);
-      expect(find.text('Aprovado'), findsWidgets);
-      expect(find.textContaining('Aprovado em'), findsOneWidget);
-      expect(find.textContaining('13/julho/2026 às 10:30'), findsWidgets);
+        expect(quote.isApprovedForContract, isTrue);
+        expect(find.text('Aprovado'), findsWidgets);
+        expect(find.textContaining('Aprovado em'), findsOneWidget);
+        expect(find.textContaining('13/julho/2026 às 10:30'), findsWidgets);
         await expandQuoteStatusHistory(tester);
         expect(find.text('Rascunho → Enviado'), findsOneWidget);
         expect(find.text('Enviado → Aprovado'), findsOneWidget);
@@ -560,7 +590,9 @@ void main() {
         location: AppRoutes.quotes,
       );
 
-      final itemFinder = find.byKey(const Key('quote_list_item_tap_quote-badge'));
+      final itemFinder = find.byKey(
+        const Key('quote_list_item_tap_quote-badge'),
+      );
 
       expect(
         find.descendant(of: itemFinder, matching: find.text('Rascunho')),
@@ -584,43 +616,42 @@ void main() {
       );
     });
 
-    testWidgets(
-      'botão Gerar contrato aparece somente em approved e está desabilitado',
-      (tester) async {
-        final container = await pumpQuoteAppSeeded(
-          tester,
-          buildRichQuoteAddDraft(id: 'quote-contract-draft'),
-          location: AppRoutes.quotesDetail('quote-contract-draft'),
-        );
+    testWidgets('botão Gerar contrato aparece ativo somente em approved', (
+      tester,
+    ) async {
+      final container = await pumpQuoteAppSeeded(
+        tester,
+        buildRichQuoteAddDraft(id: 'quote-contract-draft'),
+        location: AppRoutes.quotesDetail('quote-contract-draft'),
+      );
 
-        expect(
-          find.byKey(const Key('quote_detail_generate_contract_button')),
-          findsNothing,
-        );
+      expect(
+        find.byKey(const Key('quote_detail_generate_contract_button')),
+        findsNothing,
+      );
 
-        await transitionQuoteTo(
-          container,
-          'quote-contract-draft',
-          QuoteStatus.sent,
-        );
-        await transitionQuoteTo(
-          container,
-          'quote-contract-draft',
-          QuoteStatus.approved,
-        );
-        await tester.pumpAndSettle();
+      await transitionQuoteTo(
+        container,
+        'quote-contract-draft',
+        QuoteStatus.sent,
+      );
+      await transitionQuoteTo(
+        container,
+        'quote-contract-draft',
+        QuoteStatus.approved,
+      );
+      await tester.pumpAndSettle();
 
-        final contractButton = find.byKey(
-          const Key('quote_detail_generate_contract_button'),
-        );
-        await scrollQuoteDetailUntilVisible(tester, contractButton);
-        expect(contractButton, findsOneWidget);
-        expect(find.text('Gerar contrato (Em breve)'), findsOneWidget);
+      final contractButton = find.byKey(
+        const Key('quote_detail_generate_contract_button'),
+      );
+      await scrollQuoteDetailUntilVisible(tester, contractButton);
+      expect(contractButton, findsOneWidget);
+      expect(find.text('Gerar contrato'), findsOneWidget);
 
-        final button = tester.widget<PrimaryButton>(contractButton);
-        expect(button.onPressed, isNull);
-      },
-    );
+      final button = tester.widget<PrimaryButton>(contractButton);
+      expect(button.onPressed, isNotNull);
+    });
   });
 
   group('TASK-017 E2E — pilha de navegação', () {

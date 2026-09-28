@@ -36,12 +36,12 @@ class AssistantModelProvider {
   }
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id,
-        'name': name,
-        'priority': priority,
-        'capabilities': capabilities.toDeterministicMap(),
-        'models': models.map((m) => m.toDeterministicMap()).toList(),
-        'defaultModelId': defaultModelId,
-        'metadata': metadata.toDeterministicMap(),
-      };
+    'id': id,
+    'name': name,
+    'priority': priority,
+    'capabilities': capabilities.toDeterministicMap(),
+    'models': models.map((m) => m.toDeterministicMap()).toList(),
+    'defaultModelId': defaultModelId,
+    'metadata': metadata.toDeterministicMap(),
+  };
 }

@@ -1,4 +1,4 @@
-# Assistente EventPRO — Gateway Intelligence Engine (AI-022)
+# Assistente OPPERAI — Gateway Intelligence Engine (AI-022)
 
 Camada de **descoberta inteligente** de entidades do ERP via composição dos
 gateways existentes.

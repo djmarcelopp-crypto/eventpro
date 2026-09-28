@@ -5,14 +5,14 @@ import 'quote_pdf_logo_loader.dart';
 
 abstract class QuotePdfLogoLoaderService {
   /// Loads the issuer/company custom logo. Falls back to the official
-  /// EventPRO identity only when there is no custom logo configured.
+  /// OPPERAI identity only when there is no custom logo configured.
   Future<Uint8List?> load({required String? logoReference});
 
-  /// Loads only the issuer/company custom logo (no EventPRO fallback). Used
+  /// Loads only the issuer/company custom logo (no OPPERAI fallback). Used
   /// when the issuer logo is meant to be shown strictly as a secondary element.
   Future<Uint8List?> loadIssuerOnly({required String? logoReference});
 
-  /// Loads the official EventPRO identity logo, regardless of any custom
+  /// Loads the official OPPERAI identity logo, regardless of any custom
   /// issuer logo. This is always the primary identity of a quote document;
   /// a custom company logo (if any) is shown only as a secondary element.
   Future<Uint8List?> loadEventProOfficial();
@@ -24,9 +24,10 @@ class DefaultQuotePdfLogoLoaderService implements QuotePdfLogoLoaderService {
   final QuoteCompanyLogoStorageService _storage;
 
   /// Asset fallback used when the company has no custom logo stored. This is
-  /// the official EventPRO logo (transparent RGBA, wide 4.3:1 proportion).
+  /// the official OPPERAI wordmark (transparent RGBA, wide 3.1:1 proportion).
   /// BoxFit.contain is handled by the generator so proportions are preserved.
-  static const String fallbackAsset = 'assets/branding/eventpro_logo.png';
+  static const String fallbackAsset =
+      'assets/branding/operai/operai_wordmark.png';
 
   @override
   Future<Uint8List?> load({required String? logoReference}) async {

@@ -35,13 +35,13 @@ void main() {
     const formatter = LocalAssistantReadFormatter();
 
     AssistantRequest req(String text) => AssistantRequest(
-          id: 'req-ai9',
-          rawText: text,
-          locale: 'pt_BR',
-          timezone: 'America/Sao_Paulo',
-          timestamp: now,
-          origin: AssistantInputOrigin.typedText,
-        );
+      id: 'req-ai9',
+      rawText: text,
+      locale: 'pt_BR',
+      timezone: 'America/Sao_Paulo',
+      timestamp: now,
+      origin: AssistantInputOrigin.typedText,
+    );
 
     test('intents e lexicon determinísticos', () {
       expect(
@@ -78,10 +78,10 @@ void main() {
       );
       expect(byCustomer, isA<ReadQuoteByCustomerIntent>());
       expect((byCustomer! as ReadQuoteByCustomerIntent).customerName, 'joao');
-      expect(
-        AssistantReadStatusLexicon.resolveStatuses('aberto'),
-        ['draft', 'sent'],
-      );
+      expect(AssistantReadStatusLexicon.resolveStatuses('aberto'), [
+        'draft',
+        'sent',
+      ]);
       expect(AssistantReadStatusLexicon.resolveSingle('rascunho'), 'draft');
     });
 
@@ -180,9 +180,7 @@ void main() {
             pagination: const AssistantReadPagination(limit: 2),
             executionTimeMs: 1,
             totalMatched: 10,
-            warnings: const [
-              'Varredura limitada a 500 registros (listAll)',
-            ],
+            warnings: const ['Varredura limitada a 500 registros (listAll)'],
           ),
         ),
         intent: const ReadRecentQuotesIntent(limit: 2),
@@ -242,15 +240,19 @@ void main() {
       final summary = await orch.handle(
         req('Quantos orçamentos estão em aberto?'),
       );
-      expect(summary.readResult!.metadata.totalMatched, greaterThanOrEqualTo(2));
+      expect(
+        summary.readResult!.metadata.totalMatched,
+        greaterThanOrEqualTo(2),
+      );
       expect(summary.readPresentation!.naturalLanguage, contains('Encontrei'));
 
       final byNumber = await orch.handle(req('Existe orçamento número 0001?'));
       // Fake repo assigns ORC-year-0001 etc — contains 0001 may match
       expect(byNumber.readResult, isNotNull);
 
-      final dry = await LocalAssistantOrchestrator(clock: () => now)
-          .handle(req('Mostre os últimos orçamentos.'));
+      final dry = await LocalAssistantOrchestrator(
+        clock: () => now,
+      ).handle(req('Mostre os últimos orçamentos.'));
       expect(dry.readResult, isNull);
       expect(dry.readPresentation, isNull);
     });

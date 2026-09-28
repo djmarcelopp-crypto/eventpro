@@ -70,8 +70,11 @@ class LegacyCatalogPackageComponents extends Table {
   TextColumn get packageId =>
       text().references(LegacyCatalogItems, #id, onDelete: KeyAction.cascade)();
   @ReferenceName('component_usages')
-  TextColumn get componentItemId =>
-      text().references(LegacyCatalogItems, #id, onDelete: KeyAction.restrict)();
+  TextColumn get componentItemId => text().references(
+    LegacyCatalogItems,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   TextColumn get nameSnapshot => text()();
   TextColumn get unitSnapshot => text()();
   TextColumn get typeSnapshot => text()();
@@ -259,8 +262,11 @@ class LegacyQuoteLinePackageComponents extends Table {
   String get tableName => 'quote_line_package_components';
 
   TextColumn get id => text()();
-  TextColumn get lineItemId =>
-      text().references(LegacyQuoteLineItems, #id, onDelete: KeyAction.cascade)();
+  TextColumn get lineItemId => text().references(
+    LegacyQuoteLineItems,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   IntColumn get sortOrder => integer()();
   TextColumn get catalogItemId => text().nullable()();
   TextColumn get name => text()();
@@ -357,8 +363,11 @@ class LegacyFinancialEntries extends Table {
   /// Civil date (competência), stored as an ISO `YYYY-MM-DD` string via
   /// `CivilDateConverter` — this field has no time-of-day meaning.
   TextColumn get date => text()();
-  TextColumn get categoryId => text()
-      .references(LegacyFinancialCategories, #id, onDelete: KeyAction.restrict)();
+  TextColumn get categoryId => text().references(
+    LegacyFinancialCategories,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   TextColumn get status => text()();
   IntColumn get paidAt => integer().nullable()();
   TextColumn get notes => text().nullable()();
@@ -367,8 +376,11 @@ class LegacyFinancialEntries extends Table {
   /// CP-D). Nullable — most entries (general company overhead, etc.) have
   /// no associated event. Uses `LegacyQuotes.id` as the single source of truth
   /// for events; no event data is duplicated here.
-  TextColumn get quoteId =>
-      text().nullable().references(LegacyQuotes, #id, onDelete: KeyAction.setNull)();
+  TextColumn get quoteId => text().nullable().references(
+    LegacyQuotes,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
 
@@ -406,10 +418,10 @@ class LegacyEquipments extends Table {
   TextColumn get name => text()();
   TextColumn get description => text()();
   TextColumn get categoryId => text().references(
-        LegacyEquipmentCategories,
-        #id,
-        onDelete: KeyAction.restrict,
-      )();
+    LegacyEquipmentCategories,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   TextColumn get serialNumber => text().nullable()();
   IntColumn get totalQuantity => integer()();
 
@@ -443,7 +455,6 @@ class LegacyQuoteEquipmentItems extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
-
 /// Roles for team members (TASK-029 CP-B).
 @DataClassName('LegacyTeamRoleRow')
 @TableIndex(name: 'idx_team_roles_name', columns: {#name})
@@ -475,11 +486,11 @@ class LegacyTeamMembers extends Table {
   TextColumn get phone => text()();
   TextColumn get email => text().nullable()();
   TextColumn get roleId => text().references(
-        LegacyTeamRoles,
-        #id,
-        onDelete: KeyAction.restrict,
-        onUpdate: KeyAction.cascade,
-      )();
+    LegacyTeamRoles,
+    #id,
+    onDelete: KeyAction.restrict,
+    onUpdate: KeyAction.cascade,
+  )();
   TextColumn get observations => text().nullable()();
   IntColumn get dailyRate => integer()();
 
@@ -520,7 +531,6 @@ class LegacyQuoteTeamMembers extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
-
 /// Vehicle types (TASK-030 CP-B).
 @DataClassName("LegacyVehicleTypeRow")
 @TableIndex(name: "idx_vehicle_types_name", columns: {#name})
@@ -552,11 +562,11 @@ class LegacyVehicles extends Table {
   TextColumn get plate => text()();
   TextColumn get description => text()();
   TextColumn get vehicleTypeId => text().references(
-        LegacyVehicleTypes,
-        #id,
-        onDelete: KeyAction.restrict,
-        onUpdate: KeyAction.cascade,
-      )();
+    LegacyVehicleTypes,
+    #id,
+    onDelete: KeyAction.restrict,
+    onUpdate: KeyAction.cascade,
+  )();
   RealColumn get payloadCapacityKg => real()();
   RealColumn get volumeCapacityM3 => real()();
   TextColumn get observations => text().nullable()();
@@ -567,7 +577,6 @@ class LegacyVehicles extends Table {
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
-
 
 /// Planned vehicle assignments attached to a quote (TASK-030 CP-D).
 @DataClassName('LegacyQuoteVehicleRow')
@@ -587,10 +596,10 @@ class LegacyQuoteVehicles extends Table {
   TextColumn get vehicleId =>
       text().references(LegacyVehicles, #id, onDelete: KeyAction.restrict)();
   TextColumn get driverTeamMemberId => text().nullable().references(
-        LegacyTeamMembers,
-        #id,
-        onDelete: KeyAction.restrict,
-      )();
+    LegacyTeamMembers,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   IntColumn get plannedDepartureAt => integer().nullable()();
   IntColumn get plannedReturnAt => integer().nullable()();
   IntColumn get freightCostCents => integer()();
@@ -632,17 +641,17 @@ class LegacyContracts extends Table {
 
   TextColumn get id => text()();
   TextColumn get quoteId => text().references(
-        LegacyQuotes,
-        #id,
-        onDelete: KeyAction.restrict,
-        onUpdate: KeyAction.cascade,
-      )();
+    LegacyQuotes,
+    #id,
+    onDelete: KeyAction.restrict,
+    onUpdate: KeyAction.cascade,
+  )();
   TextColumn get templateId => text().nullable().references(
-        LegacyContractTemplates,
-        #id,
-        onDelete: KeyAction.setNull,
-        onUpdate: KeyAction.cascade,
-      )();
+    LegacyContractTemplates,
+    #id,
+    onDelete: KeyAction.setNull,
+    onUpdate: KeyAction.cascade,
+  )();
   TextColumn get contractNumber => text()();
 
   /// Serialized [ContractStatus] name.
@@ -671,11 +680,11 @@ class LegacyInvoices extends Table {
 
   TextColumn get id => text()();
   TextColumn get quoteId => text().references(
-        LegacyQuotes,
-        #id,
-        onDelete: KeyAction.restrict,
-        onUpdate: KeyAction.cascade,
-      )();
+    LegacyQuotes,
+    #id,
+    onDelete: KeyAction.restrict,
+    onUpdate: KeyAction.cascade,
+  )();
   TextColumn get invoiceNumber => text()();
 
   /// Serialized [InvoiceType] name.
@@ -707,11 +716,11 @@ class LegacyInvoiceItems extends Table {
 
   TextColumn get id => text()();
   TextColumn get invoiceId => text().references(
-        LegacyInvoices,
-        #id,
-        onDelete: KeyAction.cascade,
-        onUpdate: KeyAction.cascade,
-      )();
+    LegacyInvoices,
+    #id,
+    onDelete: KeyAction.cascade,
+    onUpdate: KeyAction.cascade,
+  )();
   TextColumn get description => text()();
   RealColumn get quantity => real()();
   IntColumn get unitPriceCents => integer()();

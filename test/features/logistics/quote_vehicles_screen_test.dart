@@ -42,7 +42,10 @@ void main() {
     );
 
     expect(find.byKey(const Key('quote_vehicle_list')), findsOneWidget);
-    expect(find.byKey(const Key('quote_vehicle_summary_total')), findsOneWidget);
+    expect(
+      find.byKey(const Key('quote_vehicle_summary_total')),
+      findsOneWidget,
+    );
     expect(find.text('ABC1D23'), findsOneWidget);
     expect(find.textContaining('Frete:'), findsOneWidget);
   });

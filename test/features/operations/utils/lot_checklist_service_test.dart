@@ -147,9 +147,7 @@ void main() {
     });
 
     test('returns lotNotFound when the item lot is missing', () async {
-      await itemRepository.insert(
-        buildLotChecklistItem(lotId: 'missing-lot'),
-      );
+      await itemRepository.insert(buildLotChecklistItem(lotId: 'missing-lot'));
 
       final result = await buildService().markDone(itemId: 'lci-1');
 

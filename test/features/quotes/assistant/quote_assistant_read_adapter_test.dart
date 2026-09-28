@@ -60,9 +60,7 @@ void main() {
         requestId: 'req-1',
         module: AssistantReadModules.quote,
         filters: filters,
-        sorting: [
-          AssistantReadSort(field: 'createdAt', ascending: ascending),
-        ],
+        sorting: [AssistantReadSort(field: 'createdAt', ascending: ascending)],
         pagination: AssistantReadPagination(offset: offset, limit: limit),
       );
     }
@@ -101,8 +99,10 @@ void main() {
           ],
         ),
       );
-      expect(byStatus.records.every((r) => r.attributes['status'] == 'draft'),
-          isTrue);
+      expect(
+        byStatus.records.every((r) => r.attributes['status'] == 'draft'),
+        isTrue,
+      );
 
       final recent = await adapter.execute(query(limit: 2));
       expect(recent.records, hasLength(2));
@@ -115,11 +115,7 @@ void main() {
       final empty = await adapter.execute(
         query(
           filters: const [
-            AssistantReadFilter(
-              field: 'id',
-              operator: 'eq',
-              value: 'missing',
-            ),
+            AssistantReadFilter(field: 'id', operator: 'eq', value: 'missing'),
           ],
         ),
       );

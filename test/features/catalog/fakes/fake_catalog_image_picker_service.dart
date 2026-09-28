@@ -30,7 +30,9 @@ class FakeCatalogImagePickerService implements CatalogImagePickerService {
     }
 
     if (pickResults != null) {
-      final index = pickCount < pickResults!.length ? pickCount : pickResults!.length - 1;
+      final index = pickCount < pickResults!.length
+          ? pickCount
+          : pickResults!.length - 1;
       pickCount++;
       return pickResults![index];
     }

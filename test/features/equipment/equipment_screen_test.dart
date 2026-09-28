@@ -105,18 +105,21 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Novo equipamento'), findsOneWidget);
-      expect(find.byKey(const Key('equipment_form_save_button')), findsOneWidget);
+      expect(
+        find.byKey(const Key('equipment_form_save_button')),
+        findsOneWidget,
+      );
     });
   });
 
   group('pagination', () {
     List<Equipment> buildMany(int count) => [
-          for (var i = 1; i <= count; i++)
-            buildTestEquipment(
-              id: 'eq-$i',
-              name: 'Equipamento ${i.toString().padLeft(4, '0')}',
-            ),
-        ];
+      for (var i = 1; i <= count; i++)
+        buildTestEquipment(
+          id: 'eq-$i',
+          name: 'Equipamento ${i.toString().padLeft(4, '0')}',
+        ),
+    ];
 
     Finder scroll() => find
         .descendant(
@@ -177,7 +180,10 @@ void main() {
     });
 
     testWidgets('previous returns to page 1', (tester) async {
-      final container = await pumpEquipmentApp(tester, equipment: buildMany(60));
+      final container = await pumpEquipmentApp(
+        tester,
+        equipment: buildMany(60),
+      );
 
       await tester.scrollUntilVisible(
         find.text('Próxima ›'),
@@ -213,7 +219,10 @@ void main() {
     });
 
     testWidgets('clicking a page number navigates directly', (tester) async {
-      final container = await pumpEquipmentApp(tester, equipment: buildMany(60));
+      final container = await pumpEquipmentApp(
+        tester,
+        equipment: buildMany(60),
+      );
 
       await tester.scrollUntilVisible(
         find.text('2'),
@@ -292,9 +301,7 @@ void main() {
     testWidgets('no results shows the filtered empty state', (tester) async {
       await pumpEquipmentApp(
         tester,
-        equipment: [
-          buildTestEquipment(id: 'eq-1', name: 'Caixa de som'),
-        ],
+        equipment: [buildTestEquipment(id: 'eq-1', name: 'Caixa de som')],
       );
 
       await tester.enterText(

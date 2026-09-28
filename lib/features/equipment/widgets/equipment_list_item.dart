@@ -22,11 +22,11 @@ class EquipmentListItem extends StatelessWidget {
   final VoidCallback onTap;
 
   Color get _statusColor => switch (equipment.status) {
-        EquipmentStatus.available => AppColors.success,
-        EquipmentStatus.reserved => AppColors.warning,
-        EquipmentStatus.maintenance => AppColors.primary,
-        EquipmentStatus.inactive => AppColors.white.withValues(alpha: 0.5),
-      };
+    EquipmentStatus.available => AppColors.success,
+    EquipmentStatus.reserved => AppColors.warning,
+    EquipmentStatus.maintenance => AppColors.primary,
+    EquipmentStatus.inactive => AppColors.white.withValues(alpha: 0.5),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -47,11 +47,7 @@ class EquipmentListItem extends StatelessWidget {
                   color: _statusColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: AppIcon(
-                  AppIconGlyph.box,
-                  size: 18,
-                  color: _statusColor,
-                ),
+                child: AppIcon(AppIconGlyph.box, size: 18, color: _statusColor),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -84,10 +80,7 @@ class EquipmentListItem extends StatelessWidget {
                 runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  _Chip(
-                    label: equipment.status.label,
-                    color: _statusColor,
-                  ),
+                  _Chip(label: equipment.status.label, color: _statusColor),
                   _Chip(
                     label: 'Qtd ${equipment.totalQuantity}',
                     color: AppColors.primary,

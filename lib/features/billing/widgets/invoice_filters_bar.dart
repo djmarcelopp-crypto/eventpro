@@ -33,8 +33,7 @@ class _InvoiceFiltersBarState extends State<InvoiceFiltersBar> {
   @override
   void initState() {
     super.initState();
-    _queryController =
-        TextEditingController(text: widget.filters.numberQuery);
+    _queryController = TextEditingController(text: widget.filters.numberQuery);
   }
 
   @override
@@ -78,10 +77,7 @@ class _InvoiceFiltersBarState extends State<InvoiceFiltersBar> {
                     child: Text('Todos'),
                   ),
                   for (final status in InvoiceStatus.values)
-                    DropdownMenuItem(
-                      value: status,
-                      child: Text(status.label),
-                    ),
+                    DropdownMenuItem(value: status, child: Text(status.label)),
                 ],
                 onChanged: widget.onStatusChanged,
               ),
@@ -98,10 +94,7 @@ class _InvoiceFiltersBarState extends State<InvoiceFiltersBar> {
                     child: Text('Todos'),
                   ),
                   for (final type in InvoiceType.values)
-                    DropdownMenuItem(
-                      value: type,
-                      child: Text(type.label),
-                    ),
+                    DropdownMenuItem(value: type, child: Text(type.label)),
                 ],
                 onChanged: widget.onTypeChanged,
               ),
@@ -117,9 +110,7 @@ class _InvoiceFiltersBarState extends State<InvoiceFiltersBar> {
               onPressed: widget.onClear,
               child: Text(
                 'Limpar filtros',
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.primary,
-                ),
+                style: AppTextStyles.caption.copyWith(color: AppColors.primary),
               ),
             ),
           ),

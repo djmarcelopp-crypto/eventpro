@@ -15,7 +15,9 @@ void main() {
     final stamp = DateTime(2026, 7, 1, 9);
 
     Future<void> seedParents() async {
-      await database.into(database.quotes).insert(
+      await database
+          .into(database.quotes)
+          .insert(
             QuotesCompanion.insert(
               id: 'quote-1',
               number: 'ORC-2026-0001',
@@ -28,7 +30,9 @@ void main() {
               updatedAt: 1_700_000_000_000,
             ),
           );
-      await database.into(database.quotes).insert(
+      await database
+          .into(database.quotes)
+          .insert(
             QuotesCompanion.insert(
               id: 'quote-2',
               number: 'ORC-2026-0002',
@@ -41,7 +45,9 @@ void main() {
               updatedAt: 1_700_000_000_000,
             ),
           );
-      await database.into(database.teamRoles).insert(
+      await database
+          .into(database.teamRoles)
+          .insert(
             TeamRolesCompanion.insert(
               id: 'role-1',
               name: 'DJ',
@@ -50,7 +56,9 @@ void main() {
               updatedAt: 1_700_000_000_000,
             ),
           );
-      await database.into(database.teamMembers).insert(
+      await database
+          .into(database.teamMembers)
+          .insert(
             TeamMembersCompanion.insert(
               id: 'member-1',
               name: 'Ana',
@@ -62,7 +70,9 @@ void main() {
               updatedAt: 1_700_000_000_000,
             ),
           );
-      await database.into(database.teamMembers).insert(
+      await database
+          .into(database.teamMembers)
+          .insert(
             TeamMembersCompanion.insert(
               id: 'member-2',
               name: 'Bruno',
@@ -121,10 +131,7 @@ void main() {
         ),
       );
 
-      expect(
-        (await repository.listByQuoteId('quote-1')).single.id,
-        'link-1',
-      );
+      expect((await repository.listByQuoteId('quote-1')).single.id, 'link-1');
       expect((await repository.findById('link-2'))?.dailyRate, 15_000);
 
       await repository.update(
@@ -147,26 +154,28 @@ void main() {
         buildLink(id: 'link-1', quoteId: 'quote-1', teamMemberId: 'member-1'),
       );
 
-      await (database.delete(database.quotes)
-            ..where((tbl) => tbl.id.equals('quote-1')))
-          .go();
+      await (database.delete(
+        database.quotes,
+      )..where((tbl) => tbl.id.equals('quote-1'))).go();
 
       expect(await repository.listByQuoteId('quote-1'), isEmpty);
     });
 
-    test('FK restrict blocks deleting a member still linked to a quote',
-        () async {
-      await repository.insert(
-        buildLink(id: 'link-1', quoteId: 'quote-1', teamMemberId: 'member-1'),
-      );
+    test(
+      'FK restrict blocks deleting a member still linked to a quote',
+      () async {
+        await repository.insert(
+          buildLink(id: 'link-1', quoteId: 'quote-1', teamMemberId: 'member-1'),
+        );
 
-      await expectLater(
-        (database.delete(database.teamMembers)
-              ..where((tbl) => tbl.id.equals('member-1')))
-            .go(),
-        throwsA(anything),
-      );
-    });
+        await expectLater(
+          (database.delete(
+            database.teamMembers,
+          )..where((tbl) => tbl.id.equals('member-1'))).go(),
+          throwsA(anything),
+        );
+      },
+    );
 
     test('rejects insert with unknown foreign keys', () async {
       await expectLater(

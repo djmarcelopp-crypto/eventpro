@@ -20,10 +20,10 @@ class GatewayQuery {
   String get effectiveText => rawText.trim();
 
   Map<String, Object?> toDeterministicMap() => {
-        'requestId': requestId,
-        'rawText': rawText,
-        'kinds': kinds.map((k) => k.name).toList(),
-        'context': context.toDeterministicMap(),
-        'metadata': metadata.toDeterministicMap(),
-      };
+    'requestId': requestId,
+    'rawText': rawText,
+    'kinds': kinds.map((k) => k.name).toList(),
+    'context': context.toDeterministicMap(),
+    'metadata': metadata.toDeterministicMap(),
+  };
 }

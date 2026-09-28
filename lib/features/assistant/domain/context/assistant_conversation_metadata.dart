@@ -17,11 +17,11 @@ class AssistantConversationMetadata {
   final List<String> tags;
 
   Map<String, Object?> toDeterministicMap() => {
-        'sessionId': sessionId,
-        'locale': locale,
-        'timezone': timezone,
-        'origin': origin,
-        'correlationId': correlationId,
-        'tags': tags,
-      };
+    'sessionId': sessionId,
+    'locale': locale,
+    'timezone': timezone,
+    'origin': origin,
+    'correlationId': correlationId,
+    'tags': tags,
+  };
 }

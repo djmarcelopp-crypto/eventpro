@@ -10,8 +10,8 @@ class LocalAssistantInsightGateway implements AssistantInsightGateway {
   LocalAssistantInsightGateway({
     AssistantInsightAdapter? quoteAdapter,
     DateTime Function()? clock,
-  })  : _quoteAdapter = quoteAdapter,
-        _clock = clock ?? DateTime.now;
+  }) : _quoteAdapter = quoteAdapter,
+       _clock = clock ?? DateTime.now;
 
   final AssistantInsightAdapter? _quoteAdapter;
   final DateTime Function() _clock;
@@ -26,7 +26,9 @@ class LocalAssistantInsightGateway implements AssistantInsightGateway {
   }
 
   @override
-  Future<AssistantInsightResult> execute(AssistantInsightRequest request) async {
+  Future<AssistantInsightResult> execute(
+    AssistantInsightRequest request,
+  ) async {
     final started = _clock();
     final adapter = adapterFor(request.module);
     if (adapter == null) {

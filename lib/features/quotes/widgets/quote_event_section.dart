@@ -11,6 +11,7 @@ class QuoteEventSection extends StatelessWidget {
     super.key,
     required this.nameController,
     required this.typeController,
+    required this.honoreeNameController,
     required this.eventDate,
     required this.eventDateFirstDate,
     required this.eventDateLastDate,
@@ -27,10 +28,16 @@ class QuoteEventSection extends StatelessWidget {
     required this.onPickEndTime,
     required this.onClearEndTime,
     required this.onGuestCountChanged,
+    this.revisionMode = false,
   });
 
   final TextEditingController nameController;
   final TextEditingController typeController;
+
+  /// Nome do homenageado do evento (aniversariante, debutante, formando…).
+  /// Campo genérico de propósito: a seção continua sendo "Dados do evento".
+  final TextEditingController honoreeNameController;
+
   final DateTime? eventDate;
   final DateTime eventDateFirstDate;
   final DateTime eventDateLastDate;
@@ -48,6 +55,15 @@ class QuoteEventSection extends StatelessWidget {
   final VoidCallback onClearEndTime;
   final ValueChanged<String> onGuestCountChanged;
 
+  /// Modo revisão de orçamento aprovado: campos cadastrais do evento continuam
+  /// editáveis, mas data e horário ficam travados (regra do CP-D1 — alterar
+  /// data/horário mexe em agenda, equipe e equipamentos, não é correção
+  /// cadastral).
+  final bool revisionMode;
+
+  static const revisionLockedHint =
+      'Data e horário permanecem bloqueados após a aprovação.';
+
   @override
   Widget build(BuildContext context) {
     return AppCard(
@@ -57,7 +73,15 @@ class QuoteEventSection extends StatelessWidget {
         children: [
           Text('Dados do evento', style: AppTextStyles.titleMedium),
           const SizedBox(height: 4),
-          Text('Opcional', style: AppTextStyles.caption),
+          Text(
+            revisionMode
+                ? 'Revisão — somente dados cadastrais'
+                : 'Opcional',
+            key: revisionMode
+                ? const Key('quote_event_revision_hint')
+                : null,
+            style: AppTextStyles.caption,
+          ),
           const SizedBox(height: 16),
           AppTextField(
             key: const Key('quote_event_name_field'),
@@ -71,6 +95,12 @@ class QuoteEventSection extends StatelessWidget {
             controller: typeController,
           ),
           const SizedBox(height: 16),
+          AppTextField(
+            key: const Key('quote_event_honoree_field'),
+            label: 'Nome do aniversariante / homenageado',
+            controller: honoreeNameController,
+          ),
+          const SizedBox(height: 16),
           AppDateField(
             fieldKey: const Key('quote_event_date_field'),
             label: 'Data do evento',
@@ -80,7 +110,16 @@ class QuoteEventSection extends StatelessWidget {
             firstDate: eventDateFirstDate,
             lastDate: eventDateLastDate,
             initialPickerDate: eventDateInitialPickerDate,
+            enabled: !revisionMode,
           ),
+          if (revisionMode) ...[
+            const SizedBox(height: 4),
+            Text(
+              revisionLockedHint,
+              key: const Key('quote_event_date_locked_hint'),
+              style: AppTextStyles.caption,
+            ),
+          ],
           const SizedBox(height: 16),
           Row(
             children: [
@@ -90,7 +129,8 @@ class QuoteEventSection extends StatelessWidget {
                   label: 'Horário inicial',
                   controller: startTimeController,
                   onTap: onPickStartTime,
-                  onClear: startTimeController.text.isEmpty
+                  enabled: !revisionMode,
+                  onClear: revisionMode || startTimeController.text.isEmpty
                       ? null
                       : onClearStartTime,
                   icon: Icons.access_time,
@@ -103,7 +143,8 @@ class QuoteEventSection extends StatelessWidget {
                   label: 'Horário final',
                   controller: endTimeController,
                   onTap: onPickEndTime,
-                  onClear: endTimeController.text.isEmpty
+                  enabled: !revisionMode,
+                  onClear: revisionMode || endTimeController.text.isEmpty
                       ? null
                       : onClearEndTime,
                   icon: Icons.access_time,
@@ -153,6 +194,7 @@ class _PickerField extends StatelessWidget {
     required this.onTap,
     this.onClear,
     this.icon = Icons.calendar_today_outlined,
+    this.enabled = true,
   });
 
   final String label;
@@ -160,6 +202,7 @@ class _PickerField extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onClear;
   final IconData icon;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -167,6 +210,7 @@ class _PickerField extends StatelessWidget {
       label: label,
       controller: controller,
       readOnly: true,
+      enabled: enabled,
       onTap: onTap,
       suffixIcon: onClear == null
           ? Icon(icon, size: 20)

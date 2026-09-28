@@ -18,13 +18,15 @@ void main() {
     AssistantWriteRequest baseRequest({
       AssistantWriteOperation operation = AssistantWriteOperation.create,
       AssistantWriteTarget target = AssistantWriteTarget.event,
-      AssistantWriteCapability capability = AssistantWriteCapability.createEvent,
+      AssistantWriteCapability capability =
+          AssistantWriteCapability.createEvent,
       List<AssistantWriteConstraint> constraints = const [],
-      AssistantWriteAuthorization? authorization = const AssistantWriteAuthorization(
-        granted: true,
-        requiresUserConfirmation: false,
-        allowedCapabilities: {AssistantWriteCapability.createEvent},
-      ),
+      AssistantWriteAuthorization? authorization =
+          const AssistantWriteAuthorization(
+            granted: true,
+            requiresUserConfirmation: false,
+            allowedCapabilities: {AssistantWriteCapability.createEvent},
+          ),
       Map<String, String> attributes = const {'eventType': 'casamento'},
       String id = 'wr-1',
       String requestId = 'req-1',
@@ -71,10 +73,7 @@ void main() {
         result.authorizationStatus,
         AssistantWriteAuthorizationStatus.denied,
       );
-      expect(
-        result.validationErrors.join(' '),
-        contains('reservada'),
-      );
+      expect(result.validationErrors.join(' '), contains('reservada'));
     });
 
     test('capability ausente', () {
@@ -93,10 +92,7 @@ void main() {
         result.authorizationStatus,
         AssistantWriteAuthorizationStatus.insufficientPrivileges,
       );
-      expect(
-        result.validationErrors.join(' '),
-        contains('capability ausente'),
-      );
+      expect(result.validationErrors.join(' '), contains('capability ausente'));
     });
 
     test('authorization negada', () {
@@ -116,9 +112,7 @@ void main() {
         AssistantWriteAuthorizationStatus.denied,
       );
       expect(
-        authorizer.authorize(
-          baseRequest(authorization: null),
-        ),
+        authorizer.authorize(baseRequest(authorization: null)),
         AssistantWriteAuthorizationStatus.denied,
       );
     });
@@ -160,10 +154,7 @@ void main() {
       );
 
       expect(result.valid, isFalse);
-      expect(
-        result.validationErrors.join(' '),
-        contains('inconsistente'),
-      );
+      expect(result.validationErrors.join(' '), contains('inconsistente'));
     });
 
     test('executed continua false', () {
@@ -180,29 +171,29 @@ void main() {
 
       expect(validation.valid, isTrue);
       expect(writeResult.executed, isFalse);
-      expect(
-        writeResult.copyWith(accepted: false).executed,
-        isFalse,
-      );
+      expect(writeResult.copyWith(accepted: false).executed, isFalse);
     });
 
-    test('confirmationRequired não executa e permanece válido estruturalmente', () {
-      final result = validator.validate(
-        baseRequest(
-          authorization: const AssistantWriteAuthorization(
-            granted: true,
-            requiresUserConfirmation: true,
-            allowedCapabilities: {AssistantWriteCapability.createEvent},
+    test(
+      'confirmationRequired não executa e permanece válido estruturalmente',
+      () {
+        final result = validator.validate(
+          baseRequest(
+            authorization: const AssistantWriteAuthorization(
+              granted: true,
+              requiresUserConfirmation: true,
+              allowedCapabilities: {AssistantWriteCapability.createEvent},
+            ),
           ),
-        ),
-      );
+        );
 
-      expect(result.valid, isTrue);
-      expect(
-        result.authorizationStatus,
-        AssistantWriteAuthorizationStatus.confirmationRequired,
-      );
-      expect(result.warnings.join(' '), contains('confirmação'));
-    });
+        expect(result.valid, isTrue);
+        expect(
+          result.authorizationStatus,
+          AssistantWriteAuthorizationStatus.confirmationRequired,
+        );
+        expect(result.warnings.join(' '), contains('confirmação'));
+      },
+    );
   });
 }

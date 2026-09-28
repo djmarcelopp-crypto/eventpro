@@ -1,8 +1,5 @@
 class QuotePdfStatusOverlay {
-  const QuotePdfStatusOverlay({
-    this.watermarkText,
-    this.badgeText,
-  });
+  const QuotePdfStatusOverlay({this.watermarkText, this.badgeText});
 
   final String? watermarkText;
   final String? badgeText;

@@ -32,17 +32,11 @@ void main() {
     });
 
     test('rejeita DDD inválido', () {
-      expect(
-        BrazilianPhone.normalizeNationalDigits('0536354333'),
-        isNull,
-      );
+      expect(BrazilianPhone.normalizeNationalDigits('0536354333'), isNull);
     });
 
     test('rejeita quantidade inválida de dígitos', () {
-      expect(
-        BrazilianPhone.normalizeNationalDigits('12345'),
-        isNull,
-      );
+      expect(BrazilianPhone.normalizeNationalDigits('12345'), isNull);
     });
   });
 }

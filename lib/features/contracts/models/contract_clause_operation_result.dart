@@ -36,9 +36,7 @@ class ContractClauseOperationResult {
     );
   }
 
-  factory ContractClauseOperationResult.validationFailed(
-    List<String> errors,
-  ) {
+  factory ContractClauseOperationResult.validationFailed(List<String> errors) {
     return ContractClauseOperationResult._(
       status: ContractClauseOperationStatus.validationFailed,
       errors: errors,

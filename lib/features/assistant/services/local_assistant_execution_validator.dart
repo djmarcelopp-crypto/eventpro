@@ -5,14 +5,14 @@ import 'assistant_capabilities.dart';
 
 /// Deterministic validator for the controlled execution pipeline.
 class LocalAssistantExecutionValidator implements AssistantExecutionValidator {
-  const LocalAssistantExecutionValidator({
-    required this.capabilities,
-  });
+  const LocalAssistantExecutionValidator({required this.capabilities});
 
   final AssistantCapabilities capabilities;
 
   @override
-  AssistantExecutionValidationResult validate(AssistantExecutionRequest request) {
+  AssistantExecutionValidationResult validate(
+    AssistantExecutionRequest request,
+  ) {
     final issues = <String>[];
     final context = request.context;
     final plan = request.plan;
@@ -24,15 +24,13 @@ class LocalAssistantExecutionValidator implements AssistantExecutionValidator {
 
     if (context.mode == AssistantExecutionMode.production) {
       if (!policy.allowRestrictedQuoteDraftProduction) {
-        issues.add('Modo production é reservado e bloqueado fora da exceção AI-006');
+        issues.add(
+          'Modo production é reservado e bloqueado fora da exceção AI-006',
+        );
       } else if (!capabilities.canExecuteCreateQuote) {
-        issues.add(
-          'Production restrita exige canExecuteCreateQuote=true',
-        );
+        issues.add('Production restrita exige canExecuteCreateQuote=true');
       } else if (capabilities.canExecuteCreateEvent) {
-        issues.add(
-          'Production restrita não permite canExecuteCreateEvent',
-        );
+        issues.add('Production restrita não permite canExecuteCreateEvent');
       }
     }
 

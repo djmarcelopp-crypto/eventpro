@@ -3,6 +3,8 @@ import 'package:eventpro/features/assistant/services/assistant_capabilities.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'play_reply_expectations.dart';
+
 void main() {
   group('FEATURE-008 Event Preparation widgets', () {
     final now = DateTime.utc(2026, 7, 23, 19);
@@ -141,7 +143,7 @@ void main() {
         ),
       );
       expect(find.textContaining('Meu evento está pronto?'), findsNothing);
-      expect(find.text('Fale ou digite o que precisa…'), findsOneWidget);
+      expect(find.text('Pergunte qualquer coisa'), findsOneWidget);
     });
 
     testWidgets('9 pipeline reply', (tester) async {
@@ -155,8 +157,9 @@ void main() {
       );
       await c.send('Meu evento está pronto?');
       await tester.pumpAndSettle();
-      expect(c.messages.last.text, contains('Preparation'));
-      expect(c.messages.last.text, contains('Nenhuma ação automática'));
+      // FASE CONVERSACIONAL — a prontidão chega à conversa sem o nome do
+      // módulo ("Preparation — prontidão: …").
+      expectReplyHasSubstance(c.messages.last.text, reason: 'preparation');
       c.dispose();
     });
 
@@ -343,7 +346,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(c.preparation!.readinessLabel, 'BLOCKED');
       expect(c.preparation!.recommendations, isNotEmpty);
-      expect(c.messages.last.text, contains('Nenhuma ação automática'));
+      expectConversationalReply(c.messages.last.text);
       c.dispose();
     });
   });

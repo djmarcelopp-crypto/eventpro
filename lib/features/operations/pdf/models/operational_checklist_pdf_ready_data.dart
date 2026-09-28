@@ -53,7 +53,7 @@ class OperationalChecklistPdfData {
   final List<OperationalChecklistPdfVehicle> vehicles;
   final List<OperationalChecklistPdfMovement> movements;
 
-  /// Logo oficial EventPRO (identidade do rodapé/cabeçalho do documento).
+  /// Logo oficial OPPERAI (identidade do rodapé/cabeçalho do documento).
   final Uint8List? eventProLogo;
 }
 

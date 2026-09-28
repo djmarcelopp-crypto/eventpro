@@ -69,9 +69,7 @@ void main() {
 
     test('mudança de filtro reseta a página', () async {
       await seedLots(OperationalLotListUiState.pageSize + 5);
-      container
-          .read(operationalLotListControllerProvider.notifier)
-          .nextPage();
+      container.read(operationalLotListControllerProvider.notifier).nextPage();
       expect(container.read(operationalLotListControllerProvider).page, 1);
 
       container
@@ -87,23 +85,22 @@ void main() {
       await seedLots(45);
 
       final firstPage = container.read(operationalLotListViewProvider).value!;
-      expect(firstPage.pageItems, hasLength(OperationalLotListUiState.pageSize));
+      expect(
+        firstPage.pageItems,
+        hasLength(OperationalLotListUiState.pageSize),
+      );
       expect(firstPage.totalFiltered, 45);
       expect(firstPage.totalPages, 3);
       expect(firstPage.startIndex, 1);
       expect(firstPage.endIndex, 20);
 
-      container
-          .read(operationalLotListControllerProvider.notifier)
-          .nextPage();
+      container.read(operationalLotListControllerProvider.notifier).nextPage();
       final secondPage = container.read(operationalLotListViewProvider).value!;
       expect(secondPage.pageItems, hasLength(20));
       expect(secondPage.startIndex, 21);
       expect(secondPage.endIndex, 40);
 
-      container
-          .read(operationalLotListControllerProvider.notifier)
-          .nextPage();
+      container.read(operationalLotListControllerProvider.notifier).nextPage();
       final thirdPage = container.read(operationalLotListViewProvider).value!;
       expect(thirdPage.pageItems, hasLength(5));
       expect(thirdPage.startIndex, 41);
@@ -118,7 +115,12 @@ void main() {
 
       final view = container.read(operationalLotListViewProvider).value!;
       expect(view.totalFiltered, 10);
-      expect(view.pageItems.every((lot) => lot.status == OperationalLotStatus.planned), isTrue);
+      expect(
+        view.pageItems.every(
+          (lot) => lot.status == OperationalLotStatus.planned,
+        ),
+        isTrue,
+      );
     });
   });
 }

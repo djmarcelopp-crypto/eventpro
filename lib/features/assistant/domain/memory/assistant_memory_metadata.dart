@@ -23,14 +23,14 @@ class AssistantMemoryMetadata {
   final String? sourcePipeline;
 
   Map<String, Object?> toDeterministicMap() => {
-        'origin': origin,
-        'reason': reason,
-        'correlationId': correlationId,
-        'sessionId': sessionId,
-        'confidence': confidence,
-        'priority': priority,
-        'tags': tags,
-        'expiresAt': expiresAt?.toUtc().toIso8601String(),
-        'sourcePipeline': sourcePipeline,
-      };
+    'origin': origin,
+    'reason': reason,
+    'correlationId': correlationId,
+    'sessionId': sessionId,
+    'confidence': confidence,
+    'priority': priority,
+    'tags': tags,
+    'expiresAt': expiresAt?.toUtc().toIso8601String(),
+    'sourcePipeline': sourcePipeline,
+  };
 }

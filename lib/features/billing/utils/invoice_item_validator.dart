@@ -7,7 +7,8 @@ abstract class InvoiceItemValidator {
   static const quantityInvalidError = 'A quantidade deve ser maior que zero';
   static const unitPriceNegativeError =
       'O preço unitário não pode ser negativo';
-  static const totalPriceNegativeError = 'O total do item não pode ser negativo';
+  static const totalPriceNegativeError =
+      'O total do item não pode ser negativo';
 
   static InvoiceValidationResult validateFields({
     String? invoiceId,
@@ -26,7 +27,10 @@ abstract class InvoiceItemValidator {
     if (description == null || description.trim().isEmpty) {
       errors.add(descriptionRequiredError);
     }
-    if (quantity == null || quantity <= 0 || quantity.isNaN || quantity.isInfinite) {
+    if (quantity == null ||
+        quantity <= 0 ||
+        quantity.isNaN ||
+        quantity.isInfinite) {
       errors.add(quantityInvalidError);
     }
     if (unitPriceCents != null && unitPriceCents < 0) {

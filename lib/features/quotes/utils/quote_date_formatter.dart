@@ -27,10 +27,6 @@ abstract class QuoteDateFormatter {
 
   static DateTime addDays(DateTime date, int days) {
     final normalized = dateOnly(date);
-    return DateTime(
-      normalized.year,
-      normalized.month,
-      normalized.day + days,
-    );
+    return DateTime(normalized.year, normalized.month, normalized.day + days);
   }
 }

@@ -126,8 +126,8 @@ abstract class CompanyProfileFormValidators {
     }
 
     final normalized = trimmed.toLowerCase();
-    final hasScheme = normalized.startsWith('http://') ||
-        normalized.startsWith('https://');
+    final hasScheme =
+        normalized.startsWith('http://') || normalized.startsWith('https://');
     final candidate = hasScheme ? trimmed : 'https://$trimmed';
     final uri = Uri.tryParse(candidate);
     if (uri == null || uri.host.isEmpty) {
@@ -196,32 +196,35 @@ abstract class CompanyProfileFormValidators {
     }
 
     return switch (type) {
-      PixKeyType.cpf => validateCpf(trimmed) == null
-          ? null
-          : 'Chave PIX inválida para o tipo selecionado',
-      PixKeyType.cnpj => validateCnpj(trimmed) == null
-          ? null
-          : 'Chave PIX inválida para o tipo selecionado',
-      PixKeyType.email => validateEmail(trimmed) == null
-          ? null
-          : 'Chave PIX inválida para o tipo selecionado',
+      PixKeyType.cpf =>
+        validateCpf(trimmed) == null
+            ? null
+            : 'Chave PIX inválida para o tipo selecionado',
+      PixKeyType.cnpj =>
+        validateCnpj(trimmed) == null
+            ? null
+            : 'Chave PIX inválida para o tipo selecionado',
+      PixKeyType.email =>
+        validateEmail(trimmed) == null
+            ? null
+            : 'Chave PIX inválida para o tipo selecionado',
       PixKeyType.phone => () {
-          final digits = extractDigits(trimmed);
-          if (digits.length == 10 || digits.length == 11) {
-            return validatePhone(trimmed);
+        final digits = extractDigits(trimmed);
+        if (digits.length == 10 || digits.length == 11) {
+          return validatePhone(trimmed);
+        }
+        if (digits.length == 13 && digits.startsWith('55')) {
+          final ddd = int.tryParse(digits.substring(2, 4));
+          if (ddd != null &&
+              ddd >= 11 &&
+              ddd <= 99 &&
+              digits.length >= 5 &&
+              digits[4] == '9') {
+            return null;
           }
-          if (digits.length == 13 && digits.startsWith('55')) {
-            final ddd = int.tryParse(digits.substring(2, 4));
-            if (ddd != null &&
-                ddd >= 11 &&
-                ddd <= 99 &&
-                digits.length >= 5 &&
-                digits[4] == '9') {
-              return null;
-            }
-          }
-          return 'Chave PIX inválida para o tipo selecionado';
-        }(),
+        }
+        return 'Chave PIX inválida para o tipo selecionado';
+      }(),
       PixKeyType.random =>
         _isValidRandomPixKey(trimmed)
             ? null
@@ -232,10 +235,10 @@ abstract class CompanyProfileFormValidators {
   static bool isMinimumValid(CompanyProfile profile) {
     return validateTradeName(profile.tradeName) == null &&
         validateAtLeastOneContact(
-          phone: profile.phoneDigits,
-          whatsApp: profile.whatsAppDigits,
-          email: profile.email,
-        ) ==
+              phone: profile.phoneDigits,
+              whatsApp: profile.whatsAppDigits,
+              email: profile.email,
+            ) ==
             null &&
         profile.quoteDefaults.defaultValidityDays > 0;
   }

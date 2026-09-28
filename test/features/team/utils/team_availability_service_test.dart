@@ -38,10 +38,7 @@ void main() {
           displayName: 'Cliente',
           phone: '67999990000',
         ),
-        eventSnapshot: QuoteEventSnapshot(
-          name: 'Evento $id',
-          date: eventDate,
-        ),
+        eventSnapshot: QuoteEventSnapshot(name: 'Evento $id', date: eventDate),
         items: const [],
         subtotalCents: 0,
         discountCents: 0,
@@ -91,64 +88,68 @@ void main() {
       expect(await service.forMember('missing'), isNull);
     });
 
-    test('listAll marks linked members unavailable and counts conflicts',
-        () async {
-      quoteRepository = FakeQuoteRepository(
-        initialQuotes: [
-          consumingQuote(id: 'q1', eventDate: DateTime(2026, 8, 1)),
-          consumingQuote(id: 'q2', eventDate: DateTime(2026, 8, 1)),
-        ],
-      );
-      quoteTeamRepository = FakeQuoteTeamRepository(
-        initialItems: [
-          QuoteTeamMember(
-            id: 'l1',
-            quoteId: 'q1',
-            teamMemberId: 'busy',
-            roleId: 'role-dj',
-            dailyRate: 25_000,
-            createdAt: now,
-            updatedAt: now,
+    test(
+      'listAll marks linked members unavailable and counts conflicts',
+      () async {
+        quoteRepository = FakeQuoteRepository(
+          initialQuotes: [
+            consumingQuote(id: 'q1', eventDate: DateTime(2026, 8, 1)),
+            consumingQuote(id: 'q2', eventDate: DateTime(2026, 8, 1)),
+          ],
+        );
+        quoteTeamRepository = FakeQuoteTeamRepository(
+          initialItems: [
+            QuoteTeamMember(
+              id: 'l1',
+              quoteId: 'q1',
+              teamMemberId: 'busy',
+              roleId: 'role-dj',
+              dailyRate: 25_000,
+              createdAt: now,
+              updatedAt: now,
+            ),
+            QuoteTeamMember(
+              id: 'l2',
+              quoteId: 'q2',
+              teamMemberId: 'busy',
+              roleId: 'role-dj',
+              dailyRate: 25_000,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          ],
+        );
+        service = TeamAvailabilityService(
+          memberRepository: memberRepository,
+          quoteTeamRepository: quoteTeamRepository,
+          quoteRepository: quoteRepository,
+        );
+
+        final busy = await service.forMember('busy');
+        expect(busy!.status, TeamAvailabilityStatus.unavailable);
+        expect(busy.conflicts, hasLength(2));
+
+        final summary = await service.summary();
+        expect(summary.availableCount, 1);
+        expect(summary.unavailableCount, 1);
+        expect(summary.conflictCount, 2);
+      },
+    );
+
+    test(
+      'TeamMemberStatus inactive does not change computed availability',
+      () async {
+        await memberRepository.update(
+          buildTestMember(
+            id: 'free',
+            name: 'Livre',
+            status: TeamMemberStatus.inactive,
           ),
-          QuoteTeamMember(
-            id: 'l2',
-            quoteId: 'q2',
-            teamMemberId: 'busy',
-            roleId: 'role-dj',
-            dailyRate: 25_000,
-            createdAt: now,
-            updatedAt: now,
-          ),
-        ],
-      );
-      service = TeamAvailabilityService(
-        memberRepository: memberRepository,
-        quoteTeamRepository: quoteTeamRepository,
-        quoteRepository: quoteRepository,
-      );
+        );
 
-      final busy = await service.forMember('busy');
-      expect(busy!.status, TeamAvailabilityStatus.unavailable);
-      expect(busy.conflicts, hasLength(2));
-
-      final summary = await service.summary();
-      expect(summary.availableCount, 1);
-      expect(summary.unavailableCount, 1);
-      expect(summary.conflictCount, 2);
-    });
-
-    test('TeamMemberStatus inactive does not change computed availability',
-        () async {
-      await memberRepository.update(
-        buildTestMember(
-          id: 'free',
-          name: 'Livre',
-          status: TeamMemberStatus.inactive,
-        ),
-      );
-
-      final result = await service.forMember('free');
-      expect(result!.status, TeamAvailabilityStatus.available);
-    });
+        final result = await service.forMember('free');
+        expect(result!.status, TeamAvailabilityStatus.available);
+      },
+    );
   });
 }

@@ -33,7 +33,11 @@ void main() {
     final now = DateTime.utc(2026, 7, 20, 15);
     DateTime clock() => now;
 
-    AssistantRequest req(String text, {String id = 'req-wf', String? sessionId}) {
+    AssistantRequest req(
+      String text, {
+      String id = 'req-wf',
+      String? sessionId,
+    }) {
       return AssistantRequest(
         id: id,
         rawText: text,
@@ -140,7 +144,10 @@ void main() {
         }),
       );
       expect(registry.handlerFor(AssistantWorkflowStepKind.read), isNotNull);
-      expect(registry.registeredKinds, contains(AssistantWorkflowStepKind.read));
+      expect(
+        registry.registeredKinds,
+        contains(AssistantWorkflowStepKind.read),
+      );
     });
 
     test('contexto imutável + put/putAll', () {
@@ -159,17 +166,17 @@ void main() {
       final registry = LocalAssistantWorkflowStepRegistry({
         AssistantWorkflowStepKind.confirmation:
             CallbackAssistantWorkflowStepHandler(({
-          required step,
-          required context,
-          required request,
-        }) async {
-          calls.add('confirmation');
-          return AssistantWorkflowStepOutcome(
-            step: step,
-            success: true,
-            outputs: const {'confirmationOutcome': 'ok'},
-          );
-        }),
+              required step,
+              required context,
+              required request,
+            }) async {
+              calls.add('confirmation');
+              return AssistantWorkflowStepOutcome(
+                step: step,
+                success: true,
+                outputs: const {'confirmationOutcome': 'ok'},
+              );
+            }),
         AssistantWorkflowStepKind.audit: CallbackAssistantWorkflowStepHandler(({
           required step,
           required context,
@@ -184,14 +191,12 @@ void main() {
             message: 'falha audit',
           );
         }),
-        AssistantWorkflowStepKind.action: CallbackAssistantWorkflowStepHandler(({
-          required step,
-          required context,
-          required request,
-        }) async {
-          calls.add('action');
-          return AssistantWorkflowStepOutcome(step: step, success: true);
-        }),
+        AssistantWorkflowStepKind.action: CallbackAssistantWorkflowStepHandler(
+          ({required step, required context, required request}) async {
+            calls.add('action');
+            return AssistantWorkflowStepOutcome(step: step, success: true);
+          },
+        ),
       });
 
       final planner = LocalAssistantWorkflowPlanner(clock: clock);
@@ -223,8 +228,9 @@ void main() {
     });
 
     test('integração orchestrator + compat AI-015', () async {
-      final confirmationSessions =
-          AssistantConfirmationSessionRegistry(clock: clock);
+      final confirmationSessions = AssistantConfirmationSessionRegistry(
+        clock: clock,
+      );
       final auditRepo = InMemoryAssistantAuditRepository();
       final auditGateway = LocalAssistantAuditGateway(repository: auditRepo);
       final auditQuery = LocalAssistantAuditQueryService(gateway: auditGateway);
@@ -246,13 +252,10 @@ void main() {
 
       expect(response.workflowPresentation, isNotNull);
       expect(response.workflowResult?.completed, isTrue);
-      expect(
-        response.workflowResult?.stepOutcomes.map((o) => o.step.kind),
-        [
-          AssistantWorkflowStepKind.confirmation,
-          AssistantWorkflowStepKind.audit,
-        ],
-      );
+      expect(response.workflowResult?.stepOutcomes.map((o) => o.step.kind), [
+        AssistantWorkflowStepKind.confirmation,
+        AssistantWorkflowStepKind.audit,
+      ]);
       expect(
         response.confirmationResult?.outcome,
         AssistantConfirmationOutcome.previewCreated,
@@ -287,25 +290,26 @@ void main() {
       );
       expect(
         (resolver.resolve(
-          request: req('status da confirmacao e historico de auditoria'),
-          capabilities: caps,
-        ) as RunWorkflowIntent?)
+                  request: req(
+                    'status da confirmacao e historico de auditoria',
+                  ),
+                  capabilities: caps,
+                )
+                as RunWorkflowIntent?)
             ?.recipe,
         AssistantWorkflowRecipe.confirmationStatusThenAudit,
       );
       expect(
         (resolver.resolve(
-          request: req('revisar orcamentos e abrir o ultimo'),
-          capabilities: caps,
-        ) as RunWorkflowIntent?)
+                  request: req('revisar orcamentos e abrir o ultimo'),
+                  capabilities: caps,
+                )
+                as RunWorkflowIntent?)
             ?.recipe,
         AssistantWorkflowRecipe.reviewQuotesThenOpenLast,
       );
       expect(
-        resolver.resolve(
-          request: req('confirmar'),
-          capabilities: caps,
-        ),
+        resolver.resolve(request: req('confirmar'), capabilities: caps),
         isNull,
       );
     });

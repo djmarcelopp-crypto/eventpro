@@ -125,10 +125,7 @@ class _TeamFiltersBarState extends State<TeamFiltersBar> {
                     child: Text('Todos'),
                   ),
                   for (final status in TeamMemberStatus.values)
-                    DropdownMenuItem(
-                      value: status,
-                      child: Text(status.label),
-                    ),
+                    DropdownMenuItem(value: status, child: Text(status.label)),
                 ],
                 onChanged: widget.onStatusChanged,
               );

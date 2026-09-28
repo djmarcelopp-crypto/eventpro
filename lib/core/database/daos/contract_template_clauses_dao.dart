@@ -17,8 +17,8 @@ class ContractTemplateClausesDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<void> deleteByTemplateId(String templateId) {
-    return (delete(contractTemplateClauses)
-          ..where((row) => row.templateId.equals(templateId)))
-        .go();
+    return (delete(
+      contractTemplateClauses,
+    )..where((row) => row.templateId.equals(templateId))).go();
   }
 }

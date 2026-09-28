@@ -8,8 +8,7 @@ import '../utils/equipment_category_service.dart';
 import 'equipment_category_repository_provider.dart';
 import 'equipment_category_service_provider.dart';
 
-class EquipmentCategoryNotifier
-    extends AsyncNotifier<List<EquipmentCategory>> {
+class EquipmentCategoryNotifier extends AsyncNotifier<List<EquipmentCategory>> {
   EquipmentCategoryRepository get _repository =>
       ref.read(equipmentCategoryRepositoryProvider);
 

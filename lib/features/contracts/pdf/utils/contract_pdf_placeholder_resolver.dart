@@ -6,32 +6,39 @@ import 'contract_pdf_formatter.dart';
 /// Placeholders suportados (os mesmos usados no seed da biblioteca):
 /// `{{cliente}}`, `{{contratada}}`, `{{evento}}`, `{{data_evento}}`,
 /// `{{local_evento}}`, `{{valor_total}}`, `{{numero_contrato}}`,
-/// `{{numero_orcamento}}` e `{{forma_pagamento}}`.
+/// `{{numero_orcamento}}`, `{{forma_pagamento}}` e `{{aniversariante}}`.
+///
+/// O `{{aniversariante}}` é **aditivo**: só resolve quando a cláusula o usa
+/// explicitamente, e seu valor vem de [ContractPdfEventData.honoreeName] —
+/// ou seja, do `ContractEventSnapshot` congelado, nunca do orçamento vivo.
 ///
 /// Dados indisponíveis são substituídos por texto vazio e o espaço residual é
 /// normalizado — nenhum placeholder fica visível no PDF final. Nenhum dado
 /// fictício é inserido: o resolver usa exclusivamente o [ContractPdfReadyData]
-/// construído a partir do contrato e do orçamento reais.
+/// construído a partir do contrato e de seus snapshots reais.
 class ContractPdfPlaceholderResolver {
   const ContractPdfPlaceholderResolver({required this.data});
 
   final ContractPdfReadyData data;
 
   /// Padrão de qualquer placeholder restante (ex.: variável desconhecida).
-  static final RegExp leftoverPlaceholderPattern =
-      RegExp(r'\{\{[a-z_]*\}\}');
+  static final RegExp leftoverPlaceholderPattern = RegExp(r'\{\{[a-z_]*\}\}');
 
   String resolve(String text) {
     var resolved = text
         .replaceAll('{{cliente}}', data.client.displayName)
         .replaceAll('{{contratada}}', data.company.displayName)
         .replaceAll('{{evento}}', data.event.name ?? '')
+        .replaceAll('{{aniversariante}}', data.event.honoreeName ?? '')
         .replaceAll(
           '{{data_evento}}',
           ContractPdfFormatter.date(data.event.date),
         )
         .replaceAll('{{local_evento}}', _eventLocal())
-        .replaceAll('{{valor_total}}', ContractPdfFormatter.money(data.totalCents))
+        .replaceAll(
+          '{{valor_total}}',
+          ContractPdfFormatter.money(data.totalCents),
+        )
         .replaceAll('{{numero_contrato}}', data.contractNumber)
         .replaceAll('{{numero_orcamento}}', data.originQuoteNumber ?? '')
         .replaceAll('{{forma_pagamento}}', data.paymentTerms ?? '');

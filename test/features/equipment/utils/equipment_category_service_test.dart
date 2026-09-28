@@ -67,10 +67,7 @@ void main() {
       test('rejects blank name without persisting', () async {
         final result = await buildService().create(buildDraft(name: ' '));
 
-        expect(
-          result.status,
-          EquipmentCategoryWriteStatus.validationFailed,
-        );
+        expect(result.status, EquipmentCategoryWriteStatus.validationFailed);
         expect(
           result.errors,
           contains(EquipmentCategoryValidator.nameRequiredError),
@@ -80,23 +77,26 @@ void main() {
     });
 
     group('update', () {
-      test('preserves createdAt, refreshes updatedAt and allows deactivation',
-          () async {
-        final created =
-            (await buildService(now: earlier).create(buildDraft())).category!;
-        final later = DateTime(2031, 3, 10);
-        final service = buildService(now: later);
+      test(
+        'preserves createdAt, refreshes updatedAt and allows deactivation',
+        () async {
+          final created = (await buildService(
+            now: earlier,
+          ).create(buildDraft())).category!;
+          final later = DateTime(2031, 3, 10);
+          final service = buildService(now: later);
 
-        final result = await service.update(
-          created.copyWith(name: 'Áudio', active: false),
-        );
+          final result = await service.update(
+            created.copyWith(name: 'Áudio', active: false),
+          );
 
-        expect(result.isSuccess, isTrue);
-        expect(result.category!.createdAt, earlier);
-        expect(result.category!.updatedAt, later);
-        expect(result.category!.active, isFalse);
-        expect(result.category!.name, 'Áudio');
-      });
+          expect(result.isSuccess, isTrue);
+          expect(result.category!.createdAt, earlier);
+          expect(result.category!.updatedAt, later);
+          expect(result.category!.active, isFalse);
+          expect(result.category!.name, 'Áudio');
+        },
+      );
 
       test('returns notFound for unknown id', () async {
         final result = await buildService().update(
@@ -109,8 +109,7 @@ void main() {
 
     group('delete', () {
       test('deletes a category with no linked equipment', () async {
-        final created =
-            (await buildService().create(buildDraft())).category!;
+        final created = (await buildService().create(buildDraft())).category!;
 
         final result = await buildService().delete(created.id);
 
@@ -120,8 +119,7 @@ void main() {
       });
 
       test('blocks deletion when equipment is linked', () async {
-        final created =
-            (await buildService().create(buildDraft())).category!;
+        final created = (await buildService().create(buildDraft())).category!;
         await equipmentRepository.insert(
           Equipment(
             id: 'eq-1',

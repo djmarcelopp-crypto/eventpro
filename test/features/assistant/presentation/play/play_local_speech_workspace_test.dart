@@ -581,7 +581,10 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Antes ');
     await tester.tap(find.byKey(const Key('play_local_speech_start')));
     await tester.pump();
-    expect(find.text('Finalizar fala'), findsOneWidget);
+    // C5.7 — composer único com waveform: sem controles de gravação.
+    expect(find.text('Finalizar fala'), findsNothing);
+    expect(find.text('Cancelar fala'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
 
     final session = controller.speechSessionId!;
     port.emit(
@@ -592,9 +595,12 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('parcial'), findsOneWidget);
+    // Transcrição parcial não vira painel/texto de gravação.
+    expect(find.text('parcial'), findsNothing);
 
-    await tester.tap(find.byKey(const Key('play_local_speech_finish')));
+    // Fluxo de espera (sem envio automático): finish + finalResult insere no
+    // composer para revisão.
+    await controller.finishLocalSpeech();
     await tester.pump();
     port.emit(
       PlayLocalSpeechEvent(

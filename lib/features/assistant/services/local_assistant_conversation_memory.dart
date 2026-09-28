@@ -59,13 +59,15 @@ class LocalAssistantConversationMemory implements AssistantConversationMemory {
     final state = current.state.copyWith(
       lastIntentLabel: turn.intentLabel ?? current.state.lastIntentLabel,
       lastWorkflowId: turn.workflowId ?? current.state.lastWorkflowId,
-      lastCommandIds:
-          turn.commandIds.isNotEmpty ? turn.commandIds : current.state.lastCommandIds,
+      lastCommandIds: turn.commandIds.isNotEmpty
+          ? turn.commandIds
+          : current.state.lastCommandIds,
       lastCapabilityIds: turn.capabilityIds.isNotEmpty
           ? turn.capabilityIds
           : current.state.lastCapabilityIds,
-      lastEntityRefs:
-          turn.entityRefs.isNotEmpty ? turn.entityRefs : current.state.lastEntityRefs,
+      lastEntityRefs: turn.entityRefs.isNotEmpty
+          ? turn.entityRefs
+          : current.state.lastEntityRefs,
     );
 
     final updated = current.copyWith(

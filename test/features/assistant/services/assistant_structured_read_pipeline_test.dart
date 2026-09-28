@@ -96,42 +96,44 @@ void main() {
       expect(empty.isEmpty, isTrue);
     });
 
-    test('capability off / gateway ausente / moduleResults preservados',
-        () async {
-      final denied = await coordinator.execute(
-        query: const AssistantReadQuery(
-          id: 'rq',
-          requestId: 'req',
-          module: AssistantReadModules.quote,
-        ),
-        capabilities: const AssistantCapabilities(),
-        gateway: readGateway,
-      );
-      expect(denied.valid, isFalse);
-      expect(denied.records, isEmpty);
+    test(
+      'capability off / gateway ausente / moduleResults preservados',
+      () async {
+        final denied = await coordinator.execute(
+          query: const AssistantReadQuery(
+            id: 'rq',
+            requestId: 'req',
+            module: AssistantReadModules.quote,
+          ),
+          capabilities: const AssistantCapabilities(),
+          gateway: readGateway,
+        );
+        expect(denied.valid, isFalse);
+        expect(denied.records, isEmpty);
 
-      final orch = LocalAssistantOrchestrator(
-        clock: () => now,
-        capabilities: AssistantCapabilities.localStructuredQuoteRead(),
-        readGateway: readGateway,
-      );
-      final response = await orch.handle(
-        AssistantRequest(
-          id: 'req-orch',
-          rawText: 'Listar últimos orçamentos',
-          locale: 'pt_BR',
-          timezone: 'America/Sao_Paulo',
-          timestamp: now,
-          origin: AssistantInputOrigin.typedText,
-        ),
-      );
-      expect(response.readResult, isNotNull);
-      expect(response.readResult!.records, isNotEmpty);
-      expect(response.readPresentation, isNotNull);
-      expect(response.moduleResults, isEmpty);
-      expect(response.writeResult?.executed ?? false, isFalse);
-      expect(response.friendlyMessage, contains('Encontrei'));
-    });
+        final orch = LocalAssistantOrchestrator(
+          clock: () => now,
+          capabilities: AssistantCapabilities.localStructuredQuoteRead(),
+          readGateway: readGateway,
+        );
+        final response = await orch.handle(
+          AssistantRequest(
+            id: 'req-orch',
+            rawText: 'Listar últimos orçamentos',
+            locale: 'pt_BR',
+            timezone: 'America/Sao_Paulo',
+            timestamp: now,
+            origin: AssistantInputOrigin.typedText,
+          ),
+        );
+        expect(response.readResult, isNotNull);
+        expect(response.readResult!.records, isNotEmpty);
+        expect(response.readPresentation, isNotNull);
+        expect(response.moduleResults, isEmpty);
+        expect(response.writeResult?.executed ?? false, isFalse);
+        expect(response.friendlyMessage, contains('Encontrei'));
+      },
+    );
 
     test('dry path sem capability não consulta ERP', () async {
       final orch = LocalAssistantOrchestrator(clock: () => now);

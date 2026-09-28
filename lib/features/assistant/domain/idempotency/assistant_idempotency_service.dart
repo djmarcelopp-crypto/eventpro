@@ -25,5 +25,7 @@ abstract class AssistantIdempotencyService {
     required String message,
   });
 
-  Future<AssistantIdempotencyRecord?> findByKey(AssistantWriteIdempotencyKey key);
+  Future<AssistantIdempotencyRecord?> findByKey(
+    AssistantWriteIdempotencyKey key,
+  );
 }

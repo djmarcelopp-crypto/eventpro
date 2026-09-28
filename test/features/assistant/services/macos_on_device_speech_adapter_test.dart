@@ -16,17 +16,17 @@ Future<void> _emitNativeEvent({
   final completer = Completer<void>();
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .handlePlatformMessage(
-    PlayLocalSpeechLimits.methodChannelName,
-    codec.encodeMethodCall(
-      MethodCall('onEvent', <String, Object?>{
-        'sessionId': sessionId,
-        'type': type,
-        'text': ?text,
-        'code': ?code,
-      }),
-    ),
-    (_) => completer.complete(),
-  );
+        PlayLocalSpeechLimits.methodChannelName,
+        codec.encodeMethodCall(
+          MethodCall('onEvent', <String, Object?>{
+            'sessionId': sessionId,
+            'type': type,
+            'text': ?text,
+            'code': ?code,
+          }),
+        ),
+        (_) => completer.complete(),
+      );
   await completer.future;
 }
 
@@ -43,26 +43,26 @@ void main() {
     calls = <MethodCall>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
-      calls.add(call);
-      switch (call.method) {
-        case 'probe':
-          return <String, Object?>{
-            'supported': true,
-            'localeId': 'pt-BR',
-            'recognizerAvailable': true,
-            'supportsOnDeviceRecognition': true,
-            'speechAuth': 'authorized',
-            'micAuth': 'authorized',
-          };
-        case 'start':
-        case 'finish':
-        case 'cancel':
-        case 'dispose':
-          return null;
-        default:
-          return null;
-      }
-    });
+          calls.add(call);
+          switch (call.method) {
+            case 'probe':
+              return <String, Object?>{
+                'supported': true,
+                'localeId': 'pt-BR',
+                'recognizerAvailable': true,
+                'supportsOnDeviceRecognition': true,
+                'speechAuth': 'authorized',
+                'micAuth': 'authorized',
+              };
+            case 'start':
+            case 'finish':
+            case 'cancel':
+            case 'dispose':
+              return null;
+            default:
+              return null;
+          }
+        });
     adapter = MacOsOnDeviceSpeechAdapter(channel: channel);
   });
 
@@ -88,11 +88,14 @@ void main() {
   test('start requires sessionId and maps platform failures', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'start') {
-        throw PlatformException(code: 'permissionDenied', message: 'denied');
-      }
-      return null;
-    });
+          if (call.method == 'start') {
+            throw PlatformException(
+              code: 'permissionDenied',
+              message: 'denied',
+            );
+          }
+          return null;
+        });
     await expectLater(
       adapter.start(sessionId: 's1'),
       throwsA(isA<PlayLocalSpeechPermissionDeniedException>()),
@@ -102,11 +105,11 @@ void main() {
   test('engineFailed maps to typed exception', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'start') {
-        throw PlatformException(code: 'engineFailed', message: 'engine');
-      }
-      return null;
-    });
+          if (call.method == 'start') {
+            throw PlatformException(code: 'engineFailed', message: 'engine');
+          }
+          return null;
+        });
     await expectLater(
       adapter.start(sessionId: 's1'),
       throwsA(isA<PlayLocalSpeechEngineException>()),

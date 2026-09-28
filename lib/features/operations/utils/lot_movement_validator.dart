@@ -4,10 +4,8 @@ import 'lot_validation_result.dart';
 
 abstract class LotMovementValidator {
   static const kindRequiredError = 'Selecione o tipo do movimento';
-  static const occurredAtRequiredError =
-      'Informe a data e hora do movimento';
-  static const occurredAtInFutureError =
-      'O movimento não pode estar no futuro';
+  static const occurredAtRequiredError = 'Informe a data e hora do movimento';
+  static const occurredAtInFutureError = 'O movimento não pode estar no futuro';
   static const vehicleRequiredWhenLotHasVehiclesError =
       'Informe o veículo que realizou o movimento';
   static const responsibleEmptyError = 'Informe o responsável pelo movimento';

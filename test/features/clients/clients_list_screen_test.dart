@@ -126,11 +126,7 @@ void main() {
   ) async {
     final now = DateTime.now();
     final clients = [
-      _client(
-        id: 'r1',
-        name: 'Recente 1',
-        createdAt: now,
-      ),
+      _client(id: 'r1', name: 'Recente 1', createdAt: now),
       _client(
         id: 'r2',
         name: 'Recente 2',
@@ -164,102 +160,100 @@ void main() {
     );
   });
 
-  testWidgets('Aniversariante com mesmo mês mas dia diferente não exibe "Hoje"', (
-    tester,
-  ) async {
-    final now = DateTime.now();
-    final otherDay = now.day == 1 ? 2 : now.day - 1;
-    final clients = [
-      _client(
-        id: 'r1',
-        name: 'Recente 1',
-        createdAt: now,
-      ),
-      _client(
-        id: 'r2',
-        name: 'Recente 2',
-        createdAt: now.subtract(const Duration(days: 1)),
-      ),
-      _client(
-        id: 'r3',
-        name: 'Recente 3',
-        createdAt: now.subtract(const Duration(days: 2)),
-      ),
-      _client(
-        id: 'a',
-        name: 'Bruno Lima',
-        createdAt: now.subtract(const Duration(days: 30)),
-        birthday: DateTime(1990, now.month, otherDay),
-      ),
-    ];
+  testWidgets(
+    'Aniversariante com mesmo mês mas dia diferente não exibe "Hoje"',
+    (tester) async {
+      final now = DateTime.now();
+      final otherDay = now.day == 1 ? 2 : now.day - 1;
+      final clients = [
+        _client(id: 'r1', name: 'Recente 1', createdAt: now),
+        _client(
+          id: 'r2',
+          name: 'Recente 2',
+          createdAt: now.subtract(const Duration(days: 1)),
+        ),
+        _client(
+          id: 'r3',
+          name: 'Recente 3',
+          createdAt: now.subtract(const Duration(days: 2)),
+        ),
+        _client(
+          id: 'a',
+          name: 'Bruno Lima',
+          createdAt: now.subtract(const Duration(days: 30)),
+          birthday: DateTime(1990, now.month, otherDay),
+        ),
+      ];
 
-    await _openClientsScreen(tester, clients: clients);
+      await _openClientsScreen(tester, clients: clients);
 
-    expect(find.text('ANIVERSARIANTES DO MÊS'), findsOneWidget);
-    expect(find.text('Bruno Lima'), findsWidgets);
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('birthday_client_a')),
-        matching: find.text('Hoje'),
-      ),
-      findsNothing,
-    );
-  });
+      expect(find.text('ANIVERSARIANTES DO MÊS'), findsOneWidget);
+      expect(find.text('Bruno Lima'), findsWidgets);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('birthday_client_a')),
+          matching: find.text('Hoje'),
+        ),
+        findsNothing,
+      );
+    },
+  );
 
-  testWidgets('Cenário do PO: aniversariante recente aparece em ANIVERSARIANTES DO MÊS', (
-    tester,
-  ) async {
-    final now = DateTime.now();
-    // Mesma composição do banco real validado pelo PO: poucos clientes,
-    // todos criados recentemente, dois com aniversário no mês atual.
-    final clients = [
-      _client(
-        id: 'testanderson',
-        name: 'TESTANDERSON',
-        createdAt: now.subtract(const Duration(hours: 2)),
-        birthday: DateTime(2012, now.month, now.day),
-      ),
-      _client(
-        id: 'teste',
-        name: 'Teste',
-        createdAt: now.subtract(const Duration(days: 1)),
-      ),
-      _client(
-        id: 'ana',
-        name: 'Ana Souza',
-        createdAt: now.subtract(const Duration(days: 2)),
-        birthday: DateTime(2000, now.month, now.day),
-      ),
-    ];
+  testWidgets(
+    'Cenário do PO: aniversariante recente aparece em ANIVERSARIANTES DO MÊS',
+    (tester) async {
+      final now = DateTime.now();
+      // Mesma composição do banco real validado pelo PO: poucos clientes,
+      // todos criados recentemente, dois com aniversário no mês atual.
+      final clients = [
+        _client(
+          id: 'testanderson',
+          name: 'TESTANDERSON',
+          createdAt: now.subtract(const Duration(hours: 2)),
+          birthday: DateTime(2012, now.month, now.day),
+        ),
+        _client(
+          id: 'teste',
+          name: 'Teste',
+          createdAt: now.subtract(const Duration(days: 1)),
+        ),
+        _client(
+          id: 'ana',
+          name: 'Ana Souza',
+          createdAt: now.subtract(const Duration(days: 2)),
+          birthday: DateTime(2000, now.month, now.day),
+        ),
+      ];
 
-    await _openClientsScreen(tester, clients: clients);
+      await _openClientsScreen(tester, clients: clients);
 
-    expect(find.text('ANIVERSARIANTES DO MÊS'), findsOneWidget);
-    expect(find.text('Nenhum aniversariante neste mês'), findsNothing);
-    // Ana Souza aparece no painel de aniversariantes (e também em recentes).
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('birthday_client_ana')),
-        matching: find.text('Ana Souza'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('birthday_client_testanderson')),
-        matching: find.text('TESTANDERSON'),
-      ),
-      findsOneWidget,
-    );
-    // Aniversário exatamente hoje exibe o badge "Hoje".
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('birthday_client_ana')),
-        matching: find.text('Hoje'),
-      ),
-      findsOneWidget,
-    );
-  });
+      expect(find.text('ANIVERSARIANTES DO MÊS'), findsOneWidget);
+      expect(find.text('Nenhum aniversariante neste mês'), findsNothing);
+      // Ana Souza aparece no painel de aniversariantes (e também em recentes).
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('birthday_client_ana')),
+          matching: find.text('Ana Souza'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('birthday_client_testanderson')),
+          matching: find.text('TESTANDERSON'),
+        ),
+        findsOneWidget,
+      );
+      // Aniversário exatamente hoje exibe o badge "Hoje".
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('birthday_client_ana')),
+          matching: find.text('Hoje'),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('Busca filtra a lista e esconde os destaques', (tester) async {
     final now = DateTime.now();

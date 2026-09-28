@@ -3,6 +3,8 @@ import 'package:eventpro/features/assistant/services/assistant_capabilities.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'play_reply_expectations.dart';
+
 void main() {
   group('FEATURE-005 Lifecycle widgets', () {
     final now = DateTime.utc(2026, 7, 23, 17);
@@ -190,7 +192,7 @@ void main() {
         ),
       );
       expect(find.textContaining('Como está meu evento?'), findsNothing);
-      expect(find.text('Fale ou digite o que precisa…'), findsOneWidget);
+      expect(find.text('Pergunte qualquer coisa'), findsOneWidget);
     });
 
     testWidgets('12 pipeline reply mentions lifecycle', (tester) async {
@@ -204,12 +206,19 @@ void main() {
       );
       await c.send('Como está meu evento?');
       await tester.pumpAndSettle();
-      expect(c.messages.last.text, contains('Lifecycle'));
-      expect(c.messages.last.text, contains('Nenhuma ação automática'));
+      // FASE CONVERSACIONAL — o assunto chega à conversa sem o nome interno do
+      // módulo ("Lifecycle — fase: …").
+      expectReplyHasSubstance(c.messages.last.text, reason: 'lifecycle');
       c.dispose();
     });
 
     testWidgets('13 lifecycle panel after send', (tester) async {
+      // FASE CONVERSACIONAL — o painel é verificado pelo widget, não pelo nome
+      // do módulo dentro da resposta. Layout largo para o painel ser montado
+      // ao lado da conversa (em largura média ele fica na aba "Painéis").
+      tester.view.physicalSize = const Size(1100, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
       final c = PlayConversationController(capabilities: caps, clock: clock);
       await tester.pumpWidget(
         MaterialApp(
@@ -221,7 +230,7 @@ void main() {
       await c.send('Existe algum bloqueio?');
       await tester.pumpAndSettle();
       expect(c.lifecycle, isNotNull);
-      expect(find.textContaining('Lifecycle'), findsWidgets);
+      expect(find.byType(PlayLifecyclePanel), findsOneWidget);
       c.dispose();
     });
 
@@ -324,7 +333,7 @@ void main() {
             c.lifecycle!.nextAction != null,
         isTrue,
       );
-      expect(c.messages.last.text, contains('Nenhuma ação automática'));
+      expectConversationalReply(c.messages.last.text);
       c.dispose();
     });
   });

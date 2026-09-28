@@ -10,9 +10,8 @@ import '../utils/assistant_text_normalizer.dart';
 
 /// Test/fixture team search. Public path closed unless capabilities opt-in.
 class InMemoryTeamGateway implements TeamGateway {
-  InMemoryTeamGateway({
-    List<InMemoryTeamRecord> seed = const [],
-  }) : _members = List.unmodifiable(seed);
+  InMemoryTeamGateway({List<InMemoryTeamRecord> seed = const []})
+    : _members = List.unmodifiable(seed);
 
   final List<InMemoryTeamRecord> _members;
 
@@ -25,16 +24,18 @@ class InMemoryTeamGateway implements TeamGateway {
       final normalized = AssistantTextNormalizer.fold(
         AssistantTextNormalizer.normalize(query),
       );
-      final matches = _members.where((member) {
-        final name = AssistantTextNormalizer.fold(
-          AssistantTextNormalizer.normalize(member.displayName),
-        );
-        final role = AssistantTextNormalizer.fold(
-          AssistantTextNormalizer.normalize(member.role),
-        );
-        return normalized.isNotEmpty &&
-            (name.contains(normalized) || role.contains(normalized));
-      }).toList(growable: false);
+      final matches = _members
+          .where((member) {
+            final name = AssistantTextNormalizer.fold(
+              AssistantTextNormalizer.normalize(member.displayName),
+            );
+            final role = AssistantTextNormalizer.fold(
+              AssistantTextNormalizer.normalize(member.role),
+            );
+            return normalized.isNotEmpty &&
+                (name.contains(normalized) || role.contains(normalized));
+          })
+          .toList(growable: false);
 
       return AssistantModuleResponse(
         requestId: request.requestId,
@@ -53,8 +54,7 @@ class InMemoryTeamGateway implements TeamGateway {
               ? 'Nenhum membro de equipe simulado correspondente'
               : '${matches.length} membro(s) encontrado(s)',
           metadata: {
-            'names':
-                matches.map((m) => m.displayName).toList(growable: false),
+            'names': matches.map((m) => m.displayName).toList(growable: false),
           },
         ),
       );

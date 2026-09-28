@@ -47,34 +47,37 @@ void main() {
       }
     });
 
-    test('CRUD persists all fields and orders alphabetically by name', () async {
-      final zebra = buildCategory(id: 'cat-z', name: 'Zeladoria');
-      final audio = buildCategory(
-        id: 'cat-a',
-        name: 'Áudio',
-        description: 'Som',
-      );
+    test(
+      'CRUD persists all fields and orders alphabetically by name',
+      () async {
+        final zebra = buildCategory(id: 'cat-z', name: 'Zeladoria');
+        final audio = buildCategory(
+          id: 'cat-a',
+          name: 'Áudio',
+          description: 'Som',
+        );
 
-      await repository.insert(zebra);
-      await repository.insert(audio);
+        await repository.insert(zebra);
+        await repository.insert(audio);
 
-      final listed = await repository.listAll();
-      expect(listed.map((category) => category.name).toList(), [
-        'Zeladoria',
-        'Áudio',
-      ]);
+        final listed = await repository.listAll();
+        expect(listed.map((category) => category.name).toList(), [
+          'Zeladoria',
+          'Áudio',
+        ]);
 
-      final loaded = await repository.findById('cat-a');
-      expect(loaded?.description, 'Som');
+        final loaded = await repository.findById('cat-a');
+        expect(loaded?.description, 'Som');
 
-      final updated = audio.copyWith(name: 'Áudio Pro');
-      await repository.update(updated);
-      expect((await repository.findById('cat-a'))?.name, 'Áudio Pro');
+        final updated = audio.copyWith(name: 'Áudio Pro');
+        await repository.update(updated);
+        expect((await repository.findById('cat-a'))?.name, 'Áudio Pro');
 
-      await repository.delete('cat-a');
-      expect(await repository.findById('cat-a'), isNull);
-      expect((await repository.listAll()).single.id, 'cat-z');
-    });
+        await repository.delete('cat-a');
+        expect(await repository.findById('cat-a'), isNull);
+        expect((await repository.listAll()).single.id, 'cat-z');
+      },
+    );
 
     test('update and delete throw when category does not exist', () async {
       final missing = buildCategory(id: 'missing', name: 'Fantasma');

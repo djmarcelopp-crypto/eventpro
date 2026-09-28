@@ -32,10 +32,10 @@ class AssistantSpeaker {
   final AssistantAudioConfidence confidence;
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id.toDeterministicMap(),
-        'label': label,
-        'confidence': confidence.name,
-      };
+    'id': id.toDeterministicMap(),
+    'label': label,
+    'confidence': confidence.name,
+  };
 }
 
 class AssistantTranscriptLanguage {
@@ -48,9 +48,9 @@ class AssistantTranscriptLanguage {
   final AssistantAudioConfidence confidence;
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code,
-        'confidence': confidence.name,
-      };
+    'code': code,
+    'confidence': confidence.name,
+  };
 }
 
 class AssistantTranscriptWord {
@@ -67,11 +67,11 @@ class AssistantTranscriptWord {
   final double? confidence;
 
   Map<String, Object?> toDeterministicMap() => {
-        'text': text,
-        'startMs': startMs,
-        'endMs': endMs,
-        'confidence': confidence,
-      };
+    'text': text,
+    'startMs': startMs,
+    'endMs': endMs,
+    'confidence': confidence,
+  };
 }
 
 class AssistantTranscriptSegment {
@@ -92,13 +92,13 @@ class AssistantTranscriptSegment {
   final List<AssistantTranscriptWord> words;
 
   Map<String, Object?> toDeterministicMap() => {
-        'text': text,
-        'startMs': startMs,
-        'endMs': endMs,
-        'speakerId': speakerId?.value,
-        'confidence': confidence.name,
-        'words': words.map((w) => w.toDeterministicMap()).toList(),
-      };
+    'text': text,
+    'startMs': startMs,
+    'endMs': endMs,
+    'speakerId': speakerId?.value,
+    'confidence': confidence.name,
+    'words': words.map((w) => w.toDeterministicMap()).toList(),
+  };
 }
 
 class AssistantTranscriptMetadata {
@@ -117,12 +117,12 @@ class AssistantTranscriptMetadata {
   final int segmentCount;
 
   Map<String, Object?> toDeterministicMap() => {
-        'correlationId': correlationId,
-        'language': language,
-        'engineId': engineId,
-        'wordCount': wordCount,
-        'segmentCount': segmentCount,
-      };
+    'correlationId': correlationId,
+    'language': language,
+    'engineId': engineId,
+    'wordCount': wordCount,
+    'segmentCount': segmentCount,
+  };
 }
 
 class AssistantTranscriptionRequest {
@@ -141,12 +141,12 @@ class AssistantTranscriptionRequest {
   final String? correlationId;
 
   Map<String, Object?> toDeterministicMap() => {
-        'referenceUri': referenceUri,
-        'fileName': fileName,
-        'mimeType': mimeType,
-        'languageHint': languageHint,
-        'correlationId': correlationId,
-      };
+    'referenceUri': referenceUri,
+    'fileName': fileName,
+    'mimeType': mimeType,
+    'languageHint': languageHint,
+    'correlationId': correlationId,
+  };
 }
 
 class AssistantTranscriptionResult {
@@ -169,11 +169,11 @@ class AssistantTranscriptionResult {
   static const empty = AssistantTranscriptionResult(fullText: '');
 
   Map<String, Object?> toDeterministicMap() => {
-        'fullText': fullText,
-        'segments': segments.map((s) => s.toDeterministicMap()).toList(),
-        'speakers': speakers.map((s) => s.toDeterministicMap()).toList(),
-        'language': language?.toDeterministicMap(),
-        'confidence': confidence.name,
-        'metadata': metadata.toDeterministicMap(),
-      };
+    'fullText': fullText,
+    'segments': segments.map((s) => s.toDeterministicMap()).toList(),
+    'speakers': speakers.map((s) => s.toDeterministicMap()).toList(),
+    'language': language?.toDeterministicMap(),
+    'confidence': confidence.name,
+    'metadata': metadata.toDeterministicMap(),
+  };
 }

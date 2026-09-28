@@ -115,21 +115,21 @@ class AssistantWriteResult {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        requestId,
-        operation,
-        target,
-        capability,
-        accepted,
-        executed,
-        mutatedErp,
-        summary,
-        rejectionReason,
-        draftId,
-        draftNumber,
-        resultingState,
-        idempotencyStatus,
-        failure,
-        Object.hash(rollbackAttempted, rollbackSucceeded),
-      );
+    id,
+    requestId,
+    operation,
+    target,
+    capability,
+    accepted,
+    executed,
+    mutatedErp,
+    summary,
+    rejectionReason,
+    draftId,
+    draftNumber,
+    resultingState,
+    idempotencyStatus,
+    failure,
+    Object.hash(rollbackAttempted, rollbackSucceeded),
+  );
 }

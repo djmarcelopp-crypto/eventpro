@@ -12,8 +12,7 @@ abstract final class PlayLocalSpeechLimits {
       'Permissão de microfone ou Speech Recognition negada.';
   static const String onDeviceUnavailablePt =
       'Reconhecimento de fala local indisponível neste Mac.';
-  static const String noSpeechDetectedPt =
-      'Nenhuma fala foi detectada. Tente novamente.';
+  static const String noSpeechDetectedPt = 'Nenhuma fala detectada.';
   static const String timedOutPt =
       'O reconhecimento demorou demais. Tente novamente.';
   static const String engineFailedPt =

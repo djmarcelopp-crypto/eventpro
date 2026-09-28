@@ -11,6 +11,7 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_page_header.dart';
 import '../../core/widgets/app_section_header.dart';
 import '../../core/widgets/feedback/app_loading_state.dart';
+import '../../core/widgets/feedback/app_snackbar.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/secondary_button.dart';
 import '../catalog/utils/catalog_price_formatter.dart';
@@ -47,7 +48,8 @@ class NewOperationalLotScreen extends ConsumerStatefulWidget {
       _NewOperationalLotScreenState();
 }
 
-class _NewOperationalLotScreenState extends ConsumerState<NewOperationalLotScreen> {
+class _NewOperationalLotScreenState
+    extends ConsumerState<NewOperationalLotScreen> {
   String? _selectedQuoteId;
   bool _creating = false;
 
@@ -62,9 +64,11 @@ class _NewOperationalLotScreenState extends ConsumerState<NewOperationalLotScree
     return Scaffold(
       appBar: AppPageHeader(title: 'Novo Lote Operacional'),
       body: _selectedQuoteId == null
-          ? _QuoteSelectionView(onSelected: (quote) {
-              setState(() => _selectedQuoteId = quote.id);
-            })
+          ? _QuoteSelectionView(
+              onSelected: (quote) {
+                setState(() => _selectedQuoteId = quote.id);
+              },
+            )
           : _ConfirmView(
               quoteId: _selectedQuoteId!,
               creating: _creating,
@@ -107,15 +111,7 @@ class _NewOperationalLotScreenState extends ConsumerState<NewOperationalLotScree
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          message,
-          style: const TextStyle(color: AppColors.white),
-        ),
-        backgroundColor: AppColors.error,
-      ),
-    );
+    AppSnackbar.error(message);
   }
 }
 
@@ -210,10 +206,7 @@ class _QuoteRow extends StatelessWidget {
     final date = quote.eventSnapshot.date == null
         ? null
         : BrazilianDateFormat.format(quote.eventSnapshot.date!);
-    final parts = <String>[
-      ?date,
-      ?quote.eventSnapshot.venueName,
-    ];
+    final parts = <String>[?date, ?quote.eventSnapshot.venueName];
 
     return Material(
       color: Colors.transparent,
@@ -262,10 +255,7 @@ class _QuoteRow extends StatelessWidget {
                     ],
                     const SizedBox(height: 2),
                     Text(
-                      [
-                        quote.clientSnapshot.displayName,
-                        ...parts,
-                      ].join(' • '),
+                      [quote.clientSnapshot.displayName, ...parts].join(' • '),
                       style: AppTextStyles.caption.copyWith(
                         color: AppColors.secondaryText,
                         fontSize: 11,
@@ -457,10 +447,7 @@ class _EventCard extends StatelessWidget {
           const AppSectionHeader(title: 'Evento'),
           const SizedBox(height: 12),
           if (quote.eventSnapshot.name != null)
-            Text(
-              quote.eventSnapshot.name!,
-              style: AppTextStyles.titleMedium,
-            ),
+            Text(quote.eventSnapshot.name!, style: AppTextStyles.titleMedium),
           const SizedBox(height: 4),
           Text(
             [
@@ -632,10 +619,7 @@ class _VehiclesCard extends StatelessWidget {
           const AppSectionHeader(title: 'Veículos'),
           const SizedBox(height: 12),
           if (items.isEmpty)
-            const Text(
-              'Nenhum veículo previsto.',
-              style: AppTextStyles.caption,
-            )
+            const Text('Nenhum veículo previsto.', style: AppTextStyles.caption)
           else
             for (var i = 0; i < items.length; i++) ...[
               if (i > 0) const Divider(height: 16, color: AppColors.border),

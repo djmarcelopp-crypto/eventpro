@@ -20,12 +20,7 @@ enum AssistantAudioCapability {
 }
 
 /// Confidence band for audio facts (not business decisions).
-enum AssistantAudioConfidence {
-  high,
-  medium,
-  low,
-  unknown,
-}
+enum AssistantAudioConfidence { high, medium, low, unknown }
 
 /// Standardized voice/audio error codes (AI-027 CP-12).
 enum AssistantAudioErrorCode {

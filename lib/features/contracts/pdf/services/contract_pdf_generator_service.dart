@@ -1,13 +1,16 @@
 import 'dart:typed_data';
 
 import 'package:eventpro/features/contracts/data/repositories/contract_clause_repository.dart';
+import 'package:eventpro/features/contracts/data/repositories/contract_event_snapshot_repository.dart';
 import 'package:eventpro/features/contracts/models/contract.dart';
+import 'package:eventpro/features/contracts/models/contract_event_snapshot.dart';
 import 'package:eventpro/features/contracts/models/contract_status.dart';
 import 'package:eventpro/features/quotes/data/services/quote_company_logo_storage_service.dart';
 import 'package:eventpro/features/quotes/data/repositories/quote_repository.dart';
 import 'package:eventpro/features/quotes/models/quote.dart';
 import 'package:eventpro/features/settings/data/repositories/company_profile_repository.dart';
 import 'package:eventpro/features/settings/models/company_profile.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../models/contract_pdf_ready_data.dart';
 import '../services/contract_pdf_document_builder.dart';
@@ -20,6 +23,7 @@ class ContractPdfGenerationResult {
   const ContractPdfGenerationResult._({
     this.bytes,
     this.errorMessage,
+    this.snapshotMissing = false,
   });
 
   factory ContractPdfGenerationResult.success(Uint8List bytes) {
@@ -30,17 +34,73 @@ class ContractPdfGenerationResult {
     return ContractPdfGenerationResult._(errorMessage: message);
   }
 
+  /// Mensagem amigável padrão quando a geração falha por motivo não
+  /// identificável especificamente.
+  static const genericFailureMessage =
+      'Não foi possível gerar o PDF do contrato.';
+
+  /// O contrato não possui a fotografia congelada do evento
+  /// ([ContractEventSnapshot]) — o documento não pode ser reconstruído a
+  /// partir do orçamento vivo sem violar o isolamento histórico.
+  ///
+  /// Preserva [errorMessage] (a falha continua observável para o usuário) e
+  /// marca [snapshotMissing] para que a UI explique a causa específica.
+  factory ContractPdfGenerationResult.missingSnapshot() =>
+      const ContractPdfGenerationResult._(
+        errorMessage: genericFailureMessage,
+        snapshotMissing: true,
+      );
+
   final Uint8List? bytes;
   final String? errorMessage;
+
+  /// `true` quando a falha é ausência de [ContractEventSnapshot].
+  final bool snapshotMissing;
 
   bool get isSuccess => bytes != null;
 }
 
-/// Gera o PDF do contrato a partir dos DADOS REAIS do EventPRO.
+/// Registra a falha real que impediu a geração do PDF do contrato.
+///
+/// Injetável para permitir que os testes verifiquem que o erro real é
+/// registrado, e não apenas engolido.
+typedef ContractPdfErrorLogger =
+    void Function(Object error, StackTrace stackTrace);
+
+/// Registro padrão: imprime o erro real e o stack trace no console.
+void _logContractPdfError(Object error, StackTrace stackTrace) {
+  debugPrint(
+    '[ContractPdfGeneratorService] Falha ao gerar o PDF do contrato: '
+    '$error\n$stackTrace',
+  );
+}
+
+/// Erro levantado quando um contrato não possui a fotografia congelada do
+/// evento (`ContractEventSnapshot`).
+///
+/// Não é mascarado: propaga pelo `catch` do [ContractPdfGeneratorService.generate],
+/// que registra a causa real via [ContractPdfErrorLogger] e devolve a mensagem
+/// amigável ao usuário. Existe separadamente para que o motivo apareça
+/// identificado no log, em vez de virar um PDF silenciosamente incompleto.
+class ContractEventSnapshotMissingException implements Exception {
+  const ContractEventSnapshotMissingException(this.contractId);
+
+  final String contractId;
+
+  @override
+  String toString() =>
+      'ContractEventSnapshot ausente para o contrato $contractId. '
+      'O contrato foi gravado sem a fotografia do evento.';
+}
+
+/// Gera o PDF do contrato a partir dos DADOS REAIS do OPPERAI.
 ///
 /// Independente dos 4 modelos de PDF de orçamento. Dados de origem:
 /// - [Contract] + cláusulas persistentes ([ContractClauseRepository]);
-/// - [Quote] vinculado (snapshots de cliente/evento/empresa, itens, valor);
+/// - [ContractEventSnapshot] congelado na criação do contrato — os DADOS DO
+///   EVENTO vêm exclusivamente daqui, nunca do orçamento vivo;
+/// - [Quote] vinculado (apenas dados comerciais: itens, valor, condições de
+///   pagamento, número e revisão);
 /// - [CompanyProfile] das configurações quando o orçamento não possui
 ///   snapshot de empresa.
 class ContractPdfGeneratorService {
@@ -49,18 +109,24 @@ class ContractPdfGeneratorService {
     required ContractClauseRepository clauseRepository,
     required CompanyProfileRepository companyProfileRepository,
     required QuoteCompanyLogoStorageService logoStorage,
+    required ContractEventSnapshotRepository eventSnapshotRepository,
     ContractPdfFontLoaderDelegate? fontLoader,
-  })  : _quoteRepository = quoteRepository,
-        _clauseRepository = clauseRepository,
-        _companyProfileRepository = companyProfileRepository,
-        _logoStorage = logoStorage,
-        _fontLoader = fontLoader ?? _assetFontLoader;
+    ContractPdfErrorLogger? errorLogger,
+  }) : _quoteRepository = quoteRepository,
+       _clauseRepository = clauseRepository,
+       _companyProfileRepository = companyProfileRepository,
+       _logoStorage = logoStorage,
+       _eventSnapshotRepository = eventSnapshotRepository,
+       _fontLoader = fontLoader ?? _assetFontLoader,
+       _errorLogger = errorLogger ?? _logContractPdfError;
 
   final QuoteRepository _quoteRepository;
   final ContractClauseRepository _clauseRepository;
   final CompanyProfileRepository _companyProfileRepository;
   final QuoteCompanyLogoStorageService _logoStorage;
+  final ContractEventSnapshotRepository _eventSnapshotRepository;
   final ContractPdfFontLoaderDelegate _fontLoader;
+  final ContractPdfErrorLogger _errorLogger;
 
   static Future<ContractPdfFonts> _assetFontLoader() =>
       ContractPdfFontLoader.loadFromAssets();
@@ -72,18 +138,29 @@ class ContractPdfGeneratorService {
     try {
       final quote = await _quoteRepository.findById(contract.quoteId);
       final clauses = await _clauseRepository.listByContractId(contract.id);
+
+      // DADOS DO EVENTO: exclusivamente a fotografia congelada do contrato.
+      // O orçamento vivo NÃO é consultado para nenhum dado de evento — assim o
+      // PDF de um contrato já criado não muda se o orçamento for revisado.
+      final eventSnapshot = await _eventSnapshotRepository.findByContractId(
+        contract.id,
+      );
+      if (eventSnapshot == null) {
+        throw ContractEventSnapshotMissingException(contract.id);
+      }
+
       final company = quote?.companySnapshot != null
           ? _companyFromSnapshot(quote!)
           : await _companyFromProfile();
 
       final companyLogo = await ContractPdfLogoLoader.load(
         storage: _logoStorage,
-        logoReference: quote?.companySnapshot?.logoReference ??
-            company.logoReference,
+        logoReference:
+            quote?.companySnapshot?.logoReference ?? company.logoReference,
       );
 
       final clientParty = _clientFromQuote(quote);
-      final eventData = _eventFromQuote(quote);
+      final eventData = _eventFromSnapshot(eventSnapshot);
       final services = _servicesFromQuote(quote);
       final paymentTerms = quote?.paymentTerms;
 
@@ -119,26 +196,35 @@ class ContractPdfGeneratorService {
       final builder = ContractPdfDocumentBuilder(fonts: fonts, data: data);
       final bytes = await builder.save();
       return ContractPdfGenerationResult.success(bytes);
-    } catch (_) {
+    } on ContractEventSnapshotMissingException catch (error, stackTrace) {
+      // Causa específica e acionável: o contrato foi gravado sem a fotografia
+      // do evento, então o documento histórico não pode ser reconstruído.
+      _errorLogger(error, stackTrace);
+      return ContractPdfGenerationResult.missingSnapshot();
+    } catch (error, stackTrace) {
+      // O erro real é registrado para diagnóstico; o usuário recebe apenas a
+      // mensagem amigável.
+      _errorLogger(error, stackTrace);
       return ContractPdfGenerationResult.failure(
-        'Não foi possível gerar o PDF do contrato.',
+        ContractPdfGenerationResult.genericFailureMessage,
       );
     }
   }
 
   _CompanySource _companyFromSnapshot(Quote quote) {
     final snapshot = quote.companySnapshot!;
-    final addressParts = <String?>[
-      snapshot.address.street,
-      snapshot.address.number,
-      snapshot.address.neighborhood,
-      snapshot.address.city,
-      snapshot.address.state,
-    ]
-        .whereType<String>()
-        .map((part) => part.trim())
-        .where((part) => part.isNotEmpty)
-        .join(', ');
+    final addressParts =
+        <String?>[
+              snapshot.address.street,
+              snapshot.address.number,
+              snapshot.address.neighborhood,
+              snapshot.address.city,
+              snapshot.address.state,
+            ]
+            .whereType<String>()
+            .map((part) => part.trim())
+            .where((part) => part.isNotEmpty)
+            .join(', ');
 
     final contactParts = <String>[
       if (snapshot.contact.whatsAppDigits != null)
@@ -156,8 +242,7 @@ class ContractPdfGeneratorService {
         document: snapshot.identification.cnpjDigits,
         address: addressParts.isEmpty ? null : addressParts,
         contact: contactParts.isEmpty ? null : contactParts.join(' • '),
-        legalRepresentative:
-            snapshot.legalRepresentative?.fullName?.trim(),
+        legalRepresentative: snapshot.legalRepresentative?.fullName?.trim(),
         legalRepresentativeRole: snapshot.legalRepresentative?.role?.trim(),
       ),
       logoReference: snapshot.logoReference,
@@ -171,21 +256,21 @@ class ContractPdfGeneratorService {
         party: const ContractPdfParty(displayName: 'Contratada'),
       );
     }
-    final addressParts = <String?>[
-      profile.address.street,
-      profile.address.number,
-      profile.address.neighborhood,
-      profile.address.city,
-      profile.address.state,
-    ]
-        .whereType<String>()
-        .map((part) => part.trim())
-        .where((part) => part.isNotEmpty)
-        .join(', ');
+    final addressParts =
+        <String?>[
+              profile.address.street,
+              profile.address.number,
+              profile.address.neighborhood,
+              profile.address.city,
+              profile.address.state,
+            ]
+            .whereType<String>()
+            .map((part) => part.trim())
+            .where((part) => part.isNotEmpty)
+            .join(', ');
 
     final contactParts = <String>[
-      if (profile.whatsAppDigits != null)
-        'WhatsApp ${profile.whatsAppDigits}',
+      if (profile.whatsAppDigits != null) 'WhatsApp ${profile.whatsAppDigits}',
       if (profile.phoneDigits != null) 'Tel. ${profile.phoneDigits}',
       if (profile.email != null) profile.email!,
       if (profile.website != null) profile.website!,
@@ -224,18 +309,22 @@ class ContractPdfGeneratorService {
     );
   }
 
-  ContractPdfEventData _eventFromQuote(Quote? quote) {
-    final event = quote?.eventSnapshot;
-    if (event == null) return const ContractPdfEventData();
+  /// DADOS DO EVENTO a partir da fotografia congelada do contrato.
+  ///
+  /// Fonte única: [ContractEventSnapshot]. Nenhum campo é lido do
+  /// `QuoteEventSnapshot` vivo — é isso que garante o isolamento histórico do
+  /// contrato após uma revisão de dados do evento no orçamento.
+  ContractPdfEventData _eventFromSnapshot(ContractEventSnapshot snapshot) {
     return ContractPdfEventData(
-      name: event.name,
-      type: event.type,
-      date: event.date,
-      startTime: event.startTime,
-      endTime: event.endTime,
-      venueName: event.venueName,
-      addressSummary: event.addressSummary,
-      guestCount: event.guestCount,
+      name: snapshot.name,
+      type: snapshot.type,
+      date: snapshot.date,
+      startTime: snapshot.startTime,
+      endTime: snapshot.endTime,
+      venueName: snapshot.venueName,
+      addressSummary: snapshot.addressSummary,
+      guestCount: snapshot.guestCount,
+      honoreeName: snapshot.honoreeName,
     );
   }
 
@@ -268,10 +357,7 @@ class ContractPdfGeneratorService {
 typedef ContractPdfFontLoaderDelegate = Future<ContractPdfFonts> Function();
 
 class _CompanySource {
-  const _CompanySource({
-    required this.party,
-    this.logoReference,
-  });
+  const _CompanySource({required this.party, this.logoReference});
 
   final ContractPdfParty party;
   final String? logoReference;

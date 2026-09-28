@@ -40,9 +40,7 @@ class AssistantEventDraft {
   final Map<String, AssistantProvenance> fieldProvenance;
 
   bool get hasEssentialGaps =>
-      date == null ||
-      startTime == null ||
-      (city == null && venue == null);
+      date == null || startTime == null || (city == null && venue == null);
 
   AssistantEventDraft copyWith({
     String? eventType,
@@ -107,20 +105,20 @@ class AssistantEventDraft {
 
   @override
   int get hashCode => Object.hash(
-        eventType,
-        eventName,
-        clientName,
-        date,
-        startTime,
-        endTime,
-        city,
-        venue,
-        guestCount,
-        notes,
-        confidence,
-        sourceText,
-        Object.hashAll(fieldProvenance.entries),
-      );
+    eventType,
+    eventName,
+    clientName,
+    date,
+    startTime,
+    endTime,
+    city,
+    venue,
+    guestCount,
+    notes,
+    confidence,
+    sourceText,
+    Object.hashAll(fieldProvenance.entries),
+  );
 
   static bool _mapEquals(
     Map<String, AssistantProvenance> a,

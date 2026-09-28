@@ -142,31 +142,34 @@ void main() {
       expect(summary.profitCents, -40000);
     });
 
-    test('ignores entries linked to a different quote (no cross-event leakage)', () {
-      final entries = [
-        buildEntry(
-          id: 'own',
-          kind: FinancialFlowKind.income,
-          amountCents: 100000,
-          quoteId: 'quote-1',
-        ),
-        buildEntry(
-          id: 'other-event',
-          kind: FinancialFlowKind.income,
-          amountCents: 999999,
-          quoteId: 'quote-2',
-        ),
-      ];
+    test(
+      'ignores entries linked to a different quote (no cross-event leakage)',
+      () {
+        final entries = [
+          buildEntry(
+            id: 'own',
+            kind: FinancialFlowKind.income,
+            amountCents: 100000,
+            quoteId: 'quote-1',
+          ),
+          buildEntry(
+            id: 'other-event',
+            kind: FinancialFlowKind.income,
+            amountCents: 999999,
+            quoteId: 'quote-2',
+          ),
+        ];
 
-      final summary = FinancialEventSummaryCalculator.calculate(
-        'quote-1',
-        entries,
-      );
+        final summary = FinancialEventSummaryCalculator.calculate(
+          'quote-1',
+          entries,
+        );
 
-      expect(summary.entries, hasLength(1));
-      expect(summary.entries.single.id, 'own');
-      expect(summary.totalIncomeCents, 100000);
-    });
+        expect(summary.entries, hasLength(1));
+        expect(summary.entries.single.id, 'own');
+        expect(summary.totalIncomeCents, 100000);
+      },
+    );
 
     test('ignores entries with no event association (quoteId == null)', () {
       final entries = [

@@ -7,10 +7,7 @@ import '../models/assistant_provenance.dart';
 import '../utils/assistant_text_normalizer.dart';
 
 class TimeExtraction {
-  const TimeExtraction({
-    required this.entities,
-    this.issues = const [],
-  });
+  const TimeExtraction({required this.entities, this.issues = const []});
 
   final List<AssistantEntity> entities;
   final List<AssistantParseIssue> issues;

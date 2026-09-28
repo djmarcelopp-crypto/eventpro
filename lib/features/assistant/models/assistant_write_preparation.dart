@@ -38,13 +38,13 @@ class AssistantWritePreparation {
 
   @override
   int get hashCode => Object.hash(
-        writeResult,
-        writeValidation,
-        writeAuthorization,
-        Object.hashAll(writeWarnings),
-        context,
-        writeAudit,
-      );
+    writeResult,
+    writeValidation,
+    writeAuthorization,
+    Object.hashAll(writeWarnings),
+    context,
+    writeAudit,
+  );
 
   static bool _listEquals(List<String> a, List<String> b) {
     if (identical(a, b)) return true;

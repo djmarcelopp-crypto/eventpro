@@ -1,7 +1,7 @@
-# Assistente EventPRO — Business Workflow Integration (AI-017)
+# Assistente OPPERAI — Business Workflow Integration (AI-017)
 
 Conecta o Workflow Engine (AI-016) aos primeiros serviços de negócio
-do EventPRO **sem** embutir regras de domínio no motor de workflow.
+do OPPERAI **sem** embutir regras de domínio no motor de workflow.
 
 ## Fluxo
 

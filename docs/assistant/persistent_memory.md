@@ -1,4 +1,4 @@
-# Assistente EventPRO — Persistent Memory Engine (AI-024)
+# Assistente OPPERAI — Persistent Memory Engine (AI-024)
 
 Camada de **memória operacional** do Assistente.
 
@@ -7,7 +7,7 @@ Camada de **memória operacional** do Assistente.
 > Não usa LLM, embeddings, banco vetorial, HTTP, Drift ou SQLite.
 > Não altera `schemaVersion`.
 
-Armazena conhecimento operacional estruturado do EventPRO para o próprio
+Armazena conhecimento operacional estruturado do OPPERAI para o próprio
 Assistente (último cliente, orçamento, decisão, workflow, etc.).
 
 ## Arquitetura

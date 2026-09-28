@@ -95,9 +95,12 @@ void main() {
 
     test('nenhuma chamada quando target/operação inválidos', () async {
       final before = (await repository.listAll()).length;
-      final event = await adapter.execute(tx(target: AssistantWriteTarget.event));
-      final update =
-          await adapter.execute(tx(operation: AssistantWriteOperation.update));
+      final event = await adapter.execute(
+        tx(target: AssistantWriteTarget.event),
+      );
+      final update = await adapter.execute(
+        tx(operation: AssistantWriteOperation.update),
+      );
       expect(event.executed, isFalse);
       expect(update.executed, isFalse);
       expect((await repository.listAll()).length, before);
@@ -108,7 +111,10 @@ void main() {
       final first = await adapter.execute(tx());
       final second = await adapter.execute(tx());
       expect(first.draftId, second.draftId);
-      expect(second.idempotencyStatus, AssistantWriteIdempotencyStatus.replayed);
+      expect(
+        second.idempotencyStatus,
+        AssistantWriteIdempotencyStatus.replayed,
+      );
       expect(second.mutatedErp, isFalse);
       expect((await repository.listAll()).length, 1);
     });

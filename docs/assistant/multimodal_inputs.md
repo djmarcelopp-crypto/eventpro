@@ -1,4 +1,4 @@
-# Assistente EventPRO — Multimodal Input Engine (AI-020)
+# Assistente OPPERAI — Multimodal Input Engine (AI-020)
 
 Camada arquitetural para receber e normalizar entradas do Assistente
 provenientes de **texto**, **imagem**, **áudio** e **documento**.

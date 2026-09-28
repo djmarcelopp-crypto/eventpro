@@ -9,6 +9,7 @@ class InvoiceListSummary {
     required this.issued,
     required this.paid,
     required this.cancelled,
+    required this.reversed,
     required this.totalBilledCents,
     required this.totalPaidCents,
     required this.totalPendingCents,
@@ -19,6 +20,7 @@ class InvoiceListSummary {
     var issued = 0;
     var paid = 0;
     var cancelled = 0;
+    var reversed = 0;
     var totalBilledCents = 0;
     var totalPaidCents = 0;
     var totalPendingCents = 0;
@@ -38,6 +40,9 @@ class InvoiceListSummary {
           totalPaidCents += invoice.totalCents;
         case InvoiceStatus.cancelled:
           cancelled++;
+        case InvoiceStatus.reversed:
+          // Estornada: sem efeito financeiro ativo — sai de faturado e pago.
+          reversed++;
       }
     }
 
@@ -47,6 +52,7 @@ class InvoiceListSummary {
       issued: issued,
       paid: paid,
       cancelled: cancelled,
+      reversed: reversed,
       totalBilledCents: totalBilledCents,
       totalPaidCents: totalPaidCents,
       totalPendingCents: totalPendingCents,
@@ -59,6 +65,7 @@ class InvoiceListSummary {
     issued: 0,
     paid: 0,
     cancelled: 0,
+    reversed: 0,
     totalBilledCents: 0,
     totalPaidCents: 0,
     totalPendingCents: 0,
@@ -69,6 +76,7 @@ class InvoiceListSummary {
   final int issued;
   final int paid;
   final int cancelled;
+  final int reversed;
   final int totalBilledCents;
   final int totalPaidCents;
   final int totalPendingCents;

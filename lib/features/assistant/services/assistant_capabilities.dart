@@ -40,6 +40,9 @@ class AssistantCapabilities {
     this.canExecuteSearchInventory = false,
     this.canExecuteSearchTeam = false,
     this.canExecuteStructuredQuoteRead = false,
+    this.canExecuteStructuredClientRead = false,
+    this.canExecuteStructuredAgendaRead = false,
+    this.canExecuteStructuredEquipmentRead = false,
     this.canExecuteQuoteInsights = false,
     this.canExecuteSmartActions = false,
     this.canExecuteSafeConfirmation = false,
@@ -72,6 +75,11 @@ class AssistantCapabilities {
     this.canEventBrain = false,
     this.canPlayOrchestrator = false,
     this.canPlayOrchestratorDebug = false,
+    this.canPlayDateResolution = false,
+    this.canPlayQueryPlanner = false,
+    this.canPlayQueryPlannerDebug = false,
+    this.canPlaySynthesis = false,
+    this.canPlaySynthesisDebug = false,
     this.canContextMemory = false,
     this.canContextMemoryDebug = false,
     this.canExecutiveTimeline = false,
@@ -104,6 +112,11 @@ class AssistantCapabilities {
     this.canPlayModelOutputIntegrityDebug = false,
     this.canPlayLocalPhotoAttach = false,
     this.canPlayLocalSpeechInput = false,
+    this.canPlayModelContext = false,
+    this.canPlayModelContextDebug = false,
+    this.canPlayOperationalConversationMemory = false,
+    this.canPlayDiagnosticSurfaces = false,
+    this.canPlayConversationalBase = false,
   });
 
   /// Trust/environment level. ERP mode is reserved for a future approved adapter.
@@ -137,6 +150,9 @@ class AssistantCapabilities {
   final bool canExecuteSearchInventory;
   final bool canExecuteSearchTeam;
   final bool canExecuteStructuredQuoteRead;
+  final bool canExecuteStructuredClientRead;
+  final bool canExecuteStructuredAgendaRead;
+  final bool canExecuteStructuredEquipmentRead;
   final bool canExecuteQuoteInsights;
   final bool canExecuteSmartActions;
   final bool canExecuteSafeConfirmation;
@@ -213,6 +229,22 @@ class AssistantCapabilities {
 
   /// PLAY Orchestrator debug panel.
   final bool canPlayOrchestratorDebug;
+
+  /// PLAY date resolution (AI Orchestrator C1) — resolves date windows from
+  /// natural language input into concrete `dateFrom`/`dateTo` fields.
+  final bool canPlayDateResolution;
+
+  /// PLAY Query Planner (AI Orchestrator C3) — deterministic read planning.
+  final bool canPlayQueryPlanner;
+
+  /// PLAY Query Planner debug panel.
+  final bool canPlayQueryPlannerDebug;
+
+  /// PLAY Synthesis (AI Orchestrator C4) — natural, evidence-based reply.
+  final bool canPlaySynthesis;
+
+  /// PLAY Synthesis debug panel.
+  final bool canPlaySynthesisDebug;
 
   /// Context Memory (FEATURE-011).
   final bool canContextMemory;
@@ -309,6 +341,44 @@ class AssistantCapabilities {
 
   /// RC-MM-VOICE-001 — local on-device speech → editable composer (macOS).
   final bool canPlayLocalSpeechInput;
+
+  /// C5.3 — context-aware LLM orchestration (AI Orchestrator bridge).
+  /// Default false: the PLAY visual pipeline never uses it.
+  final bool canPlayModelContext;
+
+  /// C5.3 — debug surface for context selection (opaque counts only).
+  final bool canPlayModelContextDebug;
+
+  /// C5.10 — operational conversational memory (deterministic, session-only).
+  ///
+  /// Enables short-turn resolution (authorization, confirmation, temporal and
+  /// entity continuity, explicit correction). Default false: without it the
+  /// pipeline behaves exactly as before this checkpoint.
+  final bool canPlayOperationalConversationMemory;
+
+  /// C5.5 — diagnostic surfaces in the PLAY conversation.
+  ///
+  /// Default false: the normal conversation is a single chat screen without
+  /// confidence badges, evidence/brief/traceability panels, AI-consent review
+  /// or debug cards. Components remain available for tests when explicitly
+  /// enabled. Never affects the pipeline — facades keep producing structured
+  /// results (observability preserved) even when the UI hides them.
+  final bool canPlayDiagnosticSurfaces;
+
+  /// FASE CONVERSACIONAL — the assistant talks like a person.
+  ///
+  /// Enables the conversational layer of the PLAY pipeline:
+  ///
+  /// * social turns ("oi", "valeu", "quem é você?") are answered locally and
+  ///   never reach the ERP planner as an unidentified intention;
+  /// * the deterministic fallback replies are phrased naturally, without
+  ///   internal vocabulary ("Interpretei como…", capability flags, context
+  ///   limitations) and without re-presenting the assistant every turn.
+  ///
+  /// Default false: without it the pipeline composes exactly as before this
+  /// checkpoint. Structured results (blueprint, limitations, copilots) keep
+  /// being produced — only the user-facing phrasing changes.
+  final bool canPlayConversationalBase;
 
   /// Default: planning on for core intents, no read/write executors.
   factory AssistantCapabilities.localDefaults() =>
@@ -507,6 +577,9 @@ class AssistantCapabilities {
     integrationMode: AssistantIntegrationMode.erp,
     canPlanStructuredQuoteRead: true,
     canExecuteStructuredQuoteRead: true,
+    canExecuteStructuredClientRead: true,
+    canExecuteStructuredAgendaRead: true,
+    canExecuteStructuredEquipmentRead: true,
     canOperationalIntelligence: enableCognitivePanels,
     canOperationalRecommendations: enableCognitivePanels,
     canOperationalInsights: enableCognitivePanels,
@@ -519,6 +592,11 @@ class AssistantCapabilities {
     canEventBrain: enableCognitivePanels,
     canPlayOrchestrator: enableCognitivePanels,
     canPlayOrchestratorDebug: demoFriendly,
+    canPlayDateResolution: true,
+    canPlayQueryPlanner: true,
+    canPlayQueryPlannerDebug: demoFriendly,
+    canPlaySynthesis: true,
+    canPlaySynthesisDebug: demoFriendly,
     canContextMemory: enableCognitivePanels,
     canContextMemoryDebug: demoFriendly,
     canExecutiveTimeline: enableCognitivePanels,
@@ -551,6 +629,9 @@ class AssistantCapabilities {
     canPlayModelOutputIntegrityDebug: demoFriendly,
     canPlayLocalPhotoAttach: true,
     canPlayLocalSpeechInput: true,
+    canPlayOperationalConversationMemory: true,
+    canPlayDiagnosticSurfaces: enableCognitivePanels,
+    canPlayConversationalBase: true,
   );
 
   /// RC-MM-PHOTO-001 — isolated factory remains off by default.
@@ -603,6 +684,14 @@ class AssistantCapabilities {
 
   /// PLAY Session Orchestrator (FEATURE-010) — cap remains false.
   factory AssistantCapabilities.localPlayOrchestrator() =>
+      const AssistantCapabilities();
+
+  /// PLAY Query Planner (C3) — cap remains false.
+  factory AssistantCapabilities.localPlayQueryPlanner() =>
+      const AssistantCapabilities();
+
+  /// PLAY Synthesis (C4) — cap remains false.
+  factory AssistantCapabilities.localPlaySynthesis() =>
       const AssistantCapabilities();
 
   /// Context Memory (FEATURE-011) — cap remains false.
@@ -667,6 +756,9 @@ class AssistantCapabilities {
       canExecuteSearchInventory ||
       canExecuteSearchTeam ||
       canExecuteStructuredQuoteRead ||
+      canExecuteStructuredClientRead ||
+      canExecuteStructuredAgendaRead ||
+      canExecuteStructuredEquipmentRead ||
       canExecuteQuoteInsights ||
       canExecuteSmartActions ||
       canExecuteSafeConfirmation ||
@@ -708,6 +800,9 @@ class AssistantCapabilities {
     bool? canExecuteSearchInventory,
     bool? canExecuteSearchTeam,
     bool? canExecuteStructuredQuoteRead,
+    bool? canExecuteStructuredClientRead,
+    bool? canExecuteStructuredAgendaRead,
+    bool? canExecuteStructuredEquipmentRead,
     bool? canExecuteQuoteInsights,
     bool? canExecuteSmartActions,
     bool? canExecuteSafeConfirmation,
@@ -740,6 +835,11 @@ class AssistantCapabilities {
     bool? canEventBrain,
     bool? canPlayOrchestrator,
     bool? canPlayOrchestratorDebug,
+    bool? canPlayDateResolution,
+    bool? canPlayQueryPlanner,
+    bool? canPlayQueryPlannerDebug,
+    bool? canPlaySynthesis,
+    bool? canPlaySynthesisDebug,
     bool? canContextMemory,
     bool? canContextMemoryDebug,
     bool? canExecutiveTimeline,
@@ -772,6 +872,11 @@ class AssistantCapabilities {
     bool? canPlayModelOutputIntegrityDebug,
     bool? canPlayLocalPhotoAttach,
     bool? canPlayLocalSpeechInput,
+    bool? canPlayModelContext,
+    bool? canPlayModelContextDebug,
+    bool? canPlayOperationalConversationMemory,
+    bool? canPlayDiagnosticSurfaces,
+    bool? canPlayConversationalBase,
   }) {
     return AssistantCapabilities(
       integrationMode: integrationMode ?? this.integrationMode,
@@ -814,6 +919,13 @@ class AssistantCapabilities {
       canExecuteSearchTeam: canExecuteSearchTeam ?? this.canExecuteSearchTeam,
       canExecuteStructuredQuoteRead:
           canExecuteStructuredQuoteRead ?? this.canExecuteStructuredQuoteRead,
+      canExecuteStructuredClientRead:
+          canExecuteStructuredClientRead ?? this.canExecuteStructuredClientRead,
+      canExecuteStructuredAgendaRead:
+          canExecuteStructuredAgendaRead ?? this.canExecuteStructuredAgendaRead,
+      canExecuteStructuredEquipmentRead:
+          canExecuteStructuredEquipmentRead ??
+          this.canExecuteStructuredEquipmentRead,
       canExecuteQuoteInsights:
           canExecuteQuoteInsights ?? this.canExecuteQuoteInsights,
       canExecuteSmartActions:
@@ -860,6 +972,14 @@ class AssistantCapabilities {
       canPlayOrchestrator: canPlayOrchestrator ?? this.canPlayOrchestrator,
       canPlayOrchestratorDebug:
           canPlayOrchestratorDebug ?? this.canPlayOrchestratorDebug,
+      canPlayDateResolution:
+          canPlayDateResolution ?? this.canPlayDateResolution,
+      canPlayQueryPlanner: canPlayQueryPlanner ?? this.canPlayQueryPlanner,
+      canPlayQueryPlannerDebug:
+          canPlayQueryPlannerDebug ?? this.canPlayQueryPlannerDebug,
+      canPlaySynthesis: canPlaySynthesis ?? this.canPlaySynthesis,
+      canPlaySynthesisDebug:
+          canPlaySynthesisDebug ?? this.canPlaySynthesisDebug,
       canContextMemory: canContextMemory ?? this.canContextMemory,
       canContextMemoryDebug:
           canContextMemoryDebug ?? this.canContextMemoryDebug,
@@ -926,6 +1046,16 @@ class AssistantCapabilities {
           canPlayLocalPhotoAttach ?? this.canPlayLocalPhotoAttach,
       canPlayLocalSpeechInput:
           canPlayLocalSpeechInput ?? this.canPlayLocalSpeechInput,
+      canPlayModelContext: canPlayModelContext ?? this.canPlayModelContext,
+      canPlayModelContextDebug:
+          canPlayModelContextDebug ?? this.canPlayModelContextDebug,
+      canPlayOperationalConversationMemory:
+          canPlayOperationalConversationMemory ??
+          this.canPlayOperationalConversationMemory,
+      canPlayDiagnosticSurfaces:
+          canPlayDiagnosticSurfaces ?? this.canPlayDiagnosticSurfaces,
+      canPlayConversationalBase:
+          canPlayConversationalBase ?? this.canPlayConversationalBase,
     );
   }
 
@@ -960,6 +1090,12 @@ class AssistantCapabilities {
             other.canExecuteSearchTeam == canExecuteSearchTeam &&
             other.canExecuteStructuredQuoteRead ==
                 canExecuteStructuredQuoteRead &&
+            other.canExecuteStructuredClientRead ==
+                canExecuteStructuredClientRead &&
+            other.canExecuteStructuredAgendaRead ==
+                canExecuteStructuredAgendaRead &&
+            other.canExecuteStructuredEquipmentRead ==
+                canExecuteStructuredEquipmentRead &&
             other.canExecuteQuoteInsights == canExecuteQuoteInsights &&
             other.canExecuteSmartActions == canExecuteSmartActions &&
             other.canExecuteSafeConfirmation == canExecuteSafeConfirmation &&
@@ -994,6 +1130,11 @@ class AssistantCapabilities {
             other.canEventBrain == canEventBrain &&
             other.canPlayOrchestrator == canPlayOrchestrator &&
             other.canPlayOrchestratorDebug == canPlayOrchestratorDebug &&
+            other.canPlayDateResolution == canPlayDateResolution &&
+            other.canPlayQueryPlanner == canPlayQueryPlanner &&
+            other.canPlayQueryPlannerDebug == canPlayQueryPlannerDebug &&
+            other.canPlaySynthesis == canPlaySynthesis &&
+            other.canPlaySynthesisDebug == canPlaySynthesisDebug &&
             other.canContextMemory == canContextMemory &&
             other.canContextMemoryDebug == canContextMemoryDebug &&
             other.canExecutiveTimeline == canExecutiveTimeline &&
@@ -1034,7 +1175,13 @@ class AssistantCapabilities {
             other.canPlayModelOutputIntegrityDebug ==
                 canPlayModelOutputIntegrityDebug &&
             other.canPlayLocalPhotoAttach == canPlayLocalPhotoAttach &&
-            other.canPlayLocalSpeechInput == canPlayLocalSpeechInput;
+            other.canPlayLocalSpeechInput == canPlayLocalSpeechInput &&
+            other.canPlayModelContext == canPlayModelContext &&
+            other.canPlayModelContextDebug == canPlayModelContextDebug &&
+            other.canPlayOperationalConversationMemory ==
+                canPlayOperationalConversationMemory &&
+            other.canPlayDiagnosticSurfaces == canPlayDiagnosticSurfaces &&
+            other.canPlayConversationalBase == canPlayConversationalBase;
   }
 
   @override
@@ -1065,6 +1212,9 @@ class AssistantCapabilities {
     canExecuteSearchInventory,
     canExecuteSearchTeam,
     canExecuteStructuredQuoteRead,
+    canExecuteStructuredClientRead,
+    canExecuteStructuredAgendaRead,
+    canExecuteStructuredEquipmentRead,
     canExecuteQuoteInsights,
     canExecuteSmartActions,
     canExecuteSafeConfirmation,
@@ -1097,6 +1247,11 @@ class AssistantCapabilities {
     canEventBrain,
     canPlayOrchestrator,
     canPlayOrchestratorDebug,
+    canPlayDateResolution,
+    canPlayQueryPlanner,
+    canPlayQueryPlannerDebug,
+    canPlaySynthesis,
+    canPlaySynthesisDebug,
     canContextMemory,
     canContextMemoryDebug,
     canExecutiveTimeline,
@@ -1129,5 +1284,10 @@ class AssistantCapabilities {
     canPlayModelOutputIntegrityDebug,
     canPlayLocalPhotoAttach,
     canPlayLocalSpeechInput,
+    canPlayModelContext,
+    canPlayModelContextDebug,
+    canPlayOperationalConversationMemory,
+    canPlayDiagnosticSurfaces,
+    canPlayConversationalBase,
   ]);
 }

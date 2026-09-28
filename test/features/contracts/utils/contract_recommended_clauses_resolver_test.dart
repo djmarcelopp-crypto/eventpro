@@ -161,35 +161,32 @@ void main() {
       expect(sources.single.libraryId, 'lib-2');
     });
 
-    test('sem modelo e sem template da categoria usa biblioteca Todos',
-        () async {
-      await libraryRepository.insert(libraryItem('lib-1', 'Objeto', 1));
-      await libraryRepository.insert(libraryItem('lib-2', 'Valor', 2));
-      await libraryRepository.insert(
-        libraryItem(
-          'lib-3',
-          'Fotografia',
-          3,
-          applicability: ContractClauseApplicability.casamento,
-        ),
-      );
-      await libraryRepository.insert(
-        libraryItem(
-          'lib-4',
-          'Inativa',
-          4,
-          active: false,
-        ),
-      );
+    test(
+      'sem modelo e sem template da categoria usa biblioteca Todos',
+      () async {
+        await libraryRepository.insert(libraryItem('lib-1', 'Objeto', 1));
+        await libraryRepository.insert(libraryItem('lib-2', 'Valor', 2));
+        await libraryRepository.insert(
+          libraryItem(
+            'lib-3',
+            'Fotografia',
+            3,
+            applicability: ContractClauseApplicability.casamento,
+          ),
+        );
+        await libraryRepository.insert(
+          libraryItem('lib-4', 'Inativa', 4, active: false),
+        );
 
-      final sources = await resolver.resolve(
-        contract: buildContract(),
-        quote: buildQuote(eventType: 'sem categoria conhecida'),
-      );
+        final sources = await resolver.resolve(
+          contract: buildContract(),
+          quote: buildQuote(eventType: 'sem categoria conhecida'),
+        );
 
-      // Somente ativas com aplicabilidade "Todos".
-      expect(sources.map((s) => s.libraryId).toList(), ['lib-1', 'lib-2']);
-    });
+        // Somente ativas com aplicabilidade "Todos".
+        expect(sources.map((s) => s.libraryId).toList(), ['lib-1', 'lib-2']);
+      },
+    );
 
     test('sem modelo usa biblioteca Todos + da categoria, em ordem', () async {
       await libraryRepository.insert(libraryItem('lib-1', 'Objeto', 1));
@@ -210,8 +207,7 @@ void main() {
       expect(sources.map((s) => s.libraryId).toList(), ['lib-1', 'lib-2']);
     });
 
-    test('categoryForEventType mapeia textos livres com flexibilidade',
-        () {
+    test('categoryForEventType mapeia textos livres com flexibilidade', () {
       expect(
         ContractRecommendedClausesResolver.categoryForEventType(
           'Cerimônia de Casamento',
@@ -229,7 +225,9 @@ void main() {
         ContractTemplateCategory.corporativo,
       );
       expect(
-        ContractRecommendedClausesResolver.categoryForEventType('Show de música'),
+        ContractRecommendedClausesResolver.categoryForEventType(
+          'Show de música',
+        ),
         ContractTemplateCategory.show,
       );
       expect(

@@ -36,8 +36,9 @@ class _TeamRoleFormDialogState extends State<TeamRoleFormDialog> {
     super.initState();
     final existing = widget.existing;
     _nameController = TextEditingController(text: existing?.name ?? '');
-    _descriptionController =
-        TextEditingController(text: existing?.description ?? '');
+    _descriptionController = TextEditingController(
+      text: existing?.description ?? '',
+    );
     _active = existing?.active ?? true;
   }
 

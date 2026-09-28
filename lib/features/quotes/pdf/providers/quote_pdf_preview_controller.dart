@@ -107,10 +107,9 @@ class QuotePdfPreviewController extends Notifier<QuotePdfPreviewState> {
     state = current.copyWith(isExporting: true);
 
     try {
-      return await ref.read(quotePdfExportServiceProvider).export(
-            bytes: bytes,
-            filename: current.filename,
-          );
+      return await ref
+          .read(quotePdfExportServiceProvider)
+          .export(bytes: bytes, filename: current.filename);
     } finally {
       final latest = state;
       if (latest is QuotePdfPreviewReady) {
@@ -122,5 +121,5 @@ class QuotePdfPreviewController extends Notifier<QuotePdfPreviewState> {
 
 final quotePdfPreviewControllerProvider = NotifierProvider.autoDispose
     .family<QuotePdfPreviewController, QuotePdfPreviewState, String>(
-  QuotePdfPreviewController.new,
-);
+      QuotePdfPreviewController.new,
+    );

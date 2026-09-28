@@ -11,6 +11,7 @@ enum DashboardModuleId {
   team,
   operations,
   logistics,
+  visualPreview,
   settings,
 }
 
@@ -88,6 +89,12 @@ const List<DashboardModule> dashboardModules = [
     title: 'Logística',
     description: 'Veículos e transporte',
     glyph: AppIconGlyph.logistics,
+  ),
+  DashboardModule(
+    id: DashboardModuleId.visualPreview,
+    title: 'Visualização',
+    description: 'Render premium do evento',
+    glyph: AppIconGlyph.visualPreview,
   ),
   DashboardModule(
     id: DashboardModuleId.settings,

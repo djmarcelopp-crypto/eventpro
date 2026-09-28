@@ -6,11 +6,7 @@ import '../../../core/theme/app_text_styles.dart';
 /// Section title used by the catalog list and detail screens
 /// (TODOS OS PACOTES, COMPOSIÇÃO, DESCRIÇÃO, PREÇO DO PACOTE).
 class CatalogSectionHeader extends StatelessWidget {
-  const CatalogSectionHeader({
-    super.key,
-    required this.title,
-    this.trailing,
-  });
+  const CatalogSectionHeader({super.key, required this.title, this.trailing});
 
   final String title;
   final Widget? trailing;

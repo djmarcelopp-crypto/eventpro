@@ -9,11 +9,12 @@ abstract class QuoteStatusTransitions {
     return switch (current) {
       QuoteStatus.draft =>
         target == QuoteStatus.sent || target == QuoteStatus.cancelled,
-      QuoteStatus.sent => target == QuoteStatus.approved ||
-          target == QuoteStatus.rejected ||
-          target == QuoteStatus.cancelled,
-      QuoteStatus.approved => target == QuoteStatus.cancelled ||
-          target == QuoteStatus.draft,
+      QuoteStatus.sent =>
+        target == QuoteStatus.approved ||
+            target == QuoteStatus.rejected ||
+            target == QuoteStatus.cancelled,
+      QuoteStatus.approved =>
+        target == QuoteStatus.cancelled || target == QuoteStatus.draft,
       QuoteStatus.rejected => false,
       QuoteStatus.cancelled => false,
     };

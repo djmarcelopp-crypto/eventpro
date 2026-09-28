@@ -15,9 +15,9 @@ class GatewayEntityReference {
   final List<String> aliases;
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id,
-        'kind': kind.name,
-        'label': label,
-        'aliases': aliases,
-      };
+    'id': id,
+    'kind': kind.name,
+    'label': label,
+    'aliases': aliases,
+  };
 }

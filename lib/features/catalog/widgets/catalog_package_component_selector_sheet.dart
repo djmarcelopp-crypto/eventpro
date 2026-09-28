@@ -92,12 +92,15 @@ class _CatalogPackageComponentSelectorSheetState
   List<CatalogPackageComponentSelection>? _buildSelections() {
     final selections = <CatalogPackageComponentSelection>[];
     for (final id in _selectedIds) {
-      final item = widget.items.where((current) => current.id == id).firstOrNull;
+      final item = widget.items
+          .where((current) => current.id == id)
+          .firstOrNull;
       if (item == null) {
         continue;
       }
-      final quantity =
-          CatalogQuantityParser.tryParse(_quantityControllers[id]!.text);
+      final quantity = CatalogQuantityParser.tryParse(
+        _quantityControllers[id]!.text,
+      );
       if (quantity == null || quantity <= 0) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
@@ -143,10 +146,7 @@ class _CatalogPackageComponentSelectorSheetState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Adicionar itens ao pacote',
-              style: AppTextStyles.titleMedium,
-            ),
+            Text('Adicionar itens ao pacote', style: AppTextStyles.titleMedium),
             const SizedBox(height: 8),
             Text(
               'Selecione os itens desejados e defina a quantidade de cada um.',
@@ -260,8 +260,10 @@ class _CatalogPackageComponentSelectorSheetState
                                   ),
                                   label: 'Quantidade',
                                   controller: _quantityFor(item),
-                                  keyboardType: const TextInputType
-                                      .numberWithOptions(decimal: true),
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
                                   inputFormatters: const [
                                     CatalogQuantityInputFormatter(),
                                   ],

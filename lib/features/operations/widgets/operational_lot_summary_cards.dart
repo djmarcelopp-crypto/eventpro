@@ -71,14 +71,12 @@ class OperationalLotSummaryCards extends StatelessWidget {
           >= 460 => 2,
           _ => 1,
         };
-        final cardWidth =
-            (constraints.maxWidth - 12 * (columns - 1)) / columns;
+        final cardWidth = (constraints.maxWidth - 12 * (columns - 1)) / columns;
         return Wrap(
           spacing: 12,
           runSpacing: 12,
           children: [
-            for (final card in cards)
-              SizedBox(width: cardWidth, child: card),
+            for (final card in cards) SizedBox(width: cardWidth, child: card),
           ],
         );
       },

@@ -35,7 +35,10 @@ void main() {
 
       final updated = invoice.copyWith(status: InvoiceStatus.issued);
       await repository.update(updated);
-      expect((await repository.findById('inv-1'))!.status, InvoiceStatus.issued);
+      expect(
+        (await repository.findById('inv-1'))!.status,
+        InvoiceStatus.issued,
+      );
 
       await repository.delete('inv-1');
       expect(await repository.findById('inv-1'), isNull);

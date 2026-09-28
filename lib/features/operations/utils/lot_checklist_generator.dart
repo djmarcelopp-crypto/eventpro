@@ -54,19 +54,10 @@ abstract class LotChecklistGenerator {
       add(LotChecklistCategory.team, 'Equipe confirmada');
     }
     if (profile.hasVehicles) {
-      add(
-        LotChecklistCategory.vehicle,
-        'Veículo conferido para transporte',
-      );
+      add(LotChecklistCategory.vehicle, 'Veículo conferido para transporte');
     }
-    add(
-      LotChecklistCategory.documentation,
-      'Documentação do evento conferida',
-    );
-    add(
-      LotChecklistCategory.finalCheck,
-      'Conferência final antes da saída',
-    );
+    add(LotChecklistCategory.documentation, 'Documentação do evento conferida');
+    add(LotChecklistCategory.finalCheck, 'Conferência final antes da saída');
 
     return List.unmodifiable(items);
   }

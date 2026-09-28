@@ -41,8 +41,7 @@ class AssistantConversationContext {
 
   bool get isEmpty => version == 0 || lastResult == null;
 
-  List<AssistantReadRecord> get lastRecords =>
-      lastResult?.records ?? const [];
+  List<AssistantReadRecord> get lastRecords => lastResult?.records ?? const [];
 
   AssistantReadRecord? get focusedRecord {
     final records = lastRecords;
@@ -80,8 +79,9 @@ class AssistantConversationContext {
       lastClientName: clearLastClientName
           ? null
           : (lastClientName ?? this.lastClientName),
-      focusedIndex:
-          clearFocusedIndex ? null : (focusedIndex ?? this.focusedIndex),
+      focusedIndex: clearFocusedIndex
+          ? null
+          : (focusedIndex ?? this.focusedIndex),
     );
   }
 }

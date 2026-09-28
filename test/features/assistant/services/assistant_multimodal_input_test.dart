@@ -26,16 +26,16 @@ void main() {
   final now = DateTime.utc(2026, 7, 20, 22);
 
   AssistantInput textInput(String text, {String id = 't1'}) => AssistantInput(
-        id: AssistantInputId(id),
-        type: AssistantInputType.text,
-        content: AssistantInputContent(text: text),
-        metadata: const AssistantInputMetadata(
-          source: AssistantInputSource.typedText,
-          correlationId: 'c-text',
-        ),
-        receivedAt: now,
-        correlationId: 'c-text',
-      );
+    id: AssistantInputId(id),
+    type: AssistantInputType.text,
+    content: AssistantInputContent(text: text),
+    metadata: const AssistantInputMetadata(
+      source: AssistantInputSource.typedText,
+      correlationId: 'c-text',
+    ),
+    receivedAt: now,
+    correlationId: 'c-text',
+  );
 
   AssistantInput media({
     required AssistantInputType type,
@@ -43,26 +43,25 @@ void main() {
     String ref = 'mem://x',
     int? durationMs,
     String id = 'm1',
-  }) =>
-      AssistantInput(
-        id: AssistantInputId(id),
-        type: type,
-        content: AssistantInputContent(
-          attachment: AssistantInputAttachment(
-            reference: ref,
-            mimeType: mime,
-            fileName: 'file',
-            sizeBytes: 10,
-            durationMs: durationMs,
-          ),
-        ),
-        metadata: AssistantInputMetadata(
-          source: AssistantInputSource.filePicker,
-          correlationId: 'c-$id',
-        ),
-        receivedAt: now,
-        correlationId: 'c-$id',
-      );
+  }) => AssistantInput(
+    id: AssistantInputId(id),
+    type: type,
+    content: AssistantInputContent(
+      attachment: AssistantInputAttachment(
+        reference: ref,
+        mimeType: mime,
+        fileName: 'file',
+        sizeBytes: 10,
+        durationMs: durationMs,
+      ),
+    ),
+    metadata: AssistantInputMetadata(
+      source: AssistantInputSource.filePicker,
+      correlationId: 'c-$id',
+    ),
+    receivedAt: now,
+    correlationId: 'c-$id',
+  );
 
   group('AI-020 CP-2 normalizer', () {
     const normalizer = LocalAssistantInputNormalizer();
@@ -139,7 +138,10 @@ void main() {
       final empty = LocalAssistantInputProcessorRegistry.empty();
       expect(empty.processors, isEmpty);
       final extended = empty.register(const _FailingProcessor());
-      expect(extended.contains(const AssistantInputProcessorId('fail')), isTrue);
+      expect(
+        extended.contains(const AssistantInputProcessorId('fail')),
+        isTrue,
+      );
       expect(empty.processors, isEmpty);
     });
   });
@@ -173,11 +175,16 @@ void main() {
     });
 
     test('áudio sem processor', () async {
-      final r = await LocalAssistantInputPipeline(
-        processorRegistry: LocalAssistantInputProcessorRegistry.empty(),
-      ).run(
-        media(type: AssistantInputType.audio, mime: 'audio/wav', durationMs: 1),
-      );
+      final r =
+          await LocalAssistantInputPipeline(
+            processorRegistry: LocalAssistantInputProcessorRegistry.empty(),
+          ).run(
+            media(
+              type: AssistantInputType.audio,
+              mime: 'audio/wav',
+              durationMs: 1,
+            ),
+          );
       expect(
         r.normalization.status,
         AssistantInputNormalizationStatus.requiresProcessing,
@@ -195,9 +202,15 @@ void main() {
     });
 
     test('mime não suportado', () async {
-      final r = await LocalAssistantInputPipeline(
-        processorRegistry: LocalAssistantInputProcessorRegistry.empty(),
-      ).run(media(type: AssistantInputType.image, mime: 'application/octet-stream'));
+      final r =
+          await LocalAssistantInputPipeline(
+            processorRegistry: LocalAssistantInputProcessorRegistry.empty(),
+          ).run(
+            media(
+              type: AssistantInputType.image,
+              mime: 'application/octet-stream',
+            ),
+          );
       expect(
         r.normalization.status,
         AssistantInputNormalizationStatus.unsupported,
@@ -215,10 +228,12 @@ void main() {
     });
 
     test('processor registrado falha controlada', () async {
-      final registry = LocalAssistantInputProcessorRegistry.empty()
-          .register(const _FailingProcessor());
-      final r = await LocalAssistantInputPipeline(processorRegistry: registry)
-          .run(textInput('x', id: 'fail-me'));
+      final registry = LocalAssistantInputProcessorRegistry.empty().register(
+        const _FailingProcessor(),
+      );
+      final r = await LocalAssistantInputPipeline(
+        processorRegistry: registry,
+      ).run(textInput('x', id: 'fail-me'));
       expect(r.normalization.status, AssistantInputNormalizationStatus.failed);
       expect(r.inputId, 'fail-me');
     });
@@ -276,8 +291,7 @@ class _FailingProcessor implements AssistantInputProcessor {
   const _FailingProcessor();
 
   @override
-  AssistantInputProcessorId get id =>
-      const AssistantInputProcessorId('fail');
+  AssistantInputProcessorId get id => const AssistantInputProcessorId('fail');
 
   @override
   Set<AssistantInputType> get supportedTypes => const {AssistantInputType.text};

@@ -3,6 +3,8 @@ import 'package:eventpro/features/assistant/services/assistant_capabilities.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'play_reply_expectations.dart';
+
 void main() {
   group('FEATURE-010 PLAY Orchestrator widgets', () {
     final now = DateTime.utc(2026, 7, 23, 19);
@@ -119,7 +121,7 @@ void main() {
         ),
       );
       expect(find.textContaining('Posso começar a montagem?'), findsNothing);
-      expect(find.text('Fale ou digite o que precisa…'), findsOneWidget);
+      expect(find.text('Pergunte qualquer coisa'), findsOneWidget);
     });
 
     testWidgets('8 pipeline orchestrates simple', (tester) async {
@@ -135,7 +137,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(c.orchestrator, isNotNull);
       expect(c.orchestrator!.modules, contains('daily'));
-      expect(c.messages.last.text, contains('Nenhuma ação automática'));
+      expectConversationalReply(c.messages.last.text);
       c.dispose();
     });
 
@@ -320,7 +322,7 @@ void main() {
       await c.send('Consulta múltipla do evento');
       await tester.pumpAndSettle();
       expect(c.orchestrator!.modules.length, greaterThanOrEqualTo(2));
-      expect(c.messages.last.text, contains('Nenhuma ação automática'));
+      expectConversationalReply(c.messages.last.text);
       c.dispose();
     });
 

@@ -15,9 +15,7 @@ class ClientSortSelector extends StatelessWidget {
   final ClientListSort selected;
   final ValueChanged<ClientListSort> onChanged;
 
-  static const _labels = <ClientListSort, String>{
-    ClientListSort.name: 'Nome',
-  };
+  static const _labels = <ClientListSort, String>{ClientListSort.name: 'Nome'};
 
   @override
   Widget build(BuildContext context) {

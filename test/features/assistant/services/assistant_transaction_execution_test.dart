@@ -57,8 +57,10 @@ void main() {
       );
       writeCoordinator = LocalAssistantWriteCoordinator(
         idempotencyService: LocalAssistantIdempotencyService(
-          completedLookup:
-              quoteIdempotencyCompletedLookup(repository, clock: clock),
+          completedLookup: quoteIdempotencyCompletedLookup(
+            repository,
+            clock: clock,
+          ),
           clock: clock,
         ),
         clock: clock,
@@ -283,16 +285,16 @@ void main() {
         session: confirmationSessions.getOrCreate('s-div'),
         proposedOperationKind:
             AssistantConfirmationOperationKind.createQuoteDraft,
-        proposedAttributes: {
-          ...attrs,
-          'clientDisplayName': 'Outro Cliente',
-        },
+        proposedAttributes: {...attrs, 'clientDisplayName': 'Outro Cliente'},
       );
       expect(
         divergent.rejection?.outcome,
         AssistantTransactionExecutionOutcome.planDivergence,
       );
-      expect(confirmationSessions.getOrCreate('s-div').pending?.consumed, isFalse);
+      expect(
+        confirmationSessions.getOrCreate('s-div').pending?.consumed,
+        isFalse,
+      );
     });
 
     test('consumo atômico e idempotência do write', () async {
@@ -421,7 +423,10 @@ void main() {
         confirmed.confirmationResult?.outcome,
         AssistantConfirmationOutcome.confirmed,
       );
-      expect(confirmed.confirmationResult?.summary, contains('Nenhuma escrita'));
+      expect(
+        confirmed.confirmationResult?.summary,
+        contains('Nenhuma escrita'),
+      );
       expect(await repository.listAll(), isEmpty);
       expect(confirmed.transactionExecutionResult, isNull);
     });

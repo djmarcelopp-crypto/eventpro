@@ -32,12 +32,12 @@ class AssistantInput {
       correlationId ?? metadata.correlationId ?? id.value;
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id.toDeterministicMap(),
-        'type': type.name,
-        'content': content.toDeterministicMap(),
-        'metadata': metadata.toDeterministicMap(),
-        'receivedAt': receivedAt.toUtc().toIso8601String(),
-        'status': status.name,
-        'correlationId': effectiveCorrelationId,
-      };
+    'id': id.toDeterministicMap(),
+    'type': type.name,
+    'content': content.toDeterministicMap(),
+    'metadata': metadata.toDeterministicMap(),
+    'receivedAt': receivedAt.toUtc().toIso8601String(),
+    'status': status.name,
+    'correlationId': effectiveCorrelationId,
+  };
 }

@@ -21,13 +21,13 @@ class AssistantTransactionExecutionMetadata {
   final String? draftId;
 
   Map<String, Object?> toDeterministicMap() => {
-        'requestId': requestId,
-        'generatedAt': generatedAt.toUtc().toIso8601String(),
-        'sessionId': sessionId,
-        'token': token,
-        'operationKind': operationKind,
-        'planFingerprint': planFingerprint,
-        'idempotencyKey': idempotencyKey,
-        'draftId': draftId,
-      };
+    'requestId': requestId,
+    'generatedAt': generatedAt.toUtc().toIso8601String(),
+    'sessionId': sessionId,
+    'token': token,
+    'operationKind': operationKind,
+    'planFingerprint': planFingerprint,
+    'idempotencyKey': idempotencyKey,
+    'draftId': draftId,
+  };
 }

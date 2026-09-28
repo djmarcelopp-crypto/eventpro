@@ -11,10 +11,9 @@ class FakeContractClauseRepository implements ContractClauseRepository {
   @override
   Future<List<ContractClause>> listByContractId(String contractId) async {
     _failIfRequested();
-    final matches = _clauses
-        .where((clause) => clause.contractId == contractId)
-        .toList()
-      ..sort((a, b) => a.position.compareTo(b.position));
+    final matches =
+        _clauses.where((clause) => clause.contractId == contractId).toList()
+          ..sort((a, b) => a.position.compareTo(b.position));
     return List<ContractClause>.unmodifiable(matches);
   }
 

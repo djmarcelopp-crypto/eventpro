@@ -17,9 +17,9 @@ class GatewayMatch {
   final List<String> scoreDetails;
 
   Map<String, Object?> toDeterministicMap() => {
-        'reference': reference.toDeterministicMap(),
-        'confidence': confidence,
-        'reason': reason,
-        'scoreDetails': scoreDetails,
-      };
+    'reference': reference.toDeterministicMap(),
+    'confidence': confidence,
+    'reason': reason,
+    'scoreDetails': scoreDetails,
+  };
 }

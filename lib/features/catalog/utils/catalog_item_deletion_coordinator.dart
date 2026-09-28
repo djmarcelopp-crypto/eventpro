@@ -18,9 +18,9 @@ abstract class CatalogItemDeletionCoordinator {
 
     final blockingPackageNames =
         CatalogPackageDependencyChecker.dependentPackageNames(
-      catalogItemId: itemId,
-      items: currentItems,
-    );
+          catalogItemId: itemId,
+          items: currentItems,
+        );
 
     if (blockingPackageNames.isNotEmpty) {
       return CatalogDeleteResult(

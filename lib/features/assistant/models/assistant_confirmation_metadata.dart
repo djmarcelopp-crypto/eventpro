@@ -15,10 +15,10 @@ class AssistantConfirmationMetadata {
   final DateTime? expiresAt;
 
   Map<String, Object?> toDeterministicMap() => {
-        'timestamp': timestamp.toUtc().toIso8601String(),
-        'outcome': outcome,
-        'sessionId': sessionId,
-        'token': token,
-        'expiresAt': expiresAt?.toUtc().toIso8601String(),
-      };
+    'timestamp': timestamp.toUtc().toIso8601String(),
+    'outcome': outcome,
+    'sessionId': sessionId,
+    'token': token,
+    'expiresAt': expiresAt?.toUtc().toIso8601String(),
+  };
 }

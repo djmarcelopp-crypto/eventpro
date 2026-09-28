@@ -118,8 +118,9 @@ class Client {
       address: clearAddress ? null : (address ?? this.address),
       instagram: clearInstagram ? null : (instagram ?? this.instagram),
       birthday: clearBirthday ? null : (birthday ?? this.birthday),
-      internalNotes:
-          clearInternalNotes ? null : (internalNotes ?? this.internalNotes),
+      internalNotes: clearInternalNotes
+          ? null
+          : (internalNotes ?? this.internalNotes),
     );
   }
 

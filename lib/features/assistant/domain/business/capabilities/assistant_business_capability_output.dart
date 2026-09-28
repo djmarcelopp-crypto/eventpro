@@ -9,7 +9,7 @@ class AssistantBusinessCapabilityOutput {
   final String? description;
 
   Map<String, Object?> toDeterministicMap() => {
-        'key': key,
-        'description': description,
-      };
+    'key': key,
+    'description': description,
+  };
 }

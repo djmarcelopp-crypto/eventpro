@@ -12,6 +12,9 @@ class InvoiceWorkflowSummary {
     required this.canIssue,
     required this.canMarkPaid,
     required this.canCancel,
+    required this.canReverse,
+    required this.canEdit,
+    required this.canDelete,
     required this.isFinal,
     this.nextStatus,
     this.blockReason,
@@ -22,6 +25,12 @@ class InvoiceWorkflowSummary {
   final bool canIssue;
   final bool canMarkPaid;
   final bool canCancel;
+
+  /// Only a `paid` invoice can be reversed (`paid → reversed`); `reversed`
+  /// invoices are terminal.
+  final bool canReverse;
+  final bool canEdit;
+  final bool canDelete;
   final bool isFinal;
 
   /// Preferred happy-path next status when exactly one forward step exists.

@@ -29,7 +29,9 @@ class FinancialCategoriesScreen extends ConsumerWidget {
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      FinancialFeedbackPresenter.showSnackBar(FinancialFeedback.categoryCreated);
+      FinancialFeedbackPresenter.showSnackBar(
+        FinancialFeedback.categoryCreated,
+      );
     });
   }
 
@@ -55,14 +57,13 @@ class FinancialCategoriesScreen extends ConsumerWidget {
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      FinancialFeedbackPresenter.showSnackBar(FinancialFeedback.categoryUpdated);
+      FinancialFeedbackPresenter.showSnackBar(
+        FinancialFeedback.categoryUpdated,
+      );
     });
   }
 
-  Future<void> _toggleActive(
-    WidgetRef ref,
-    FinancialCategory category,
-  ) async {
+  Future<void> _toggleActive(WidgetRef ref, FinancialCategory category) async {
     final result = await ref
         .read(financialCategoriesProvider.notifier)
         .updateCategory(category.copyWith(active: !category.active));
@@ -115,7 +116,9 @@ class FinancialCategoriesScreen extends ConsumerWidget {
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      FinancialFeedbackPresenter.showSnackBar(FinancialFeedback.categoryDeleted);
+      FinancialFeedbackPresenter.showSnackBar(
+        FinancialFeedback.categoryDeleted,
+      );
     });
   }
 
@@ -212,9 +215,7 @@ class FinancialCategoriesScreen extends ConsumerWidget {
                             onPressed: () => _toggleActive(ref, category),
                           ),
                           IconButton(
-                            key: Key(
-                              'financial_category_edit_${category.id}',
-                            ),
+                            key: Key('financial_category_edit_${category.id}'),
                             icon: const Icon(Icons.edit_outlined),
                             onPressed: () => _edit(context, ref, category),
                           ),

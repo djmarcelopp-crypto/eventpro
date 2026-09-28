@@ -19,13 +19,13 @@ class GatewayQueryMetadata {
   final List<String> tags;
 
   Map<String, Object?> toDeterministicMap() => {
-        'correlationId': correlationId,
-        'sessionId': sessionId,
-        'locale': locale,
-        'maxCandidates': maxCandidates,
-        'minConfidence': minConfidence,
-        'tags': tags,
-      };
+    'correlationId': correlationId,
+    'sessionId': sessionId,
+    'locale': locale,
+    'maxCandidates': maxCandidates,
+    'minConfidence': minConfidence,
+    'tags': tags,
+  };
 }
 
 /// Active resolution context for a query (optional known refs).
@@ -45,10 +45,10 @@ class GatewayQueryContext {
   final List<GatewayEntityKind> preferredKinds;
 
   Map<String, Object?> toDeterministicMap() => {
-        'activeClientId': activeClientId,
-        'activeQuoteId': activeQuoteId,
-        'activeEventId': activeEventId,
-        'hints': hints,
-        'preferredKinds': preferredKinds.map((k) => k.name).toList(),
-      };
+    'activeClientId': activeClientId,
+    'activeQuoteId': activeQuoteId,
+    'activeEventId': activeEventId,
+    'hints': hints,
+    'preferredKinds': preferredKinds.map((k) => k.name).toList(),
+  };
 }

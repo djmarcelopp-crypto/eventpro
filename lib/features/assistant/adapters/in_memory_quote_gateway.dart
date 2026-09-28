@@ -13,9 +13,8 @@ import '../utils/assistant_text_normalizer.dart';
 ///
 /// Always [AssistantModuleDataSource.inMemory].
 class InMemoryQuoteGateway implements QuoteGateway {
-  InMemoryQuoteGateway({
-    List<InMemoryQuoteRecord> seed = const [],
-  }) : _quotes = List.unmodifiable(seed);
+  InMemoryQuoteGateway({List<InMemoryQuoteRecord> seed = const []})
+    : _quotes = List.unmodifiable(seed);
 
   final List<InMemoryQuoteRecord> _quotes;
 
@@ -24,20 +23,23 @@ class InMemoryQuoteGateway implements QuoteGateway {
   @override
   AssistantModuleResponse lookupQuote(AssistantModuleRequest request) {
     try {
-      final query = (request.query ?? request.parameters['client'] ?? '').trim();
+      final query = (request.query ?? request.parameters['client'] ?? '')
+          .trim();
       final normalized = AssistantTextNormalizer.fold(
         AssistantTextNormalizer.normalize(query),
       );
-      final matches = _quotes.where((q) {
-        final client = AssistantTextNormalizer.fold(
-          AssistantTextNormalizer.normalize(q.clientName),
-        );
-        final id = AssistantTextNormalizer.fold(q.identifier);
-        return normalized.isNotEmpty &&
-            (client.contains(normalized) ||
-                normalized.contains(client) ||
-                id == normalized);
-      }).toList(growable: false);
+      final matches = _quotes
+          .where((q) {
+            final client = AssistantTextNormalizer.fold(
+              AssistantTextNormalizer.normalize(q.clientName),
+            );
+            final id = AssistantTextNormalizer.fold(q.identifier);
+            return normalized.isNotEmpty &&
+                (client.contains(normalized) ||
+                    normalized.contains(client) ||
+                    id == normalized);
+          })
+          .toList(growable: false);
 
       if (matches.isEmpty) {
         return AssistantModuleResponse(
@@ -71,10 +73,7 @@ class InMemoryQuoteGateway implements QuoteGateway {
           identifier: hit.identifier,
           confidence: 0.9,
           summary: 'Orçamento encontrado: ${hit.title}',
-          metadata: {
-            'clientName': hit.clientName,
-            'status': hit.status,
-          },
+          metadata: {'clientName': hit.clientName, 'status': hit.status},
         ),
       );
     } catch (error) {

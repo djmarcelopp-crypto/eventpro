@@ -4,8 +4,14 @@ import 'package:eventpro/features/clients/client_form_validators.dart';
 void main() {
   group('ClientFormValidators', () {
     test('validateName exige nome com pelo menos 2 caracteres', () {
-      expect(ClientFormValidators.validateName(null), 'Informe o nome do cliente');
-      expect(ClientFormValidators.validateName('A'), 'Nome deve ter pelo menos 2 caracteres');
+      expect(
+        ClientFormValidators.validateName(null),
+        'Informe o nome do cliente',
+      );
+      expect(
+        ClientFormValidators.validateName('A'),
+        'Nome deve ter pelo menos 2 caracteres',
+      );
       expect(ClientFormValidators.validateName('Maria Silva'), isNull);
     });
 
@@ -59,7 +65,10 @@ void main() {
 
     test('validateEmail valida somente quando preenchido', () {
       expect(ClientFormValidators.validateEmail(null), isNull);
-      expect(ClientFormValidators.validateEmail('email-invalido'), 'E-mail inválido');
+      expect(
+        ClientFormValidators.validateEmail('email-invalido'),
+        'E-mail inválido',
+      );
       expect(ClientFormValidators.validateEmail('maria@email.com'), isNull);
     });
 
@@ -72,14 +81,20 @@ void main() {
     test('validateCpf valida dígitos verificadores quando preenchido', () {
       expect(ClientFormValidators.validateCpf(null), isNull);
       expect(ClientFormValidators.validateCpf('123'), 'CPF inválido');
-      expect(ClientFormValidators.validateCpf('123.456.789-01'), 'CPF inválido');
+      expect(
+        ClientFormValidators.validateCpf('123.456.789-01'),
+        'CPF inválido',
+      );
       expect(ClientFormValidators.validateCpf('529.982.247-25'), isNull);
     });
 
     test('validateCnpj valida dígitos verificadores quando preenchido', () {
       expect(ClientFormValidators.validateCnpj(null), isNull);
       expect(ClientFormValidators.validateCnpj('123'), 'CNPJ inválido');
-      expect(ClientFormValidators.validateCnpj('12.345.678/0001-99'), 'CNPJ inválido');
+      expect(
+        ClientFormValidators.validateCnpj('12.345.678/0001-99'),
+        'CNPJ inválido',
+      );
       expect(ClientFormValidators.validateCnpj('11.222.333/0001-81'), isNull);
     });
 

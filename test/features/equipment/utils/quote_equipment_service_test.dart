@@ -125,10 +125,9 @@ void main() {
       ).add(quoteId: 'quote-1', equipmentId: 'eq-1', quantity: 2)).item!;
       final later = DateTime(2031, 2, 1);
 
-      final result = await buildService(now: later).updateQuantity(
-        id: created.id,
-        quantity: 7,
-      );
+      final result = await buildService(
+        now: later,
+      ).updateQuantity(id: created.id, quantity: 7);
 
       expect(result.isSuccess, isTrue);
       expect(result.item!.quantity, 7);

@@ -26,8 +26,7 @@ class OperationalLotDetailNotifier extends AsyncNotifier<OperationalLot> {
     return lot;
   }
 
-  OperationalLotService get _service =>
-      ref.read(operationalLotServiceProvider);
+  OperationalLotService get _service => ref.read(operationalLotServiceProvider);
 
   /// Validates and persists a status transition, then keeps the detail and
   /// the shared list consistent.
@@ -63,6 +62,8 @@ class OperationalLotDetailNotifier extends AsyncNotifier<OperationalLot> {
 }
 
 final operationalLotDetailProvider =
-    AsyncNotifierProvider.family<OperationalLotDetailNotifier, OperationalLot, String>(
-      OperationalLotDetailNotifier.new,
-    );
+    AsyncNotifierProvider.family<
+      OperationalLotDetailNotifier,
+      OperationalLot,
+      String
+    >(OperationalLotDetailNotifier.new);

@@ -3,7 +3,7 @@ import 'package:eventpro/features/contracts/models/contract_template.dart';
 
 class FakeContractTemplateRepository implements ContractTemplateRepository {
   FakeContractTemplateRepository({List<ContractTemplate>? initialTemplates})
-      : _templates = List<ContractTemplate>.from(initialTemplates ?? const []);
+    : _templates = List<ContractTemplate>.from(initialTemplates ?? const []);
 
   final List<ContractTemplate> _templates;
   var shouldFailOnNextOperation = false;
@@ -36,8 +36,7 @@ class FakeContractTemplateRepository implements ContractTemplateRepository {
   @override
   Future<void> update(ContractTemplate template) async {
     _failIfRequested();
-    final index =
-        _templates.indexWhere((current) => current.id == template.id);
+    final index = _templates.indexWhere((current) => current.id == template.id);
     if (index == -1) {
       throw StateError('ContractTemplate not found for update: ${template.id}');
     }

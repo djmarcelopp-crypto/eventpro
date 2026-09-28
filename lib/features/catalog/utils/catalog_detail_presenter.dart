@@ -5,10 +5,7 @@ import '../models/catalog_item.dart';
 import 'catalog_price_formatter.dart';
 
 class CatalogDetailItem {
-  const CatalogDetailItem({
-    required this.label,
-    required this.value,
-  });
+  const CatalogDetailItem({required this.label, required this.value});
 
   final String label;
   final String value;
@@ -17,7 +14,8 @@ class CatalogDetailItem {
 abstract class CatalogDetailPresenter {
   static String displayTitle(CatalogItem item) => item.name;
 
-  static String statusLabel(CatalogItem item) => item.active ? 'Ativo' : 'Inativo';
+  static String statusLabel(CatalogItem item) =>
+      item.active ? 'Ativo' : 'Inativo';
 
   static String formattedPrice(CatalogItem item) {
     return CatalogPriceFormatter.format(item.price);

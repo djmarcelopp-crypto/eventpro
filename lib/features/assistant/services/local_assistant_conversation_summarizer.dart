@@ -23,8 +23,9 @@ class LocalAssistantConversationSummarizer
       keepRecentTurns: keepRecentTurns,
       now: now,
     );
-    final recent = conversation.turns
-        .sublist(conversation.turns.length - keepRecentTurns);
+    final recent = conversation.turns.sublist(
+      conversation.turns.length - keepRecentTurns,
+    );
 
     return conversation.copyWith(
       turns: List.unmodifiable(recent),
@@ -46,8 +47,10 @@ class LocalAssistantConversationSummarizer
       return conversation.summary;
     }
 
-    final older = conversation.turns
-        .sublist(0, conversation.turns.length - keepRecentTurns);
+    final older = conversation.turns.sublist(
+      0,
+      conversation.turns.length - keepRecentTurns,
+    );
 
     final intents = <String>{
       ...conversation.summary.intentLabels,
@@ -92,8 +95,7 @@ class LocalAssistantConversationSummarizer
       capabilityIds: capabilities.toList(growable: false)..sort(),
       entityRefs: entities.toList(growable: false)..sort(),
       workflowIds: workflows.toList(growable: false)..sort(),
-      coveredTurnCount:
-          conversation.summary.coveredTurnCount + older.length,
+      coveredTurnCount: conversation.summary.coveredTurnCount + older.length,
       updatedAt: now ?? DateTime.now().toUtc(),
     );
   }

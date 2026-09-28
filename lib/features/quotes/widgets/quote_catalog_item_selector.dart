@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_router.dart';
@@ -9,11 +10,12 @@ import '../../../core/widgets/primary_button.dart';
 import '../../catalog/catalog_category.dart';
 import '../../catalog/catalog_item_type.dart';
 import '../../catalog/models/catalog_item.dart';
+import '../../catalog/providers/catalog_provider.dart';
 import '../../catalog/utils/catalog_price_formatter.dart';
 import '../../catalog/widgets/catalog_item_image_view.dart';
 import '../utils/quote_catalog_search.dart';
 
-class QuoteCatalogItemSelectorSheet extends StatefulWidget {
+class QuoteCatalogItemSelectorSheet extends ConsumerStatefulWidget {
   const QuoteCatalogItemSelectorSheet({
     super.key,
     required this.items,
@@ -26,12 +28,12 @@ class QuoteCatalogItemSelectorSheet extends StatefulWidget {
   final BuildContext pageContext;
 
   @override
-  State<QuoteCatalogItemSelectorSheet> createState() =>
+  ConsumerState<QuoteCatalogItemSelectorSheet> createState() =>
       _QuoteCatalogItemSelectorSheetState();
 }
 
 class _QuoteCatalogItemSelectorSheetState
-    extends State<QuoteCatalogItemSelectorSheet> {
+    extends ConsumerState<QuoteCatalogItemSelectorSheet> {
   final _searchController = TextEditingController();
   final Set<String> _selectedItemIds = {};
   String _query = '';
@@ -42,12 +44,25 @@ class _QuoteCatalogItemSelectorSheetState
     super.dispose();
   }
 
+  /// Mescla a lista de base recebida no construtor com o catálogo vigente,
+  /// de modo que um item recém-cadastrado (com id ausente em [widget.items])
+  /// apareça imediatamente na lista, sem substituir a base e sem duplicar.
+  List<CatalogItem> get _catalogItems {
+    final base = widget.items;
+    final byId = {for (final item in base) item.id};
+    return [
+      ...base,
+      for (final item in ref.watch(catalogProvider))
+        if (!byId.contains(item.id)) item,
+    ];
+  }
+
   List<CatalogItem> get _activeItems {
-    return QuoteCatalogSearch.filterActive(widget.items, _query);
+    return QuoteCatalogSearch.filterActive(_catalogItems, _query);
   }
 
   List<CatalogItem> get _selectedItems {
-    return widget.items
+    return _catalogItems
         .where((item) => _selectedItemIds.contains(item.id))
         .toList(growable: false);
   }
@@ -72,15 +87,38 @@ class _QuoteCatalogItemSelectorSheetState
     Navigator.of(context).pop(selectedItems);
   }
 
+  /// Abre o cadastro de novo item por cima da modal, preservando a seleção
+  /// atual e a busca. Ao voltar com sucesso (`true`), localiza o item
+  /// recém-criado no catálogo e o seleciona automaticamente.
   Future<void> _openNewCatalogItem() async {
-    Navigator.of(context).pop();
-    await widget.pageContext.push<bool>(AppRoutes.catalogNew);
+    // Snapshot dos ids já conhecidos ANTES do cadastro, para reconhecer o
+    // item recém-criado após o retorno.
+    final knownBefore = <String>{for (final item in widget.items) item.id};
+
+    final created = await widget.pageContext.push<bool>(AppRoutes.catalogNew);
+
+    if (!mounted || created != true) {
+      return;
+    }
+
+    // Relê o catálogo (o provider já foi atualizado pelo novo cadastro) e
+    // procura o item que ainda não existia antes — o recém-criado.
+    final itemsAfter = ref.read(catalogProvider);
+    final newlyCreated = itemsAfter
+        .where((item) => !knownBefore.contains(item.id))
+        .toList();
+
+    setState(() {
+      for (final item in newlyCreated) {
+        _selectedItemIds.add(item.id);
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final activeItems = _activeItems;
-    final hasAnyActive = widget.items.any((item) => item.active);
+    final hasAnyActive = _catalogItems.any((item) => item.active);
     final maxHeight = MediaQuery.sizeOf(context).height * 0.85;
 
     return SafeArea(
@@ -106,6 +144,19 @@ class _QuoteCatalogItemSelectorSheetState
                 label: 'Buscar item',
                 controller: _searchController,
                 onChanged: (value) => setState(() => _query = value),
+              ),
+              const SizedBox(height: 12),
+              // Ação permanente: cadastrar um novo item sem sair da montagem.
+              OutlinedButton.icon(
+                key: const Key('quote_new_catalog_item_button'),
+                onPressed: _openNewCatalogItem,
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Novo item'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  side: BorderSide(color: AppColors.primary),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
               ),
               const SizedBox(height: 16),
               if (!hasAnyActive) ...[

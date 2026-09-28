@@ -11,9 +11,8 @@ import '../domain/audit/assistant_audit_token_fingerprinter.dart';
 /// hardcoded secrets live in the domain layer.
 class HmacSha256AssistantAuditTokenFingerprinter
     implements AssistantAuditTokenFingerprinter {
-  HmacSha256AssistantAuditTokenFingerprinter({
-    required List<int> keyMaterial,
-  }) : _key = Uint8List.fromList(keyMaterial) {
+  HmacSha256AssistantAuditTokenFingerprinter({required List<int> keyMaterial})
+    : _key = Uint8List.fromList(keyMaterial) {
     if (_key.length < 32) {
       throw ArgumentError.value(
         _key.length,

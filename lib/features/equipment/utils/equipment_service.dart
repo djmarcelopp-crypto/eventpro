@@ -96,13 +96,9 @@ class EquipmentService {
 
     try {
       await _equipmentRepository.delete(id);
-      return const EquipmentDeleteResult(
-        status: EquipmentDeleteStatus.deleted,
-      );
+      return const EquipmentDeleteResult(status: EquipmentDeleteStatus.deleted);
     } catch (_) {
-      return const EquipmentDeleteResult(
-        status: EquipmentDeleteStatus.failure,
-      );
+      return const EquipmentDeleteResult(status: EquipmentDeleteStatus.failure);
     }
   }
 

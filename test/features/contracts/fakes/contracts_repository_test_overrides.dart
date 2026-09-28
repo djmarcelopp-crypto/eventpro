@@ -1,14 +1,18 @@
 import 'package:eventpro/features/contracts/providers/contract_clause_library_repository_provider.dart';
 import 'package:eventpro/features/contracts/providers/contract_clause_repository_provider.dart';
+import 'package:eventpro/features/contracts/providers/contract_event_snapshot_repository_provider.dart';
 import 'package:eventpro/features/contracts/providers/contract_repository_provider.dart';
 import 'package:eventpro/features/contracts/providers/contract_template_repository_provider.dart';
+import 'package:eventpro/features/contracts/providers/contract_write_transaction_provider.dart';
 import 'package:eventpro/features/contracts/providers/contracts_clock_provider.dart';
+import 'package:eventpro/features/contracts/utils/contract_write_transaction.dart';
 import 'package:eventpro/features/quotes/providers/quote_repository_provider.dart';
 import 'package:flutter_riverpod/misc.dart';
 
 import '../../quotes/fakes/fake_quote_repository.dart';
 import 'fake_contract_clause_library_repository.dart';
 import 'fake_contract_clause_repository.dart';
+import 'fake_contract_event_snapshot_repository.dart';
 import 'fake_contract_repository.dart';
 import 'fake_contract_template_repository.dart';
 
@@ -46,6 +50,7 @@ List<Override> contractsRepositoryOverrides({
   FakeQuoteRepository? quoteRepository,
   FakeContractClauseRepository? clauseRepository,
   FakeContractClauseLibraryRepository? clauseLibraryRepository,
+  FakeContractEventSnapshotRepository? eventSnapshotRepository,
   DateTime Function()? clock,
 }) {
   return [
@@ -61,6 +66,13 @@ List<Override> contractsRepositoryOverrides({
     contractClauseLibraryRepositoryProvider.overrideWithValue(
       clauseLibraryRepository ?? FakeContractClauseLibraryRepository(),
     ),
+    // A fotografia do evento e a transação também são substituídas: sem isso o
+    // `contractServiceProvider` cairia no `appDatabaseProvider` e os testes de
+    // widget abririam o banco real (e a migration de schema).
+    contractEventSnapshotRepositoryProvider.overrideWithValue(
+      eventSnapshotRepository ?? FakeContractEventSnapshotRepository(),
+    ),
+    contractWriteTransactionProvider.overrideWithValue(directContractWrite),
     quoteRepositoryProvider.overrideWithValue(
       quoteRepository ?? FakeQuoteRepository(),
     ),

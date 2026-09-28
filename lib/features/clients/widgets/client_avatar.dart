@@ -6,11 +6,7 @@ import '../utils/client_initials_extractor.dart';
 
 /// Circular avatar with the client's initials, gold ring and surface fill.
 class ClientAvatar extends StatelessWidget {
-  const ClientAvatar({
-    super.key,
-    required this.client,
-    this.radius = 22,
-  });
+  const ClientAvatar({super.key, required this.client, this.radius = 22});
 
   final Client client;
   final double radius;

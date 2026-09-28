@@ -15,9 +15,7 @@ class QuoteNewDraftCompanySnapshotResult {
 }
 
 class QuoteNewDraftCompanySnapshotCoordinator {
-  const QuoteNewDraftCompanySnapshotCoordinator({
-    required this.logoStorage,
-  });
+  const QuoteNewDraftCompanySnapshotCoordinator({required this.logoStorage});
 
   final QuoteCompanyLogoStorageService logoStorage;
 

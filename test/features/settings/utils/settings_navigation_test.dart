@@ -13,9 +13,8 @@ void main() {
         routes: [
           GoRoute(
             path: '/dashboard',
-            builder: (context, state) => const Scaffold(
-              body: Text('Dashboard'),
-            ),
+            builder: (context, state) =>
+                const Scaffold(body: Text('Dashboard')),
           ),
           GoRoute(
             path: '/settings',
@@ -47,9 +46,8 @@ void main() {
         routes: [
           GoRoute(
             path: '/dashboard',
-            builder: (context, state) => const Scaffold(
-              body: Text('Dashboard'),
-            ),
+            builder: (context, state) =>
+                const Scaffold(body: Text('Dashboard')),
           ),
           GoRoute(
             path: '/settings',
@@ -78,9 +76,8 @@ void main() {
         routes: [
           GoRoute(
             path: '/settings',
-            builder: (context, state) => const Scaffold(
-              body: Text('Configurações'),
-            ),
+            builder: (context, state) =>
+                const Scaffold(body: Text('Configurações')),
             routes: [
               GoRoute(
                 path: 'company',

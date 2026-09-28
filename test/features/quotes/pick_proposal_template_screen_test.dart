@@ -43,25 +43,36 @@ void main() {
       expect(find.text('04'), findsNothing);
     });
 
-    testWidgets('propaga dados de páginas e descrição dos cards', (tester) async {
+    testWidgets('propaga dados de páginas e descrição dos cards', (
+      tester,
+    ) async {
       await tester.pumpWidget(wrap(null));
 
       expect(find.text('2 páginas'), findsOneWidget);
-      expect(find.text('Ideal para envio rápido e aprovação ágil.'),
-          findsOneWidget);
+      expect(
+        find.text('Ideal para envio rápido e aprovação ágil.'),
+        findsOneWidget,
+      );
       expect(find.text('5 páginas'), findsOneWidget);
-      expect(find.text('O equilíbrio perfeito entre objetividade e impacto.'),
-          findsOneWidget);
+      expect(
+        find.text('O equilíbrio perfeito entre objetividade e impacto.'),
+        findsOneWidget,
+      );
       expect(find.text('até 3 páginas'), findsOneWidget);
-      expect(find.text('Linguagem formal para órgãos públicos e licitações.'),
-          findsOneWidget);
+      expect(
+        find.text('Linguagem formal para órgãos públicos e licitações.'),
+        findsOneWidget,
+      );
       expect(find.text('8–12 páginas'), findsOneWidget);
-      expect(find.text('A experiência completa para grandes eventos.'),
-          findsOneWidget);
+      expect(
+        find.text('A experiência completa para grandes eventos.'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('recomenda a executiva por padrão com badge discreto',
-        (tester) async {
+    testWidgets('recomenda a executiva por padrão com badge discreto', (
+      tester,
+    ) async {
       await tester.pumpWidget(wrap(null));
 
       // Badge RECOMENDADO aparece uma única vez (cápsula fina).
@@ -70,14 +81,14 @@ void main() {
       // Resumo reflete a seleção padrão.
       expect(find.text('Proposta selecionada'), findsOneWidget);
       expect(
-        find.text(
-          '5 páginas • leitura aproximada de 3 minutos',
-        ),
+        find.text('5 páginas • leitura aproximada de 3 minutos'),
         findsOneWidget,
       );
     });
 
-    testWidgets('seleção muda o resumo e mantém botão CONTINUAR', (tester) async {
+    testWidgets('seleção muda o resumo e mantém botão CONTINUAR', (
+      tester,
+    ) async {
       await tester.pumpWidget(wrap(null));
 
       final signature = find.text('Signature').first;
@@ -112,8 +123,9 @@ void main() {
         ),
       );
 
-      final continueButton =
-          find.byKey(const Key('proposal_template_continue_button'));
+      final continueButton = find.byKey(
+        const Key('proposal_template_continue_button'),
+      );
       await tester.ensureVisible(continueButton);
       await tester.tap(continueButton);
       await tester.pump();
@@ -123,8 +135,10 @@ void main() {
 
     test('enum carrega atributos de leitura e recomendação', () {
       expect(ProposalTemplate.executive.recommended, isTrue);
-      expect(ProposalTemplate.executive.readingLabel,
-          'leitura aproximada de 3 minutos');
+      expect(
+        ProposalTemplate.executive.readingLabel,
+        'leitura aproximada de 3 minutos',
+      );
       expect(ProposalTemplate.essential.recommended, isFalse);
       expect(ProposalTemplate.essential.readingLabel, isNull);
       expect(ProposalTemplate.signature.pages, '8–12 páginas');

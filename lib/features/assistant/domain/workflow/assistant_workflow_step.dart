@@ -21,10 +21,10 @@ class AssistantWorkflowStep {
   final bool required;
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id,
-        'kind': kind.name,
-        'label': label,
-        'params': params,
-        'required': required,
-      };
+    'id': id,
+    'kind': kind.name,
+    'label': label,
+    'params': params,
+    'required': required,
+  };
 }

@@ -43,10 +43,7 @@ class LocalPlayModelOutputIntegrityEngine {
       checks: byDedupe.values.toList(),
     );
 
-    final status = _statusFor(
-      executionStatus: executionStatus,
-      review: review,
-    );
+    final status = _statusFor(executionStatus: executionStatus, review: review);
     return (status: status, review: review);
   }
 
@@ -269,7 +266,8 @@ class LocalPlayModelOutputIntegrityEngine {
         p.recomputedOutputKey != p.actualOutputKey) {
       add(
         PlayModelOutputIntegrityCheck(
-          checkCode: PlayModelOutputIntegrityCheckCode.recomputedOutputIdMismatch,
+          checkCode:
+              PlayModelOutputIntegrityCheckCode.recomputedOutputIdMismatch,
           relatedArtifactKey: p.actualOutputKey,
           expectedDigest: _idDigest(p.recomputedOutputKey),
           actualDigest: _idDigest(p.actualOutputKey),
@@ -283,7 +281,10 @@ class LocalPlayModelOutputIntegrityEngine {
           relatedArtifactKey: p.actualOutputKey.isEmpty
               ? ''
               : p.actualOutputKey,
-          expectedDigest: playModelOutputIntegrityFlagDigest('truncated', false),
+          expectedDigest: playModelOutputIntegrityFlagDigest(
+            'truncated',
+            false,
+          ),
           actualDigest: playModelOutputIntegrityFlagDigest('truncated', true),
         ),
       );
@@ -342,9 +343,7 @@ class LocalPlayModelOutputIntegrityEngine {
       PlayModelOutputIntegrityCheck(
         checkCode: code,
         relatedArtifactKey: actual.isEmpty
-            ? (expected.isEmpty
-                  ? ''
-                  : expected)
+            ? (expected.isEmpty ? '' : expected)
             : actual,
         expectedDigest: _idDigest(expected),
         actualDigest: _idDigest(actual),
@@ -363,9 +362,7 @@ class LocalPlayModelOutputIntegrityEngine {
     add(
       PlayModelOutputIntegrityCheck(
         checkCode: code,
-        relatedArtifactKey: artifact.isEmpty
-            ? ''
-            : artifact,
+        relatedArtifactKey: artifact.isEmpty ? '' : artifact,
         expectedDigest: expected,
         actualDigest: actual,
       ),

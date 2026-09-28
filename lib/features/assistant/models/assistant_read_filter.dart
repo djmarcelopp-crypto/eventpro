@@ -23,10 +23,10 @@ class AssistantReadFilter {
       value.trim().isNotEmpty;
 
   Map<String, Object?> toDeterministicMap() => {
-        'field': field.trim(),
-        'operator': operator.trim(),
-        'value': value.trim(),
-      };
+    'field': field.trim(),
+    'operator': operator.trim(),
+    'value': value.trim(),
+  };
 
   @override
   bool operator ==(Object other) {

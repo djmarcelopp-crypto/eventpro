@@ -6,7 +6,7 @@ import 'package:eventpro/features/settings/data/services/local_company_logo_stor
 
 class FakeCompanyLogoStorageService implements CompanyLogoStorageService {
   FakeCompanyLogoStorageService({AppImageMemoryCache? cache})
-      : _cache = cache ?? AppImageMemoryCache();
+    : _cache = cache ?? AppImageMemoryCache();
 
   final AppImageMemoryCache _cache;
   final Map<String, Uint8List> _staged = {};

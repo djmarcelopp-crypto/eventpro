@@ -38,17 +38,17 @@ class AssistantBusinessResult {
   bool get succeeded => status == AssistantBusinessStatus.succeeded;
 
   Map<String, Object?> toDeterministicMap() => {
-        'requestId': requestId,
-        'operation': operation.toDeterministicMap(),
-        'status': status.name,
-        'valid': valid,
-        'message': message,
-        'reference': reference?.toDeterministicMap(),
-        'clientReference': clientReference?.toDeterministicMap(),
-        'quoteReference': quoteReference?.toDeterministicMap(),
-        'eventReference': eventReference?.toDeterministicMap(),
-        'contractReference': contractReference?.toDeterministicMap(),
-        'outputs': outputs,
-        'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
-      };
+    'requestId': requestId,
+    'operation': operation.toDeterministicMap(),
+    'status': status.name,
+    'valid': valid,
+    'message': message,
+    'reference': reference?.toDeterministicMap(),
+    'clientReference': clientReference?.toDeterministicMap(),
+    'quoteReference': quoteReference?.toDeterministicMap(),
+    'eventReference': eventReference?.toDeterministicMap(),
+    'contractReference': contractReference?.toDeterministicMap(),
+    'outputs': outputs,
+    'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
+  };
 }

@@ -6,5 +6,7 @@ import '../data/repositories/drift_contract_clause_library_repository.dart';
 
 final contractClauseLibraryRepositoryProvider =
     Provider<ContractClauseLibraryRepository>((ref) {
-  return DriftContractClauseLibraryRepository(ref.watch(appDatabaseProvider));
-});
+      return DriftContractClauseLibraryRepository(
+        ref.watch(appDatabaseProvider),
+      );
+    });

@@ -74,7 +74,9 @@ class _ContractTemplateDetailScreenState
     List<ContractClauseLibraryItem> library,
   ) async {
     final usedIds = {for (final clause in _clauses) clause.libraryClauseId};
-    final available = library.where((item) => !usedIds.contains(item.id)).toList();
+    final available = library
+        .where((item) => !usedIds.contains(item.id))
+        .toList();
     final selected = await showModalBottomSheet<ContractClauseLibraryItem>(
       context: context,
       backgroundColor: AppColors.surface,
@@ -138,9 +140,9 @@ class _ContractTemplateDetailScreenState
 
   Future<void> _save() async {
     final now = DateTime.now();
-    final existing = ref.read(contractTemplateProvider.notifier).findById(
-          widget.templateId ?? '',
-        );
+    final existing = ref
+        .read(contractTemplateProvider.notifier)
+        .findById(widget.templateId ?? '');
 
     final ContractTemplate draft;
     if (_isNew) {
@@ -163,27 +165,32 @@ class _ContractTemplateDetailScreenState
         updatedAt: now,
       );
     } else {
-      draft = (existing ?? ContractTemplate(
-        id: widget.templateId!,
-        name: _nameController.text,
-        createdAt: now,
-        updatedAt: now,
-      )).copyWith(
-        name: _nameController.text,
-        description: _descriptionController.text.trim().isEmpty
-            ? null
-            : _descriptionController.text.trim(),
-        active: _active,
-        category: _category,
-        clauses: _clauses,
-        updatedAt: now,
-      );
+      draft =
+          (existing ??
+                  ContractTemplate(
+                    id: widget.templateId!,
+                    name: _nameController.text,
+                    createdAt: now,
+                    updatedAt: now,
+                  ))
+              .copyWith(
+                name: _nameController.text,
+                description: _descriptionController.text.trim().isEmpty
+                    ? null
+                    : _descriptionController.text.trim(),
+                active: _active,
+                category: _category,
+                clauses: _clauses,
+                updatedAt: now,
+              );
     }
 
     setState(() => _saving = true);
     final result = _isNew
         ? await ref.read(contractTemplateProvider.notifier).addTemplate(draft)
-        : await ref.read(contractTemplateProvider.notifier).updateTemplate(draft);
+        : await ref
+              .read(contractTemplateProvider.notifier)
+              .updateTemplate(draft);
     setState(() => _saving = false);
 
     if (!mounted) return;
@@ -205,11 +212,13 @@ class _ContractTemplateDetailScreenState
   Widget build(BuildContext context) {
     final templateAsync = _isNew
         ? null
-        : ref.watch(contractTemplateProvider.select(
-            (templates) => templates.value?.where(
-                  (t) => t.id == widget.templateId,
-                ).firstOrNull,
-          ));
+        : ref.watch(
+            contractTemplateProvider.select(
+              (templates) => templates.value
+                  ?.where((t) => t.id == widget.templateId)
+                  .firstOrNull,
+            ),
+          );
     if (templateAsync == null && !_isNew) {
       return Scaffold(
         appBar: ContractTemplateDetailPageHeader(
@@ -347,9 +356,7 @@ class _ContractTemplateDetailScreenState
                               ),
                             ),
                             TextButton.icon(
-                              key: const Key(
-                                'contract_template_add_clause',
-                              ),
+                              key: const Key('contract_template_add_clause'),
                               onPressed: library.isEmpty
                                   ? null
                                   : () => _openLibraryPicker(library),
@@ -389,8 +396,7 @@ class _ContractTemplateDetailScreenState
                               index: i,
                               clause: _clauses[i],
                               libraryById: {
-                                for (final item in library)
-                                  item.id: item,
+                                for (final item in library) item.id: item,
                               },
                               onRemove: () => _removeClause(i),
                               onMoveUp: i == 0
@@ -519,16 +525,18 @@ class _ClauseRow extends StatelessWidget {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: (clause.isMandatory
-                              ? AppColors.primary
-                              : AppColors.secondaryText)
-                          .withValues(alpha: 0.12),
+                      color:
+                          (clause.isMandatory
+                                  ? AppColors.primary
+                                  : AppColors.secondaryText)
+                              .withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(
-                        color: (clause.isMandatory
-                                ? AppColors.primary
-                                : AppColors.secondaryText)
-                            .withValues(alpha: 0.4),
+                        color:
+                            (clause.isMandatory
+                                    ? AppColors.primary
+                                    : AppColors.secondaryText)
+                                .withValues(alpha: 0.4),
                       ),
                     ),
                     child: Text(
@@ -568,7 +576,9 @@ class _ClauseRow extends StatelessWidget {
             onPressed: onMoveDown,
           ),
           IconButton(
-            key: Key('contract_template_clause_remove_${clause.libraryClauseId}'),
+            key: Key(
+              'contract_template_clause_remove_${clause.libraryClauseId}',
+            ),
             icon: const AppIcon(
               AppIconGlyph.remove,
               size: 20,

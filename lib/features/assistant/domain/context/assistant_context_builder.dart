@@ -43,5 +43,7 @@ class AssistantContextBuildRequest {
 
 /// Builds [AssistantConversationExecutionContext] without executing anything.
 abstract class AssistantContextBuilder {
-  AssistantConversationExecutionContext build(AssistantContextBuildRequest request);
+  AssistantConversationExecutionContext build(
+    AssistantContextBuildRequest request,
+  );
 }

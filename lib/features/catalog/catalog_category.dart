@@ -11,13 +11,13 @@ enum CatalogCategory {
 
 extension CatalogCategoryLabel on CatalogCategory {
   String get label => switch (this) {
-        CatalogCategory.sound => 'Som',
-        CatalogCategory.lighting => 'Iluminação',
-        CatalogCategory.ledPanel => 'Painel de LED',
-        CatalogCategory.structure => 'Estrutura',
-        CatalogCategory.dj => 'DJ',
-        CatalogCategory.team => 'Equipe',
-        CatalogCategory.transport => 'Transporte',
-        CatalogCategory.other => 'Outros',
-      };
+    CatalogCategory.sound => 'Som',
+    CatalogCategory.lighting => 'Iluminação',
+    CatalogCategory.ledPanel => 'Painel de LED',
+    CatalogCategory.structure => 'Estrutura',
+    CatalogCategory.dj => 'DJ',
+    CatalogCategory.team => 'Equipe',
+    CatalogCategory.transport => 'Transporte',
+    CatalogCategory.other => 'Outros',
+  };
 }

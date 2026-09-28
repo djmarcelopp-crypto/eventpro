@@ -25,10 +25,7 @@ class EquipmentListUiState {
   final EquipmentListSort sort;
   final int page;
 
-  EquipmentListUiState copyWith({
-    EquipmentListSort? sort,
-    int? page,
-  }) {
+  EquipmentListUiState copyWith({EquipmentListSort? sort, int? page}) {
     return EquipmentListUiState(
       sort: sort ?? this.sort,
       page: page ?? this.page,
@@ -84,14 +81,11 @@ class EquipmentListController extends Notifier<EquipmentListUiState> {
 
 final equipmentListControllerProvider =
     NotifierProvider<EquipmentListController, EquipmentListUiState>(
-  EquipmentListController.new,
-);
+      EquipmentListController.new,
+    );
 
 /// Sorts equipment according to the selected option.
-List<Equipment> sortEquipments(
-  List<Equipment> items,
-  EquipmentListSort sort,
-) {
+List<Equipment> sortEquipments(List<Equipment> items, EquipmentListSort sort) {
   final sorted = [...items];
   switch (sort) {
     case EquipmentListSort.name:
@@ -146,8 +140,9 @@ EquipmentListView computeEquipmentListView({
   final end = (start + EquipmentListUiState.pageSize)
       .clamp(0, totalFiltered)
       .toInt();
-  final pageItems =
-      start >= totalFiltered ? const <Equipment>[] : sorted.sublist(start, end);
+  final pageItems = start >= totalFiltered
+      ? const <Equipment>[]
+      : sorted.sublist(start, end);
 
   return EquipmentListView(
     pageItems: pageItems,

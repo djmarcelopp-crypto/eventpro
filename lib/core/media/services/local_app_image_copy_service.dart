@@ -16,7 +16,7 @@ class LocalAppImageCopyService implements AppImageCopyService {
     required this.targetPrefixToDirectoryName,
     Future<Directory> Function()? documentsDirectoryProvider,
   }) : _documentsDirectoryProvider =
-            documentsDirectoryProvider ?? getApplicationDocumentsDirectory;
+           documentsDirectoryProvider ?? getApplicationDocumentsDirectory;
 
   final AppImageMemoryCache cache;
   final Map<String, String> sourcePrefixToDirectoryName;
@@ -41,14 +41,16 @@ class LocalAppImageCopyService implements AppImageCopyService {
       throw const InvalidImageReferenceException();
     }
 
-    final extension =
-        AppImageReferenceValidator.normalizeImageExtension(sourceReference);
+    final extension = AppImageReferenceValidator.normalizeImageExtension(
+      sourceReference,
+    );
     final sourceFile = await _resolveSourceFile(sourceReference);
     if (!await sourceFile.exists()) {
       throw const ImageCopyFailedException();
     }
 
-    final committedName = '${ownerId}_${timestamp.microsecondsSinceEpoch}.$extension';
+    final committedName =
+        '${ownerId}_${timestamp.microsecondsSinceEpoch}.$extension';
     final targetReference = '$targetReferencePrefix$committedName';
     final targetFile = await _resolveTargetFile(
       targetReference,
@@ -108,10 +110,10 @@ class LocalAppImageCopyService implements AppImageCopyService {
   }
 
   Future<File> _resolveReadableFile(String imageReference) async {
-    final directoryName = _directoryForReference(
-      imageReference,
-      {...sourcePrefixToDirectoryName, ...targetPrefixToDirectoryName},
-    );
+    final directoryName = _directoryForReference(imageReference, {
+      ...sourcePrefixToDirectoryName,
+      ...targetPrefixToDirectoryName,
+    });
     return _fileForReference(imageReference, directoryName);
   }
 
@@ -129,8 +131,10 @@ class LocalAppImageCopyService implements AppImageCopyService {
   }
 
   String _fileNameFromReference(String imageReference) {
-    for (final prefix
-        in {...sourcePrefixToDirectoryName.keys, ...targetPrefixToDirectoryName.keys}) {
+    for (final prefix in {
+      ...sourcePrefixToDirectoryName.keys,
+      ...targetPrefixToDirectoryName.keys,
+    }) {
       if (imageReference.startsWith(prefix)) {
         return imageReference.substring(prefix.length);
       }

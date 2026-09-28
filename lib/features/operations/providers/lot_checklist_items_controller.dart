@@ -21,8 +21,7 @@ class LotChecklistItemsNotifier extends AsyncNotifier<List<LotChecklistItem>> {
     return ref.read(lotChecklistItemRepositoryProvider).listByLotId(lotId);
   }
 
-  LotChecklistService get _service =>
-      ref.read(lotChecklistServiceProvider);
+  LotChecklistService get _service => ref.read(lotChecklistServiceProvider);
 
   Future<LotChecklistOperationResult> markDone({
     required String itemId,
@@ -62,6 +61,8 @@ class LotChecklistItemsNotifier extends AsyncNotifier<List<LotChecklistItem>> {
 /// Interactive checklist items of a lot (replaces the read-only
 /// `FutureProvider` so the UI can mark items done/undone).
 final lotChecklistItemsProvider =
-    AsyncNotifierProvider.family<LotChecklistItemsNotifier, List<LotChecklistItem>, String>(
-      LotChecklistItemsNotifier.new,
-    );
+    AsyncNotifierProvider.family<
+      LotChecklistItemsNotifier,
+      List<LotChecklistItem>,
+      String
+    >(LotChecklistItemsNotifier.new);

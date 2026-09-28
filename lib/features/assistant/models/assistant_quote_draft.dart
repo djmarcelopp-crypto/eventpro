@@ -60,13 +60,13 @@ class AssistantQuoteDraft {
 
   @override
   int get hashCode => Object.hash(
-        Object.hashAll(equipmentKeywords),
-        Object.hashAll(serviceKeywords),
-        Object.hashAll(teamKeywords),
-        Object.hashAll(logisticsKeywords),
-        additionalNotes,
-        confidence,
-      );
+    Object.hashAll(equipmentKeywords),
+    Object.hashAll(serviceKeywords),
+    Object.hashAll(teamKeywords),
+    Object.hashAll(logisticsKeywords),
+    additionalNotes,
+    confidence,
+  );
 
   static bool _listEquals(List<String> a, List<String> b) {
     if (identical(a, b)) return true;

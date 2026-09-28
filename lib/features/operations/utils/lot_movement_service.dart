@@ -22,10 +22,10 @@ class LotMovementService {
     required OperationalLotRepository lotRepository,
     required LotVehicleRepository vehicleRepository,
     DateTime Function()? clock,
-  })  : _movementRepository = movementRepository,
-        _lotRepository = lotRepository,
-        _vehicleRepository = vehicleRepository,
-        _clock = clock ?? DateTime.now;
+  }) : _movementRepository = movementRepository,
+       _lotRepository = lotRepository,
+       _vehicleRepository = vehicleRepository,
+       _clock = clock ?? DateTime.now;
 
   static const _uuid = Uuid();
 

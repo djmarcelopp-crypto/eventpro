@@ -54,7 +54,8 @@ abstract class DashboardOperationsBuilder {
     final eventsToday = eventOccupancies
         .where(
           (item) =>
-              !item.start.isBefore(todayStart) && item.start.isBefore(tomorrowStart),
+              !item.start.isBefore(todayStart) &&
+              item.start.isBefore(tomorrowStart),
         )
         .toList(growable: false);
 
@@ -65,38 +66,44 @@ abstract class DashboardOperationsBuilder {
         )
         .toList(growable: false);
 
-    final agendaNextDays = occupancy
-        .where(
-          (item) =>
-              !item.start.isBefore(todayStart) && item.start.isBefore(horizonEnd),
-        )
-        .toList(growable: false)
-      ..sort((a, b) => a.start.compareTo(b.start));
+    final agendaNextDays =
+        occupancy
+            .where(
+              (item) =>
+                  !item.start.isBefore(todayStart) &&
+                  item.start.isBefore(horizonEnd),
+            )
+            .toList(growable: false)
+          ..sort((a, b) => a.start.compareTo(b.start));
 
-    final upcomingEvents = eventOccupancies
-        .where((item) => !item.start.isBefore(now))
-        .toList(growable: false)
-      ..sort((a, b) => a.start.compareTo(b.start));
+    final upcomingEvents =
+        eventOccupancies
+            .where((item) => !item.start.isBefore(now))
+            .toList(growable: false)
+          ..sort((a, b) => a.start.compareTo(b.start));
     final upcoming = upcomingEvents.take(upcomingLimit).toList(growable: false);
 
-    final pendingQuotes = quotes
-        .where(
-          (quote) =>
-              quote.status == QuoteStatus.draft ||
-              quote.status == QuoteStatus.sent,
-        )
-        .toList(growable: false)
-      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    final pendingQuotes =
+        quotes
+            .where(
+              (quote) =>
+                  quote.status == QuoteStatus.draft ||
+                  quote.status == QuoteStatus.sent,
+            )
+            .toList(growable: false)
+          ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
-    final awaitingSignature = contracts
-        .where((contract) => contract.status == ContractStatus.sent)
-        .toList(growable: false)
-      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    final awaitingSignature =
+        contracts
+            .where((contract) => contract.status == ContractStatus.sent)
+            .toList(growable: false)
+          ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
-    final issued = invoices
-        .where((invoice) => invoice.status == InvoiceStatus.issued)
-        .toList(growable: false)
-      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    final issued =
+        invoices
+            .where((invoice) => invoice.status == InvoiceStatus.issued)
+            .toList(growable: false)
+          ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
     final latestContracts = [...contracts]
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
@@ -146,7 +153,8 @@ abstract class DashboardOperationsBuilder {
       if (teamSummary.unavailableCount > 0)
         DashboardAlert(
           id: 'team-unavailable',
-          message: '${teamSummary.unavailableCount} colaborador(es) indisponível(is)',
+          message:
+              '${teamSummary.unavailableCount} colaborador(es) indisponível(is)',
           severity: DashboardAlertSeverity.warning,
           route: AppRoutes.team,
         ),
@@ -193,7 +201,9 @@ abstract class DashboardOperationsBuilder {
     return DashboardOperationsSnapshot(
       eventsToday: eventsToday,
       eventsThisWeek: eventsThisWeek,
-      agendaNextDays: agendaNextDays.take(upcomingLimit).toList(growable: false),
+      agendaNextDays: agendaNextDays
+          .take(upcomingLimit)
+          .toList(growable: false),
       pendingQuotes: pendingQuotes,
       contractsAwaitingSignature: awaitingSignature,
       issuedInvoices: issued,
@@ -204,10 +214,14 @@ abstract class DashboardOperationsBuilder {
       unavailableVehicleCount:
           vehicleSummary.unavailable + vehicleSummary.maintenance,
       upcomingEvents: upcoming,
-      latestContracts: latestContracts.take(recentLimit).toList(growable: false),
+      latestContracts: latestContracts
+          .take(recentLimit)
+          .toList(growable: false),
       latestInvoices: latestInvoices.take(recentLimit).toList(growable: false),
       alerts: alerts,
-      recentActivities: activities.take(recentLimit * 2).toList(growable: false),
+      recentActivities: activities
+          .take(recentLimit * 2)
+          .toList(growable: false),
     );
   }
 }

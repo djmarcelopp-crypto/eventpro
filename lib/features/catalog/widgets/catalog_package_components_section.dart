@@ -50,9 +50,7 @@ class CatalogPackageComponentsSection extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           'Defina os equipamentos e serviços incluídos em uma unidade deste pacote.',
-          style: AppTextStyles.caption.copyWith(
-            color: AppColors.secondaryText,
-          ),
+          style: AppTextStyles.caption.copyWith(color: AppColors.secondaryText),
         ),
         const SizedBox(height: 16),
         if (entries.isEmpty)

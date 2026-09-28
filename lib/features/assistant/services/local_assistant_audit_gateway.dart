@@ -6,9 +6,8 @@ import 'in_memory_assistant_audit_repository.dart';
 
 /// Local gateway over [AssistantAuditRepository].
 class LocalAssistantAuditGateway implements AssistantAuditGateway {
-  LocalAssistantAuditGateway({
-    AssistantAuditRepository? repository,
-  }) : _repository = repository ?? InMemoryAssistantAuditRepository();
+  LocalAssistantAuditGateway({AssistantAuditRepository? repository})
+    : _repository = repository ?? InMemoryAssistantAuditRepository();
 
   final AssistantAuditRepository _repository;
 

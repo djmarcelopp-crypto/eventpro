@@ -38,13 +38,13 @@ abstract class TeamFeedbackPresenter {
 
   static String memberWriteError(TeamOperationResult result) {
     return switch (result.status) {
-      TeamOperationStatus.validationFailed => result.errors.isEmpty
-          ? 'Verifique os campos do colaborador.'
-          : result.errors.first,
+      TeamOperationStatus.validationFailed =>
+        result.errors.isEmpty
+            ? 'Verifique os campos do colaborador.'
+            : result.errors.first,
       TeamOperationStatus.roleNotFound =>
         'Função não encontrada. Escolha outra função.',
-      TeamOperationStatus.roleInactive =>
-        'A função selecionada está inativa.',
+      TeamOperationStatus.roleInactive => 'A função selecionada está inativa.',
       TeamOperationStatus.notFound => 'Colaborador não encontrado.',
       TeamOperationStatus.failure =>
         'Não foi possível salvar o colaborador. Tente novamente.',
@@ -64,9 +64,10 @@ abstract class TeamFeedbackPresenter {
 
   static String roleWriteError(TeamRoleOperationResult result) {
     return switch (result.status) {
-      TeamRoleOperationStatus.validationFailed => result.errors.isEmpty
-          ? 'Verifique o nome da função.'
-          : result.errors.first,
+      TeamRoleOperationStatus.validationFailed =>
+        result.errors.isEmpty
+            ? 'Verifique o nome da função.'
+            : result.errors.first,
       TeamRoleOperationStatus.duplicateName =>
         'Já existe uma função com este nome.',
       TeamRoleOperationStatus.notFound => 'Função não encontrada.',
@@ -74,8 +75,7 @@ abstract class TeamFeedbackPresenter {
         'Não foi possível salvar a função. Tente novamente.',
       TeamRoleOperationStatus.blockedByUsage ||
       TeamRoleOperationStatus.deleted ||
-      TeamRoleOperationStatus.success =>
-        '',
+      TeamRoleOperationStatus.success => '',
     };
   }
 
@@ -93,14 +93,16 @@ abstract class TeamFeedbackPresenter {
 
   static String quoteTeamWriteError(QuoteTeamWriteResult result) {
     return switch (result.status) {
-      QuoteTeamWriteStatus.validationFailed => result.errors.isEmpty
-          ? 'Não foi possível adicionar o colaborador.'
-          : result.errors.first,
+      QuoteTeamWriteStatus.validationFailed =>
+        result.errors.isEmpty
+            ? 'Não foi possível adicionar o colaborador.'
+            : result.errors.first,
       QuoteTeamWriteStatus.quoteNotFound => 'Orçamento não encontrado.',
       QuoteTeamWriteStatus.memberNotFound => 'Colaborador não encontrado.',
       QuoteTeamWriteStatus.memberInactive =>
         'O colaborador precisa estar ativo.',
-      QuoteTeamWriteStatus.roleNotFound => 'Função do colaborador não encontrada.',
+      QuoteTeamWriteStatus.roleNotFound =>
+        'Função do colaborador não encontrada.',
       QuoteTeamWriteStatus.roleInactive =>
         'A função do colaborador está inativa.',
       QuoteTeamWriteStatus.duplicateMember =>
@@ -129,10 +131,7 @@ abstract class TeamFeedbackPresenter {
     _show(message: message, backgroundColor: AppColors.error);
   }
 
-  static void _show({
-    required String message,
-    required Color backgroundColor,
-  }) {
+  static void _show({required String message, required Color backgroundColor}) {
     EventProApp.scaffoldMessengerKey.currentState?.showSnackBar(
       SnackBar(
         content: Text(message, style: const TextStyle(color: AppColors.white)),

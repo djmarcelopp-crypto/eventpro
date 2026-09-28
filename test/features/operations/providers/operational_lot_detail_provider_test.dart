@@ -40,7 +40,9 @@ void main() {
     test('carrega o detalhe do lote', () async {
       await seedLot();
 
-      final lot = await container.read(operationalLotDetailProvider('lot-1').future);
+      final lot = await container.read(
+        operationalLotDetailProvider('lot-1').future,
+      );
 
       expect(lot.id, 'lot-1');
       expect(lot.number, 'LOT-2026-0001');
@@ -59,7 +61,10 @@ void main() {
         fresh.read(operationalLotDetailProvider('missing').future),
         throwsA(isA<StateError>()),
       );
-      expect(fresh.read(operationalLotDetailProvider('missing')).hasError, isTrue);
+      expect(
+        fresh.read(operationalLotDetailProvider('missing')).hasError,
+        isTrue,
+      );
     });
 
     test('mudança de status no detalhe atualiza o estado e a lista', () async {
@@ -68,9 +73,7 @@ void main() {
         operationalLotDetailProvider('lot-1').notifier,
       );
 
-      final result = await notifier.transition(
-        OperationalLotStatus.preparing,
-      );
+      final result = await notifier.transition(OperationalLotStatus.preparing);
 
       expect(result.isSuccess, isTrue);
       expect(
@@ -110,7 +113,10 @@ void main() {
         OperationalLotStatus.cancelled,
       );
       expect(
-        container.read(operationalLotDetailProvider('lot-1')).value!.cancelledAt,
+        container
+            .read(operationalLotDetailProvider('lot-1'))
+            .value!
+            .cancelledAt,
         fixedNow,
       );
       final lots = container.read(operationalLotsProvider).value!;
@@ -127,7 +133,9 @@ void main() {
         ),
       );
 
-      await container.read(operationalLotDetailProvider('lot-1').notifier).reload();
+      await container
+          .read(operationalLotDetailProvider('lot-1').notifier)
+          .reload();
 
       expect(
         container.read(operationalLotDetailProvider('lot-1')).value!.status,

@@ -17,13 +17,13 @@ class LocalTeamImageStorageService implements TeamImageStorageService {
     required AppImageMemoryCache cache,
     Future<Directory> Function()? documentsDirectoryProvider,
   }) : _delegate = LocalAppImageStorageService(
-          cache: cache,
-          stagedReferencePrefix: stagedPrefix,
-          committedReferencePrefix: committedPrefix,
-          stagedDirectoryName: 'team_images_staged',
-          committedDirectoryName: 'team_images',
-          documentsDirectoryProvider: documentsDirectoryProvider,
-        );
+         cache: cache,
+         stagedReferencePrefix: stagedPrefix,
+         committedReferencePrefix: committedPrefix,
+         stagedDirectoryName: 'team_images_staged',
+         committedDirectoryName: 'team_images',
+         documentsDirectoryProvider: documentsDirectoryProvider,
+       );
 
   static const stagedPrefix = 'team/images/staged/';
   static const committedPrefix = 'team/images/';

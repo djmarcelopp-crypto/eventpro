@@ -30,28 +30,19 @@ void main() {
 
   group('QuoteCatalogSearch', () {
     test('exclui itens inativos', () {
-      final result = QuoteCatalogSearch.filterActive(
-        [activeItem, inactiveItem],
-        '',
-      );
+      final result = QuoteCatalogSearch.filterActive([
+        activeItem,
+        inactiveItem,
+      ], '');
 
       expect(result, hasLength(1));
       expect(result.first.id, 'active-1');
     });
 
     test('busca por nome, categoria e tipo', () {
-      expect(
-        QuoteCatalogSearch.matches(activeItem, 'caixa'),
-        isTrue,
-      );
-      expect(
-        QuoteCatalogSearch.matches(activeItem, 'som'),
-        isTrue,
-      );
-      expect(
-        QuoteCatalogSearch.matches(activeItem, 'equipamento'),
-        isTrue,
-      );
+      expect(QuoteCatalogSearch.matches(activeItem, 'caixa'), isTrue);
+      expect(QuoteCatalogSearch.matches(activeItem, 'som'), isTrue);
+      expect(QuoteCatalogSearch.matches(activeItem, 'equipamento'), isTrue);
     });
 
     test('pacote ativo aparece e pacote inativo é excluído', () {
@@ -75,10 +66,10 @@ void main() {
         active: false,
       );
 
-      final result = QuoteCatalogSearch.filterActive(
-        [package, inactivePackage],
-        '',
-      );
+      final result = QuoteCatalogSearch.filterActive([
+        package,
+        inactivePackage,
+      ], '');
 
       expect(result, hasLength(1));
       expect(result.single.id, 'pkg-active');

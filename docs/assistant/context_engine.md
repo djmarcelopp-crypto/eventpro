@@ -1,4 +1,4 @@
-# Assistente EventPRO — Context Engine (AI-021)
+# Assistente OPPERAI — Context Engine (AI-021)
 
 Camada responsável pelo **contexto conversacional** do Assistente.
 

@@ -11,16 +11,8 @@ void main() {
       );
 
       final subtotal = InvoiceTotals.subtotalFromInputs(const [
-        InvoiceItemInput(
-          description: 'A',
-          quantity: 2,
-          unitPriceCents: 1000,
-        ),
-        InvoiceItemInput(
-          description: 'B',
-          quantity: 1,
-          unitPriceCents: 500,
-        ),
+        InvoiceItemInput(description: 'A', quantity: 2, unitPriceCents: 1000),
+        InvoiceItemInput(description: 'B', quantity: 1, unitPriceCents: 500),
       ]);
       expect(subtotal, 2500);
       expect(

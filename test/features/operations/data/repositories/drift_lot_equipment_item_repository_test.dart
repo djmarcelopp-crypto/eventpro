@@ -91,9 +91,9 @@ void main() {
         ),
       );
 
-      await (database.delete(database.operationalLots)
-            ..where((row) => row.id.equals('lot-1')))
-          .go();
+      await (database.delete(
+        database.operationalLots,
+      )..where((row) => row.id.equals('lot-1'))).go();
 
       expect(await repository.listByLotId('lot-1'), isEmpty);
     });
@@ -112,9 +112,9 @@ void main() {
       );
 
       await expectLater(
-        (database.delete(database.equipments)
-              ..where((row) => row.id.equals('eq-1')))
-            .go(),
+        (database.delete(
+          database.equipments,
+        )..where((row) => row.id.equals('eq-1'))).go(),
         throwsA(anything),
       );
     });

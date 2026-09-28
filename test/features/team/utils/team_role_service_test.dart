@@ -61,14 +61,8 @@ void main() {
       test('rejects blank name without persisting', () async {
         final result = await buildService().create(buildDraft(name: ' '));
 
-        expect(
-          result.status,
-          TeamRoleOperationStatus.validationFailed,
-        );
-        expect(
-          result.errors,
-          contains(TeamRoleValidator.nameRequiredError),
-        );
+        expect(result.status, TeamRoleOperationStatus.validationFailed);
+        expect(result.errors, contains(TeamRoleValidator.nameRequiredError));
         expect(await roleRepository.listAll(), isEmpty);
       });
 
@@ -84,8 +78,9 @@ void main() {
 
     group('update', () {
       test('preserves createdAt and refreshes updatedAt via clock', () async {
-        final created =
-            (await buildService(now: earlier).create(buildDraft())).role!;
+        final created = (await buildService(
+          now: earlier,
+        ).create(buildDraft())).role!;
         final later = DateTime(2031, 3, 10);
         final service = buildService(now: later);
 
@@ -100,20 +95,17 @@ void main() {
       });
 
       test('rejects duplicate name belonging to another role', () async {
-        final first =
-            (await buildService().create(buildDraft(name: 'DJ'))).role!;
-        final second =
-            (await buildService().create(buildDraft(name: 'Sono'))).role!;
+        final first = (await buildService().create(
+          buildDraft(name: 'DJ'),
+        )).role!;
+        final second = (await buildService().create(
+          buildDraft(name: 'Sono'),
+        )).role!;
 
-        final result = await buildService().update(
-          second.copyWith(name: 'dj'),
-        );
+        final result = await buildService().update(second.copyWith(name: 'dj'));
 
         expect(result.status, TeamRoleOperationStatus.duplicateName);
-        expect(
-          (await roleRepository.findById(second.id))!.name,
-          'Sono',
-        );
+        expect((await roleRepository.findById(second.id))!.name, 'Sono');
         expect(first.name, 'DJ');
       });
 
@@ -128,10 +120,9 @@ void main() {
 
     group('activation', () {
       test('activates a deactivated role', () async {
-        final created = (await buildService(now: earlier).create(
-          buildDraft(active: false),
-        ))
-            .role!;
+        final created = (await buildService(
+          now: earlier,
+        ).create(buildDraft(active: false))).role!;
         final later = DateTime(2031, 4, 1);
 
         final result = await buildService(now: later).activate(created.id);
@@ -143,8 +134,9 @@ void main() {
       });
 
       test('deactivates an active role', () async {
-        final created =
-            (await buildService(now: earlier).create(buildDraft())).role!;
+        final created = (await buildService(
+          now: earlier,
+        ).create(buildDraft())).role!;
         final later = DateTime(2031, 4, 2);
 
         final result = await buildService(now: later).deactivate(created.id);
@@ -158,8 +150,7 @@ void main() {
 
     group('delete', () {
       test('deletes a role with no linked members', () async {
-        final created =
-            (await buildService().create(buildDraft())).role!;
+        final created = (await buildService().create(buildDraft())).role!;
 
         final result = await buildService().delete(created.id);
 
@@ -169,8 +160,7 @@ void main() {
       });
 
       test('blocks deletion when a member uses the role', () async {
-        final created =
-            (await buildService().create(buildDraft())).role!;
+        final created = (await buildService().create(buildDraft())).role!;
         await memberRepository.insert(
           TeamMember(
             id: 'member-1',

@@ -100,9 +100,7 @@ void main() {
       );
       await tester.tap(find.text('Ver brief decisório (1)'));
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.textContaining('Atencao item 0'),
-      );
+      await tester.tap(find.textContaining('Atencao item 0'));
       await tester.pumpAndSettle();
       expect(expanded, 1);
     });
@@ -226,7 +224,9 @@ void main() {
       expect(viewed, 1);
     });
 
-    testWidgets('9 two panels preserve expansion per messageId', (tester) async {
+    testWidgets('9 two panels preserve expansion per messageId', (
+      tester,
+    ) async {
       final a = _sampleBrief(attention: 1);
       final b = PlayDecisionBriefResult(
         status: PlayDecisionBriefStatus.partial,
@@ -314,6 +314,5 @@ void main() {
       expect(find.textContaining('Atencao item 0'), findsOneWidget);
       expect(find.textContaining('Segundo brief item'), findsOneWidget);
     });
-
   });
 }

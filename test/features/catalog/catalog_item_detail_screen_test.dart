@@ -15,10 +15,7 @@ import 'fakes/catalog_repository_test_overrides.dart';
 import 'fakes/fake_catalog_image_storage_service.dart';
 
 void main() {
-  CatalogItem sampleItem({
-    bool active = true,
-    String? description,
-  }) {
+  CatalogItem sampleItem({bool active = true, String? description}) {
     return CatalogItem.fromForm(
       type: CatalogItemType.equipment,
       name: 'Caixa de som',
@@ -49,9 +46,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(
-          home: CatalogItemDetailScreen(itemId: item.id),
-        ),
+        child: MaterialApp(home: CatalogItemDetailScreen(itemId: item.id)),
       ),
     );
     await tester.pumpAndSettle();
@@ -74,10 +69,7 @@ void main() {
     });
 
     testWidgets('exibe descrição quando preenchida', (tester) async {
-      await pumpDetail(
-        tester,
-        item: sampleItem(description: 'Potência 1000W'),
-      );
+      await pumpDetail(tester, item: sampleItem(description: 'Potência 1000W'));
 
       expect(find.text('DESCRIÇÃO'), findsOneWidget);
       expect(find.text('Potência 1000W'), findsNWidgets(2));
@@ -144,10 +136,7 @@ void main() {
 
       await pumpDetail(tester, item: item);
 
-      expect(
-        find.byKey(const Key('catalog_deactivate_button')),
-        findsNothing,
-      );
+      expect(find.byKey(const Key('catalog_deactivate_button')), findsNothing);
       expect(
         find.byKey(const Key('catalog_destructive_delete_section')),
         findsNothing,
@@ -175,10 +164,7 @@ void main() {
           ],
           child: MaterialApp(
             home: Scaffold(
-              body: CatalogListItem(
-                item: item,
-                onTap: () => tapped = true,
-              ),
+              body: CatalogListItem(item: item, onTap: () => tapped = true),
             ),
           ),
         ),

@@ -12,8 +12,7 @@ import 'lot_equipment_item_service_provider.dart';
 /// live there, never in the UI); on success the updated line replaces its
 /// previous entry in the local state so the section and progress refresh
 /// without a full reload.
-class LotEquipmentItemsNotifier
-    extends AsyncNotifier<List<LotEquipmentItem>> {
+class LotEquipmentItemsNotifier extends AsyncNotifier<List<LotEquipmentItem>> {
   LotEquipmentItemsNotifier(this.lotId);
 
   final String lotId;
@@ -46,11 +45,8 @@ class LotEquipmentItemsNotifier
     DateTime? now,
   }) {
     return _run(
-      (service) => service.recordCheck(
-        itemId: itemId,
-        quantity: quantity,
-        now: now,
-      ),
+      (service) =>
+          service.recordCheck(itemId: itemId, quantity: quantity, now: now),
     );
   }
 
@@ -60,11 +56,8 @@ class LotEquipmentItemsNotifier
     DateTime? now,
   }) {
     return _run(
-      (service) => service.recordDeparture(
-        itemId: itemId,
-        quantity: quantity,
-        now: now,
-      ),
+      (service) =>
+          service.recordDeparture(itemId: itemId, quantity: quantity, now: now),
     );
   }
 
@@ -74,11 +67,8 @@ class LotEquipmentItemsNotifier
     DateTime? now,
   }) {
     return _run(
-      (service) => service.recordReturn(
-        itemId: itemId,
-        quantity: quantity,
-        now: now,
-      ),
+      (service) =>
+          service.recordReturn(itemId: itemId, quantity: quantity, now: now),
     );
   }
 
@@ -106,6 +96,8 @@ class LotEquipmentItemsNotifier
 /// Interactive equipment lines of a lot (replaces the read-only
 /// `FutureProvider` so the UI can record separation/check/departure/return).
 final lotEquipmentItemsProvider =
-    AsyncNotifierProvider.family<LotEquipmentItemsNotifier, List<LotEquipmentItem>, String>(
-      LotEquipmentItemsNotifier.new,
-    );
+    AsyncNotifierProvider.family<
+      LotEquipmentItemsNotifier,
+      List<LotEquipmentItem>,
+      String
+    >(LotEquipmentItemsNotifier.new);

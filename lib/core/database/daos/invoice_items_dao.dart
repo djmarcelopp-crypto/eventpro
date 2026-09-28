@@ -18,8 +18,7 @@ class InvoiceItemsDao extends DatabaseAccessor<AppDatabase>
   Future<List<InvoiceItemRow>> getByInvoiceId(String invoiceId) {
     return (select(
       invoiceItems,
-    )..where((row) => row.invoiceId.equals(invoiceId)))
-        .get();
+    )..where((row) => row.invoiceId.equals(invoiceId))).get();
   }
 
   Future<void> insertRow(InvoiceItemsCompanion row) {
@@ -39,7 +38,6 @@ class InvoiceItemsDao extends DatabaseAccessor<AppDatabase>
   Future<int> deleteByInvoiceId(String invoiceId) {
     return (delete(
       invoiceItems,
-    )..where((row) => row.invoiceId.equals(invoiceId)))
-        .go();
+    )..where((row) => row.invoiceId.equals(invoiceId))).go();
   }
 }

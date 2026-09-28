@@ -17,9 +17,9 @@ class AssistantBusinessCommandMetadata {
   final List<String> tags;
 
   Map<String, Object?> toDeterministicMap() => {
-        'label': label,
-        'description': description,
-        'operationCode': operationCode,
-        'tags': tags,
-      };
+    'label': label,
+    'description': description,
+    'operationCode': operationCode,
+    'tags': tags,
+  };
 }

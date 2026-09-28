@@ -253,9 +253,7 @@ void main() {
       await pumpPdfRoute(tester, quoteId: 'quote-pdf-edit');
       await waitForPdfReady(tester);
 
-      final editButton = find.byKey(
-        const Key('quote_pdf_edit_quote_button'),
-      );
+      final editButton = find.byKey(const Key('quote_pdf_edit_quote_button'));
       expect(editButton, findsOneWidget);
 
       await tester.ensureVisible(editButton);
@@ -268,36 +266,40 @@ void main() {
       );
     });
 
-    testWidgets('não exibe mais Ajustar proposta na barra inferior (ação só no PDF)', (
-      tester,
-    ) async {
-      useWideViewport(tester);
-      await pumpPdfRoute(tester, quoteId: 'quote-pdf-no-adjust');
-      await waitForPdfReady(tester);
+    testWidgets(
+      'não exibe mais Ajustar proposta na barra inferior (ação só no PDF)',
+      (tester) async {
+        useWideViewport(tester);
+        await pumpPdfRoute(tester, quoteId: 'quote-pdf-no-adjust');
+        await waitForPdfReady(tester);
 
-      // A ação "Ajustar proposta" é exclusiva do documento/PDF. A barra
-      // inferior deve conter apenas "Editar orçamento" e "Gerar PDF".
-      expect(
-        find.byKey(const Key('quote_pdf_adjust_quote_button')),
-        findsNothing,
-      );
-      expect(find.text('Ajustar proposta'), findsNothing);
-      expect(
-        find.byKey(const Key('quote_pdf_edit_quote_button')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('quote_pdf_export_button')),
-        findsOneWidget,
-      );
-    });
+        // A ação "Ajustar proposta" é exclusiva do documento/PDF. A barra
+        // inferior deve conter apenas "Editar orçamento" e "Gerar PDF".
+        expect(
+          find.byKey(const Key('quote_pdf_adjust_quote_button')),
+          findsNothing,
+        );
+        expect(find.text('Ajustar proposta'), findsNothing);
+        expect(
+          find.byKey(const Key('quote_pdf_edit_quote_button')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('quote_pdf_export_button')),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('trocar de estilo regenera o PDF com o tipo', (tester) async {
       useWideViewport(tester);
       await pumpPdfRoute(tester, quoteId: 'quote-pdf-bg');
       await waitForPdfReady(tester);
 
-      expect(fakeGenerator.lastBackgroundType, QuotePdfBackgroundType.darkPremium);
+      expect(
+        fakeGenerator.lastBackgroundType,
+        QuotePdfBackgroundType.darkPremium,
+      );
       final initialCalls = fakeGenerator.generateCallCount;
 
       await tester.tap(

@@ -6,10 +6,9 @@ class EquipmentsDao extends DatabaseAccessor<AppDatabase>
   EquipmentsDao(super.db);
 
   Future<List<EquipmentRow>> getAllOrdered() {
-    return (select(equipments)..orderBy([
-          (row) => OrderingTerm.asc(row.name),
-        ]))
-        .get();
+    return (select(
+      equipments,
+    )..orderBy([(row) => OrderingTerm.asc(row.name)])).get();
   }
 
   Future<EquipmentRow?> getById(String id) {

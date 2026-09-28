@@ -95,6 +95,8 @@ class LotMovementsNotifier extends AsyncNotifier<List<LotMovement>> {
 }
 
 final lotMovementsProvider =
-    AsyncNotifierProvider.family<LotMovementsNotifier, List<LotMovement>, String>(
-      LotMovementsNotifier.new,
-    );
+    AsyncNotifierProvider.family<
+      LotMovementsNotifier,
+      List<LotMovement>,
+      String
+    >(LotMovementsNotifier.new);

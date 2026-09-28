@@ -1,4 +1,4 @@
-# Assistente EventPRO — Workflow Engine (AI-016)
+# Assistente OPPERAI — Workflow Engine (AI-016)
 
 Motor determinístico que compõe **pipelines existentes** em uma sequência
 ordenada, sem duplicar Read / Insight / Action / Confirmation / Transaction

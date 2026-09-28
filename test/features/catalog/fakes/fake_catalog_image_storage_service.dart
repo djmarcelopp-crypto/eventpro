@@ -6,7 +6,7 @@ import 'package:eventpro/features/catalog/data/services/local_catalog_image_stor
 
 class FakeCatalogImageStorageService implements CatalogImageStorageService {
   FakeCatalogImageStorageService({CatalogImageMemoryCache? cache})
-      : _cache = cache ?? CatalogImageMemoryCache();
+    : _cache = cache ?? CatalogImageMemoryCache();
 
   final CatalogImageMemoryCache _cache;
   final Map<String, Uint8List> _staged = {};

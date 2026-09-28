@@ -84,15 +84,15 @@ class AssistantWritePayload {
 
   @override
   int get hashCode => Object.hash(
-        operation,
-        target,
-        requestedState,
-        clientDisplayName,
-        clientType,
-        notes,
-        lineItemName,
-        lineItemUnit,
-        lineItemQuantity,
-        lineItemUnitPriceCents,
-      );
+    operation,
+    target,
+    requestedState,
+    clientDisplayName,
+    clientType,
+    notes,
+    lineItemName,
+    lineItemUnit,
+    lineItemQuantity,
+    lineItemUnitPriceCents,
+  );
 }

@@ -11,15 +11,14 @@ void main() {
   testWidgets('exibe placeholder quando referência é nula', (tester) async {
     await tester.pumpWidget(
       const ProviderScope(
-        child: MaterialApp(
-          home: Scaffold(
-            body: CatalogItemImageView(),
-          ),
-        ),
+        child: MaterialApp(home: Scaffold(body: CatalogItemImageView())),
       ),
     );
 
-    expect(find.byKey(const Key('catalog_item_image_placeholder')), findsOneWidget);
+    expect(
+      find.byKey(const Key('catalog_item_image_placeholder')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('exibe imagem quando referência existe', (tester) async {
@@ -29,13 +28,9 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          catalogImageStorageProvider.overrideWithValue(storage),
-        ],
+        overrides: [catalogImageStorageProvider.overrideWithValue(storage)],
         child: const MaterialApp(
-          home: Scaffold(
-            body: CatalogItemImageView(imageReference: reference),
-          ),
+          home: Scaffold(body: CatalogItemImageView(imageReference: reference)),
         ),
       ),
     );
@@ -44,22 +39,23 @@ void main() {
     await tester.pump();
 
     expect(find.byType(Image), findsOneWidget);
-    expect(find.byKey(const Key('catalog_item_image_placeholder')), findsNothing);
+    expect(
+      find.byKey(const Key('catalog_item_image_placeholder')),
+      findsNothing,
+    );
   });
 
-  testWidgets('usa placeholder quando imagem está indisponível', (tester) async {
+  testWidgets('usa placeholder quando imagem está indisponível', (
+    tester,
+  ) async {
     const reference = 'catalog/images/missing.jpg';
     final storage = FakeCatalogImageStorageService();
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          catalogImageStorageProvider.overrideWithValue(storage),
-        ],
+        overrides: [catalogImageStorageProvider.overrideWithValue(storage)],
         child: const MaterialApp(
-          home: Scaffold(
-            body: CatalogItemImageView(imageReference: reference),
-          ),
+          home: Scaffold(body: CatalogItemImageView(imageReference: reference)),
         ),
       ),
     );
@@ -67,6 +63,9 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.byKey(const Key('catalog_item_image_placeholder')), findsOneWidget);
+    expect(
+      find.byKey(const Key('catalog_item_image_placeholder')),
+      findsOneWidget,
+    );
   });
 }

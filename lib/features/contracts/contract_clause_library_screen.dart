@@ -216,8 +216,7 @@ class _ContractClauseLibraryScreenState
                             color: AppColors.secondaryText,
                           ),
                           controller: _queryController,
-                          onChanged: (value) =>
-                              setState(() => _query = value),
+                          onChanged: (value) => setState(() => _query = value),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -303,8 +302,8 @@ class _ApplicabilityFilterBar extends StatelessWidget {
         _FilterChipItem(
           key: const Key('contract_library_filter_todos'),
           label: 'Todos',
-          selected: selected == null ||
-              selected == ContractClauseApplicability.todos,
+          selected:
+              selected == null || selected == ContractClauseApplicability.todos,
           onTap: () => onSelected(null),
         ),
         for (final applicability in ContractClauseApplicability.values)
@@ -435,9 +434,7 @@ class _LibraryItemCard extends StatelessWidget {
                 key: Key('contract_library_toggle_${item.id}'),
                 onPressed: onToggleActive,
                 icon: AppIcon(
-                  item.active
-                      ? AppIconGlyph.eyeOff
-                      : AppIconGlyph.eye,
+                  item.active ? AppIconGlyph.eyeOff : AppIconGlyph.eye,
                   size: 16,
                   color: AppColors.mutedWhite,
                 ),

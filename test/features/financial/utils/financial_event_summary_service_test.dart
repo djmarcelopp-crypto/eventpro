@@ -77,17 +77,20 @@ void main() {
       },
     );
 
-    test('returns a zeroed summary when the quote has no linked entries', () async {
-      final service = FinancialEventSummaryService(
-        entryRepository: entryRepository,
-      );
+    test(
+      'returns a zeroed summary when the quote has no linked entries',
+      () async {
+        final service = FinancialEventSummaryService(
+          entryRepository: entryRepository,
+        );
 
-      final summary = await service.summaryForQuote('quote-without-entries');
+        final summary = await service.summaryForQuote('quote-without-entries');
 
-      expect(summary.hasEntries, isFalse);
-      expect(summary.totalIncomeCents, 0);
-      expect(summary.totalExpenseCents, 0);
-      expect(summary.profitCents, 0);
-    });
+        expect(summary.hasEntries, isFalse);
+        expect(summary.totalIncomeCents, 0);
+        expect(summary.totalExpenseCents, 0);
+        expect(summary.profitCents, 0);
+      },
+    );
   });
 }

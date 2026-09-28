@@ -37,7 +37,9 @@ void main() {
       final types = await container.read(vehicleTypeProvider.future);
       expect(types, hasLength(1));
 
-      final result = await container.read(vehicleProvider.notifier).addVehicle(
+      final result = await container
+          .read(vehicleProvider.notifier)
+          .addVehicle(
             Vehicle(
               id: '',
               plate: 'abc1d23',

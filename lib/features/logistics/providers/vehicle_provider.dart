@@ -27,10 +27,10 @@ class VehicleNotifier extends AsyncNotifier<List<Vehicle>> {
     final result = await _service.create(draft);
     if (result.isSuccess && result.vehicle != null) {
       final current = state.value ?? const <Vehicle>[];
-      final next = [...current, result.vehicle!]
-        ..sort(
-          (a, b) => a.plate.toLowerCase().compareTo(b.plate.toLowerCase()),
-        );
+      final next = [
+        ...current,
+        result.vehicle!,
+      ]..sort((a, b) => a.plate.toLowerCase().compareTo(b.plate.toLowerCase()));
       state = AsyncValue.data(List.unmodifiable(next));
     }
     return result;
@@ -43,9 +43,7 @@ class VehicleNotifier extends AsyncNotifier<List<Vehicle>> {
       final next = [
         for (final item in current)
           if (item.id == result.vehicle!.id) result.vehicle! else item,
-      ]..sort(
-          (a, b) => a.plate.toLowerCase().compareTo(b.plate.toLowerCase()),
-        );
+      ]..sort((a, b) => a.plate.toLowerCase().compareTo(b.plate.toLowerCase()));
       state = AsyncValue.data(List.unmodifiable(next));
     }
     return result;
@@ -66,5 +64,6 @@ class VehicleNotifier extends AsyncNotifier<List<Vehicle>> {
   }
 }
 
-final vehicleProvider =
-    AsyncNotifierProvider<VehicleNotifier, List<Vehicle>>(VehicleNotifier.new);
+final vehicleProvider = AsyncNotifierProvider<VehicleNotifier, List<Vehicle>>(
+  VehicleNotifier.new,
+);

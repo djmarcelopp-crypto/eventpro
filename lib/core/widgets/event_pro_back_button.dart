@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Padrão oficial de navegação de retorno do EventPRO (PLAY 024).
+/// Padrão oficial de navegação de retorno do OPPERAI (PLAY 024).
 ///
 /// Chevron discreto (←) no canto superior esquerdo das telas internas, sem
 /// texto "Voltar", com hover dourado. Reutilizado por todas as telas que
@@ -12,10 +12,7 @@ import 'package:flutter/material.dart';
 /// - sem rótulo textual;
 /// - clique aciona [onBack] (por padrão, retorna às Operações/Dashboard).
 class EventProBackButton extends StatelessWidget {
-  const EventProBackButton({
-    super.key,
-    required this.onBack,
-  });
+  const EventProBackButton({super.key, required this.onBack});
 
   /// Callback disparado no clique. Na Agenda, retorna às Operações
   /// (Dashboard).
@@ -23,9 +20,9 @@ class EventProBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant.withValues(
-      alpha: 0.72,
-    );
+    final muted = Theme.of(
+      context,
+    ).colorScheme.onSurfaceVariant.withValues(alpha: 0.72);
     final gold = const Color(0xFFD4AF37);
     return IconButton(
       icon: const Icon(Icons.chevron_left),

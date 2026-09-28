@@ -15,10 +15,7 @@ class VehicleFiltersNotifier extends Notifier<VehicleFilters> {
   }
 
   void setStatus(VehicleStatus? status) {
-    state = state.copyWith(
-      status: status,
-      clearStatus: status == null,
-    );
+    state = state.copyWith(status: status, clearStatus: status == null);
   }
 
   void setPlateQuery(String query) {

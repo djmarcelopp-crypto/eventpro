@@ -1,8 +1,6 @@
 /// Immutable bag of structured outputs shared across workflow steps.
 class AssistantWorkflowContext {
-  const AssistantWorkflowContext({
-    this.values = const {},
-  });
+  const AssistantWorkflowContext({this.values = const {}});
 
   final Map<String, Object?> values;
 
@@ -13,10 +11,7 @@ class AssistantWorkflowContext {
   /// Returns a new context with [key] set (never mutates this instance).
   AssistantWorkflowContext put(String key, Object? value) {
     return AssistantWorkflowContext(
-      values: Map<String, Object?>.unmodifiable({
-        ...values,
-        key: value,
-      }),
+      values: Map<String, Object?>.unmodifiable({...values, key: value}),
     );
   }
 
@@ -24,10 +19,7 @@ class AssistantWorkflowContext {
   AssistantWorkflowContext putAll(Map<String, Object?> entries) {
     if (entries.isEmpty) return this;
     return AssistantWorkflowContext(
-      values: Map<String, Object?>.unmodifiable({
-        ...values,
-        ...entries,
-      }),
+      values: Map<String, Object?>.unmodifiable({...values, ...entries}),
     );
   }
 

@@ -34,9 +34,9 @@ class AssistantTurnIdentity {
   }
 
   Map<String, Object?> toDeterministicMap() => {
-        'requestId': requestId,
-        'correlationId': correlationId,
-        'conversationId': conversationId,
-        'sessionId': sessionId,
-      };
+    'requestId': requestId,
+    'correlationId': correlationId,
+    'conversationId': conversationId,
+    'sessionId': sessionId,
+  };
 }

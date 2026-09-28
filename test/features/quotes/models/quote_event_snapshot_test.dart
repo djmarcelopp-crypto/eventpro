@@ -24,5 +24,67 @@ void main() {
       expect(snapshot.guestCount, 200);
       expect(snapshot.venueName, 'Espaço Garden');
     });
+
+    test('honoreeName é opcional e nasce nulo', () {
+      const snapshot = QuoteEventSnapshot.empty;
+
+      expect(snapshot.honoreeName, isNull);
+    });
+
+    test('aceita o nome do homenageado', () {
+      const snapshot = QuoteEventSnapshot(
+        name: '15 Anos',
+        type: 'Baile de Debutantes',
+        honoreeName: 'Maria Vitória',
+      );
+
+      expect(snapshot.honoreeName, 'Maria Vitória');
+    });
+
+    group('copyWith', () {
+      test('preserva os campos não informados', () {
+        const original = QuoteEventSnapshot(
+          name: '15 Anos',
+          type: 'Baile de Debutantes',
+          venueName: 'CAS Celebra',
+          guestCount: 200,
+          honoreeName: 'Maria Vitória',
+        );
+
+        final updated = original.copyWith(venueName: 'Espaço Aurora');
+
+        expect(updated.venueName, 'Espaço Aurora');
+        expect(updated.name, '15 Anos');
+        expect(updated.type, 'Baile de Debutantes');
+        expect(updated.guestCount, 200);
+        expect(updated.honoreeName, 'Maria Vitória');
+      });
+
+      test('altera o honoreeName mantendo o restante', () {
+        const original = QuoteEventSnapshot(
+          name: '15 Anos',
+          honoreeName: 'Maria Vitoria',
+        );
+
+        final updated = original.copyWith(honoreeName: 'Maria Vitória');
+
+        expect(updated.honoreeName, 'Maria Vitória');
+        expect(updated.name, '15 Anos');
+      });
+
+      test('clearHonoreeName volta o campo para null', () {
+        const original = QuoteEventSnapshot(honoreeName: 'Maria Vitória');
+
+        final cleared = original.copyWith(clearHonoreeName: true);
+
+        expect(cleared.honoreeName, isNull);
+      });
+
+      test('clearGuestCount volta o campo para null', () {
+        const original = QuoteEventSnapshot(guestCount: 200);
+
+        expect(original.copyWith(clearGuestCount: true).guestCount, isNull);
+      });
+    });
   });
 }

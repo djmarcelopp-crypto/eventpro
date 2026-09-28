@@ -69,11 +69,13 @@ class Equipment {
       name: name ?? this.name,
       description: description ?? this.description,
       categoryId: categoryId ?? this.categoryId,
-      serialNumber:
-          clearSerialNumber ? null : (serialNumber ?? this.serialNumber),
+      serialNumber: clearSerialNumber
+          ? null
+          : (serialNumber ?? this.serialNumber),
       barcode: clearBarcode ? null : (barcode ?? this.barcode),
-      imageReference:
-          clearImageReference ? null : (imageReference ?? this.imageReference),
+      imageReference: clearImageReference
+          ? null
+          : (imageReference ?? this.imageReference),
       totalQuantity: totalQuantity ?? this.totalQuantity,
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
@@ -100,16 +102,16 @@ class Equipment {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        name,
-        description,
-        categoryId,
-        serialNumber,
-        barcode,
-        imageReference,
-        totalQuantity,
-        status,
-        createdAt,
-        updatedAt,
-      );
+    id,
+    name,
+    description,
+    categoryId,
+    serialNumber,
+    barcode,
+    imageReference,
+    totalQuantity,
+    status,
+    createdAt,
+    updatedAt,
+  );
 }

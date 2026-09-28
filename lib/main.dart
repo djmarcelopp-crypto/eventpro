@@ -20,7 +20,7 @@ class EventProApp extends StatelessWidget {
   Widget build(BuildContext context) {
     // D1 — hospeda o timer de sincronização automática do WhatsApp no nível
     // mais alto do app (dentro do ProviderScope de `main`), para que os
-    // ciclos rodem com o EventPRO aberto em qualquer tela. Pass-through: não
+    // ciclos rodem com o OPPERAI aberto em qualquer tela. Pass-through: não
     // interfere em layout nem no roteamento.
     return WhatsAppAutoSyncHost(
       child: MaterialApp.router(

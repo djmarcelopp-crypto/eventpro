@@ -21,11 +21,11 @@ class AssistantInputMetadata {
   final List<String> tags;
 
   Map<String, Object?> toDeterministicMap() => {
-        'source': source.name,
-        'locale': locale,
-        'timezone': timezone,
-        'channelLabel': channelLabel,
-        'correlationId': correlationId,
-        'tags': tags,
-      };
+    'source': source.name,
+    'locale': locale,
+    'timezone': timezone,
+    'channelLabel': channelLabel,
+    'correlationId': correlationId,
+    'tags': tags,
+  };
 }

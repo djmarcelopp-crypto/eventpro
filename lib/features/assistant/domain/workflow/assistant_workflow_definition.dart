@@ -14,8 +14,8 @@ class AssistantWorkflowDefinition {
   final List<AssistantWorkflowStep> steps;
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id,
-        'label': label,
-        'steps': steps.map((s) => s.toDeterministicMap()).toList(),
-      };
+    'id': id,
+    'label': label,
+    'steps': steps.map((s) => s.toDeterministicMap()).toList(),
+  };
 }

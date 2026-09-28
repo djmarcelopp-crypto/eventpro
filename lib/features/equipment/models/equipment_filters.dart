@@ -2,11 +2,7 @@ import 'equipment_status.dart';
 
 /// Presentation filters for the equipment list (UI only — no stock rules).
 class EquipmentFilters {
-  const EquipmentFilters({
-    this.categoryId,
-    this.status,
-    this.nameQuery = '',
-  });
+  const EquipmentFilters({this.categoryId, this.status, this.nameQuery = ''});
 
   static const empty = EquipmentFilters();
 
@@ -15,9 +11,7 @@ class EquipmentFilters {
   final String nameQuery;
 
   bool get hasActiveFilters =>
-      categoryId != null ||
-      status != null ||
-      nameQuery.trim().isNotEmpty;
+      categoryId != null || status != null || nameQuery.trim().isNotEmpty;
 
   EquipmentFilters copyWith({
     String? categoryId,

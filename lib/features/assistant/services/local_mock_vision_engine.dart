@@ -14,8 +14,8 @@ class LocalMockVisionEngine implements AssistantVisionPort {
     this.engineId = defaultEngineId,
     AssistantVisionObserver? observer,
     DateTime Function()? clock,
-  })  : _observer = observer ?? const NoopAssistantVisionObserver(),
-        _clock = clock ?? DateTime.now;
+  }) : _observer = observer ?? const NoopAssistantVisionObserver(),
+       _clock = clock ?? DateTime.now;
 
   static const defaultEngineId = 'local.mock.vision';
 
@@ -83,7 +83,8 @@ class LocalMockVisionEngine implements AssistantVisionPort {
       );
     }
 
-    if (request.privacy.sensitivity == AssistantVisionSensitivity.personalData &&
+    if (request.privacy.sensitivity ==
+            AssistantVisionSensitivity.personalData &&
         request.privacy.redacted) {
       return AssistantVisionResult(
         engineId: engineId,
@@ -205,7 +206,8 @@ class LocalMockVisionEngine implements AssistantVisionPort {
   ) async {
     final label = _normalize(request.fileName ?? request.referenceUri);
     final type = _documentTypeFor(label);
-    final signatureDetected = label.contains('contrato') ||
+    final signatureDetected =
+        label.contains('contrato') ||
         label.contains('assinatura') ||
         label.contains('contract');
 

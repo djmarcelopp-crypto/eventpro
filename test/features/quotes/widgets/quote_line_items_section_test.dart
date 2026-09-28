@@ -76,9 +76,7 @@ void main() {
       expect(find.textContaining('Preço unitário:'), findsOneWidget);
       expect(find.text('R\$ 3.000,00'), findsOneWidget);
 
-      final total = tester.widget<Text>(
-        find.text('R\$ 3.000,00'),
-      );
+      final total = tester.widget<Text>(find.text('R\$ 3.000,00'));
       expect(total.style?.color, AppColors.primary);
     });
 
@@ -94,9 +92,7 @@ void main() {
         ),
       );
 
-      final description = tester.widget<Text>(
-        find.textContaining('Linha um.'),
-      );
+      final description = tester.widget<Text>(find.textContaining('Linha um.'));
       expect(description.maxLines, 3);
       expect(description.overflow, TextOverflow.ellipsis);
     });
@@ -108,8 +104,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final items = [
-        for (var i = 1; i <= 8; i++)
-          buildItem(id: 'item-$i', name: 'Item $i'),
+        for (var i = 1; i <= 8; i++) buildItem(id: 'item-$i', name: 'Item $i'),
       ];
 
       await tester.pumpWidget(buildSection(items: items));
@@ -163,12 +158,10 @@ void main() {
       expect(dividers, findsWidgets);
     });
 
-    testWidgets('equipamento simples continua sem badge de pacote', (tester) async {
-      await tester.pumpWidget(
-        buildSection(
-          items: [buildItem(id: 'item-1')],
-        ),
-      );
+    testWidgets('equipamento simples continua sem badge de pacote', (
+      tester,
+    ) async {
+      await tester.pumpWidget(buildSection(items: [buildItem(id: 'item-1')]));
 
       expect(find.byKey(const Key('quote_package_badge')), findsNothing);
       expect(find.text('Caixa de som'), findsOneWidget);

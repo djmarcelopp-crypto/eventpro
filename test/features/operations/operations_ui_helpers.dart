@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 /// Pumps the LOTES OPERACIONAIS module inside a real GoRouter with the same
-/// route map used by the app, following the approved EventPRO test harness
+/// route map used by the app, following the approved OPPERAI test harness
 /// (see equipment/team helpers). Providers are replaced through [overrides].
 ///
 /// When [settle] is false, the initial pump settles a single frame instead of
@@ -43,8 +43,9 @@ Future<ProviderContainer> pumpOperationsApp(
               opaque: false,
               transitionDuration: const Duration(milliseconds: 200),
               reverseTransitionDuration: const Duration(milliseconds: 200),
-              transitionsBuilder: (context, animation, secondaryAnimation, child) =>
-                  FadeTransition(opacity: animation, child: child),
+              transitionsBuilder:
+                  (context, animation, secondaryAnimation, child) =>
+                      FadeTransition(opacity: animation, child: child),
               child: NewOperationalLotScreen(
                 initialQuoteId: state.uri.queryParameters['quoteId'],
               ),
@@ -52,9 +53,8 @@ Future<ProviderContainer> pumpOperationsApp(
           ),
           GoRoute(
             path: ':id',
-            builder: (context, state) => OperationalLotDetailScreen(
-              lotId: state.pathParameters['id']!,
-            ),
+            builder: (context, state) =>
+                OperationalLotDetailScreen(lotId: state.pathParameters['id']!),
           ),
         ],
       ),

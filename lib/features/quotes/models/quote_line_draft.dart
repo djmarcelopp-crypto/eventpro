@@ -12,8 +12,8 @@ class QuoteLineDraft {
     required this.isExistingLine,
     List<QuotePackageComponentSnapshot>? packageComponents,
   }) : packageComponents = packageComponents == null
-            ? null
-            : List.unmodifiable(packageComponents);
+           ? null
+           : List.unmodifiable(packageComponents);
 
   final String draftId;
   final String catalogItemId;

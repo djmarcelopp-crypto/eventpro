@@ -16,52 +16,51 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('Assistant gateway domain', () {
-    test('module request response result carry typed fields and dataSource',
-        () {
-      const request = AssistantModuleRequest(
-        id: 'mod-req-1',
-        requestId: 'req-1',
-        capability: AssistantModuleCapability.searchClient,
-        query: 'Maria',
-      );
-      final result = AssistantModuleResult(
-        id: 'res-1',
-        capability: AssistantModuleCapability.searchClient,
-        dataSource: AssistantModuleDataSource.inMemory,
-        found: true,
-        displayName: 'Maria Silva',
-        identifier: 'cli-1',
-        confidence: 0.92,
-        summary: 'Cliente encontrado',
-      );
-      const error = AssistantModuleError(
-        code: 'adapter_failure',
-        message: 'Falha encapsulada',
-      );
-      final response = AssistantModuleResponse(
-        requestId: 'req-1',
-        capability: AssistantModuleCapability.searchClient,
-        availability: AssistantModuleAvailability.available,
-        dataSource: AssistantModuleDataSource.inMemory,
-        result: result,
-      );
+    test(
+      'module request response result carry typed fields and dataSource',
+      () {
+        const request = AssistantModuleRequest(
+          id: 'mod-req-1',
+          requestId: 'req-1',
+          capability: AssistantModuleCapability.searchClient,
+          query: 'Maria',
+        );
+        final result = AssistantModuleResult(
+          id: 'res-1',
+          capability: AssistantModuleCapability.searchClient,
+          dataSource: AssistantModuleDataSource.inMemory,
+          found: true,
+          displayName: 'Maria Silva',
+          identifier: 'cli-1',
+          confidence: 0.92,
+          summary: 'Cliente encontrado',
+        );
+        const error = AssistantModuleError(
+          code: 'adapter_failure',
+          message: 'Falha encapsulada',
+        );
+        final response = AssistantModuleResponse(
+          requestId: 'req-1',
+          capability: AssistantModuleCapability.searchClient,
+          availability: AssistantModuleAvailability.available,
+          dataSource: AssistantModuleDataSource.inMemory,
+          result: result,
+        );
 
-      expect(request.query, 'Maria');
-      expect(result.found, isTrue);
-      expect(result.isSimulatedData, isTrue);
-      expect(result.isErpData, isFalse);
-      expect(response.isSuccess, isTrue);
-      expect(response.isSimulated, isTrue);
-      expect(error.code, 'adapter_failure');
-      expect(
-        response.copyWith(error: error, clearResult: true).isSuccess,
-        isFalse,
-      );
-      expect(
-        () => result.metadata['x'] = 1,
-        throwsUnsupportedError,
-      );
-    });
+        expect(request.query, 'Maria');
+        expect(result.found, isTrue);
+        expect(result.isSimulatedData, isTrue);
+        expect(result.isErpData, isFalse);
+        expect(response.isSuccess, isTrue);
+        expect(response.isSimulated, isTrue);
+        expect(error.code, 'adapter_failure');
+        expect(
+          response.copyWith(error: error, clearResult: true).isSuccess,
+          isFalse,
+        );
+        expect(() => result.metadata['x'] = 1, throwsUnsupportedError);
+      },
+    );
 
     test('gateway contracts and data sources are explicit', () {
       expect(

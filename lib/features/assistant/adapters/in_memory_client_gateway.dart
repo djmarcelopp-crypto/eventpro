@@ -12,9 +12,8 @@ import '../utils/assistant_text_normalizer.dart';
 ///
 /// Always reports [AssistantModuleDataSource.inMemory].
 class InMemoryClientGateway implements ClientGateway {
-  InMemoryClientGateway({
-    List<InMemoryClientRecord> seed = const [],
-  }) : _clients = List.unmodifiable(seed);
+  InMemoryClientGateway({List<InMemoryClientRecord> seed = const []})
+    : _clients = List.unmodifiable(seed);
 
   final List<InMemoryClientRecord> _clients;
 
@@ -106,10 +105,7 @@ class InMemoryClientGateway implements ClientGateway {
           identifier: best.identifier,
           confidence: bestScore,
           summary: 'Cliente encontrado: ${best.displayName}',
-          metadata: {
-            'query': query,
-            'phone': best.phone,
-          },
+          metadata: {'query': query, 'phone': best.phone},
         ),
       );
     } catch (error) {

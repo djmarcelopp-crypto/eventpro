@@ -21,16 +21,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../quotes/fakes/fake_quote_repository.dart';
 import '../../../quotes/quotes_test_helpers.dart';
+import 'play_reply_expectations.dart';
 
 void main() {
   group('RC-FIX-003 PLAY quote summary pipeline', () {
     final now = DateTime.utc(2026, 7, 30, 15);
     const smoke = 'Mostre um resumo do orçamento ORC-2026-0001';
 
-    AssistantCapabilities playCaps({
-      bool plan = true,
-      bool execute = true,
-    }) =>
+    AssistantCapabilities playCaps({bool plan = true, bool execute = true}) =>
         AssistantCapabilities.localPlayUi().copyWith(
           canPlanStructuredQuoteRead: plan,
           canExecuteStructuredQuoteRead: execute,
@@ -95,23 +93,23 @@ void main() {
       expect(result.altersErp, isFalse);
       expect(result.executes, isFalse);
       expect(result.commercial, isNull);
-      expect(result.replyText, contains('consulta de orçamento'));
       expect(result.replyText, contains('Resumo do orçamento ORC-2026-0001'));
       expect(result.replyText, contains('Cliente: Maria Silva'));
       expect(result.replyText, contains('Status: Enviado'));
       expect(result.replyText, contains('Total: R\$ 2.500,00'));
       expect(result.replyText, isNot(contains('ferramenta local')));
       expect(result.replyText, isNot(contains('assistant.commercialSummary')));
-      expect(result.replyText, isNot(contains('assistant.operationalIntelligence')));
+      expect(
+        result.replyText,
+        isNot(contains('assistant.operationalIntelligence')),
+      );
       expect(result.replyText, isNot(contains('succeeded')));
       expect(result.replyText, isNot(contains('skipped')));
       expect(result.replyText, isNot(contains('quote-secret-id')));
-      expect(
-        'Nenhuma ação automática foi executada'
-            .allMatches(result.replyText)
-            .length,
-        1,
-      );
+      // FASE CONVERSACIONAL — o antigo "Nenhuma ação automática foi executada"
+      // saiu da conversa; o que continua garantido é que o turno não anuncia
+      // alteração alguma no ERP.
+      expectConversationalReply(result.replyText);
 
       expect(c014.calls, 1);
       expect(c014.sawQuoteFact, isTrue);
@@ -126,10 +124,7 @@ void main() {
       expect(c022.calls, 1);
 
       // Without injected destination: pack usable, disclosure blocked.
-      expect(
-        result.aiConsent?.status,
-        PlayAiConsentStatus.destinationRequired,
-      );
+      expect(result.aiConsent?.status, PlayAiConsentStatus.destinationRequired);
       expect(result.aiConsent?.disclosure, isNull);
       expect(result.groundedContextPack?.pack, isNotNull);
       expect(result.groundedContextPack!.pack!.empty, isFalse);
@@ -138,8 +133,9 @@ void main() {
       expect(evidence, isNotNull);
       final bundle = evidence!.bundle;
       expect(bundle, isNotNull);
-      final descriptions =
-          bundle!.allItems.map((i) => i.description).join('\n');
+      final descriptions = bundle!.allItems
+          .map((i) => i.description)
+          .join('\n');
       expect(descriptions, contains('ORC-2026-0001'));
       expect(descriptions, isNot(contains('quote-secret-id')));
       expect(bundle.linkIntentCount, 0);
@@ -152,76 +148,84 @@ void main() {
       );
     });
 
-    test('smoke found + localMock — disclosureReady, authorizeable pack',
-        () async {
-      final port = await seededPort();
-      final destination = PlayAiConsentDestination.localMock();
-      expect(destination.isEligible, isTrue);
-      expect(destination.isExternal, isFalse);
+    test(
+      'smoke found + localMock — disclosureReady, authorizeable pack',
+      () async {
+        final port = await seededPort();
+        final destination = PlayAiConsentDestination.localMock();
+        expect(destination.isEligible, isTrue);
+        expect(destination.isExternal, isFalse);
 
-      final pipeline = PlayLocalPipeline(
-        capabilities: playCaps(),
-        quoteSummaryPort: port,
-        aiConsentDestination: destination,
-        clock: () => now,
-      );
+        final pipeline = PlayLocalPipeline(
+          capabilities: playCaps(),
+          quoteSummaryPort: port,
+          aiConsentDestination: destination,
+          clock: () => now,
+        );
 
-      final result = await pipeline.process(smoke, playMessageId: 'p-mock');
-      final replyBaseline = result.replyText;
+        final result = await pipeline.process(smoke, playMessageId: 'p-mock');
+        final replyBaseline = result.replyText;
 
-      expect(result.intentType, AssistantIntentType.readQuote);
-      expect(result.altersErp, isFalse);
-      expect(result.executes, isFalse);
-      expect(result.replyText, contains('Resumo do orçamento ORC-2026-0001'));
-      expect(result.replyText, contains('Cliente: Maria Silva'));
-      expect(result.replyText, contains('Total: R\$ 2.500,00'));
+        expect(result.intentType, AssistantIntentType.readQuote);
+        expect(result.altersErp, isFalse);
+        expect(result.executes, isFalse);
+        expect(result.replyText, contains('Resumo do orçamento ORC-2026-0001'));
+        expect(result.replyText, contains('Cliente: Maria Silva'));
+        expect(result.replyText, contains('Total: R\$ 2.500,00'));
 
-      final pack = result.groundedContextPack?.pack;
-      expect(pack, isNotNull);
-      expect(pack!.empty, isFalse);
-      expect(
-        result.groundedContextPack!.status ==
-                PlayGroundedContextPackStatus.ready ||
-            result.groundedContextPack!.status ==
-                PlayGroundedContextPackStatus.readyWithLimitations,
-        isTrue,
-      );
+        final pack = result.groundedContextPack?.pack;
+        expect(pack, isNotNull);
+        expect(pack!.empty, isFalse);
+        expect(
+          result.groundedContextPack!.status ==
+                  PlayGroundedContextPackStatus.ready ||
+              result.groundedContextPack!.status ==
+                  PlayGroundedContextPackStatus.readyWithLimitations,
+          isTrue,
+        );
 
-      final consent = result.aiConsent;
-      expect(consent, isNotNull);
-      expect(consent!.status, PlayAiConsentStatus.disclosureReady);
-      final disclosure = consent.disclosure;
-      expect(disclosure, isNotNull);
-      expect(disclosure!.entryCount, greaterThan(0));
-      expect(disclosure.sourceCount, greaterThan(0));
-      expect(disclosure.destination.isEligible, isTrue);
-      expect(disclosure.destination.isExternal, isFalse);
-      expect(
-        disclosure.destination.kind,
-        PlayAiConsentDestinationKind.localMock,
-      );
-      expect(disclosure.destination.toDeterministicMap()['causesTransmission'], isFalse);
-      expect(disclosure.destination.toDeterministicMap()['invokesProvider'], isFalse);
+        final consent = result.aiConsent;
+        expect(consent, isNotNull);
+        expect(consent!.status, PlayAiConsentStatus.disclosureReady);
+        final disclosure = consent.disclosure;
+        expect(disclosure, isNotNull);
+        expect(disclosure!.entryCount, greaterThan(0));
+        expect(disclosure.sourceCount, greaterThan(0));
+        expect(disclosure.destination.isEligible, isTrue);
+        expect(disclosure.destination.isExternal, isFalse);
+        expect(
+          disclosure.destination.kind,
+          PlayAiConsentDestinationKind.localMock,
+        );
+        expect(
+          disclosure.destination.toDeterministicMap()['causesTransmission'],
+          isFalse,
+        );
+        expect(
+          disclosure.destination.toDeterministicMap()['invokesProvider'],
+          isFalse,
+        );
 
-      // Text reply unchanged vs destination-less path semantics.
-      final withoutDest = await PlayLocalPipeline(
-        capabilities: playCaps(),
-        quoteSummaryPort: port,
-        clock: () => now,
-      ).process(smoke, playMessageId: 'p-baseline');
-      expect(replyBaseline, withoutDest.replyText);
+        // Text reply unchanged vs destination-less path semantics.
+        final withoutDest = await PlayLocalPipeline(
+          capabilities: playCaps(),
+          quoteSummaryPort: port,
+          clock: () => now,
+        ).process(smoke, playMessageId: 'p-baseline');
+        expect(replyBaseline, withoutDest.replyText);
 
-      // Authorization UI gate: eligible disclosureReady.
-      final vm = PlayAiConsentViewModel.fromResult(
-        consent,
-        enabled: true,
-        isCurrentConsentContext: true,
-      );
-      expect(vm.canAuthorize, isTrue);
-      expect(vm.blockReason, isNull);
-      expect(vm.entryCount, greaterThan(0));
-      expect(vm.sourceCount, greaterThan(0));
-    });
+        // Authorization UI gate: eligible disclosureReady.
+        final vm = PlayAiConsentViewModel.fromResult(
+          consent,
+          enabled: true,
+          isCurrentConsentContext: true,
+        );
+        expect(vm.canAuthorize, isTrue);
+        expect(vm.blockReason, isNull);
+        expect(vm.entryCount, greaterThan(0));
+        expect(vm.sourceCount, greaterThan(0));
+      },
+    );
 
     test('remoteProvider destination remains ineligible', () {
       final remote = PlayAiConsentDestination(
@@ -270,7 +274,10 @@ void main() {
       }
 
       final notFound = await run('Mostre o orçamento ORC-2026-9999');
-      expect(notFound.replyText, contains('Não encontrei o orçamento ORC-2026-9999'));
+      expect(
+        notFound.replyText,
+        contains('Não encontrei o orçamento ORC-2026-9999'),
+      );
 
       final capOff = await run(
         smoke,
@@ -306,7 +313,10 @@ void main() {
         clock: () => now,
       );
       await controller.send(smoke);
-      expect(controller.messages.last.text, contains('Não foi possível concluir'));
+      expect(
+        controller.messages.last.text,
+        contains('Não foi possível concluir'),
+      );
       await controller.send('Bom dia');
       expect(controller.status.toString(), isNot(contains('error')));
       expect(controller.messages.length, greaterThanOrEqualTo(4));
@@ -339,7 +349,10 @@ void main() {
         'Quero criar um orçamento para casamento ORC-2026-0001',
       );
       expect(result.intentType, AssistantIntentType.createQuote);
-      expect(result.replyText, contains('criação de orçamento'));
+      // FASE CONVERSACIONAL — a resposta não usa o rótulo interno de intenção
+      // ("Interpretei como criação de orçamento"), mas o turno continua sendo
+      // createQuote e sem qualquer vazamento de ferramenta/id.
+      expectConversationalReply(result.replyText);
       expect(result.replyText, isNot(contains('ferramenta local')));
       expect(result.replyText, isNot(contains('assistant.commercialSummary')));
       expect(result.replyText, isNot(contains('succeeded')));
@@ -365,12 +378,13 @@ void main() {
         quoteSummaryPort: await seededPort(),
         clock: () => now,
       );
-      final result = await pipeline.process(
-        'orçamento 2026 0001 e 2026 0002',
-      );
+      final result = await pipeline.process('orçamento 2026 0001 e 2026 0002');
       expect(result.intentType, AssistantIntentType.readQuote);
       expect(result.replyText, contains('ORC-AAAA-NNNN'));
-      expect(result.replyText, isNot(contains('Resumo do orçamento ORC-2026-0001')));
+      expect(
+        result.replyText,
+        isNot(contains('Resumo do orçamento ORC-2026-0001')),
+      );
     });
 
     test('invalid spoken trails never reach ERP lookup', () async {
@@ -390,8 +404,11 @@ void main() {
         final result = await pipeline.process(text);
         expect(result.intentType, AssistantIntentType.readQuote, reason: text);
         expect(result.replyText, contains('ORC-AAAA-NNNN'), reason: text);
-        expect(result.replyText, isNot(contains('Resumo do orçamento')),
-            reason: text);
+        expect(
+          result.replyText,
+          isNot(contains('Resumo do orçamento')),
+          reason: text,
+        );
       }
       expect(spy.calls, isEmpty);
     });
@@ -444,8 +461,12 @@ void main() {
       );
       mutable.add(PlayQuoteSummaryItem(name: 'C', quantity: '3'));
       expect(projection.items, hasLength(2));
-      expect(() => projection.items.add(PlayQuoteSummaryItem(name: 'X', quantity: '1')),
-          throwsUnsupportedError);
+      expect(
+        () => projection.items.add(
+          PlayQuoteSummaryItem(name: 'X', quantity: '1'),
+        ),
+        throwsUnsupportedError,
+      );
 
       expect(
         () => PlayQuoteSummaryProjection(
@@ -496,8 +517,7 @@ class _FakePort implements PlayQuoteSummaryPort {
   Future<PlayQuoteSummaryLookupResult> lookupByPublicNumber({
     required String publicNumber,
     required AssistantCapabilities capabilities,
-  }) async =>
-      result;
+  }) async => result;
 }
 
 class _SpyPort implements PlayQuoteSummaryPort {
@@ -532,8 +552,9 @@ class _Count014 extends LocalPlayResponseBuilderFacade {
   PlayResponseBuilderHandoff compose(PlayResponseCompositionInput input) {
     calls++;
     expect(input.playContext, isNotNull);
-    sawQuoteFact = input.playContext!.summaries
-        .any((s) => s.contains('ORC-2026-0001'));
+    sawQuoteFact = input.playContext!.summaries.any(
+      (s) => s.contains('ORC-2026-0001'),
+    );
     expect(sawQuoteFact, isTrue);
     return super.compose(input);
   }

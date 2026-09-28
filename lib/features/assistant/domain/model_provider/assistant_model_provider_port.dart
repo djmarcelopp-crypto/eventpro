@@ -14,14 +14,13 @@ class AssistantModelProviderHealth {
   final DateTime checkedAt;
   final String? message;
 
-  bool get isHealthy =>
-      status == AssistantModelProviderHealthStatus.healthy;
+  bool get isHealthy => status == AssistantModelProviderHealthStatus.healthy;
 
   Map<String, Object?> toDeterministicMap() => {
-        'status': status.name,
-        'checkedAt': checkedAt.toUtc().toIso8601String(),
-        'message': message,
-      };
+    'status': status.name,
+    'checkedAt': checkedAt.toUtc().toIso8601String(),
+    'message': message,
+  };
 }
 
 enum AssistantModelProviderHealthStatus {
@@ -84,18 +83,17 @@ class AssistantModelProviderObservation {
   final List<String> details;
 
   Map<String, Object?> toDeterministicMap() => {
-        'operation': operation,
-        'providerId': providerId,
-        'modelId': modelId,
-        'timestamp': timestamp.toUtc().toIso8601String(),
-        'latencyMs': latencyMs,
-        'usage': usage.toDeterministicMap(),
-        'capabilities':
-            capabilities.map((c) => c.name).toList()..sort(),
-        'estimatedCostUsd': estimatedCostUsd,
-        'success': success,
-        'details': details,
-      };
+    'operation': operation,
+    'providerId': providerId,
+    'modelId': modelId,
+    'timestamp': timestamp.toUtc().toIso8601String(),
+    'latencyMs': latencyMs,
+    'usage': usage.toDeterministicMap(),
+    'capabilities': capabilities.map((c) => c.name).toList()..sort(),
+    'estimatedCostUsd': estimatedCostUsd,
+    'success': success,
+    'details': details,
+  };
 }
 
 /// Sink for provider observations (default no-op).

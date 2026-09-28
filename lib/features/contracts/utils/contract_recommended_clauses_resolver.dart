@@ -41,8 +41,8 @@ class ContractRecommendedClausesResolver {
   ContractRecommendedClausesResolver({
     required ContractTemplateRepository templateRepository,
     required ContractClauseLibraryRepository libraryRepository,
-  })  : _templateRepository = templateRepository,
-        _libraryRepository = libraryRepository;
+  }) : _templateRepository = templateRepository,
+       _libraryRepository = libraryRepository;
 
   final ContractTemplateRepository _templateRepository;
   final ContractClauseLibraryRepository _libraryRepository;
@@ -122,11 +122,12 @@ class ContractRecommendedClausesResolver {
       return null;
     }
     final templates = await _templateRepository.listAll();
-    final match = templates
-        .where((template) => template.active)
-        .where((template) => template.category == category)
-        .toList()
-      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    final match =
+        templates
+            .where((template) => template.active)
+            .where((template) => template.category == category)
+            .toList()
+          ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     return match.isEmpty ? null : match.first;
   }
 
@@ -162,11 +163,11 @@ class ContractRecommendedClausesResolver {
     final applicability = _applicabilityFor(category);
     final items = byId.values.where((item) {
       if (!item.active) return false;
-      if (applicability == null) return item.applicability == ContractClauseApplicability.todos;
+      if (applicability == null)
+        return item.applicability == ContractClauseApplicability.todos;
       return item.applicability == ContractClauseApplicability.todos ||
           item.applicability == applicability;
-    }).toList()
-      ..sort((a, b) => a.position.compareTo(b.position));
+    }).toList()..sort((a, b) => a.position.compareTo(b.position));
 
     return [
       for (final item in items)
@@ -184,11 +185,15 @@ class ContractRecommendedClausesResolver {
     ContractTemplateCategory category,
   ) {
     return switch (category) {
-      ContractTemplateCategory.casamento => ContractClauseApplicability.casamento,
-      ContractTemplateCategory.quinzeAnos => ContractClauseApplicability.quinzeAnos,
-      ContractTemplateCategory.corporativo => ContractClauseApplicability.corporativo,
+      ContractTemplateCategory.casamento =>
+        ContractClauseApplicability.casamento,
+      ContractTemplateCategory.quinzeAnos =>
+        ContractClauseApplicability.quinzeAnos,
+      ContractTemplateCategory.corporativo =>
+        ContractClauseApplicability.corporativo,
       ContractTemplateCategory.show => ContractClauseApplicability.show,
-      ContractTemplateCategory.formatura => ContractClauseApplicability.formatura,
+      ContractTemplateCategory.formatura =>
+        ContractClauseApplicability.formatura,
       ContractTemplateCategory.geral || ContractTemplateCategory.outro => null,
     };
   }

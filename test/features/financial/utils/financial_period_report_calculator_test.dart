@@ -126,10 +126,11 @@ void main() {
         categories: categories,
       );
 
-      expect(
-        report.categoryTotals.map((total) => total.categoryId).toList(),
-        ['cat-income', 'cat-expense', 'cat-expense-2'],
-      );
+      expect(report.categoryTotals.map((total) => total.categoryId).toList(), [
+        'cat-income',
+        'cat-expense',
+        'cat-expense-2',
+      ]);
       expect(report.categoryTotals.first.totalCents, 300000);
       expect(report.categoryTotals.first.entryCount, 2);
       expect(report.categoryTotals[1].totalCents, 50000);

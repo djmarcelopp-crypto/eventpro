@@ -20,10 +20,10 @@ class LocalAssistantGateway implements AssistantGateway {
     this.team,
     this.dataSource = AssistantModuleDataSource.inMemory,
   }) : assert(
-          dataSource != AssistantModuleDataSource.erp &&
-              dataSource != AssistantModuleDataSource.remote,
-          'LocalAssistantGateway cannot claim ERP/remote data sources',
-        );
+         dataSource != AssistantModuleDataSource.erp &&
+             dataSource != AssistantModuleDataSource.remote,
+         'LocalAssistantGateway cannot claim ERP/remote data sources',
+       );
 
   @override
   final ClientGateway? clients;
@@ -48,8 +48,7 @@ class LocalAssistantGateway implements AssistantGateway {
     return switch (capability) {
       AssistantModuleCapability.searchClient => clients != null,
       AssistantModuleCapability.checkSchedule ||
-      AssistantModuleCapability.checkAvailability =>
-        agenda != null,
+      AssistantModuleCapability.checkAvailability => agenda != null,
       AssistantModuleCapability.lookupQuote => quotes != null,
       AssistantModuleCapability.searchInventory => inventory != null,
       AssistantModuleCapability.searchTeam => team != null,

@@ -7,7 +7,7 @@ import 'package:eventpro/features/quotes/data/services/quote_company_logo_storag
 class FakeQuoteCompanyLogoStorageService
     implements QuoteCompanyLogoStorageService {
   FakeQuoteCompanyLogoStorageService({AppImageMemoryCache? cache})
-      : _cache = cache ?? AppImageMemoryCache();
+    : _cache = cache ?? AppImageMemoryCache();
 
   final AppImageMemoryCache _cache;
   final Map<String, Uint8List> _settingsLogos = {};

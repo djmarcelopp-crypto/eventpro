@@ -40,9 +40,11 @@ class LocalAssistantReadFormatter implements AssistantReadFormatter {
       'scanLimited': scanLimited,
       'warnings': [...warnings]..sort(),
       'recordIds': result.records.map((r) => r.id).toList(growable: false),
-      'displayNames':
-          result.records.map((r) => r.displayName).toList(growable: false),
-      if (result.failureMessage != null) 'failureMessage': result.failureMessage,
+      'displayNames': result.records
+          .map((r) => r.displayName)
+          .toList(growable: false),
+      if (result.failureMessage != null)
+        'failureMessage': result.failureMessage,
     };
 
     return AssistantReadPresentation(

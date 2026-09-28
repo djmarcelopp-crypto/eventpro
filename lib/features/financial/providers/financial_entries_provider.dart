@@ -12,8 +12,7 @@ class FinancialEntriesNotifier extends AsyncNotifier<List<FinancialEntry>> {
   FinancialEntryRepository get _repository =>
       ref.read(financialEntryRepositoryProvider);
 
-  FinancialEntryService get _service =>
-      ref.read(financialEntryServiceProvider);
+  FinancialEntryService get _service => ref.read(financialEntryServiceProvider);
 
   @override
   Future<List<FinancialEntry>> build() async {

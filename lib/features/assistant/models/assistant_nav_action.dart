@@ -21,12 +21,12 @@ class AssistantNavAction {
   final String? description;
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id,
-        'kind': kind.name,
-        'target': target.toDeterministicMap(),
-        'title': title,
-        'description': description,
-      };
+    'id': id,
+    'kind': kind.name,
+    'target': target.toDeterministicMap(),
+    'title': title,
+    'description': description,
+  };
 
   @override
   bool operator ==(Object other) {

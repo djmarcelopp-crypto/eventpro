@@ -1,6 +1,6 @@
 # PLAY UI Integration (FEATURE-003)
 
-Primeira integração funcional do núcleo cognitivo do PLAY na UI do EventPRO.
+Primeira integração funcional do núcleo cognitivo do PLAY na UI do OPPERAI.
 
 > Sem IA externa · sem HTTP · sem SDK · sem câmera/mic/upload · sem visão/OCR/STT reais.
 > Sem alteração automática de ERP · sem orçamento · sem contrato · sem Draft · sem Safe Action.
@@ -31,7 +31,7 @@ AppShell (rail/drawer)
 - Rota oficial: `/assistant` (`AppRoutes.assistant`)
 - Destino **PLAY** em `appShellDestinations`
 - Seleção: `appShellSelectedIndex('/assistant')` resolve o índice PLAY
-- AppBar: título `PLAY` + subtítulo `Assistente inteligente do EventPRO`
+- AppBar: título `PLAY` + subtítulo `Assistente inteligente do OPPERAI`
 - Caps: `AssistantCapabilities.localPlayUi()`
 
 ## Pacote UI

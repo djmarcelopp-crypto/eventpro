@@ -52,7 +52,10 @@ class CnpjCompanyData {
       state: _optionalJsonText(json['uf'])?.toUpperCase(),
       postalCode: _optionalJsonText(json['cep']),
       phoneDigits: _resolvePhoneDigits(primaryPhone, secondaryPhone),
-      whatsAppDigits: _resolveMobileWhatsAppDigits(primaryPhone, secondaryPhone),
+      whatsAppDigits: _resolveMobileWhatsAppDigits(
+        primaryPhone,
+        secondaryPhone,
+      ),
       email: EmailSanitizer.sanitize(_optionalJsonText(json['email'])),
     );
   }

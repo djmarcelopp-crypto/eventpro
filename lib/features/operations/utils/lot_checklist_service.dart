@@ -14,9 +14,9 @@ class LotChecklistService {
     required LotChecklistItemRepository itemRepository,
     required OperationalLotRepository lotRepository,
     DateTime Function()? clock,
-  })  : _itemRepository = itemRepository,
-        _lotRepository = lotRepository,
-        _clock = clock ?? DateTime.now;
+  }) : _itemRepository = itemRepository,
+       _lotRepository = lotRepository,
+       _clock = clock ?? DateTime.now;
 
   final LotChecklistItemRepository _itemRepository;
   final OperationalLotRepository _lotRepository;

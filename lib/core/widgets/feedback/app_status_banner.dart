@@ -7,28 +7,24 @@ enum AppStatusBannerTone { success, warning, info, error }
 
 /// Inline status banner for success/warning/info/error feedback.
 class AppStatusBanner extends StatelessWidget {
-  const AppStatusBanner({
-    super.key,
-    required this.message,
-    required this.tone,
-  });
+  const AppStatusBanner({super.key, required this.message, required this.tone});
 
   final String message;
   final AppStatusBannerTone tone;
 
   Color get _color => switch (tone) {
-        AppStatusBannerTone.success => AppColors.success,
-        AppStatusBannerTone.warning => AppColors.warning,
-        AppStatusBannerTone.info => AppColors.primary,
-        AppStatusBannerTone.error => AppColors.error,
-      };
+    AppStatusBannerTone.success => AppColors.success,
+    AppStatusBannerTone.warning => AppColors.warning,
+    AppStatusBannerTone.info => AppColors.primary,
+    AppStatusBannerTone.error => AppColors.error,
+  };
 
   IconData get _icon => switch (tone) {
-        AppStatusBannerTone.success => Icons.check_circle_outline,
-        AppStatusBannerTone.warning => Icons.warning_amber_outlined,
-        AppStatusBannerTone.info => Icons.info_outline,
-        AppStatusBannerTone.error => Icons.error_outline,
-      };
+    AppStatusBannerTone.success => Icons.check_circle_outline,
+    AppStatusBannerTone.warning => Icons.warning_amber_outlined,
+    AppStatusBannerTone.info => Icons.info_outline,
+    AppStatusBannerTone.error => Icons.error_outline,
+  };
 
   @override
   Widget build(BuildContext context) {

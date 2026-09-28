@@ -2,10 +2,7 @@
 ///
 /// Adapters/services must never return unbounded result sets.
 class AssistantReadPagination {
-  const AssistantReadPagination({
-    this.offset = 0,
-    this.limit = defaultLimit,
-  });
+  const AssistantReadPagination({this.offset = 0, this.limit = defaultLimit});
 
   static const int defaultLimit = 10;
   static const int maxLimit = 50;
@@ -24,9 +21,9 @@ class AssistantReadPagination {
   }
 
   Map<String, Object?> toDeterministicMap() => {
-        'offset': offset < 0 ? 0 : offset,
-        'limit': limit < 0 ? 0 : limit,
-      };
+    'offset': offset < 0 ? 0 : offset,
+    'limit': limit < 0 ? 0 : limit,
+  };
 
   @override
   bool operator ==(Object other) {

@@ -53,11 +53,11 @@ class OperationalChecklistPdfGenerationResult {
   bool get isSuccess => bytes != null;
 }
 
-typedef OperationalChecklistPdfFontLoaderDelegate = Future<ContractPdfFonts>
-    Function();
+typedef OperationalChecklistPdfFontLoaderDelegate =
+    Future<ContractPdfFonts> Function();
 
-typedef OperationalChecklistPdfLogoLoaderDelegate = Future<Uint8List?>
-    Function();
+typedef OperationalChecklistPdfLogoLoaderDelegate =
+    Future<Uint8List?> Function();
 
 /// Gera o PDF operacional do checklist a partir dos DADOS REAIS do lote.
 ///
@@ -75,14 +75,14 @@ class OperationalChecklistPdfGeneratorService {
     required LotMovementRepository movementRepository,
     OperationalChecklistPdfFontLoaderDelegate? fontLoader,
     OperationalChecklistPdfLogoLoaderDelegate? logoLoader,
-  })  : _lotRepository = lotRepository,
-        _equipmentItemRepository = equipmentItemRepository,
-        _checklistItemRepository = checklistItemRepository,
-        _teamMemberRepository = teamMemberRepository,
-        _vehicleRepository = vehicleRepository,
-        _movementRepository = movementRepository,
-        _fontLoader = fontLoader ?? _assetFontLoader,
-        _logoLoader = logoLoader ?? _assetLogoLoader;
+  }) : _lotRepository = lotRepository,
+       _equipmentItemRepository = equipmentItemRepository,
+       _checklistItemRepository = checklistItemRepository,
+       _teamMemberRepository = teamMemberRepository,
+       _vehicleRepository = vehicleRepository,
+       _movementRepository = movementRepository,
+       _fontLoader = fontLoader ?? _assetFontLoader,
+       _logoLoader = logoLoader ?? _assetLogoLoader;
 
   final OperationalLotRepository _lotRepository;
   final LotEquipmentItemRepository _equipmentItemRepository;
@@ -99,7 +99,7 @@ class OperationalChecklistPdfGeneratorService {
   static Future<Uint8List?> _assetLogoLoader() async {
     try {
       final bytes = await rootBundle.load(
-        'assets/branding/eventpro_logo.png',
+        'assets/branding/operai/operai_wordmark.png',
       );
       return bytes.buffer.asUint8List();
     } catch (_) {
@@ -134,9 +134,7 @@ class OperationalChecklistPdfGeneratorService {
         equipmentSeparated: equipment
             .where((item) => item.isFullySeparated)
             .length,
-        equipmentChecked: equipment
-            .where((item) => item.isFullyChecked)
-            .length,
+        equipmentChecked: equipment.where((item) => item.isFullyChecked).length,
         equipmentReturned: equipment
             .where((item) => !item.hasReturnDiscrepancy)
             .length,
@@ -240,10 +238,9 @@ class OperationalChecklistPdfGeneratorService {
     final groups = <OperationalChecklistPdfChecklistGroup>[];
     for (final item in checklist) {
       final label = item.category.label;
-      var group =
-          groups.isNotEmpty && groups.last.categoryLabel == label
-              ? groups.last
-              : null;
+      var group = groups.isNotEmpty && groups.last.categoryLabel == label
+          ? groups.last
+          : null;
       if (group == null) {
         group = OperationalChecklistPdfChecklistGroup(
           categoryLabel: label,

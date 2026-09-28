@@ -14,10 +14,7 @@ void main() {
       initialLocation: '/quotes/quote-1/team',
     );
 
-    expect(
-      find.textContaining('Nenhum colaborador associado'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Nenhum colaborador associado'), findsOneWidget);
     expect(
       find.byKey(const Key('quote_team_empty_add_button')),
       findsOneWidget,
@@ -49,8 +46,9 @@ void main() {
     expect(find.byKey(const Key('quote_team_summary_total')), findsOneWidget);
   });
 
-  testWidgets('adds member to quote through notifier and refreshes UI',
-      (tester) async {
+  testWidgets('adds member to quote through notifier and refreshes UI', (
+    tester,
+  ) async {
     final container = await pumpTeamApp(
       tester,
       quotes: [buildTestQuote()],
@@ -81,9 +79,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Adicionar'), findsWidgets);
-    expect(
-      find.byKey(const Key('quote_team_add_save_button')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('quote_team_add_save_button')), findsOneWidget);
   });
 }

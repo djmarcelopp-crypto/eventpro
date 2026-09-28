@@ -17,9 +17,10 @@ import 'invoice_validator.dart';
 /// Coordinates invoice lifecycle, numbering and totals.
 ///
 /// **Numbering:** [invoiceNumber] may be omitted by the caller; when omitted
-/// (null/blank), generates `INV-YYYY-####`. When provided, the trimmed value
-/// is required and must be unique (case-insensitive). Uniqueness uses
-/// [InvoiceRepository.listAll] — sufficient for the local SQLite MVP.
+/// (null/blank), an `INV-YYYY-####` is reserved from a durable, per-year
+/// high-watermark ([InvoiceRepository.reserveNextNumber]) so a number is
+/// never reused after its invoice is deleted. When provided, the trimmed
+/// value is required and must be unique (case-insensitive).
 ///
 /// **Totals:** always recomputed from items + tax/discount — never trusted
 /// from the caller. [InvoiceStatusTransitions] is the sole status matrix.
@@ -35,10 +36,10 @@ class InvoiceService {
     required InvoiceItemRepository itemRepository,
     required QuoteRepository quoteRepository,
     DateTime Function()? clock,
-  })  : _invoiceRepository = invoiceRepository,
-        _itemRepository = itemRepository,
-        _quoteRepository = quoteRepository,
-        _clock = clock ?? DateTime.now;
+  }) : _invoiceRepository = invoiceRepository,
+       _itemRepository = itemRepository,
+       _quoteRepository = quoteRepository,
+       _clock = clock ?? DateTime.now;
 
   static const _uuid = Uuid();
 
@@ -198,6 +199,153 @@ class InvoiceService {
     );
   }
 
+  /// Pure `paid → reversed` transition, without any Financeiro side effect.
+  ///
+  /// This mirrors [cancel] and exists for callers that deliberately do **not**
+  /// run the automatic Faturamento → Financeiro integration (legacy billing
+  /// paths/tests). The audited production path is
+  /// [InvoiceReversalService] — [InvoiceWorkflowService.revert] delegates
+  /// here only when no reversal service is wired.
+  Future<InvoiceOperationResult> reverse(String id) {
+    return _transition(
+      id: id,
+      to: InvoiceStatus.reversed,
+      apply: (existing, now) => existing.copyWith(
+        status: InvoiceStatus.reversed,
+        reversedAt: now,
+        updatedAt: now,
+        createdAt: existing.createdAt,
+      ),
+    );
+  }
+
+  /// Replaces the content of an editable invoice (type, items, taxes,
+  /// discount, notes, due date). The invoice number, quote link and createdAt
+  /// are preserved.
+  ///
+  /// Editable states are `draft` and `issued`: neither has produced the
+  /// automatic financial revenue yet (that happens only on `paid`), so
+  /// correcting them cannot break Financeiro. From `paid` onward the document
+  /// is immutable — [InvoiceReversalService] is the audited way to undo it.
+  ///
+  /// Items are rewritten (delete + re-insert) so multi-line drafts stay
+  /// consistent; totals are recomputed from items — never trusted from caller.
+  Future<InvoiceOperationResult> update({
+    required String id,
+    InvoiceType? type,
+    List<InvoiceItemInput>? items,
+    DateTime? dueDate,
+    bool clearDueDate = false,
+    int? taxCents,
+    int? discountCents,
+    String? notes,
+  }) async {
+    final existing = await _invoiceRepository.findById(id);
+    if (existing == null) {
+      return InvoiceOperationResult.notFound();
+    }
+    if (existing.status != InvoiceStatus.draft &&
+        existing.status != InvoiceStatus.issued) {
+      return InvoiceOperationResult.cannotEditNonDraft();
+    }
+
+    final nextItems = items ?? const <InvoiceItemInput>[];
+    final nextTax = taxCents ?? existing.taxCents;
+    final nextDiscount = discountCents ?? existing.discountCents;
+
+    if (nextItems.isEmpty) {
+      return InvoiceOperationResult.validationFailed(const [
+        'Informe ao menos um item da fatura',
+      ]);
+    }
+    final itemErrors = _validateItemInputs(nextItems);
+    if (itemErrors != null) {
+      return InvoiceOperationResult.validationFailed(itemErrors);
+    }
+    final totalsError = _validateTotals(
+      items: nextItems,
+      taxCents: nextTax,
+      discountCents: nextDiscount,
+    );
+    if (totalsError != null) {
+      return InvoiceOperationResult.validationFailed(totalsError);
+    }
+
+    final subtotal = InvoiceTotals.subtotalFromInputs(nextItems);
+    final total = InvoiceTotals.totalCents(
+      subtotalCents: subtotal,
+      taxCents: nextTax,
+      discountCents: nextDiscount,
+    );
+
+    final now = _clock();
+    final updated = existing.copyWith(
+      type: type ?? existing.type,
+      // `clearDueDate` must be forwarded explicitly: passing `dueDate: null`
+      // alone is indistinguishable from "not informed" and would silently keep
+      // the previous date.
+      dueDate: dueDate,
+      clearDueDate: clearDueDate,
+      taxCents: nextTax,
+      discountCents: nextDiscount,
+      subtotalCents: subtotal,
+      totalCents: total,
+      notes: (notes ?? existing.notes).trim(),
+      updatedAt: now,
+    );
+
+    try {
+      if (nextItems.isNotEmpty) {
+        await _itemRepository.deleteByInvoiceId(id);
+        for (final input in nextItems) {
+          final lineTotal = InvoiceTotals.lineTotalCents(
+            quantity: input.quantity,
+            unitPriceCents: input.unitPriceCents,
+          );
+          final item = InvoiceItem(
+            id: _uuid.v7(),
+            invoiceId: id,
+            description: input.description.trim(),
+            quantity: input.quantity,
+            unitPriceCents: input.unitPriceCents,
+            totalPriceCents: lineTotal,
+          );
+          await _itemRepository.insert(item);
+        }
+      }
+      await _invoiceRepository.update(updated);
+      return InvoiceOperationResult.success(updated);
+    } catch (_) {
+      return InvoiceOperationResult.failure();
+    }
+  }
+
+  /// Deletes an invoice that has no irreversible financial effect.
+  ///
+  /// Allowed states: `draft`, `issued` (never paid) and `cancelled` (never
+  /// paid). A `paid` invoice is never deletable. A `reversed` invoice is also
+  /// never deletable — its history (payment + estorno) must be preserved for
+  /// audit. Deletion removes the invoice row and, via CASCADE on
+  /// `invoice_items`, its line items.
+  Future<InvoiceOperationResult> delete(String id) async {
+    final existing = await _invoiceRepository.findById(id);
+    if (existing == null) {
+      return InvoiceOperationResult.notFound();
+    }
+    if (existing.status == InvoiceStatus.paid) {
+      return InvoiceOperationResult.cannotDeletePaid();
+    }
+    if (existing.status == InvoiceStatus.reversed) {
+      return InvoiceOperationResult.cannotDeleteReversed();
+    }
+    try {
+      await _invoiceRepository.delete(id);
+      return InvoiceOperationResult.success(existing);
+    } catch (_) {
+      return InvoiceOperationResult.failure();
+    }
+  }
+
   Future<Invoice?> findById(String id) => _invoiceRepository.findById(id);
 
   Future<List<Invoice>> listByQuoteId(String quoteId) =>
@@ -300,23 +448,15 @@ class InvoiceService {
     return null;
   }
 
+  /// Reserves the next monotonic sequence for the current year and formats it
+  /// as `INV-YYYY-####`. Delegates to [InvoiceRepository.reserveNextNumber], a
+  /// durable high-watermark that never regresses after deletion — so a number
+  /// is never reused.
   Future<String> _nextInvoiceNumber() async {
     final now = _clock();
-    final year = now.year;
-    final prefix = 'INV-$year-';
-    final all = await _invoiceRepository.listAll();
-    var maxSequence = 0;
-    for (final invoice in all) {
-      final number = invoice.invoiceNumber.trim().toUpperCase();
-      if (!number.startsWith(prefix)) continue;
-      final suffix = number.substring(prefix.length);
-      final sequence = int.tryParse(suffix);
-      if (sequence != null && sequence > maxSequence) {
-        maxSequence = sequence;
-      }
-    }
-    final next = (maxSequence + 1).toString().padLeft(4, '0');
-    return '$prefix$next';
+    final sequence = await _invoiceRepository.reserveNextNumber(now.year);
+    final padded = sequence.toString().padLeft(4, '0');
+    return 'INV-${now.year}-$padded';
   }
 
   Future<bool> _hasDuplicateNumber(String number, {String? excludingId}) async {

@@ -10,6 +10,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
+import '../../domain/play_agenda_tools/play_agenda_tools.dart';
+import '../../domain/play_agenda_actions/play_agenda_actions.dart';
 import '../../domain/play_evidence_link_coverage/play_evidence_link_coverage.dart';
 import '../../domain/play_decision_brief/play_decision_brief.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
@@ -21,7 +23,9 @@ import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart'
 import '../../domain/play_local_photo/play_local_photo.dart';
 import '../../domain/play_local_speech/play_local_speech.dart';
 import '../../domain/play_quote_summary/play_quote_summary.dart';
+import '../../domain/play_module_query/play_module_query.dart';
 import '../../services/play_local_photo_ingest_service.dart';
+import '../../services/play_model_orchestrator.dart';
 import 'play_evidence_route_resolver.dart';
 import '../../services/assistant_capabilities.dart';
 import '../assistant_shell/widgets/assistant_shell_shared.dart';
@@ -223,6 +227,8 @@ class PlayMessageBubble extends StatelessWidget {
     this.modelOutputIntegrityDebugEnabled = false,
     this.loadLocalPhotoThumbnail,
     this.onLocalPhotoPreviewFailure,
+    this.showDiagnosticSurfaces = true,
+    this.leadingAvatar,
   });
 
   final PlayMessageViewModel message;
@@ -256,6 +262,17 @@ class PlayMessageBubble extends StatelessWidget {
   final Future<Uint8List?> Function(String messageId)? loadLocalPhotoThumbnail;
   final VoidCallback? onLocalPhotoPreviewFailure;
 
+  /// C5.5 — diagnostic surfaces gate. When false the normal conversation
+  /// hides confidence/evidence/brief/traceability/consent/debug cards and
+  /// guided follow-up chips, keeping a single clean chat experience. All
+  /// components remain available for tests when explicitly enabled.
+  final bool showDiagnosticSurfaces;
+
+  /// C5.6 — small, discreet avatar shown next to the DJ PRO AI replies only.
+  /// Null for user/system messages; the approved asset is rendered by the
+  /// caller via [_DjProMiniAvatar] (same identity, no new animation).
+  final Widget? leadingAvatar;
+
   @override
   Widget build(BuildContext context) {
     final align = message.isUser ? Alignment.centerRight : Alignment.centerLeft;
@@ -266,144 +283,173 @@ class PlayMessageBubble extends StatelessWidget {
       PlayMessageRole.confirmation => Colors.amber.withValues(alpha: 0.12),
       PlayMessageRole.play => AppColors.surfaceVariant,
     };
-    return Align(
-      alignment: align,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.all(12),
-        constraints: const BoxConstraints(maxWidth: 560),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Semantics(
-          label: '${message.role.labelPt}: ${message.text}',
-          child: SelectionArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (message.localPhotoAttachment != null) ...[
-                  PlayLocalPhotoThumbnail(
-                    cacheKey: message.localPhotoAttachment!.attachmentId,
-                    loader: loadLocalPhotoThumbnail == null
-                        ? null
-                        : () => loadLocalPhotoThumbnail!(message.id),
-                    onLoadFailure: onLocalPhotoPreviewFailure,
-                  ),
-                  const SizedBox(height: 6),
-                  if (message.text.trim().isNotEmpty) const SizedBox(height: 8),
-                ],
-                if (message.text.trim().isNotEmpty)
-                  Text(message.text, style: AppTextStyles.bodyMedium),
-                if (message.hasFollowUpContinuationMarker) ...[
-                  const SizedBox(height: 6),
-                  const PlayFollowUpContinuationMarker(),
-                ],
-                if (message.confidenceLabel != null) ...[
-                  const SizedBox(height: 6),
-                  PlayConfidenceBadge(label: message.confidenceLabel!),
-                ],
-                if (message.limitation != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    'Limitação: ${message.limitation}',
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.secondaryText,
-                    ),
-                  ),
-                ],
-                if (message.hasEvidencePanel) ...[
-                  const SizedBox(height: 8),
-                  PlayEvidenceExplorerPanel(
-                    result: message.evidenceExplorer!,
-                    onPanelViewed: onEvidencePanelViewed,
-                    onItemExpanded: onEvidenceItemExpanded,
-                    resolveLink: resolveEvidenceLink,
-                  ),
-                ],
-                if (message.hasEvidenceLinkCoveragePanel) ...[
-                  const SizedBox(height: 8),
-                  PlayEvidenceLinkCoveragePanel(
-                    messageId: message.id,
-                    result: message.evidenceLinkCoverage!,
-                    onPanelViewed: onLinkCoveragePanelViewed == null
-                        ? null
-                        : () => onLinkCoveragePanelViewed!(message.id),
-                    onSourceOpened: onLinkCoverageSourceOpened,
-                  ),
-                ],
-                if (message.hasDecisionBriefPanel) ...[
-                  const SizedBox(height: 8),
-                  PlayDecisionBriefPanel(
-                    result: message.decisionBrief!,
-                    onPanelViewed: onDecisionBriefViewed,
-                    onItemExpanded: onDecisionBriefItemExpanded,
-                  ),
-                ],
-                if (message.hasGuidedFollowUpsChips) ...[
-                  const SizedBox(height: 8),
-                  PlayGuidedFollowUpsChips(
-                    messageId: message.id,
-                    result: message.guidedFollowUps!,
-                    enabled: guidedFollowUpsEnabled,
-                    onViewed: onGuidedFollowUpsViewed,
-                    onSelected: onGuidedFollowUpSelected,
-                  ),
-                ],
-                if (message.hasTurnIntegrityIndicator) ...[
-                  const SizedBox(height: 8),
-                  PlayTurnIntegrityIndicator(
-                    messageId: message.id,
-                    result: message.turnIntegrity!,
-                    onPanelViewed: onTurnIntegrityPanelViewed,
-                  ),
-                ],
-                if (aiConsentEnabled && message.aiConsent != null) ...[
-                  const SizedBox(height: 8),
-                  PlayAiConsentReviewButton(
-                    messageId: message.id,
-                    model: PlayAiConsentViewModel.fromResult(
-                      message.aiConsent,
-                      enabled: true,
-                    ),
-                    onPressed: onReviewAiConsent == null
-                        ? null
-                        : () => onReviewAiConsent!(message.id),
-                  ),
-                ],
-                if (message.authorizedLocalExecution != null) ...[
-                  const SizedBox(height: 8),
-                  PlayAuthorizedLocalExecutionOutputPanel(
-                    result: message.authorizedLocalExecution,
-                    integrity: message.modelOutputIntegrity,
-                    integrityCapEnabled: modelOutputIntegrityEnabled,
-                  ),
-                ],
-                if (authorizedLocalDebugEnabled) ...[
-                  const SizedBox(height: 8),
-                  PlayAuthorizedLocalExecutionDebugPanel(
-                    model:
-                        PlayAuthorizedLocalExecutionDebugViewModel.fromResult(
-                          message.authorizedLocalExecution,
-                          enabled: true,
-                        ),
-                  ),
-                ],
-                if (modelOutputIntegrityDebugEnabled) ...[
-                  const SizedBox(height: 8),
-                  PlayModelOutputIntegrityDebugPanel(
-                    model: PlayModelOutputIntegrityDebugViewModel.fromResult(
-                      message.modelOutputIntegrity,
-                      enabled: true,
-                    ),
-                  ),
-                ],
+    final bubble = Container(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.all(14),
+      constraints: const BoxConstraints(maxWidth: 720),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Semantics(
+        label: '${message.role.labelPt}: ${message.text}',
+        child: SelectionArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (message.localPhotoAttachment != null) ...[
+                PlayLocalPhotoThumbnail(
+                  cacheKey: message.localPhotoAttachment!.attachmentId,
+                  loader: loadLocalPhotoThumbnail == null
+                      ? null
+                      : () => loadLocalPhotoThumbnail!(message.id),
+                  onLoadFailure: onLocalPhotoPreviewFailure,
+                ),
+                const SizedBox(height: 6),
+                if (message.text.trim().isNotEmpty) const SizedBox(height: 8),
               ],
-            ),
+              // C5.6 — bigger, comfortable reading (16px / 1.5) instead of
+              // the administrative 14px panel text.
+              if (message.text.trim().isNotEmpty)
+                Text(message.text, style: AppTextStyles.bodyLarge),
+              if (message.hasFollowUpContinuationMarker) ...[
+                const SizedBox(height: 6),
+                const PlayFollowUpContinuationMarker(),
+              ],
+              if (showDiagnosticSurfaces &&
+                  message.confidenceLabel != null) ...[
+                const SizedBox(height: 6),
+                PlayConfidenceBadge(label: message.confidenceLabel!),
+              ],
+              if (showDiagnosticSurfaces && message.limitation != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Limitação: ${message.limitation}',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.secondaryText,
+                  ),
+                ),
+              ],
+              if (showDiagnosticSurfaces && message.hasEvidencePanel) ...[
+                const SizedBox(height: 8),
+                PlayEvidenceExplorerPanel(
+                  result: message.evidenceExplorer!,
+                  onPanelViewed: onEvidencePanelViewed,
+                  onItemExpanded: onEvidenceItemExpanded,
+                  resolveLink: resolveEvidenceLink,
+                ),
+              ],
+              if (showDiagnosticSurfaces &&
+                  message.hasEvidenceLinkCoveragePanel) ...[
+                const SizedBox(height: 8),
+                PlayEvidenceLinkCoveragePanel(
+                  messageId: message.id,
+                  result: message.evidenceLinkCoverage!,
+                  onPanelViewed: onLinkCoveragePanelViewed == null
+                      ? null
+                      : () => onLinkCoveragePanelViewed!(message.id),
+                  onSourceOpened: onLinkCoverageSourceOpened,
+                ),
+              ],
+              if (showDiagnosticSurfaces && message.hasDecisionBriefPanel) ...[
+                const SizedBox(height: 8),
+                PlayDecisionBriefPanel(
+                  result: message.decisionBrief!,
+                  onPanelViewed: onDecisionBriefViewed,
+                  onItemExpanded: onDecisionBriefItemExpanded,
+                ),
+              ],
+              if (showDiagnosticSurfaces &&
+                  message.hasGuidedFollowUpsChips) ...[
+                const SizedBox(height: 8),
+                PlayGuidedFollowUpsChips(
+                  messageId: message.id,
+                  result: message.guidedFollowUps!,
+                  enabled: guidedFollowUpsEnabled,
+                  onViewed: onGuidedFollowUpsViewed,
+                  onSelected: onGuidedFollowUpSelected,
+                ),
+              ],
+              if (showDiagnosticSurfaces &&
+                  message.hasTurnIntegrityIndicator) ...[
+                const SizedBox(height: 8),
+                PlayTurnIntegrityIndicator(
+                  messageId: message.id,
+                  result: message.turnIntegrity!,
+                  onPanelViewed: onTurnIntegrityPanelViewed,
+                ),
+              ],
+              if (showDiagnosticSurfaces &&
+                  aiConsentEnabled &&
+                  message.aiConsent != null) ...[
+                const SizedBox(height: 8),
+                PlayAiConsentReviewButton(
+                  messageId: message.id,
+                  model: PlayAiConsentViewModel.fromResult(
+                    message.aiConsent,
+                    enabled: true,
+                  ),
+                  onPressed: onReviewAiConsent == null
+                      ? null
+                      : () => onReviewAiConsent!(message.id),
+                ),
+              ],
+              if (showDiagnosticSurfaces &&
+                  message.authorizedLocalExecution != null) ...[
+                const SizedBox(height: 8),
+                PlayAuthorizedLocalExecutionOutputPanel(
+                  result: message.authorizedLocalExecution,
+                  integrity: message.modelOutputIntegrity,
+                  integrityCapEnabled: modelOutputIntegrityEnabled,
+                ),
+              ],
+              if (showDiagnosticSurfaces && authorizedLocalDebugEnabled) ...[
+                const SizedBox(height: 8),
+                PlayAuthorizedLocalExecutionDebugPanel(
+                  model: PlayAuthorizedLocalExecutionDebugViewModel.fromResult(
+                    message.authorizedLocalExecution,
+                    enabled: true,
+                  ),
+                ),
+              ],
+              if (showDiagnosticSurfaces &&
+                  modelOutputIntegrityDebugEnabled) ...[
+                const SizedBox(height: 8),
+                PlayModelOutputIntegrityDebugPanel(
+                  model: PlayModelOutputIntegrityDebugViewModel.fromResult(
+                    message.modelOutputIntegrity,
+                    enabled: true,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),
+    );
+    final leading = leadingAvatar;
+    // C5.6 — the small avatar sits beside DJ PRO AI replies (never beside
+    // the user), aligned to the bottom of the bubble.
+    final withLeading =
+        leading != null &&
+        message.role == PlayMessageRole.play &&
+        !message.isUser;
+    return Align(
+      alignment: align,
+      child: withLeading
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 8, bottom: 8),
+                  child: leading,
+                ),
+                Flexible(child: bubble),
+              ],
+            )
+          : bubble,
     );
   }
 }
@@ -1810,11 +1856,10 @@ class PlayComposer extends StatelessWidget {
     this.focusNode,
     this.enabled = true,
     this.speechStatus,
-    this.speechPartialText,
+    this.speechErrorMessage,
+    this.onSendWhileListening,
     this.onMicTap,
     this.micEnabled = true,
-    this.onFinishSpeech,
-    this.onCancelSpeech,
     this.onAttachPhoto,
     this.attachPhotoLabel = 'Anexar foto',
   });
@@ -1828,16 +1873,16 @@ class PlayComposer extends StatelessWidget {
   /// visualizador de áudio reage a ele.
   final PlayLocalSpeechUiStatus? speechStatus;
 
-  /// Transcrição parcial exibida enquanto o DJ PRO AI ouve.
-  final String? speechPartialText;
+  /// C5.7 — mensagem curta e amigável integrada ao composer (gravação vazia,
+  /// permissão negada etc.). Nunca diagnóstico técnico.
+  final String? speechErrorMessage;
+
+  /// C5.7 — a seta de envio durante a captura encerra, transcreve e envia.
+  final VoidCallback? onSendWhileListening;
 
   /// Quando fornecido, exibe o botão de microfone integrado ao campo.
   final VoidCallback? onMicTap;
   final bool micEnabled;
-
-  /// Quando ouvindo, exibe os controles de finalizar/cancelar a captura.
-  final VoidCallback? onFinishSpeech;
-  final VoidCallback? onCancelSpeech;
 
   /// Quando fornecido, exibe o botão de anexar mídia integrado ao campo.
   final VoidCallback? onAttachPhoto;
@@ -1847,279 +1892,307 @@ class PlayComposer extends StatelessWidget {
   Widget build(BuildContext context) {
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
     final status = speechStatus;
-    final listening = status == PlayLocalSpeechUiStatus.listening;
+    final capturing =
+        status == PlayLocalSpeechUiStatus.requestingPermission ||
+        status == PlayLocalSpeechUiStatus.listening ||
+        status == PlayLocalSpeechUiStatus.processingFinalResult;
+    final message = speechErrorMessage;
+    final showMessage = message != null && message.trim().isNotEmpty;
+    final sendHandler = capturing
+        ? onSendWhileListening
+        : (enabled ? onSend : null);
+    final micTappable = capturing
+        ? (onMicTap != null)
+        : (enabled && micEnabled && onMicTap != null);
     return CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.enter): onSend},
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 1400),
-        curve: Curves.easeOut,
-        builder: (context, t, child) {
-          final glowAlpha = reducedMotion ? 0.0 : 0.55 * t;
-          return Container(
-            padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceVariant,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: status == PlayLocalSpeechUiStatus.listening
-                    ? AppColors.success.withValues(alpha: 0.55)
-                    : AppColors.primary.withValues(
-                        alpha: 0.28 + 0.35 * glowAlpha,
-                      ),
-              ),
-              boxShadow: [
-                if (glowAlpha > 0)
-                  BoxShadow(
-                    color: AppColors.primary.withValues(
-                      alpha: 0.16 * glowAlpha,
-                    ),
-                    blurRadius: 18,
-                    spreadRadius: 0.5,
+      bindings: {
+        // C5.5 — Enter sends exactly once (the Shortcuts layer consumes the
+        // key event, so onSubmitted is removed and no double-send happens).
+        // Shift+Enter inserts a newline.
+        const SingleActivator(LogicalKeyboardKey.enter): onSend,
+        const SingleActivator(LogicalKeyboardKey.enter, shift: true):
+            _insertNewline,
+      },
+      child: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) {
+          final typing = controller.text.trim().isNotEmpty;
+          return TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 1400),
+            curve: Curves.easeOut,
+            builder: (context, t, child) {
+              final glowAlpha = reducedMotion ? 0.0 : 0.55 * t;
+              // C5.5 — subtle "typing" state: the border brightens while the
+              // composer has content. C5.7 — capturing keeps a calm green
+              // border so the mic-active state reads at a glance.
+              final borderBoost = capturing ? 0.45 : (typing ? 0.30 : 0.0);
+              return Container(
+                padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceVariant,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: capturing
+                        ? AppColors.success.withValues(alpha: 0.65)
+                        : AppColors.primary.withValues(
+                            alpha: 0.28 + 0.35 * glowAlpha + borderBoost,
+                          ),
                   ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (listening &&
-                    (speechPartialText != null ||
-                        onFinishSpeech != null ||
-                        onCancelSpeech != null)) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(0, 2, 10, 6),
-                    child: Row(
+                  boxShadow: [
+                    if (glowAlpha > 0)
+                      BoxShadow(
+                        color: AppColors.primary.withValues(
+                          alpha: 0.16 * glowAlpha,
+                        ),
+                        blurRadius: 18,
+                        spreadRadius: 0.5,
+                      ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // C5.7 — feedback elegante integrado ao composer.
+                    // Nenhum painel, modal ou área auxiliar é aberto.
+                    if (showMessage)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(0, 2, 10, 4),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                message,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.caption.copyWith(
+                                  color: AppColors.secondaryText,
+                                  fontStyle: FontStyle.italic,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        if (speechPartialText != null &&
-                            speechPartialText!.isNotEmpty)
-                          Expanded(
-                            child: Text(
-                              speechPartialText!,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.caption.copyWith(
-                                color: AppColors.secondaryText,
-                                fontStyle: FontStyle.italic,
+                        if (onAttachPhoto != null) ...[
+                          Tooltip(
+                            message: attachPhotoLabel,
+                            child: IconButton(
+                              onPressed: enabled && !capturing
+                                  ? onAttachPhoto
+                                  : null,
+                              icon: const Icon(
+                                Icons.add_photo_alternate_outlined,
+                                size: 20,
+                              ),
+                              color: AppColors.secondaryText,
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                        ],
+                        if (onMicTap != null) ...[
+                          MouseRegion(
+                            cursor: micTappable
+                                ? SystemMouseCursors.click
+                                : SystemMouseCursors.basic,
+                            child: Tooltip(
+                              message: capturing
+                                  ? 'Encerrar gravação'
+                                  : (enabled && micEnabled
+                                        ? 'Falar com o DJ PRO AI'
+                                        : 'Fala indisponível'),
+                              child: IconButton(
+                                key: const Key('play_local_speech_start'),
+                                onPressed: micTappable ? onMicTap : null,
+                                icon: Icon(
+                                  capturing ? Icons.mic : Icons.mic_none,
+                                  size: 20,
+                                  color: capturing
+                                      ? AppColors.success
+                                      : AppColors.secondaryText,
+                                ),
                               ),
                             ),
                           ),
-                        if (onFinishSpeech != null)
-                          TextButton(
-                            key: const Key('play_local_speech_finish'),
-                            onPressed: onFinishSpeech,
-                            child: const Text('Finalizar fala'),
+                          const SizedBox(width: 2),
+                        ],
+                        // C5.7 — durante a captura o campo é substituído pelo
+                        // waveform/VU discreto: uma única peça, sem textos ou
+                        // controles de gravação.
+                        Expanded(
+                          child: capturing
+                              ? const _PlayComposerWaveform()
+                              : TextField(
+                                  controller: controller,
+                                  focusNode: focusNode,
+                                  enabled: enabled,
+                                  minLines: 1,
+                                  maxLines: 4,
+                                  // C5.6 — bigger, legible input (16px)
+                                  // matching the premium ChatGPT-like composer.
+                                  style: AppTextStyles.bodyLarge.copyWith(
+                                    color: AppColors.white,
+                                  ),
+                                  cursorColor: AppColors.primary,
+                                  decoration: InputDecoration(
+                                    hintText: 'Pergunte qualquer coisa',
+                                    hintStyle: AppTextStyles.bodyLarge.copyWith(
+                                      color: AppColors.secondaryText,
+                                    ),
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                    ),
+                                  ),
+                                ),
+                        ),
+                        const SizedBox(width: 6),
+                        MouseRegion(
+                          cursor: sendHandler != null
+                              ? SystemMouseCursors.click
+                              : SystemMouseCursors.basic,
+                          child: Tooltip(
+                            message: capturing
+                                ? 'Concluir e enviar'
+                                : (enabled ? 'Enviar' : 'Envio desabilitado'),
+                            child: IconButton(
+                              onPressed: sendHandler,
+                              style: IconButton.styleFrom(
+                                backgroundColor: sendHandler != null
+                                    ? AppColors.primary
+                                    : AppColors.surfaceVariant,
+                                disabledBackgroundColor:
+                                    AppColors.surfaceVariant,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                minimumSize: const Size(44, 40),
+                              ),
+                              icon: Icon(
+                                Icons.send,
+                                size: 18,
+                                color: sendHandler != null
+                                    ? AppColors.background
+                                    : AppColors.secondaryText,
+                              ),
+                            ),
                           ),
-                        if (onCancelSpeech != null)
-                          TextButton(
-                            key: const Key('play_local_speech_cancel'),
-                            onPressed: onCancelSpeech,
-                            child: const Text('Cancelar fala'),
-                          ),
+                        ),
                       ],
-                    ),
-                  ),
-                ],
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    if (onAttachPhoto != null) ...[
-                      Tooltip(
-                        message: attachPhotoLabel,
-                        child: IconButton(
-                          onPressed: enabled ? onAttachPhoto : null,
-                          icon: const Icon(
-                            Icons.add_photo_alternate_outlined,
-                            size: 20,
-                          ),
-                          color: AppColors.secondaryText,
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                    ],
-                    if (onMicTap != null) ...[
-                      MouseRegion(
-                        cursor: micEnabled && enabled
-                            ? SystemMouseCursors.click
-                            : SystemMouseCursors.basic,
-                        child: Tooltip(
-                          message: enabled && micEnabled
-                              ? 'Falar com o DJ PRO AI'
-                              : 'Fala indisponível',
-                          child: IconButton(
-                            key: const Key('play_local_speech_start'),
-                            onPressed: enabled && micEnabled ? onMicTap : null,
-                            icon: Icon(
-                              Icons.mic_none,
-                              size: 20,
-                              color: listening
-                                  ? AppColors.success
-                                  : AppColors.secondaryText,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                    ],
-                    Expanded(
-                      child: TextField(
-                        controller: controller,
-                        focusNode: focusNode,
-                        enabled: enabled,
-                        minLines: 1,
-                        maxLines: 4,
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.white,
-                        ),
-                        cursorColor: AppColors.primary,
-                        decoration: InputDecoration(
-                          hintText: 'Fale ou digite o que precisa…',
-                          hintStyle: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.secondaryText,
-                          ),
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 12,
-                          ),
-                        ),
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: enabled ? (_) => onSend() : null,
-                      ),
-                    ),
-                    if (status != null &&
-                        (status == PlayLocalSpeechUiStatus.listening ||
-                            status ==
-                                PlayLocalSpeechUiStatus.processingFinalResult))
-                      _PlayVUMeter(
-                        status: status,
-                        reducedMotion: reducedMotion,
-                      ),
-                    const SizedBox(width: 6),
-                    MouseRegion(
-                      cursor: enabled
-                          ? SystemMouseCursors.click
-                          : SystemMouseCursors.basic,
-                      child: Tooltip(
-                        message: enabled ? 'Enviar' : 'Envio desabilitado',
-                        child: IconButton(
-                          onPressed: enabled ? onSend : null,
-                          style: IconButton.styleFrom(
-                            backgroundColor: enabled
-                                ? AppColors.primary
-                                : AppColors.surfaceVariant,
-                            disabledBackgroundColor: AppColors.surfaceVariant,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            minimumSize: const Size(44, 40),
-                          ),
-                          icon: Icon(
-                            Icons.send,
-                            size: 18,
-                            color: enabled
-                                ? AppColors.background
-                                : AppColors.secondaryText,
-                          ),
-                        ),
-                      ),
                     ),
                   ],
                 ),
-              ],
-            ),
+              );
+            },
           );
         },
       ),
     );
   }
+
+  /// C5.5 — Shift+Enter inserts a newline at the current selection.
+  void _insertNewline() {
+    final value = controller.value;
+    final text = value.text;
+    final start = value.selection.isValid ? value.selection.start : text.length;
+    final end = value.selection.isValid ? value.selection.end : text.length;
+    controller.value = TextEditingValue(
+      text: text.replaceRange(start, end, '\n'),
+      selection: TextSelection.collapsed(offset: start + 1),
+    );
+  }
 }
 
-/// Visualizador de áudio leve (VU) que reage ao estado real de fala.
-class _PlayVUMeter extends StatefulWidget {
-  const _PlayVUMeter({required this.status, required this.reducedMotion});
-
-  final PlayLocalSpeechUiStatus status;
-  final bool reducedMotion;
+/// C5.7 — waveform discreto integrado ao composer durante a captura.
+///
+/// Apenas feedback visual de áudio: sem textos, sem botões de gravação, sem
+/// painel. A borda dourada/verde do composer permanece como única moldura.
+class _PlayComposerWaveform extends StatefulWidget {
+  const _PlayComposerWaveform();
 
   @override
-  State<_PlayVUMeter> createState() => _PlayVUMeterState();
+  State<_PlayComposerWaveform> createState() => _PlayComposerWaveformState();
 }
 
-class _PlayVUMeterState extends State<_PlayVUMeter>
+class _PlayComposerWaveformState extends State<_PlayComposerWaveform>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _vu;
+  static const int _barCount = 28;
+  late final AnimationController _wave;
+  bool _reducedMotion = false;
 
   @override
   void initState() {
     super.initState();
-    _vu = AnimationController(
+    _wave = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
+      duration: const Duration(milliseconds: 1100),
     );
-    if (!widget.reducedMotion) {
-      _vu.repeat();
-    } else {
-      _vu.value = 0.5;
-    }
   }
 
   @override
-  void didUpdateWidget(_PlayVUMeter oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.reducedMotion != widget.reducedMotion) {
-      if (widget.reducedMotion) {
-        _vu.stop();
-        _vu.value = 0.5;
-      } else if (!_vu.isAnimating) {
-        _vu.repeat();
-      }
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    if (reduced == _reducedMotion && _wave.isAnimating == !reduced) {
+      return;
+    }
+    _reducedMotion = reduced;
+    if (reduced) {
+      _wave.stop();
+      _wave.value = 0.5;
+    } else if (!_wave.isAnimating) {
+      _wave.repeat();
     }
   }
 
   @override
   void dispose() {
-    _vu.dispose();
+    _wave.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: _vu,
+      animation: _wave,
       builder: (context, child) {
-        final t = widget.reducedMotion ? 0.5 : _vu.value;
-        final base =
-            widget.status == PlayLocalSpeechUiStatus.processingFinalResult
-            ? 6.0
-            : 10.0;
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            for (var i = 0; i < 5; i++)
-              Container(
-                width: 3,
-                height: 4 + base * (0.35 + 0.65 * _bar(i, t)),
-                margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(
-                    alpha: 0.55 + 0.45 * _bar(i, t),
+        final t = _reducedMotion ? 0.5 : _wave.value;
+        return SizedBox(
+          height: 26,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              for (var i = 0; i < _barCount; i++)
+                Container(
+                  width: 2.4,
+                  height: 4 + 16 * _bar(i, t),
+                  margin: const EdgeInsets.symmetric(horizontal: 1.6),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(
+                      alpha: 0.55 + 0.45 * _bar(i, t),
+                    ),
+                    borderRadius: BorderRadius.circular(2),
                   ),
-                  borderRadius: BorderRadius.circular(2),
                 ),
-              ),
-          ],
+            ],
+          ),
         );
       },
     );
   }
 
   double _bar(int i, double t) {
-    final wave = math.sin(2 * math.pi * t + i * 1.1);
-    final pulse = 0.5 + 0.5 * math.sin(2 * math.pi * t * 2 + i * 0.7);
-    return 0.35 + 0.65 * (0.5 + 0.5 * wave) * (0.55 + 0.45 * pulse);
+    final wave = math.sin(2 * math.pi * t + i * 0.55);
+    final pulse = 0.5 + 0.5 * math.sin(2 * math.pi * t * 1.7 + i * 0.4);
+    return 0.3 + 0.7 * (0.5 + 0.5 * wave) * (0.55 + 0.45 * pulse);
   }
 }
 
@@ -2215,7 +2288,9 @@ class _PlayEmptyStateState extends State<PlayEmptyState>
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 560),
                       child: Text(
-                        PlayConversationController.emptyGreeting,
+                        PlayConversationController.emptyGreetingAt(
+                          DateTime.now(),
+                        ),
                         style: AppTextStyles.bodyLarge.copyWith(
                           color: AppColors.secondaryText,
                         ),
@@ -2481,7 +2556,6 @@ class _DjProOnlineStatus extends StatelessWidget {
     );
   }
 }
-
 class _DjProTitle extends StatelessWidget {
   const _DjProTitle();
 
@@ -2509,7 +2583,7 @@ class _DjProTitle extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'O assistente inteligente do EventPRO',
+          'Inteligência integrada à OPPERAI',
           textAlign: TextAlign.center,
           style: AppTextStyles.bodyMedium.copyWith(
             color: AppColors.mutedWhite,
@@ -3545,29 +3619,113 @@ class PlayResponseBuilderDebugPanel extends StatelessWidget {
 }
 
 /// Main PLAY workspace: conversation + side panels.
+/// C5.6 — minimal, discreet header shown only while the conversation is
+/// active: "DJ PRO AI" identification + the clear-conversation action. It
+/// replaces the big hero (108px avatar) so the chat gets all vertical space.
+class _PlayConversationHeader extends StatelessWidget {
+  const _PlayConversationHeader({required this.onClear});
+
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'DJ PRO AI',
+              style: AppTextStyles.titleSmall.copyWith(
+                color: AppColors.white.withValues(alpha: 0.85),
+              ),
+            ),
+          ),
+          Tooltip(
+            message: 'Limpar conversa',
+            child: IconButton(
+              onPressed: onClear,
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.delete_outline, size: 18),
+              color: AppColors.secondaryText,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// C5.6 — small, discreet version of the approved avatar (same asset, same
+/// BoxFit.contain, subtle golden glow) shown beside the DJ PRO AI replies
+/// during the conversation. No new animation; the identity is untouched.
+class _DjProMiniAvatar extends StatelessWidget {
+  const _DjProMiniAvatar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.16),
+            blurRadius: 10,
+            spreadRadius: 1,
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(2),
+      child: Image.asset(
+        'assets/agenda/dj_pro_ai.png',
+        fit: BoxFit.contain,
+        gaplessPlayback: true,
+        excludeFromSemantics: true,
+      ),
+    );
+  }
+}
+
 class PlayWorkspacePanel extends StatefulWidget {
   const PlayWorkspacePanel({
     super.key,
     required this.capabilities,
     this.controller,
     this.quoteSummaryPort,
+    this.moduleQueryPort,
+    this.agendaTools,
+    this.agendaActions,
     this.aiConsentDestination,
+    this.modelOrchestrator,
     this.photoPicker,
     this.photoStore,
     this.photoIngest,
     this.photoIdGenerator,
     this.speechPort,
+    this.onActiveConversationChanged,
   });
 
   final AssistantCapabilities capabilities;
   final PlayConversationController? controller;
   final PlayQuoteSummaryPort? quoteSummaryPort;
+  final PlayModuleQueryPort? moduleQueryPort;
+  final PlayAgendaToolPort? agendaTools;
+
+  /// CAMADA 2 — optional Agenda mutation port. Null keeps the panel read-only.
+  final PlayAgendaActionPort? agendaActions;
   final PlayAiConsentDestination? aiConsentDestination;
+  final PlayModelOrchestrator? modelOrchestrator;
   final PlayLocalPhotoPickerPort? photoPicker;
   final PlayLocalPhotoStorePort? photoStore;
   final PlayLocalPhotoIngestService? photoIngest;
   final PlayLocalPhotoIdGenerator? photoIdGenerator;
   final PlayLocalSpeechPort? speechPort;
+
+  /// C5.6 — reports the empty ↔ active conversation transition so the host
+  /// (PlayPage) can switch to a minimal header once the chat starts.
+  final ValueChanged<bool>? onActiveConversationChanged;
 
   @override
   State<PlayWorkspacePanel> createState() => _PlayWorkspacePanelState();
@@ -3588,6 +3746,10 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
   late final AnimationController _avatarWake;
   _DjProAvatarInteraction _lastAvatarInteraction = _DjProAvatarInteraction.idle;
 
+  /// C5.6 — remembers the last reported empty ↔ active transition so the
+  /// host is notified only when the state actually changes.
+  bool _lastConversationActive = false;
+
   @override
   void initState() {
     super.initState();
@@ -3603,13 +3765,19 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
         PlayConversationController(
           capabilities: widget.capabilities,
           quoteSummaryPort: widget.quoteSummaryPort,
+          moduleQueryPort: widget.moduleQueryPort,
+          agendaTools: widget.agendaTools,
+          agendaActions: widget.agendaActions,
           aiConsentDestination: widget.aiConsentDestination,
+          modelOrchestrator: widget.modelOrchestrator,
           photoPicker: widget.photoPicker,
           photoStore: widget.photoStore,
           photoIngest: widget.photoIngest,
           photoIdGenerator: widget.photoIdGenerator,
           speechPort: widget.speechPort,
         );
+    _lastConversationActive =
+        _controller.messages.isNotEmpty || _controller.isSending;
     _controller.addListener(_onChanged);
   }
 
@@ -3652,11 +3820,31 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
         _avatarWake.forward(from: 0);
       }
     }
+    _notifyConversationActivity();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
-        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      if (!_scroll.hasClients) return;
+      final target = _scroll.position.maxScrollExtent;
+      // C5.6 — smooth scroll: the conversation rises naturally instead of
+      // jumping. Reduced motion falls back to an instant jump.
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _scroll.jumpTo(target);
+        return;
       }
+      _scroll.animateTo(
+        target,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+      );
     });
+  }
+
+  /// C5.6 — reports the empty ↔ active conversation transition (first
+  /// message, voice capture, or clear conversation).
+  void _notifyConversationActivity() {
+    final active = _controller.messages.isNotEmpty || _controller.isSending;
+    if (active == _lastConversationActive) return;
+    _lastConversationActive = active;
+    widget.onActiveConversationChanged?.call(active);
   }
 
   void _tryApplyPendingSpeechEdit() {
@@ -3813,12 +4001,42 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
     );
   }
 
+  /// C5.7 — microfone integrado: ao tocar de novo durante a captura a
+  /// gravação é encerrada silenciosamente (sem botão "Cancelar fala").
+  Future<void> _onMicTap() async {
+    if (_controller.speechStatus == PlayLocalSpeechUiStatus.listening) {
+      await _controller.cancelLocalSpeech();
+      return;
+    }
+    await _startSpeech();
+  }
+
+  /// C5.7 — a seta de envio durante a captura: encerra, transcreve e envia o
+  /// texto transcrito. Gravação vazia não envia — o composer mostra
+  /// "Nenhuma fala detectada." e permanece pronto para nova tentativa.
+  Future<void> _sendWhileListening() async {
+    if (_controller.speechStatus != PlayLocalSpeechUiStatus.listening) return;
+    final text = await _controller.finishLocalSpeechForSend();
+    if (!mounted) return;
+    if (text == null || text.trim().isEmpty) return;
+    _composer.clear();
+    await _controller.send(text);
+  }
+
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final wide = width >= 1024;
     final medium = width >= 800 && width < 1024;
     final conversation = _buildConversation();
+    // C5.5 — a normal conversation is a single chat screen: the diagnostic
+    // panels/abas are only restored when canPlayDiagnosticSurfaces is
+    // explicitly enabled (tests / debug builds). With the flag off the
+    // conversation always fills the page and the composer stays fixed at the
+    // bottom — no second experience, no navigation.
+    if (!widget.capabilities.canPlayDiagnosticSurfaces) {
+      return conversation;
+    }
     final panels = _buildPanels();
 
     if (wide) {
@@ -3878,32 +4096,12 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // C5.6 — once the conversation starts the big hero disappears and a
+        // minimal, discreet header ("DJ PRO AI" + clear) takes its place,
+        // freeing vertical space for the chat. The approved initial screen
+        // (PlayEmptyState) is untouched.
         if (hasConversation)
-          SizedBox(
-            height: 116,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                _DjProHeroAvatar(
-                  size: 84,
-                  reducedMotion: MediaQuery.disableAnimationsOf(context),
-                  breath: _avatarWake,
-                  interaction: _avatarInteraction,
-                ),
-                Positioned(
-                  right: 0,
-                  top: 6,
-                  child: Tooltip(
-                    message: 'Limpar conversa',
-                    child: IconButton(
-                      onPressed: _controller.clearConversation,
-                      icon: const Icon(Icons.delete_outline),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          )
+          _PlayConversationHeader(onClear: _controller.clearConversation)
         else if (showClearOnly)
           Align(
             alignment: Alignment.centerRight,
@@ -3919,56 +4117,79 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
         Expanded(
           child: msgs.isEmpty && !sending
               ? PlayEmptyState(speechStatus: _controller.speechStatus)
-              : SingleChildScrollView(
-                  controller: _scroll,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final m in msgs)
-                        PlayMessageBubble(
-                          key: ValueKey(m.id),
-                          message: m,
-                          onEvidencePanelViewed:
-                              _controller.markEvidencePanelViewed,
-                          onEvidenceItemExpanded:
-                              _controller.markEvidenceItemExpanded,
-                          resolveEvidenceLink: _controller.resolveEvidenceLink,
-                          onLinkCoveragePanelViewed:
-                              _controller.markLinkCoveragePanelViewed,
-                          onLinkCoverageSourceOpened:
-                              _controller.markLinkCoverageSourceOpened,
-                          onDecisionBriefViewed:
-                              _controller.markDecisionBriefViewed,
-                          onDecisionBriefItemExpanded:
-                              _controller.markDecisionBriefItemExpanded,
-                          onGuidedFollowUpsViewed:
-                              _controller.markGuidedFollowUpsViewed,
-                          onGuidedFollowUpSelected: _fillComposerFromFollowUp,
-                          guidedFollowUpsEnabled: !sending,
-                          onTurnIntegrityPanelViewed:
-                              _controller.markTurnIntegrityPanelViewed,
-                          aiConsentEnabled:
-                              widget.capabilities.canPlayAiConsent,
-                          onReviewAiConsent: _openAiConsentDialog,
-                          authorizedLocalDebugEnabled: widget
-                              .capabilities
-                              .canPlayAuthorizedLocalModelExecutionDebug,
-                          modelOutputIntegrityEnabled:
-                              widget.capabilities.canPlayModelOutputIntegrity,
-                          modelOutputIntegrityDebugEnabled: widget
-                              .capabilities
-                              .canPlayModelOutputIntegrityDebug,
-                          loadLocalPhotoThumbnail:
-                              widget.capabilities.canPlayLocalPhotoAttach
-                              ? _controller.readMessageThumbnailBytes
-                              : null,
-                          onLocalPhotoPreviewFailure:
-                              widget.capabilities.canPlayLocalPhotoAttach
-                              ? () =>
-                                    _controller.discardBrokenMessagePhoto(m.id)
-                              : null,
-                        ),
-                    ],
+              : Center(
+                  child: ConstrainedBox(
+                    // C5.6 — centered conversation column (~860px) so the chat
+                    // reads comfortably on widescreen monitors instead of
+                    // hugging the left edge.
+                    constraints: const BoxConstraints(maxWidth: 860),
+                    child: SingleChildScrollView(
+                      controller: _scroll,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final m in msgs)
+                            PlayMessageBubble(
+                              key: ValueKey(m.id),
+                              message: m,
+                              // C5.6 — a small, discreet avatar (same approved
+                              // asset) sits beside the DJ PRO AI replies only.
+                              leadingAvatar: m.role == PlayMessageRole.play
+                                  ? const _DjProMiniAvatar()
+                                  : null,
+                              showDiagnosticSurfaces:
+                                  widget.capabilities.canPlayDiagnosticSurfaces,
+                              onEvidencePanelViewed:
+                                  _controller.markEvidencePanelViewed,
+                              onEvidenceItemExpanded:
+                                  _controller.markEvidenceItemExpanded,
+                              resolveEvidenceLink:
+                                  _controller.resolveEvidenceLink,
+                              onLinkCoveragePanelViewed:
+                                  _controller.markLinkCoveragePanelViewed,
+                              onLinkCoverageSourceOpened:
+                                  _controller.markLinkCoverageSourceOpened,
+                              onDecisionBriefViewed:
+                                  _controller.markDecisionBriefViewed,
+                              onDecisionBriefItemExpanded:
+                                  _controller.markDecisionBriefItemExpanded,
+                              onGuidedFollowUpsViewed:
+                                  _controller.markGuidedFollowUpsViewed,
+                              onGuidedFollowUpSelected:
+                                  _fillComposerFromFollowUp,
+                              guidedFollowUpsEnabled: !sending,
+                              onTurnIntegrityPanelViewed:
+                                  _controller.markTurnIntegrityPanelViewed,
+                              aiConsentEnabled:
+                                  widget.capabilities.canPlayAiConsent,
+                              onReviewAiConsent: _openAiConsentDialog,
+                              authorizedLocalDebugEnabled: widget
+                                  .capabilities
+                                  .canPlayAuthorizedLocalModelExecutionDebug,
+                              modelOutputIntegrityEnabled: widget
+                                  .capabilities
+                                  .canPlayModelOutputIntegrity,
+                              modelOutputIntegrityDebugEnabled: widget
+                                  .capabilities
+                                  .canPlayModelOutputIntegrityDebug,
+                              loadLocalPhotoThumbnail:
+                                  widget.capabilities.canPlayLocalPhotoAttach
+                                  ? _controller.readMessageThumbnailBytes
+                                  : null,
+                              onLocalPhotoPreviewFailure:
+                                  widget.capabilities.canPlayLocalPhotoAttach
+                                  ? () => _controller.discardBrokenMessagePhoto(
+                                      m.id,
+                                    )
+                                  : null,
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
         ),
@@ -4018,17 +4239,6 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
               ),
             ),
         ],
-        if (widget.capabilities.canPlayLocalSpeechInput &&
-            widget.speechPort != null &&
-            widget.speechPort!.isPlatformSupported &&
-            _controller.speechErrorMessage != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              _controller.speechErrorMessage!,
-              style: AppTextStyles.caption.copyWith(color: Colors.redAccent),
-            ),
-          ),
         if (widget.capabilities.canPlayFollowUpContinuity &&
             _controller.continuityBannerAnchor != null &&
             _controller.followUpAnchorPhase != PlayFollowUpAnchorPhase.none)
@@ -4041,39 +4251,51 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
                 !_controller.isSpeechBusy,
             onCancel: _controller.cancelFollowUpAnchor,
           ),
-        PlayComposer(
-          controller: _composer,
-          focusNode: _composerFocus,
-          onSend: _send,
-          enabled:
-              !sending && !_controller.isPhotoBusy && !_controller.isSpeechBusy,
-          speechStatus: _controller.speechStatus,
-          speechPartialText: _controller.isSpeechBusy
-              ? _controller.speechPartialText
-              : null,
-          onMicTap:
-              widget.capabilities.canPlayLocalSpeechInput &&
-                  widget.speechPort != null &&
-                  widget.speechPort!.isPlatformSupported
-              ? () => unawaited(_startSpeech())
-              : null,
-          micEnabled: _controller.canStartLocalSpeech,
-          onFinishSpeech:
-              _controller.speechStatus == PlayLocalSpeechUiStatus.listening
-              ? () => unawaited(_controller.finishLocalSpeech())
-              : null,
-          onCancelSpeech:
-              _controller.speechStatus == PlayLocalSpeechUiStatus.listening
-              ? () => unawaited(_controller.cancelLocalSpeech())
-              : null,
-          onAttachPhoto: widget.capabilities.canPlayLocalPhotoAttach
-              ? () => _controller.attachLocalPhoto()
-              : null,
-          attachPhotoLabel: _controller.draftPhotoAttachment == null
-              ? 'Anexar foto'
-              : 'Substituir foto',
-        ),
+        if (hasConversation)
+          Center(
+            child: ConstrainedBox(
+              // C5.6 — premium, centered composer (~760px) while the
+              // conversation is active; the initial screen keeps the
+              // homologated full-width field untouched.
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                child: _buildComposer(sending),
+              ),
+            ),
+          )
+        else
+          _buildComposer(sending),
       ],
+    );
+  }
+
+  Widget _buildComposer(bool sending) {
+    return PlayComposer(
+      controller: _composer,
+      focusNode: _composerFocus,
+      onSend: _send,
+      // C5.7 — a seta de envio conclui a captura: encerra, transcreve e envia.
+      onSendWhileListening: _sendWhileListening,
+      enabled:
+          !sending && !_controller.isPhotoBusy && !_controller.isSpeechBusy,
+      speechStatus: _controller.speechStatus,
+      // C5.7 — feedback elegante integrado ao composer (gravação vazia,
+      // permissão negada, etc.), nunca diagnóstico técnico.
+      speechErrorMessage: _controller.speechErrorMessage,
+      onMicTap:
+          widget.capabilities.canPlayLocalSpeechInput &&
+              widget.speechPort != null &&
+              widget.speechPort!.isPlatformSupported
+          ? () => unawaited(_onMicTap())
+          : null,
+      micEnabled: _controller.canStartLocalSpeech,
+      onAttachPhoto: widget.capabilities.canPlayLocalPhotoAttach
+          ? () => _controller.attachLocalPhoto()
+          : null,
+      attachPhotoLabel: _controller.draftPhotoAttachment == null
+          ? 'Anexar foto'
+          : 'Substituir foto',
     );
   }
 

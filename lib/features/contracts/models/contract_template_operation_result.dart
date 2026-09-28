@@ -25,7 +25,9 @@ class ContractTemplateOperationResult {
     );
   }
 
-  factory ContractTemplateOperationResult.validationFailed(List<String> errors) {
+  factory ContractTemplateOperationResult.validationFailed(
+    List<String> errors,
+  ) {
     return ContractTemplateOperationResult._(
       status: ContractTemplateOperationStatus.validationFailed,
       errors: errors,

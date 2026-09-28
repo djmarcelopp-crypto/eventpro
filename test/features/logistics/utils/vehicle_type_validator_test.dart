@@ -20,12 +20,7 @@ void main() {
     test('validate delegates to fields of the entity', () {
       final now = DateTime(2026, 7, 17);
       final result = VehicleTypeValidator.validate(
-        VehicleType(
-          id: 't1',
-          name: '',
-          createdAt: now,
-          updatedAt: now,
-        ),
+        VehicleType(id: 't1', name: '', createdAt: now, updatedAt: now),
       );
 
       expect(result.isValid, isFalse);

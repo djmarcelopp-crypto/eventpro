@@ -11,10 +11,7 @@ void main() {
       expect(vehicle.vehicleId, 'veh-1');
       expect(vehicle.plate, 'ABC1D23');
       expect(vehicle.driverTeamMemberId, 'tm-2');
-      expect(
-        vehicle.plannedDepartureAt,
-        DateTime.utc(2026, 3, 14, 8, 0),
-      );
+      expect(vehicle.plannedDepartureAt, DateTime.utc(2026, 3, 14, 8, 0));
       expect(vehicle.plannedReturnAt, DateTime.utc(2026, 3, 14, 23, 0));
     });
 

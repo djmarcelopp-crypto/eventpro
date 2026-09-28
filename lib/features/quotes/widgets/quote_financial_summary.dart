@@ -35,7 +35,8 @@ class QuoteFinancialSummary extends StatelessWidget {
     final hasPaymentTerms =
         resolvedPaymentTerms != null && resolvedPaymentTerms.isNotEmpty;
     final hasNotes = resolvedNotes != null && resolvedNotes.isNotEmpty;
-    final showFreight = summary.freightCents != 0 || !showFreightOnlyWhenPresent;
+    final showFreight =
+        summary.freightCents != 0 || !showFreightOnlyWhenPresent;
 
     return AppCard(
       key: const Key('quote_financial_summary'),
@@ -75,10 +76,7 @@ class QuoteFinancialSummary extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              resolvedPaymentTerms,
-              style: AppTextStyles.bodyMedium,
-            ),
+            Text(resolvedPaymentTerms, style: AppTextStyles.bodyMedium),
           ],
           if (hasNotes) ...[
             const Divider(height: 24, color: AppColors.border),
@@ -91,10 +89,7 @@ class QuoteFinancialSummary extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              resolvedNotes,
-              style: AppTextStyles.bodyMedium,
-            ),
+            Text(resolvedNotes, style: AppTextStyles.bodyMedium),
           ],
           const Divider(height: 24, color: AppColors.border),
           _SummaryRow(
@@ -133,16 +128,8 @@ class _SummaryRow extends StatelessWidget {
     if (!emphasized) {
       return Row(
         children: [
-          Expanded(
-            child: Text(
-              label,
-              style: AppTextStyles.bodyMedium,
-            ),
-          ),
-          Text(
-            value,
-            style: style,
-          ),
+          Expanded(child: Text(label, style: AppTextStyles.bodyMedium)),
+          Text(value, style: style),
         ],
       );
     }
@@ -165,10 +152,7 @@ class _SummaryRow extends StatelessWidget {
               ),
             ),
           ),
-          Text(
-            value,
-            style: style,
-          ),
+          Text(value, style: style),
         ],
       ),
     );

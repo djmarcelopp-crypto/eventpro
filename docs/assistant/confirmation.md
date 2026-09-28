@@ -1,4 +1,4 @@
-# Assistente EventPRO — Safe Confirmation Engine (AI-013)
+# Assistente OPPERAI — Safe Confirmation Engine (AI-013)
 
 Motor transversal de confirmação para operações sensíveis. Nesta sprint **não executa escrita** — apenas ciclo de vida (preview → confirmar / cancelar / expirar).
 

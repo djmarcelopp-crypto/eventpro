@@ -157,7 +157,7 @@ class LocalPlayDecisionBriefEngine {
             id: _stableItemId(
               'att',
               '${item.id}|${item.originType}|${item.originId}|'
-              '${normalizeDecisionBriefContent(item.content)}',
+                  '${normalizeDecisionBriefContent(item.content)}',
             ),
             title: item.content,
             originType: item.originType,
@@ -205,7 +205,7 @@ class LocalPlayDecisionBriefEngine {
             id: _stableItemId(
               'corr',
               '${item.id}|${item.originType}|${item.originId}|'
-              '${normalizeDecisionBriefContent(item.content)}',
+                  '${normalizeDecisionBriefContent(item.content)}',
             ),
             title: item.content,
             originType: item.originType,
@@ -245,7 +245,7 @@ class LocalPlayDecisionBriefEngine {
           id: _stableItemId(
             'corr',
             '${ev.source.sourceType}|${ev.source.sourceId}|'
-            '${normalizeDecisionBriefContent(ev.description)}|${ev.id}',
+                '${normalizeDecisionBriefContent(ev.description)}|${ev.id}',
           ),
           title: ev.description,
           originType: ev.source.sourceType,
@@ -374,10 +374,7 @@ class LocalPlayDecisionBriefEngine {
       final oid = item.originId.trim();
       if (ot.isNotEmpty && oid.isNotEmpty) {
         final byOrigin = evidence
-            .where(
-              (e) =>
-                  e.source.sourceType == ot && e.source.sourceId == oid,
-            )
+            .where((e) => e.source.sourceType == ot && e.source.sourceId == oid)
             .toList();
         if (byOrigin.length == 1) {
           matched.add(byOrigin.first);
@@ -448,7 +445,8 @@ class LocalPlayDecisionBriefEngine {
         unclassified++;
       }
     }
-    final linkIntents = bundle?.linkIntentCount ??
+    final linkIntents =
+        bundle?.linkIntentCount ??
         uniqueEvidence.where((e) => e.link.intent != null).length;
     final dup = bundle?.duplicateEvidenceCollapsed ?? 0;
 
@@ -463,10 +461,10 @@ class LocalPlayDecisionBriefEngine {
     final overall = uniqueEvidence.isEmpty
         ? PlayDecisionBriefCoverage.unsupported
         : usableCount == 0
-            ? PlayDecisionBriefCoverage.unsupported
-            : usableCount == uniqueEvidence.length
-                ? PlayDecisionBriefCoverage.supported
-                : PlayDecisionBriefCoverage.partiallySupported;
+        ? PlayDecisionBriefCoverage.unsupported
+        : usableCount == uniqueEvidence.length
+        ? PlayDecisionBriefCoverage.supported
+        : PlayDecisionBriefCoverage.partiallySupported;
 
     return PlayDecisionBriefCoverageSummary(
       evidenceItemCount: uniqueEvidence.length,
@@ -515,8 +513,8 @@ class LocalPlayDecisionBriefEngine {
     final material = id.isNotEmpty
         ? 'id|$id'
         : code.isNotEmpty
-            ? 'code|$code'
-            : 'text|${normalizeDecisionBriefContent(lim.message)}';
+        ? 'code|$code'
+        : 'text|${normalizeDecisionBriefContent(lim.message)}';
     return _stableItemId('lim', material);
   }
 
@@ -605,10 +603,8 @@ class LocalPlayDecisionBriefEngine {
   /// Sort evidence refs before cap:
   /// available classified → available unclassified → unavailable → precedence → id.
   int _compareEvidenceForCap(PlayEvidenceItem a, PlayEvidenceItem b) {
-    final aAvail =
-        a.evidenceAvailability == PlayEvidenceAvailability.available;
-    final bAvail =
-        b.evidenceAvailability == PlayEvidenceAvailability.available;
+    final aAvail = a.evidenceAvailability == PlayEvidenceAvailability.available;
+    final bAvail = b.evidenceAvailability == PlayEvidenceAvailability.available;
     final aClassified =
         a.classification != PlayEvidenceClassification.unclassified;
     final bClassified =
@@ -620,10 +616,14 @@ class LocalPlayDecisionBriefEngine {
       return 2; // unavailable
     }
 
-    final byTier = tier(aAvail, aClassified).compareTo(tier(bAvail, bClassified));
+    final byTier = tier(
+      aAvail,
+      aClassified,
+    ).compareTo(tier(bAvail, bClassified));
     if (byTier != 0) return byTier;
-    final byPrec =
-        b.classification.precedenceRank.compareTo(a.classification.precedenceRank);
+    final byPrec = b.classification.precedenceRank.compareTo(
+      a.classification.precedenceRank,
+    );
     if (byPrec != 0) return byPrec;
     return a.id.compareTo(b.id);
   }
@@ -654,20 +654,20 @@ class _LimAcc {
   });
 
   factory _LimAcc.fromResponse(PlayResponseLimitation lim) => _LimAcc(
-        id: lim.id,
-        code: lim.code,
-        message: lim.message,
-        originType: 'limitation',
-        originId: lim.code,
-      );
+    id: lim.id,
+    code: lim.code,
+    message: lim.message,
+    originType: 'limitation',
+    originId: lim.code,
+  );
 
   factory _LimAcc.fromEvidence(PlayEvidenceLimitation lim) => _LimAcc(
-        id: lim.id,
-        code: lim.code,
-        message: lim.message,
-        originType: 'limitation',
-        originId: lim.code,
-      );
+    id: lim.id,
+    code: lim.code,
+    message: lim.message,
+    originType: 'limitation',
+    originId: lim.code,
+  );
 
   final String id;
   final String code;

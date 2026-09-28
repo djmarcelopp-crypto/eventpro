@@ -63,28 +63,30 @@ void main() {
       expect(await clauseRepository.listByContractId('ctr-1'), isEmpty);
     });
 
-    test('addFromLibrary copies the library clause into the contract',
-        () async {
-      final result = await service.addFromLibrary(
-        contractId: 'ctr-1',
-        libraryItem: const ContractClauseLibraryItemSource(
-          id: 'lib-1',
-          title: 'DA CONTRATAÇÃO',
-          content: 'Cláusula padrão da biblioteca.',
-        ),
-      );
+    test(
+      'addFromLibrary copies the library clause into the contract',
+      () async {
+        final result = await service.addFromLibrary(
+          contractId: 'ctr-1',
+          libraryItem: const ContractClauseLibraryItemSource(
+            id: 'lib-1',
+            title: 'DA CONTRATAÇÃO',
+            content: 'Cláusula padrão da biblioteca.',
+          ),
+        );
 
-      expect(result.isSuccess, isTrue);
-      expect(result.clause, isNotNull);
-      expect(result.clause!.sourceLibraryId, 'lib-1');
-      expect(result.clause!.position, 1);
-      expect(result.clause!.title, 'DA CONTRATAÇÃO');
-      expect(result.clause!.content, 'Cláusula padrão da biblioteca.');
+        expect(result.isSuccess, isTrue);
+        expect(result.clause, isNotNull);
+        expect(result.clause!.sourceLibraryId, 'lib-1');
+        expect(result.clause!.position, 1);
+        expect(result.clause!.title, 'DA CONTRATAÇÃO');
+        expect(result.clause!.content, 'Cláusula padrão da biblioteca.');
 
-      // Cópia real: conteúdo independente da biblioteca.
-      final stored = await clauseRepository.findById(result.clause!.id);
-      expect(stored!.content, 'Cláusula padrão da biblioteca.');
-    });
+        // Cópia real: conteúdo independente da biblioteca.
+        final stored = await clauseRepository.findById(result.clause!.id);
+        expect(stored!.content, 'Cláusula padrão da biblioteca.');
+      },
+    );
 
     test('addFromLibrary rejects inactive library items', () async {
       final result = await service.addFromLibrary(
@@ -97,42 +99,41 @@ void main() {
         ),
       );
 
-      expect(
-        result.status,
-        ContractClauseOperationStatus.libraryItemInactive,
-      );
+      expect(result.status, ContractClauseOperationStatus.libraryItemInactive);
       expect(await clauseRepository.listByContractId('ctr-1'), isEmpty);
     });
 
-    test('updateClause edits title and content preserving the library origin',
-        () async {
-      await clauseRepository.insert(
-        ContractClause(
-          id: 'cl-1',
+    test(
+      'updateClause edits title and content preserving the library origin',
+      () async {
+        await clauseRepository.insert(
+          ContractClause(
+            id: 'cl-1',
+            contractId: 'ctr-1',
+            sourceLibraryId: 'lib-1',
+            position: 1,
+            title: 'DA CONTRATAÇÃO',
+            content: 'Texto original.',
+            editedFromLibrary: false,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+
+        final result = await service.updateClause(
           contractId: 'ctr-1',
-          sourceLibraryId: 'lib-1',
-          position: 1,
-          title: 'DA CONTRATAÇÃO',
-          content: 'Texto original.',
-          editedFromLibrary: false,
-          createdAt: now,
-          updatedAt: now,
-        ),
-      );
+          clauseId: 'cl-1',
+          title: 'DA CONTRATAÇÃO E DO OBJETO',
+          content: 'Texto ajustado.',
+        );
 
-      final result = await service.updateClause(
-        contractId: 'ctr-1',
-        clauseId: 'cl-1',
-        title: 'DA CONTRATAÇÃO E DO OBJETO',
-        content: 'Texto ajustado.',
-      );
-
-      expect(result.isSuccess, isTrue);
-      expect(result.clause!.title, 'DA CONTRATAÇÃO E DO OBJETO');
-      expect(result.clause!.content, 'Texto ajustado.');
-      expect(result.clause!.isFromLibrary, isTrue);
-      expect(result.clause!.editedFromLibrary, isTrue);
-    });
+        expect(result.isSuccess, isTrue);
+        expect(result.clause!.title, 'DA CONTRATAÇÃO E DO OBJETO');
+        expect(result.clause!.content, 'Texto ajustado.');
+        expect(result.clause!.isFromLibrary, isTrue);
+        expect(result.clause!.editedFromLibrary, isTrue);
+      },
+    );
 
     test('removeClause deletes and renumbers remaining clauses', () async {
       await clauseRepository.insert(
@@ -204,7 +205,11 @@ void main() {
 
       expect(result.isSuccess, isTrue);
       final stored = await clauseRepository.listByContractId('ctr-1');
-      expect(stored.map((c) => c.title), ['Cláusula 3', 'Cláusula 1', 'Cláusula 2']);
+      expect(stored.map((c) => c.title), [
+        'Cláusula 3',
+        'Cláusula 1',
+        'Cláusula 2',
+      ]);
       expect(stored.map((c) => c.position), [1, 2, 3]);
     });
 
@@ -226,10 +231,7 @@ void main() {
         content: 'Conteúdo',
       );
 
-      expect(
-        result.status,
-        ContractClauseOperationStatus.contractNotEditable,
-      );
+      expect(result.status, ContractClauseOperationStatus.contractNotEditable);
     });
 
     test('missing contract returns contractNotFound', () async {
@@ -242,48 +244,50 @@ void main() {
       expect(result.status, ContractClauseOperationStatus.contractNotFound);
     });
 
-    test('addRecommendedClauses copies sources without duplicating existing',
-        () async {
-      await clauseRepository.insert(
-        ContractClause(
-          id: 'cl-existente',
-          contractId: 'ctr-1',
-          sourceLibraryId: 'lib-1',
-          position: 1,
-          title: 'OBJETO',
-          content: 'Já existe.',
-          createdAt: now,
-          updatedAt: now,
-        ),
-      );
-
-      final result = await service.addRecommendedClauses(
-        contractId: 'ctr-1',
-        sources: const [
-          RecommendedClauseSource(
-            libraryId: 'lib-1',
+    test(
+      'addRecommendedClauses copies sources without duplicating existing',
+      () async {
+        await clauseRepository.insert(
+          ContractClause(
+            id: 'cl-existente',
+            contractId: 'ctr-1',
+            sourceLibraryId: 'lib-1',
+            position: 1,
             title: 'OBJETO',
             content: 'Já existe.',
+            createdAt: now,
+            updatedAt: now,
           ),
-          RecommendedClauseSource(
-            libraryId: 'lib-2',
-            title: 'VALOR',
-            content: 'Nova cópia.',
-          ),
-        ],
-      );
+        );
 
-      expect(result.isSuccess, isTrue);
-      final stored = await clauseRepository.listByContractId('ctr-1');
-      expect(stored, hasLength(2));
-      expect(stored.map((c) => c.sourceLibraryId).toSet(), {
-        'lib-1',
-        'lib-2',
-      });
-      final copied = stored.firstWhere((c) => c.sourceLibraryId == 'lib-2');
-      expect(copied.position, 2);
-      expect(copied.content, 'Nova cópia.');
-    });
+        final result = await service.addRecommendedClauses(
+          contractId: 'ctr-1',
+          sources: const [
+            RecommendedClauseSource(
+              libraryId: 'lib-1',
+              title: 'OBJETO',
+              content: 'Já existe.',
+            ),
+            RecommendedClauseSource(
+              libraryId: 'lib-2',
+              title: 'VALOR',
+              content: 'Nova cópia.',
+            ),
+          ],
+        );
+
+        expect(result.isSuccess, isTrue);
+        final stored = await clauseRepository.listByContractId('ctr-1');
+        expect(stored, hasLength(2));
+        expect(stored.map((c) => c.sourceLibraryId).toSet(), {
+          'lib-1',
+          'lib-2',
+        });
+        final copied = stored.firstWhere((c) => c.sourceLibraryId == 'lib-2');
+        expect(copied.position, 2);
+        expect(copied.content, 'Nova cópia.');
+      },
+    );
 
     test('addRecommendedClauses respects frozen and sent contracts', () async {
       final frozen = await service.addRecommendedClauses(

@@ -3,6 +3,8 @@ import 'package:eventpro/features/assistant/services/assistant_capabilities.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'play_reply_expectations.dart';
+
 void main() {
   group('FEATURE-006 Daily Operations widgets', () {
     final now = DateTime.utc(2026, 7, 23, 19);
@@ -144,7 +146,7 @@ void main() {
         ),
       );
       expect(find.textContaining('Como está meu dia?'), findsNothing);
-      expect(find.text('Fale ou digite o que precisa…'), findsOneWidget);
+      expect(find.text('Pergunte qualquer coisa'), findsOneWidget);
     });
 
     testWidgets('10 pipeline reply', (tester) async {
@@ -158,8 +160,9 @@ void main() {
       );
       await c.send('Como está meu dia?');
       await tester.pumpAndSettle();
-      expect(c.messages.last.text, contains('Daily Operations'));
-      expect(c.messages.last.text, contains('Nenhuma ação automática'));
+      // FASE CONVERSACIONAL — o dia chega à conversa sem o nome do módulo
+      // ("Daily Operations — resumo: …").
+      expectReplyHasSubstance(c.messages.last.text, reason: 'daily');
       c.dispose();
     });
 
@@ -248,7 +251,7 @@ void main() {
       );
       // A parede de sugestões foi removida; o campo é o convite principal.
       expect(find.textContaining('Qual evento é prioridade?'), findsNothing);
-      expect(find.text('Fale ou digite o que precisa…'), findsOneWidget);
+      expect(find.text('Pergunte qualquer coisa'), findsOneWidget);
     });
 
     testWidgets('scenario quiet day', (tester) async {
@@ -311,7 +314,7 @@ void main() {
             ),
         isTrue,
       );
-      expect(c.messages.last.text, contains('Nenhuma ação automática'));
+      expectConversationalReply(c.messages.last.text);
       c.dispose();
     });
   });

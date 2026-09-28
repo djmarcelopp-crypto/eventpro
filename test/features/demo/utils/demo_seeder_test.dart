@@ -10,6 +10,7 @@ import 'package:eventpro/features/clients/data/repositories/drift_client_reposit
 import 'package:eventpro/features/clients/models/client.dart';
 import 'package:eventpro/features/contracts/data/repositories/drift_contract_clause_library_repository.dart';
 import 'package:eventpro/features/contracts/data/repositories/drift_contract_clause_repository.dart';
+import 'package:eventpro/features/contracts/data/repositories/drift_contract_event_snapshot_repository.dart';
 import 'package:eventpro/features/contracts/data/repositories/drift_contract_repository.dart';
 import 'package:eventpro/features/contracts/data/repositories/drift_contract_template_repository.dart';
 import 'package:eventpro/features/contracts/utils/contract_service.dart';
@@ -47,7 +48,9 @@ void main() {
 
     setUp(() async {
       tempDir = await Directory.systemTemp.createTemp('demo_seeder_test_');
-      database = AppDatabase.forTesting(File('${tempDir.path}/eventpro.sqlite'));
+      database = AppDatabase.forTesting(
+        File('${tempDir.path}/eventpro.sqlite'),
+      );
       manifestStore = DemoManifestStore(
         documentsDirectory: () async => tempDir,
       );
@@ -60,13 +63,15 @@ void main() {
       final invoiceItemRepository = DriftInvoiceItemRepository(database);
       final teamRoleRepository = DriftTeamRoleRepository(database);
       final teamMemberRepository = DriftTeamMemberRepository(database);
-      final equipmentCategoryRepository =
-          DriftEquipmentCategoryRepository(database);
+      final equipmentCategoryRepository = DriftEquipmentCategoryRepository(
+        database,
+      );
       final equipmentRepository = DriftEquipmentRepository(database);
       final vehicleTypeRepository = DriftVehicleTypeRepository(database);
       final vehicleRepository = DriftVehicleRepository(database);
-      final financialCategoryRepository =
-          DriftFinancialCategoryRepository(database);
+      final financialCategoryRepository = DriftFinancialCategoryRepository(
+        database,
+      );
       final financialEntryRepository = DriftFinancialEntryRepository(database);
       final agendaBlockRepository = DriftAgendaBlockRepository(database);
 
@@ -75,8 +80,10 @@ void main() {
         templateRepository: templateRepository,
         quoteRepository: quoteRepository,
         clauseRepository: DriftContractClauseRepository(database),
-        libraryRepository:
-            DriftContractClauseLibraryRepository(database),
+        libraryRepository: DriftContractClauseLibraryRepository(database),
+        eventSnapshotRepository: DriftContractEventSnapshotRepository(database),
+        runInTransaction: <T>(Future<T> Function() action) =>
+            database.transaction(action),
         clock: () => now,
       );
       final workflowService = ContractWorkflowService(
@@ -268,8 +275,10 @@ void main() {
       await file.writeAsString('{broken');
       await seeder.clear();
       expect(await DriftClientRepository(database).listAll(), hasLength(1));
-      expect((await DriftClientRepository(database).listAll()).single.id,
-          'real-client-safe');
+      expect(
+        (await DriftClientRepository(database).listAll()).single.id,
+        'real-client-safe',
+      );
     });
 
     test('manifest with blank IDs never triggers unfiltered deletes', () async {
@@ -284,10 +293,7 @@ void main() {
       await DriftClientRepository(database).insert(realClient);
 
       await manifestStore.write(
-        const DemoSeedManifest(
-          clientIds: ['', '   '],
-          quoteIds: [''],
-        ),
+        const DemoSeedManifest(clientIds: ['', '   '], quoteIds: ['']),
       );
       await seeder.clear();
 

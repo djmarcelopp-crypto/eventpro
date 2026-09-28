@@ -57,10 +57,7 @@ void main() {
         buildVehicle(status: VehicleStatus.unavailable).isUnavailable,
         isTrue,
       );
-      expect(
-        buildVehicle(status: VehicleStatus.inactive).isInactive,
-        isTrue,
-      );
+      expect(buildVehicle(status: VehicleStatus.inactive).isInactive, isTrue);
     });
 
     test('equality compares all fields', () {

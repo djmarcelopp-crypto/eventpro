@@ -61,12 +61,12 @@ class AssistantWriteTransaction {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        request,
-        payload,
-        context,
-        idempotencyKey,
-        status,
-        adapterName,
-      );
+    id,
+    request,
+    payload,
+    context,
+    idempotencyKey,
+    status,
+    adapterName,
+  );
 }

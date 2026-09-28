@@ -17,8 +17,8 @@ class ContractWorkflowService {
   ContractWorkflowService({
     required ContractService contractService,
     required ContractRepository contractRepository,
-  })  : _contractService = contractService,
-        _contractRepository = contractRepository;
+  }) : _contractService = contractService,
+       _contractRepository = contractRepository;
 
   final ContractService _contractService;
   final ContractRepository _contractRepository;

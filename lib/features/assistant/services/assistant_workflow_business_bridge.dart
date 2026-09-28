@@ -16,9 +16,8 @@ import '../models/assistant_request.dart';
 ///
 /// Knows nothing about ERP rules — only maps step params/context to a request.
 class AssistantWorkflowBusinessBridge implements AssistantWorkflowStepHandler {
-  AssistantWorkflowBusinessBridge({
-    required AssistantBusinessGateway gateway,
-  }) : _gateway = gateway;
+  AssistantWorkflowBusinessBridge({required AssistantBusinessGateway gateway})
+    : _gateway = gateway;
 
   final AssistantBusinessGateway _gateway;
 
@@ -43,10 +42,7 @@ class AssistantWorkflowBusinessBridge implements AssistantWorkflowStepHandler {
       );
     }
 
-    final operation = AssistantBusinessOperation(
-      code: code,
-      label: step.label,
-    );
+    final operation = AssistantBusinessOperation(code: code, label: step.label);
     final businessRequest = AssistantBusinessRequest(
       requestId: request.id,
       operation: operation,
@@ -87,16 +83,11 @@ class AssistantWorkflowBusinessBridge implements AssistantWorkflowStepHandler {
     }
 
     final workflowWarnings = result.warnings
-        .map(
-          (w) => AssistantWorkflowWarning(
-            code: w.code,
-            message: w.message,
-          ),
-        )
+        .map((w) => AssistantWorkflowWarning(code: w.code, message: w.message))
         .toList();
 
-    final success = result.valid &&
-        result.status == AssistantBusinessStatus.succeeded;
+    final success =
+        result.valid && result.status == AssistantBusinessStatus.succeeded;
 
     return AssistantWorkflowStepResult(
       step: step,
@@ -112,8 +103,7 @@ class AssistantWorkflowBusinessBridge implements AssistantWorkflowStepHandler {
     AssistantWorkflowContext context,
     AssistantWorkflowStep step,
   ) {
-    final fromContext =
-        context[AssistantWorkflowBusinessKeys.clientReference];
+    final fromContext = context[AssistantWorkflowBusinessKeys.clientReference];
     if (fromContext is ClientReference) return fromContext;
     final id = step.params['clientId'];
     if (id != null && id.isNotEmpty) {
@@ -126,8 +116,7 @@ class AssistantWorkflowBusinessBridge implements AssistantWorkflowStepHandler {
     AssistantWorkflowContext context,
     AssistantWorkflowStep step,
   ) {
-    final fromContext =
-        context[AssistantWorkflowBusinessKeys.quoteReference];
+    final fromContext = context[AssistantWorkflowBusinessKeys.quoteReference];
     if (fromContext is QuoteReference) return fromContext;
     final id = step.params['quoteId'];
     if (id != null && id.isNotEmpty) {
@@ -140,8 +129,7 @@ class AssistantWorkflowBusinessBridge implements AssistantWorkflowStepHandler {
     AssistantWorkflowContext context,
     AssistantWorkflowStep step,
   ) {
-    final fromContext =
-        context[AssistantWorkflowBusinessKeys.eventReference];
+    final fromContext = context[AssistantWorkflowBusinessKeys.eventReference];
     if (fromContext is EventReference) return fromContext;
     final id = step.params['eventId'];
     if (id != null && id.isNotEmpty) {

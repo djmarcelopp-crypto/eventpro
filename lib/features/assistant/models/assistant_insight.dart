@@ -23,14 +23,14 @@ class AssistantInsight {
   final Map<String, Object?> attributes;
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id,
-        'kind': kind.name,
-        'title': title,
-        'description': description,
-        'metrics': metrics.map((m) => m.toDeterministicMap()).toList(),
-        'dimensions': dimensions.map((d) => d.toDeterministicMap()).toList(),
-        'attributes': attributes,
-      };
+    'id': id,
+    'kind': kind.name,
+    'title': title,
+    'description': description,
+    'metrics': metrics.map((m) => m.toDeterministicMap()).toList(),
+    'dimensions': dimensions.map((d) => d.toDeterministicMap()).toList(),
+    'attributes': attributes,
+  };
 
   @override
   bool operator ==(Object other) {
@@ -46,13 +46,13 @@ class AssistantInsight {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        kind,
-        title,
-        description,
-        Object.hashAll(metrics),
-        Object.hashAll(dimensions),
-      );
+    id,
+    kind,
+    title,
+    description,
+    Object.hashAll(metrics),
+    Object.hashAll(dimensions),
+  );
 
   static bool _metricsEqual(
     List<AssistantInsightMetric> a,

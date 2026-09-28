@@ -1,11 +1,11 @@
 {
-    "name": "eventpro",
-    "short_name": "eventpro",
+    "name": "OPPERAI",
+    "short_name": "OPPERAI",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0E0E10",
+    "theme_color": "#0E0E10",
+    "description": "OPPERAI — Inteligência para Eventos",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

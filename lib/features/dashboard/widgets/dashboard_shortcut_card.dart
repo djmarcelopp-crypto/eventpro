@@ -21,6 +21,7 @@ class DashboardShortcutCard extends StatelessWidget {
     DashboardModuleId.team => const Color(0xFF9B82C4),
     DashboardModuleId.operations => const Color(0xFFD4AF37),
     DashboardModuleId.logistics => const Color(0xFF4FA6A6),
+    DashboardModuleId.visualPreview => const Color(0xFFD4AF37),
     DashboardModuleId.contracts => const Color(0xFFB58BC3),
     DashboardModuleId.settings => const Color(0xFFA7A7B3),
   };

@@ -7,10 +7,7 @@ import '../models/assistant_provenance.dart';
 import '../utils/assistant_text_normalizer.dart';
 
 class GuestCountExtraction {
-  const GuestCountExtraction({
-    required this.entities,
-    this.issues = const [],
-  });
+  const GuestCountExtraction({required this.entities, this.issues = const []});
 
   final List<AssistantEntity> entities;
   final List<AssistantParseIssue> issues;

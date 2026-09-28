@@ -17,13 +17,13 @@ class LocalQuoteCompanyLogoStorageService
     required this.copyService,
     Future<Directory> Function()? documentsDirectoryProvider,
   }) : _delegate = LocalAppImageStorageService(
-          cache: cache,
-          stagedReferencePrefix: stagedPrefix,
-          committedReferencePrefix: committedPrefix,
-          stagedDirectoryName: stagedDirectoryName,
-          committedDirectoryName: committedDirectoryName,
-          documentsDirectoryProvider: documentsDirectoryProvider,
-        );
+         cache: cache,
+         stagedReferencePrefix: stagedPrefix,
+         committedReferencePrefix: committedPrefix,
+         stagedDirectoryName: stagedDirectoryName,
+         committedDirectoryName: committedDirectoryName,
+         documentsDirectoryProvider: documentsDirectoryProvider,
+       );
 
   static const stagedPrefix = 'quotes/company-assets/staged/';
   static const committedPrefix = 'quotes/company-assets/';

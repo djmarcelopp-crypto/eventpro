@@ -80,9 +80,7 @@ class LotEquipmentItem {
       checkedQuantity: checkedQuantity ?? this.checkedQuantity,
       departureQuantity: departureQuantity ?? this.departureQuantity,
       returnQuantity: returnQuantity ?? this.returnQuantity,
-      observation: clearObservation
-          ? null
-          : (observation ?? this.observation),
+      observation: clearObservation ? null : (observation ?? this.observation),
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -108,17 +106,17 @@ class LotEquipmentItem {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        lotId,
-        equipmentId,
-        equipmentName,
-        plannedQuantity,
-        separatedQuantity,
-        checkedQuantity,
-        departureQuantity,
-        returnQuantity,
-        observation,
-        createdAt,
-        updatedAt,
-      );
+    id,
+    lotId,
+    equipmentId,
+    equipmentName,
+    plannedQuantity,
+    separatedQuantity,
+    checkedQuantity,
+    departureQuantity,
+    returnQuantity,
+    observation,
+    createdAt,
+    updatedAt,
+  );
 }

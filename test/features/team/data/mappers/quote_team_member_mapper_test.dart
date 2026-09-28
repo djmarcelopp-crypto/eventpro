@@ -18,7 +18,9 @@ void main() {
       tempDir = await Directory.systemTemp.createTemp('quote_team_mapper_');
       dbFile = File('${tempDir.path}/eventpro.sqlite');
       database = AppDatabase.forTesting(dbFile);
-      await database.into(database.quotes).insert(
+      await database
+          .into(database.quotes)
+          .insert(
             QuotesCompanion.insert(
               id: 'quote-1',
               number: 'ORC-2026-0001',
@@ -31,7 +33,9 @@ void main() {
               updatedAt: 1_700_000_000_000,
             ),
           );
-      await database.into(database.teamRoles).insert(
+      await database
+          .into(database.teamRoles)
+          .insert(
             TeamRolesCompanion.insert(
               id: 'role-1',
               name: 'DJ',
@@ -40,7 +44,9 @@ void main() {
               updatedAt: 1_700_000_000_000,
             ),
           );
-      await database.into(database.teamMembers).insert(
+      await database
+          .into(database.teamMembers)
+          .insert(
             TeamMembersCompanion.insert(
               id: 'member-1',
               name: 'Ana',
@@ -73,29 +79,26 @@ void main() {
         updatedAt: updatedAt,
       );
 
-      await database.into(database.quoteTeamMembers).insert(
-            QuoteTeamMemberMapper.toInsertCompanion(original),
-          );
-      final row = await (database.select(database.quoteTeamMembers)
-            ..where((tbl) => tbl.id.equals(original.id)))
-          .getSingle();
+      await database
+          .into(database.quoteTeamMembers)
+          .insert(QuoteTeamMemberMapper.toInsertCompanion(original));
+      final row = await (database.select(
+        database.quoteTeamMembers,
+      )..where((tbl) => tbl.id.equals(original.id))).getSingle();
       final restored = QuoteTeamMemberMapper.toDomain(row);
 
       expect(restored, original);
 
       await database.quoteTeamMembersDao.deleteById('link-1');
 
-      final withoutNotes = original.copyWith(
-        id: 'link-2',
-        clearNotes: true,
-      );
-      await database.into(database.quoteTeamMembers).insert(
-            QuoteTeamMemberMapper.toInsertCompanion(withoutNotes),
-          );
+      final withoutNotes = original.copyWith(id: 'link-2', clearNotes: true);
+      await database
+          .into(database.quoteTeamMembers)
+          .insert(QuoteTeamMemberMapper.toInsertCompanion(withoutNotes));
       final restoredEmpty = QuoteTeamMemberMapper.toDomain(
-        await (database.select(database.quoteTeamMembers)
-              ..where((tbl) => tbl.id.equals('link-2')))
-            .getSingle(),
+        await (database.select(
+          database.quoteTeamMembers,
+        )..where((tbl) => tbl.id.equals('link-2'))).getSingle(),
       );
       expect(restoredEmpty.notes, isNull);
     });

@@ -29,13 +29,13 @@ class AssistantConversationSummary {
       coveredTurnCount == 0;
 
   Map<String, Object?> toDeterministicMap() => {
-        'text': text,
-        'intentLabels': intentLabels,
-        'commandIds': commandIds,
-        'capabilityIds': capabilityIds,
-        'entityRefs': entityRefs,
-        'workflowIds': workflowIds,
-        'coveredTurnCount': coveredTurnCount,
-        'updatedAt': updatedAt?.toUtc().toIso8601String(),
-      };
+    'text': text,
+    'intentLabels': intentLabels,
+    'commandIds': commandIds,
+    'capabilityIds': capabilityIds,
+    'entityRefs': entityRefs,
+    'workflowIds': workflowIds,
+    'coveredTurnCount': coveredTurnCount,
+    'updatedAt': updatedAt?.toUtc().toIso8601String(),
+  };
 }

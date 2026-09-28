@@ -22,11 +22,10 @@ class LocalAssistantContextPipeline implements AssistantContextPipeline {
     AssistantContextBuilder? builder,
     AssistantConversationSummarizer? summarizer,
     LocalAssistantPersistentMemory? persistentMemory,
-  })  : _memory = memory ?? LocalAssistantConversationMemory(),
-        _builder = builder ?? const LocalAssistantContextBuilder(),
-        _summarizer =
-            summarizer ?? const LocalAssistantConversationSummarizer(),
-        _persistentMemory = persistentMemory;
+  }) : _memory = memory ?? LocalAssistantConversationMemory(),
+       _builder = builder ?? const LocalAssistantContextBuilder(),
+       _summarizer = summarizer ?? const LocalAssistantConversationSummarizer(),
+       _persistentMemory = persistentMemory;
 
   final AssistantConversationMemory _memory;
   final AssistantContextBuilder _builder;
@@ -50,7 +49,8 @@ class LocalAssistantContextPipeline implements AssistantContextPipeline {
     // Merge active request context into state without executing.
     conversation = _memory.replace(
       conversation.copyWith(
-        metadata: request.metadata.sessionId != null ||
+        metadata:
+            request.metadata.sessionId != null ||
                 request.metadata.correlationId != null
             ? request.metadata
             : conversation.metadata,

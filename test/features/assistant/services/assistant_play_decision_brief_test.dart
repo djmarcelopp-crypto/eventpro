@@ -140,15 +140,16 @@ void main() {
       );
     }
 
-
     PlayEvidenceItem evidenceItem({
       required String id,
       required String originalEvidenceId,
       required String sourceType,
       required String sourceId,
       required String description,
-      PlayEvidenceClassification classification = PlayEvidenceClassification.unclassified,
-      PlayEvidenceAvailability availability = PlayEvidenceAvailability.available,
+      PlayEvidenceClassification classification =
+          PlayEvidenceClassification.unclassified,
+      PlayEvidenceAvailability availability =
+          PlayEvidenceAvailability.available,
     }) => PlayEvidenceItem(
       id: id,
       originalEvidenceId: originalEvidenceId,
@@ -193,8 +194,13 @@ void main() {
         ],
         limitations: const [],
         duplicateEvidenceCollapsed: 0,
-        unavailableSourceCount:
-            items.where((i) => i.evidenceAvailability == PlayEvidenceAvailability.unavailable).length,
+        unavailableSourceCount: items
+            .where(
+              (i) =>
+                  i.evidenceAvailability ==
+                  PlayEvidenceAvailability.unavailable,
+            )
+            .length,
         linkIntentCount: 0,
       );
       return PlayEvidenceExplorerResult(
@@ -230,11 +236,11 @@ void main() {
       );
     }
 
-    List<PlayDecisionBriefItem> attentionItems(PlayDecisionBrief brief) =>
-        brief.sections
-            .where((s) => s.kind == PlayDecisionBriefSectionKind.attention)
-            .expand((s) => s.items)
-            .toList();
+    List<PlayDecisionBriefItem> attentionItems(PlayDecisionBrief brief) => brief
+        .sections
+        .where((s) => s.kind == PlayDecisionBriefSectionKind.attention)
+        .expand((s) => s.items)
+        .toList();
 
     test('1 defaults keep Decision Brief caps false', () {
       const caps = AssistantCapabilities();
@@ -522,7 +528,10 @@ void main() {
           .where((s) => s.kind == PlayDecisionBriefSectionKind.evidenceCoverage)
           .single;
       expect(coverageSection.items, isEmpty);
-      expect(brief.coverageSummary.toDeterministicMap()['isSemanticItem'], isFalse);
+      expect(
+        brief.coverageSummary.toDeterministicMap()['isSemanticItem'],
+        isFalse,
+      );
     });
 
     test('17 CTO T7 best refs preserved after cap', () {
@@ -566,9 +575,9 @@ void main() {
         ],
       );
       final r = compose016(bp: bp);
-      final att = attentionItems(r.brief!).firstWhere(
-        (i) => i.originType == 'playContext.risk',
-      );
+      final att = attentionItems(
+        r.brief!,
+      ).firstWhere((i) => i.originType == 'playContext.risk');
       expect(att.evidenceRefs.length, lessThanOrEqualTo(3));
       expect(att.evidenceRefs.length, 3);
     });
@@ -693,18 +702,21 @@ void main() {
       expect(r.observation.decisionBriefFallbacks, 1);
     });
 
-    test('27 attention allowlist includes priority risk conflict insight timeline', () {
-      expect(
-        LocalPlayDecisionBriefEngine.attentionOriginAllowlist,
-        containsAll([
-          'playContext.priority',
-          'playContext.risk',
-          'playContext.conflict',
-          'playContext.insight',
-          'executiveTimeline',
-        ]),
-      );
-    });
+    test(
+      '27 attention allowlist includes priority risk conflict insight timeline',
+      () {
+        expect(
+          LocalPlayDecisionBriefEngine.attentionOriginAllowlist,
+          containsAll([
+            'playContext.priority',
+            'playContext.risk',
+            'playContext.conflict',
+            'playContext.insight',
+            'executiveTimeline',
+          ]),
+        );
+      },
+    );
 
     test('28 attention caps at 5', () {
       final bp = blueprint(
@@ -908,9 +920,14 @@ void main() {
           PlayResponseLimitation(id: 'lim|1', code: 'x', message: 'L'),
         ],
       );
-      final kinds = compose016(bp: bp).brief!.sections.map((s) => s.kind).toList();
+      final kinds = compose016(
+        bp: bp,
+      ).brief!.sections.map((s) => s.kind).toList();
       expect(kinds.first, PlayDecisionBriefSectionKind.attention);
-      expect(kinds.contains(PlayDecisionBriefSectionKind.evidenceCoverage), isTrue);
+      expect(
+        kinds.contains(PlayDecisionBriefSectionKind.evidenceCoverage),
+        isTrue,
+      );
       expect(kinds.last, PlayDecisionBriefSectionKind.limitations);
     });
 
@@ -974,9 +991,9 @@ void main() {
     });
 
     test('40 facade always callable when disabled', () {
-      final r = facade(enabled: false).compose(
-        const PlayDecisionBriefInput(messageId: 'p-1'),
-      );
+      final r = facade(
+        enabled: false,
+      ).compose(const PlayDecisionBriefInput(messageId: 'p-1'));
       expect(r.status, PlayDecisionBriefStatus.capabilityDisabled);
     });
 
@@ -1080,12 +1097,15 @@ void main() {
       );
     });
 
-    test('47 empty attention-only unsupported yields partial or available by coverage', () {
-      final bp = attentionBlueprint();
-      final r = compose016(bp: bp);
-      expect(r.brief, isNotNull);
-      expect(r.brief!.itemCount, greaterThan(0));
-    });
+    test(
+      '47 empty attention-only unsupported yields partial or available by coverage',
+      () {
+        final bp = attentionBlueprint();
+        final r = compose016(bp: bp);
+        expect(r.brief, isNotNull);
+        expect(r.brief!.itemCount, greaterThan(0));
+      },
+    );
 
     test('48 pipeline calls Decision Brief exactly once per turn', () async {
       final counting = _CountingBriefFacade(
@@ -1149,42 +1169,50 @@ void main() {
       );
       await c.send('Primeiro turno operacional');
       await c.send('Segundo turno operacional');
-      final plays = c.messages.where((m) => m.role == PlayMessageRole.play).toList();
+      final plays = c.messages
+          .where((m) => m.role == PlayMessageRole.play)
+          .toList();
       expect(plays.length, 2);
       expect(plays[0].id, isNot(plays[1].id));
     });
 
-    test('53 clearConversation removes messages but keeps cumulative metrics', () async {
-      final observer = CollectingPlayUiObserver();
-      final c = PlayConversationController(
-        capabilities: AssistantCapabilities.localPlayUi(),
-        clock: clock,
-        observer: observer,
-      );
-      await c.send('Resumo executivo do evento');
-      c.markDecisionBriefViewed();
-      final viewedBefore = observer.records.last.decisionBriefsViewed;
-      expect(viewedBefore, greaterThan(0));
-      final builtBefore = observer.records.last.decisionBriefsBuilt;
-      c.clearConversation();
-      expect(c.messages, isEmpty);
-      final last = observer.records.last;
-      expect(last.decisionBriefsViewed, viewedBefore);
-      expect(last.decisionBriefsBuilt, builtBefore);
-    });
+    test(
+      '53 clearConversation removes messages but keeps cumulative metrics',
+      () async {
+        final observer = CollectingPlayUiObserver();
+        final c = PlayConversationController(
+          capabilities: AssistantCapabilities.localPlayUi(),
+          clock: clock,
+          observer: observer,
+        );
+        await c.send('Resumo executivo do evento');
+        c.markDecisionBriefViewed();
+        final viewedBefore = observer.records.last.decisionBriefsViewed;
+        expect(viewedBefore, greaterThan(0));
+        final builtBefore = observer.records.last.decisionBriefsBuilt;
+        c.clearConversation();
+        expect(c.messages, isEmpty);
+        final last = observer.records.last;
+        expect(last.decisionBriefsViewed, viewedBefore);
+        expect(last.decisionBriefsBuilt, builtBefore);
+      },
+    );
 
-    test('54 interaction metrics never written by construction alone', () async {
-      final observer = CollectingPlayUiObserver();
-      final c = PlayConversationController(
-        capabilities: AssistantCapabilities.localPlayUi(),
-        clock: clock,
-        observer: observer,
-      );
-      await c.send('Resumo executivo do evento');
-      final last = observer.records.last;
-      expect(last.decisionBriefsViewed, 0);
-      expect(last.decisionBriefItemsExpanded, 0);
-    });
+    test(
+      '54 interaction metrics never written by construction alone',
+      () async {
+        final observer = CollectingPlayUiObserver();
+        final c = PlayConversationController(
+          capabilities: AssistantCapabilities.localPlayUi(),
+          clock: clock,
+          observer: observer,
+        );
+        await c.send('Resumo executivo do evento');
+        final last = observer.records.last;
+        expect(last.decisionBriefsViewed, 0);
+        expect(last.decisionBriefItemsExpanded, 0);
+      },
+    );
 
     test('55 construction metrics update from facade observation', () async {
       final observer = CollectingPlayUiObserver();
@@ -1198,24 +1226,27 @@ void main() {
       expect(last.decisionBriefsBuilt, greaterThanOrEqualTo(0));
     });
 
-    test('56 evidence fallback in pipeline yields prerequisitesUnavailable', () async {
-      final pipeline = PlayLocalPipeline(
-        capabilities: AssistantCapabilities.localPlayUi(),
-        clock: clock,
-        playEvidenceExplorerFacade: _FallbackEvidenceFacade(
-          canPlayEvidenceExplorer: true,
+    test(
+      '56 evidence fallback in pipeline yields prerequisitesUnavailable',
+      () async {
+        final pipeline = PlayLocalPipeline(
+          capabilities: AssistantCapabilities.localPlayUi(),
           clock: clock,
-        ),
-      );
-      final result = await pipeline.process(
-        'Resumo do evento',
-        playMessageId: 'p-1',
-      );
-      expect(
-        result.decisionBrief!.status,
-        PlayDecisionBriefStatus.prerequisitesUnavailable,
-      );
-    });
+          playEvidenceExplorerFacade: _FallbackEvidenceFacade(
+            canPlayEvidenceExplorer: true,
+            clock: clock,
+          ),
+        );
+        final result = await pipeline.process(
+          'Resumo do evento',
+          playMessageId: 'p-1',
+        );
+        expect(
+          result.decisionBrief!.status,
+          PlayDecisionBriefStatus.prerequisitesUnavailable,
+        );
+      },
+    );
 
     test('57 coverage summary has no factual synthetic title item', () {
       final r = compose016(bp: attentionBlueprint());
@@ -1223,14 +1254,14 @@ void main() {
           .where((s) => s.kind == PlayDecisionBriefSectionKind.evidenceCoverage)
           .single;
       expect(cov.items, isEmpty);
-      expect(r.brief!.coverageSummary.evidenceItemCount, greaterThanOrEqualTo(0));
+      expect(
+        r.brief!.coverageSummary.evidenceItemCount,
+        greaterThanOrEqualTo(0),
+      );
     });
 
     test('58 normalize helper collapses whitespace', () {
-      expect(
-        normalizeDecisionBriefContent('  A   B  '),
-        'a b',
-      );
+      expect(normalizeDecisionBriefContent('  A   B  '), 'a b');
     });
 
     test('59 equality of coverage summary', () {
@@ -1286,28 +1317,31 @@ void main() {
 
     // --- CTO R1 ---
 
-    test('63 R1 available/partial without bundle → prerequisitesUnavailable', () {
-      for (final status in [
-        PlayEvidenceExplorerStatus.available,
-        PlayEvidenceExplorerStatus.partial,
-      ]) {
-        final ev = PlayEvidenceExplorerResult(
-          status: status,
-          observation: const PlayEvidenceExplorerObservation(
-            evidenceBundlesBuilt: 0,
-            evidenceGroupsBuilt: 0,
-            evidenceItemsBuilt: 0,
-            duplicateEvidenceCollapsed: 0,
-            linkIntentsEmitted: 0,
-            unavailableSources: 0,
-            evidenceFallbacks: 0,
-          ),
-        );
-        final r = compose016(bp: attentionBlueprint(), evidence: ev);
-        expect(r.status, PlayDecisionBriefStatus.prerequisitesUnavailable);
-        expect(r.brief, isNull);
-      }
-    });
+    test(
+      '63 R1 available/partial without bundle → prerequisitesUnavailable',
+      () {
+        for (final status in [
+          PlayEvidenceExplorerStatus.available,
+          PlayEvidenceExplorerStatus.partial,
+        ]) {
+          final ev = PlayEvidenceExplorerResult(
+            status: status,
+            observation: const PlayEvidenceExplorerObservation(
+              evidenceBundlesBuilt: 0,
+              evidenceGroupsBuilt: 0,
+              evidenceItemsBuilt: 0,
+              duplicateEvidenceCollapsed: 0,
+              linkIntentsEmitted: 0,
+              unavailableSources: 0,
+              evidenceFallbacks: 0,
+            ),
+          );
+          final r = compose016(bp: attentionBlueprint(), evidence: ev);
+          expect(r.status, PlayDecisionBriefStatus.prerequisitesUnavailable);
+          expect(r.brief, isNull);
+        }
+      },
+    );
 
     test('64 R1 all refs unavailable → unsupported', () {
       final bp = attentionBlueprint(
@@ -1521,39 +1555,42 @@ void main() {
       expect(lim[1].id.startsWith('pdb|'), isTrue);
     });
 
-    test('71 R1 CMI + consumed 015 evidence does not duplicate correlation', () {
-      final bp = blueprint(
-        sections: [
-          section(
-            id: 'cmi',
-            kind: PlayResponseSectionKind.crossModuleInsights,
-            items: [
-              item(
-                id: 'item|cmi|1',
-                originType: 'crossModuleInsights',
-                originId: 'c1',
-                content: 'Correlacao CMI',
-                refs: const [
-                  PlayResponseEvidenceRef(
-                    id: 'ev|cmi|1',
-                    sourceType: 'crossModuleInsights',
-                    sourceId: 'c1',
-                    claim: 'Correlacao CMI',
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      );
-      final r = compose016(bp: bp);
-      final corr = r.brief!.sections
-          .where((s) => s.kind == PlayDecisionBriefSectionKind.correlations)
-          .expand((s) => s.items)
-          .toList();
-      expect(corr.length, 1);
-      expect(corr.first.title, 'Correlacao CMI');
-    });
+    test(
+      '71 R1 CMI + consumed 015 evidence does not duplicate correlation',
+      () {
+        final bp = blueprint(
+          sections: [
+            section(
+              id: 'cmi',
+              kind: PlayResponseSectionKind.crossModuleInsights,
+              items: [
+                item(
+                  id: 'item|cmi|1',
+                  originType: 'crossModuleInsights',
+                  originId: 'c1',
+                  content: 'Correlacao CMI',
+                  refs: const [
+                    PlayResponseEvidenceRef(
+                      id: 'ev|cmi|1',
+                      sourceType: 'crossModuleInsights',
+                      sourceId: 'c1',
+                      claim: 'Correlacao CMI',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        );
+        final r = compose016(bp: bp);
+        final corr = r.brief!.sections
+            .where((s) => s.kind == PlayDecisionBriefSectionKind.correlations)
+            .expand((s) => s.items)
+            .toList();
+        expect(corr.length, 1);
+        expect(corr.first.title, 'Correlacao CMI');
+      },
+    );
 
     test('72 R1 standalone 015 correlation remains', () {
       final bp = blueprint(
@@ -1596,93 +1633,99 @@ void main() {
 
     // --- CTO R2 ---
 
-    test('73 R2 attention same origin/content different item.id → distinct digests', () {
-      final bp = blueprint(
-        sections: [
-          section(
-            id: 'highlights',
-            kind: PlayResponseSectionKind.highlights,
-            items: [
-              item(
-                id: 'item|risk|alpha',
-                originType: 'playContext.risk',
-                originId: 'shared',
-                content: 'Mesmo conteudo',
-              ),
-              item(
-                id: 'item|risk|beta',
-                originType: 'playContext.risk',
-                originId: 'shared',
-                content: 'Mesmo conteudo',
-              ),
-            ],
-          ),
-        ],
-      );
-      final att = attentionItems(compose016(bp: bp).brief!);
-      expect(att.length, 2);
-      expect(att[0].id, isNot(att[1].id));
-      for (final i in att) {
-        expect(i.id, matches(RegExp(r'^pdb\|[0-9a-f]{16}$')));
-        expect(i.id.contains('item|risk|'), isFalse);
-        expect(i.toDeterministicMap()['id'], i.id);
-        expect(
-          i.toDeterministicMap()['id'].toString().contains('item|risk|'),
-          isFalse,
+    test(
+      '73 R2 attention same origin/content different item.id → distinct digests',
+      () {
+        final bp = blueprint(
+          sections: [
+            section(
+              id: 'highlights',
+              kind: PlayResponseSectionKind.highlights,
+              items: [
+                item(
+                  id: 'item|risk|alpha',
+                  originType: 'playContext.risk',
+                  originId: 'shared',
+                  content: 'Mesmo conteudo',
+                ),
+                item(
+                  id: 'item|risk|beta',
+                  originType: 'playContext.risk',
+                  originId: 'shared',
+                  content: 'Mesmo conteudo',
+                ),
+              ],
+            ),
+          ],
         );
-      }
-    });
+        final att = attentionItems(compose016(bp: bp).brief!);
+        expect(att.length, 2);
+        expect(att[0].id, isNot(att[1].id));
+        for (final i in att) {
+          expect(i.id, matches(RegExp(r'^pdb\|[0-9a-f]{16}$')));
+          expect(i.id.contains('item|risk|'), isFalse);
+          expect(i.toDeterministicMap()['id'], i.id);
+          expect(
+            i.toDeterministicMap()['id'].toString().contains('item|risk|'),
+            isFalse,
+          );
+        }
+      },
+    );
 
-    test('74 R2 CMI same origin/content different item.id → distinct digests', () {
-      final bp = blueprint(
-        sections: [
-          section(
-            id: 'cmi',
-            kind: PlayResponseSectionKind.crossModuleInsights,
-            items: [
-              item(
-                id: 'item|cmi|alpha',
-                originType: 'crossModuleInsights',
-                originId: 'shared',
-                content: 'Mesmo insight',
-                refs: const [
-                  PlayResponseEvidenceRef(
-                    id: 'ev|cmi|a',
-                    sourceType: 'crossModuleInsights',
-                    sourceId: 'shared',
-                    claim: 'Mesmo insight',
-                  ),
-                ],
-              ),
-              item(
-                id: 'item|cmi|beta',
-                originType: 'crossModuleInsights',
-                originId: 'shared',
-                content: 'Mesmo insight',
-                refs: const [
-                  PlayResponseEvidenceRef(
-                    id: 'ev|cmi|b',
-                    sourceType: 'crossModuleInsights',
-                    sourceId: 'shared',
-                    claim: 'Mesmo insight',
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      );
-      final corr = compose016(bp: bp).brief!.sections
-          .where((s) => s.kind == PlayDecisionBriefSectionKind.correlations)
-          .expand((s) => s.items)
-          .toList();
-      expect(corr.length, 2);
-      expect(corr[0].id, isNot(corr[1].id));
-      for (final i in corr) {
-        expect(i.id, matches(RegExp(r'^pdb\|[0-9a-f]{16}$')));
-        expect(i.id.contains('item|cmi|'), isFalse);
-      }
-    });
+    test(
+      '74 R2 CMI same origin/content different item.id → distinct digests',
+      () {
+        final bp = blueprint(
+          sections: [
+            section(
+              id: 'cmi',
+              kind: PlayResponseSectionKind.crossModuleInsights,
+              items: [
+                item(
+                  id: 'item|cmi|alpha',
+                  originType: 'crossModuleInsights',
+                  originId: 'shared',
+                  content: 'Mesmo insight',
+                  refs: const [
+                    PlayResponseEvidenceRef(
+                      id: 'ev|cmi|a',
+                      sourceType: 'crossModuleInsights',
+                      sourceId: 'shared',
+                      claim: 'Mesmo insight',
+                    ),
+                  ],
+                ),
+                item(
+                  id: 'item|cmi|beta',
+                  originType: 'crossModuleInsights',
+                  originId: 'shared',
+                  content: 'Mesmo insight',
+                  refs: const [
+                    PlayResponseEvidenceRef(
+                      id: 'ev|cmi|b',
+                      sourceType: 'crossModuleInsights',
+                      sourceId: 'shared',
+                      claim: 'Mesmo insight',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        );
+        final corr = compose016(bp: bp).brief!.sections
+            .where((s) => s.kind == PlayDecisionBriefSectionKind.correlations)
+            .expand((s) => s.items)
+            .toList();
+        expect(corr.length, 2);
+        expect(corr[0].id, isNot(corr[1].id));
+        for (final i in corr) {
+          expect(i.id, matches(RegExp(r'^pdb\|[0-9a-f]{16}$')));
+          expect(i.id.contains('item|cmi|'), isFalse);
+        }
+      },
+    );
 
     test('75 R2 repeated inputs produce identical deterministic IDs', () {
       final bp = attentionBlueprint(

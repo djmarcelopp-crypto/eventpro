@@ -12,10 +12,7 @@ void main() {
       home: Scaffold(
         body: SizedBox(
           width: 320,
-          child: CatalogListItem(
-            item: item,
-            onTap: onTap ?? () {},
-          ),
+          child: CatalogListItem(item: item, onTap: onTap ?? () {}),
         ),
       ),
     );
@@ -35,14 +32,19 @@ void main() {
 
       await tester.pumpWidget(buildItem(item));
 
-      expect(find.text('Caixa de som profissional de alta potência'), findsOneWidget);
+      expect(
+        find.text('Caixa de som profissional de alta potência'),
+        findsOneWidget,
+      );
       expect(find.text('Equipamento'), findsOneWidget);
       expect(find.text('Som'), findsOneWidget);
       expect(find.text('R\$ 1.500,00 / Diária'), findsOneWidget);
       expect(find.byKey(const Key('catalog_inactive_badge')), findsNothing);
     });
 
-    testWidgets('identifica pacote com resumo de itens incluídos', (tester) async {
+    testWidgets('identifica pacote com resumo de itens incluídos', (
+      tester,
+    ) async {
       final item = CatalogItem.fromForm(
         type: CatalogItemType.package,
         name: 'Pacote Festa',
@@ -74,7 +76,10 @@ void main() {
       await tester.pumpWidget(buildItem(item));
 
       expect(find.text('Pacote'), findsOneWidget);
-      expect(find.byKey(const Key('catalog_package_summary_pkg-1')), findsOneWidget);
+      expect(
+        find.byKey(const Key('catalog_package_summary_pkg-1')),
+        findsOneWidget,
+      );
       expect(find.text('2 itens incluídos'), findsOneWidget);
     });
 

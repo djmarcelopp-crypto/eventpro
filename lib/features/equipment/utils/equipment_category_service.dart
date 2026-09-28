@@ -30,14 +30,10 @@ class EquipmentCategoryService {
   /// Never call [DateTime.now] directly anywhere else in this class.
   final DateTime Function() _clock;
 
-  Future<EquipmentCategoryWriteResult> create(
-    EquipmentCategory draft,
-  ) async {
+  Future<EquipmentCategoryWriteResult> create(EquipmentCategory draft) async {
     final fieldsResult = EquipmentCategoryValidator.validate(draft);
     if (!fieldsResult.isValid) {
-      return EquipmentCategoryWriteResult.validationFailed(
-        fieldsResult.errors,
-      );
+      return EquipmentCategoryWriteResult.validationFailed(fieldsResult.errors);
     }
 
     final now = _clock();
@@ -65,9 +61,7 @@ class EquipmentCategoryService {
 
     final fieldsResult = EquipmentCategoryValidator.validate(category);
     if (!fieldsResult.isValid) {
-      return EquipmentCategoryWriteResult.validationFailed(
-        fieldsResult.errors,
-      );
+      return EquipmentCategoryWriteResult.validationFailed(fieldsResult.errors);
     }
 
     final now = _clock();
@@ -94,8 +88,7 @@ class EquipmentCategoryService {
     }
 
     final equipment = await _equipmentRepository.listAll();
-    final usageCount =
-        equipment.where((item) => item.categoryId == id).length;
+    final usageCount = equipment.where((item) => item.categoryId == id).length;
     if (usageCount > 0) {
       return EquipmentCategoryDeleteResult(
         status: EquipmentCategoryDeleteStatus.blockedByUsage,

@@ -13,6 +13,14 @@ enum QuoteRevisionChangeKind {
   freightChanged('freight_changed'),
   paymentTermsChanged('payment_terms_changed'),
   notesChanged('notes_changed'),
+
+  /// Correção de dado CADASTRAL do evento após a aprovação (ex.: nome do
+  /// homenageado, nome/tipo do evento, local, endereço, convidados).
+  ///
+  /// Exceção deliberada à regra geral: não altera condições comerciais nem
+  /// financeiras, não incrementa `revision` e não invalida a aprovação. Campos
+  /// temporais do evento (data e horário) NÃO entram aqui — seguem bloqueados.
+  eventDataChanged('event_data_changed'),
   other('other');
 
   const QuoteRevisionChangeKind(this.storageName);

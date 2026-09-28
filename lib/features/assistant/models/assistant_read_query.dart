@@ -68,15 +68,15 @@ class AssistantReadQuery {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        requestId,
-        module,
-        Object.hashAll(filters),
-        projection,
-        Object.hashAll(sorting),
-        pagination,
-        Object.hashAll(requiredCapabilities),
-      );
+    id,
+    requestId,
+    module,
+    Object.hashAll(filters),
+    projection,
+    Object.hashAll(sorting),
+    pagination,
+    Object.hashAll(requiredCapabilities),
+  );
 
   static bool _filtersEqual(
     List<AssistantReadFilter> a,
@@ -89,7 +89,10 @@ class AssistantReadQuery {
     return true;
   }
 
-  static bool _sortsEqual(List<AssistantReadSort> a, List<AssistantReadSort> b) {
+  static bool _sortsEqual(
+    List<AssistantReadSort> a,
+    List<AssistantReadSort> b,
+  ) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
       if (a[i] != b[i]) return false;
@@ -107,9 +110,15 @@ class AssistantReadQuery {
 /// Well-known module keys for structured reads (expansion points).
 abstract final class AssistantReadModules {
   static const quote = 'quote';
+  static const client = 'client';
+  static const agenda = 'agenda';
+  static const equipment = 'equipment';
 }
 
-/// Capability name required to execute structured quote reads.
+/// Capability name required to execute structured module reads.
 abstract final class AssistantReadCapabilities {
   static const structuredQuoteRead = 'structuredQuoteRead';
+  static const structuredClientRead = 'structuredClientRead';
+  static const structuredAgendaRead = 'structuredAgendaRead';
+  static const structuredEquipmentRead = 'structuredEquipmentRead';
 }

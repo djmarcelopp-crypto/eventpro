@@ -7,9 +7,10 @@ import '../../../core/theme/app_text_styles.dart';
 
 /// Page header for the contracts list following the approved premium
 /// navigation pattern: "CONTRATOS" eyebrow and "CONTRATOS • N" aligned to the
-/// top-left corner, back affordance on the left and the EVENTPRO brand on the
+/// top-left corner, back affordance on the left and the OPPERAI brand on the
 /// right.
-class ContractsPageHeader extends StatelessWidget implements PreferredSizeWidget {
+class ContractsPageHeader extends StatelessWidget
+    implements PreferredSizeWidget {
   const ContractsPageHeader({
     super.key,
     required this.count,
@@ -82,7 +83,7 @@ class ContractsPageHeader extends StatelessWidget implements PreferredSizeWidget
                     vertical: 2,
                   ),
                   child: Text(
-                    'EVENTPRO',
+                    'OPPERAI',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.primary,
                       fontSize: 13,

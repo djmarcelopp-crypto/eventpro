@@ -1,10 +1,5 @@
 /// Severity / category of a reasoning issue.
-enum BusinessReasoningIssueSeverity {
-  info,
-  warning,
-  error,
-  blocker,
-}
+enum BusinessReasoningIssueSeverity { info, warning, error, blocker }
 
 enum BusinessReasoningIssueCode {
   clientMissing,
@@ -38,10 +33,10 @@ class BusinessReasoningIssue {
   final String? ruleId;
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code.name,
-        'message': message,
-        'severity': severity.name,
-        'evidence': evidence,
-        'ruleId': ruleId,
-      };
+    'code': code.name,
+    'message': message,
+    'severity': severity.name,
+    'evidence': evidence,
+    'ruleId': ruleId,
+  };
 }

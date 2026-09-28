@@ -16,11 +16,11 @@ class AssistantModelError {
   final List<String> details;
 
   Map<String, Object?> toDeterministicMap() => {
-        'code': code,
-        'message': message,
-        'retryable': retryable,
-        'details': details,
-      };
+    'code': code,
+    'message': message,
+    'retryable': retryable,
+    'details': details,
+  };
 }
 
 /// Describes a concrete model offered by a provider.
@@ -40,12 +40,12 @@ class AssistantModel {
   final AssistantModelMetadata metadata;
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id,
-        'name': name,
-        'capabilities': capabilities.toDeterministicMap(),
-        'contextWindowTokens': contextWindowTokens,
-        'metadata': metadata.toDeterministicMap(),
-      };
+    'id': id,
+    'name': name,
+    'capabilities': capabilities.toDeterministicMap(),
+    'contextWindowTokens': contextWindowTokens,
+    'metadata': metadata.toDeterministicMap(),
+  };
 }
 
 /// Completion / generation request (immutable).
@@ -76,13 +76,13 @@ class AssistantModelRequest {
   }
 
   Map<String, Object?> toDeterministicMap() => {
-        'messages': messages.map((m) => m.toDeterministicMap()).toList(),
-        'modelId': modelId,
-        'temperature': temperature,
-        'maxTokens': maxTokens,
-        'jsonMode': jsonMode,
-        'metadata': metadata.toDeterministicMap(),
-      };
+    'messages': messages.map((m) => m.toDeterministicMap()).toList(),
+    'modelId': modelId,
+    'temperature': temperature,
+    'maxTokens': maxTokens,
+    'jsonMode': jsonMode,
+    'metadata': metadata.toDeterministicMap(),
+  };
 }
 
 /// Completion response (immutable).
@@ -112,14 +112,14 @@ class AssistantModelResponse {
   bool get isSuccess => error == null;
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id,
-        'providerId': providerId,
-        'modelId': modelId,
-        'content': content,
-        'createdAt': createdAt.toUtc().toIso8601String(),
-        'usage': usage.toDeterministicMap(),
-        'finishReason': finishReason,
-        'error': error?.toDeterministicMap(),
-        'metadata': metadata.toDeterministicMap(),
-      };
+    'id': id,
+    'providerId': providerId,
+    'modelId': modelId,
+    'content': content,
+    'createdAt': createdAt.toUtc().toIso8601String(),
+    'usage': usage.toDeterministicMap(),
+    'finishReason': finishReason,
+    'error': error?.toDeterministicMap(),
+    'metadata': metadata.toDeterministicMap(),
+  };
 }

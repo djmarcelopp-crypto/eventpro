@@ -22,10 +22,7 @@ abstract class AppSnackbar {
     };
 
     messenger.showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: background,
-      ),
+      SnackBar(content: Text(message), backgroundColor: background),
     );
   }
 

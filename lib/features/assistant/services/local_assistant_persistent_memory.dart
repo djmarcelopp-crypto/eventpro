@@ -18,13 +18,13 @@ class LocalAssistantPersistentMemory implements AssistantPersistentMemory {
     AssistantMemoryObserver? observer,
     DateTime Function()? clock,
     String Function()? idFactory,
-  })  : _policy = policy ?? AssistantMemoryPolicy.defaults,
-        _evaluator = AssistantMemoryPolicyEvaluator(
-          policy: policy ?? AssistantMemoryPolicy.defaults,
-        ),
-        _observer = observer ?? const NoopAssistantMemoryObserver(),
-        _clock = clock ?? DateTime.now,
-        _idFactory = idFactory ?? _defaultIdFactory;
+  }) : _policy = policy ?? AssistantMemoryPolicy.defaults,
+       _evaluator = AssistantMemoryPolicyEvaluator(
+         policy: policy ?? AssistantMemoryPolicy.defaults,
+       ),
+       _observer = observer ?? const NoopAssistantMemoryObserver(),
+       _clock = clock ?? DateTime.now,
+       _idFactory = idFactory ?? _defaultIdFactory;
 
   final AssistantMemoryPolicy _policy;
   final AssistantMemoryPolicyEvaluator _evaluator;
@@ -33,6 +33,7 @@ class LocalAssistantPersistentMemory implements AssistantPersistentMemory {
   final String Function() _idFactory;
 
   final Map<String, AssistantMemoryEntry> _byId = {};
+
   /// Composite key: scope|key → id (for replaceSameKey).
   final Map<String, String> _idByScopeKey = {};
   int _seq = 0;
@@ -124,8 +125,9 @@ class LocalAssistantPersistentMemory implements AssistantPersistentMemory {
       references: entry.references,
       metadata: entry.metadata,
       status: AssistantMemoryStatus.active,
-      createdAt:
-          entry.createdAt.isUtc ? entry.createdAt : entry.createdAt.toUtc(),
+      createdAt: entry.createdAt.isUtc
+          ? entry.createdAt
+          : entry.createdAt.toUtc(),
       updatedAt: now,
     );
     _byId[id.value] = stored;
@@ -244,12 +246,10 @@ class LocalAssistantPersistentMemory implements AssistantPersistentMemory {
   void _evictIfNeeded(AssistantMemoryScope scope) {
     final inScope = _byId.values
         .where(
-          (e) =>
-              e.scope == scope && e.status == AssistantMemoryStatus.active,
+          (e) => e.scope == scope && e.status == AssistantMemoryStatus.active,
         )
         .toList();
-    final decision =
-        _evaluator.evaluateCapacity(currentCount: inScope.length);
+    final decision = _evaluator.evaluateCapacity(currentCount: inScope.length);
     if (decision.action != AssistantMemoryPolicyAction.evict) return;
 
     inScope.sort((a, b) {
@@ -264,11 +264,7 @@ class LocalAssistantPersistentMemory implements AssistantPersistentMemory {
       updatedAt: now,
     );
     _idByScopeKey.remove(_scopeKey(victim.scope, victim.key));
-    _record(
-      operation: 'evict',
-      entry: victim,
-      reason: decision.reason,
-    );
+    _record(operation: 'evict', entry: victim, reason: decision.reason);
   }
 
   void _applyExpirations() {
@@ -291,11 +287,7 @@ class LocalAssistantPersistentMemory implements AssistantPersistentMemory {
           status: AssistantMemoryStatus.expired,
           updatedAt: now,
         );
-        _record(
-          operation: 'expire',
-          entry: entry,
-          reason: decision.reason,
-        );
+        _record(operation: 'expire', entry: entry, reason: decision.reason);
       }
     }
   }
@@ -320,13 +312,11 @@ class LocalAssistantPersistentMemory implements AssistantPersistentMemory {
       if (sessionId != null && e.metadata.sessionId != sessionId) {
         return false;
       }
-      if (correlationId != null &&
-          e.metadata.correlationId != correlationId) {
+      if (correlationId != null && e.metadata.correlationId != correlationId) {
         return false;
       }
       if (keys.isNotEmpty && !keys.contains(e.key)) return false;
-      if (tags.isNotEmpty &&
-          !tags.any((t) => e.metadata.tags.contains(t))) {
+      if (tags.isNotEmpty && !tags.any((t) => e.metadata.tags.contains(t))) {
         return false;
       }
       return true;

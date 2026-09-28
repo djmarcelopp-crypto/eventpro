@@ -20,10 +20,10 @@ class AssistantInputAttachment {
   bool get hasReference => reference.trim().isNotEmpty;
 
   Map<String, Object?> toDeterministicMap() => {
-        'reference': reference,
-        'fileName': fileName,
-        'mimeType': mimeType,
-        'sizeBytes': sizeBytes,
-        'durationMs': durationMs,
-      };
+    'reference': reference,
+    'fileName': fileName,
+    'mimeType': mimeType,
+    'sizeBytes': sizeBytes,
+    'durationMs': durationMs,
+  };
 }

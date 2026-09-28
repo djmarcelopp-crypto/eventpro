@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Sistema centralizado de ícones lineares premium do EventPRO.
+/// Sistema centralizado de ícones lineares premium do OPPERAI.
 ///
 /// Ícones desenhados via [CustomPainter] com traço único e grade 24×24,
 /// seguindo a identidade premium (grafite, dourado discreto, minimalista).
@@ -16,6 +16,9 @@ enum AppIconGlyph {
 
   /// PLAY — estrela de 4 pontas.
   play,
+
+  /// WhatsApp — balão de conversa com ponta (integração D1).
+  whatsapp,
 
   /// DJ PRO AI — headphones com símbolo triangular dourado (identidade do
   /// assistente 3D).
@@ -137,6 +140,9 @@ enum AppIconGlyph {
 
   /// Indicador de avanço — chevron à direita.
   chevronRight,
+
+  /// Visualização Premium — moldura de imagem com cena (render conceitual).
+  visualPreview,
 }
 
 /// Widget de ícone premium desenhado à mão (traço linear consistente).
@@ -192,6 +198,8 @@ class _AppIconPainter extends CustomPainter {
         return _operations();
       case AppIconGlyph.play:
         return _play();
+      case AppIconGlyph.whatsapp:
+        return _whatsapp();
       case AppIconGlyph.djPro:
         return _djPro();
       case AppIconGlyph.clients:
@@ -272,6 +280,8 @@ class _AppIconPainter extends CustomPainter {
         return _calendarX();
       case AppIconGlyph.chevronRight:
         return _chevronRight();
+      case AppIconGlyph.visualPreview:
+        return _visualPreview();
     }
   }
 
@@ -314,6 +324,22 @@ class _AppIconPainter extends CustomPainter {
       ..lineTo(2.5, 12)
       ..lineTo(9.6, 9.6)
       ..close();
+  }
+
+  /// WHATSAPP (D1) — balão de conversa com ponta e traço de texto na grade
+  /// 24×24, traço único.
+  Path _whatsapp() {
+    return Path()
+      ..moveTo(4.5, 5)
+      ..lineTo(19.5, 5)
+      ..lineTo(19.5, 15)
+      ..lineTo(10.5, 15)
+      ..lineTo(6, 19.5)
+      ..lineTo(6.6, 15)
+      ..lineTo(4.5, 15)
+      ..close()
+      ..moveTo(7.5, 10)
+      ..lineTo(16.5, 10);
   }
 
   /// DJ PRO AI — arco de headphones sobre um triângulo central (o símbolo do
@@ -957,6 +983,23 @@ class _AppIconPainter extends CustomPainter {
       ..moveTo(9, 5.5)
       ..lineTo(15, 12)
       ..lineTo(9, 18.5);
+  }
+
+  /// VISUALIZAÇÃO PREMIUM — moldura de imagem com uma cena minimalista
+  /// (sol + montanha), traço único na grade 24×24.
+  Path _visualPreview() {
+    return Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(3.5, 5, 17, 14),
+          const Radius.circular(2),
+        ),
+      )
+      ..addOval(Rect.fromCircle(center: const Offset(8.2, 9.2), radius: 1.4))
+      ..moveTo(5.8, 16.6)
+      ..lineTo(10.2, 11)
+      ..lineTo(14.6, 16.6)
+      ..close();
   }
 
   @override

@@ -56,10 +56,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Nenhum lançamento financeiro'), findsOneWidget);
-    expect(
-      find.byKey(const Key('financial_empty_new_entry')),
-      findsNothing,
-    );
+    expect(find.byKey(const Key('financial_empty_new_entry')), findsNothing);
     expect(
       find.byKey(const Key('financial_empty_clear_filters')),
       findsNothing,

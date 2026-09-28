@@ -29,17 +29,17 @@ class AssistantConversationTurn {
   final List<String> notes;
 
   Map<String, Object?> toDeterministicMap() => {
-        'turnIndex': turnIndex,
-        'timestamp': timestamp.toUtc().toIso8601String(),
-        'requestId': requestId,
-        'inputId': inputId,
-        'rawText': rawText,
-        'normalizedText': normalizedText,
-        'intentLabel': intentLabel,
-        'commandIds': commandIds,
-        'capabilityIds': capabilityIds,
-        'workflowId': workflowId,
-        'entityRefs': entityRefs,
-        'notes': notes,
-      };
+    'turnIndex': turnIndex,
+    'timestamp': timestamp.toUtc().toIso8601String(),
+    'requestId': requestId,
+    'inputId': inputId,
+    'rawText': rawText,
+    'normalizedText': normalizedText,
+    'intentLabel': intentLabel,
+    'commandIds': commandIds,
+    'capabilityIds': capabilityIds,
+    'workflowId': workflowId,
+    'entityRefs': entityRefs,
+    'notes': notes,
+  };
 }

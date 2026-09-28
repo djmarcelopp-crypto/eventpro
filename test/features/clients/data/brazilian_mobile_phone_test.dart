@@ -25,10 +25,7 @@ void main() {
     });
 
     test('rejeita formato duvidoso', () {
-      expect(
-        BrazilianMobilePhone.normalizeWhatsAppDigits('12345'),
-        isNull,
-      );
+      expect(BrazilianMobilePhone.normalizeWhatsAppDigits('12345'), isNull);
     });
   });
 }

@@ -17,10 +17,7 @@ import '../pdf/utils/quote_pdf_feedback.dart';
 import 'quote_detail_section.dart';
 
 class QuotePdfActionsSection extends ConsumerWidget {
-  const QuotePdfActionsSection({
-    super.key,
-    required this.quote,
-  });
+  const QuotePdfActionsSection({super.key, required this.quote});
 
   final Quote quote;
 
@@ -28,11 +25,13 @@ class QuotePdfActionsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final eligibility = QuotePdfEligibility.evaluate(quote);
     final blocked = eligibility is QuotePdfEligibilityBlocked;
-    final actionsState =
-        ref.watch(quotePdfDetailActionsControllerProvider(quote.id));
+    final actionsState = ref.watch(
+      quotePdfDetailActionsControllerProvider(quote.id),
+    );
     final busy = actionsState.busy;
-    final exportLabel =
-        Platform.isAndroid || Platform.isIOS ? 'Compartilhar PDF' : 'Salvar PDF';
+    final exportLabel = Platform.isAndroid || Platform.isIOS
+        ? 'Compartilhar PDF'
+        : 'Salvar PDF';
 
     return QuoteDetailSection(
       key: const Key('quote_detail_pdf_section'),
@@ -52,7 +51,9 @@ class QuotePdfActionsSection extends ConsumerWidget {
           const SizedBox(height: 12),
           OutlinedButton(
             key: const Key('quote_detail_pdf_export_button'),
-            onPressed: blocked || busy ? null : () => _handleExport(context, ref),
+            onPressed: blocked || busy
+                ? null
+                : () => _handleExport(context, ref),
             child: busy
                 ? const SizedBox(
                     height: 20,

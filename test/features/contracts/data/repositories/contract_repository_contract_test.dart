@@ -34,7 +34,10 @@ void main() {
 
       final updated = contract.copyWith(status: ContractStatus.generated);
       await repository.update(updated);
-      expect((await repository.findById('ctr-1'))!.status, ContractStatus.generated);
+      expect(
+        (await repository.findById('ctr-1'))!.status,
+        ContractStatus.generated,
+      );
 
       await repository.delete('ctr-1');
       expect(await repository.listAll(), isEmpty);

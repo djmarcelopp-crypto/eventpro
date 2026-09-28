@@ -29,7 +29,8 @@ class AssistantReadRecord {
   }
 
   @override
-  int get hashCode => Object.hash(id, displayName, Object.hashAll(attributes.entries));
+  int get hashCode =>
+      Object.hash(id, displayName, Object.hashAll(attributes.entries));
 
   static bool _mapEquals(Map<String, String> a, Map<String, String> b) {
     if (identical(a, b)) return true;

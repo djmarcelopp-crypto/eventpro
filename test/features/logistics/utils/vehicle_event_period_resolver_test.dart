@@ -11,11 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final now = DateTime(2026, 7, 17);
 
-  Quote quote({
-    DateTime? eventDate,
-    String? startTime,
-    String? endTime,
-  }) {
+  Quote quote({DateTime? eventDate, String? startTime, String? endTime}) {
     return Quote(
       id: 'q1',
       number: 'ORC-1',
@@ -49,10 +45,7 @@ void main() {
     );
   }
 
-  QuoteVehicle link({
-    DateTime? departure,
-    DateTime? returnAt,
-  }) {
+  QuoteVehicle link({DateTime? departure, DateTime? returnAt}) {
     return QuoteVehicle(
       id: 'qv-1',
       quoteId: 'q1',
@@ -95,17 +88,20 @@ void main() {
       expect(period.end, DateTime(2026, 9, 1, 12));
     });
 
-    test('returns null when planned window is invalid and event has no date', () {
-      final period = VehicleEventPeriodResolver.resolve(
-        link: link(
-          departure: DateTime(2026, 8, 2),
-          returnAt: DateTime(2026, 8, 1),
-        ),
-        quote: quote(),
-      );
+    test(
+      'returns null when planned window is invalid and event has no date',
+      () {
+        final period = VehicleEventPeriodResolver.resolve(
+          link: link(
+            departure: DateTime(2026, 8, 2),
+            returnAt: DateTime(2026, 8, 1),
+          ),
+          quote: quote(),
+        );
 
-      expect(period, isNull);
-    });
+        expect(period, isNull);
+      },
+    );
 
     test('returns null when no planned window and event has no date', () {
       final period = VehicleEventPeriodResolver.resolve(

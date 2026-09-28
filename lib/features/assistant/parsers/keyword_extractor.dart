@@ -54,11 +54,9 @@ abstract class KeywordExtractor {
     final folded = AssistantTextNormalizer.fold(text);
     final entities = <AssistantEntity>[];
 
-    void collect(
-      List<String> catalog,
-      AssistantEntityType type,
-    ) {
-      final ordered = [...catalog]..sort((a, b) => b.length.compareTo(a.length));
+    void collect(List<String> catalog, AssistantEntityType type) {
+      final ordered = [...catalog]
+        ..sort((a, b) => b.length.compareTo(a.length));
       final seen = <String>{};
       for (final key in ordered) {
         if (!folded.contains(key)) continue;

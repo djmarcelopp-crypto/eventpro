@@ -36,16 +36,16 @@ class AssistantAuditEvent {
   final int sequence;
 
   Map<String, Object?> toDeterministicMap() => {
-        'eventId': eventId.value,
-        'eventType': eventType.name,
-        'timestamp': timestamp.toUtc().toIso8601String(),
-        'sessionId': sessionId,
-        'correlationId': correlationId,
-        'actor': actor.toDeterministicMap(),
-        'target': target.toDeterministicMap(),
-        'metadata': metadata.toDeterministicMap(),
-        'outcome': outcome,
-        'warning': warning?.toDeterministicMap(),
-        'sequence': sequence,
-      };
+    'eventId': eventId.value,
+    'eventType': eventType.name,
+    'timestamp': timestamp.toUtc().toIso8601String(),
+    'sessionId': sessionId,
+    'correlationId': correlationId,
+    'actor': actor.toDeterministicMap(),
+    'target': target.toDeterministicMap(),
+    'metadata': metadata.toDeterministicMap(),
+    'outcome': outcome,
+    'warning': warning?.toDeterministicMap(),
+    'sequence': sequence,
+  };
 }

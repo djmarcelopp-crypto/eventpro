@@ -4,10 +4,7 @@ import '../models/catalog_item.dart';
 import '../models/catalog_package_component.dart';
 import 'catalog_quantity_validator.dart';
 
-enum CatalogPackageIssueSeverity {
-  error,
-  warning,
-}
+enum CatalogPackageIssueSeverity { error, warning }
 
 class CatalogPackageIssue {
   const CatalogPackageIssue({
@@ -25,9 +22,7 @@ class CatalogPackageIssue {
 }
 
 class CatalogPackageValidationResult {
-  const CatalogPackageValidationResult({
-    required this.issues,
-  });
+  const CatalogPackageValidationResult({required this.issues});
 
   final List<CatalogPackageIssue> issues;
 

@@ -23,13 +23,13 @@ class AssistantMemorySearch {
   final int limit;
 
   Map<String, Object?> toDeterministicMap() => {
-        'types': types.map((t) => t.name).toList(),
-        'scopes': scopes.map((s) => s.name).toList(),
-        'sessionId': sessionId,
-        'correlationId': correlationId,
-        'keys': keys,
-        'tags': tags,
-        'includeArchived': includeArchived,
-        'limit': limit,
-      };
+    'types': types.map((t) => t.name).toList(),
+    'scopes': scopes.map((s) => s.name).toList(),
+    'sessionId': sessionId,
+    'correlationId': correlationId,
+    'keys': keys,
+    'tags': tags,
+    'includeArchived': includeArchived,
+    'limit': limit,
+  };
 }

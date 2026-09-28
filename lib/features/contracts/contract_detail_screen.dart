@@ -19,9 +19,11 @@ import 'providers/contract_pdf_providers.dart';
 import 'providers/contract_provider.dart';
 import 'providers/contract_recommended_clauses_provider.dart';
 import 'providers/contract_workflow_provider.dart';
+import 'providers/quote_contract_provider.dart';
 import 'utils/contract_quote_presenter.dart';
 import 'widgets/contract_clauses_section.dart';
 import 'widgets/contract_detail_page_header.dart';
+import 'widgets/contract_pdf_actions_menu.dart';
 import 'widgets/contract_status_badge.dart';
 
 class ContractDetailScreen extends ConsumerStatefulWidget {
@@ -66,7 +68,8 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
         return;
       }
 
-      final filename = 'contrato_${contractNumber.replaceAll(RegExp(r'[^A-Za-z0-9-]'), '_')}.pdf';
+      final filename =
+          'contrato_${contractNumber.replaceAll(RegExp(r'[^A-Za-z0-9-]'), '_')}.pdf';
       final exported = await ref
           .read(contractPdfExportServiceProvider)
           .export(bytes: generation.bytes!, filename: filename);
@@ -95,17 +98,6 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
     }
   }
 
-  Future<void> _openSavedPdf(String filePath) async {
-    final opened = await ref
-        .read(contractPdfOpenerServiceProvider)
-        .open(filePath);
-    if (!opened) {
-      ContractsFeedbackPresenter.showError(
-        'Não foi possível abrir o PDF salvo.',
-      );
-    }
-  }
-
   /// ADICIONAR CLÁUSULAS RECOMENDADAS — para contratos sem cláusulas.
   ///
   /// Resolve as cláusulas aplicáveis (modelo → categoria → biblioteca), mostra
@@ -123,7 +115,9 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
     }
     final quote = ref.read(quotesProvider.notifier).findById(contract.quoteId);
     if (quote == null) {
-      ContractsFeedbackPresenter.showError('Orçamento vinculado não encontrado.');
+      ContractsFeedbackPresenter.showError(
+        'Orçamento vinculado não encontrado.',
+      );
       return;
     }
 
@@ -162,9 +156,7 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
             FilledButton(
               key: const Key('contract_add_recommended_confirm'),
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-              ),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
               child: const Text('Adicionar'),
             ),
           ],
@@ -183,9 +175,7 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
     if (!mounted) return;
     switch (result.status) {
       case ContractClauseOperationStatus.success:
-        ContractsFeedbackPresenter.showSnackBar(
-          ContractsFeedback.clauseSaved,
-        );
+        ContractsFeedbackPresenter.showSnackBar(ContractsFeedback.clauseSaved);
       case ContractClauseOperationStatus.contractFrozen:
         ContractsFeedbackPresenter.showError(
           'Contrato assinado é um documento congelado. '
@@ -221,7 +211,9 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final contract = ref.watch(contractProvider).value
+    final contract = ref
+        .watch(contractProvider)
+        .value
         ?.where((item) => item.id == widget.contractId)
         .firstOrNull;
 
@@ -241,10 +233,17 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
     final editable =
         contract.status == ContractStatus.draft ||
         contract.status == ContractStatus.generated;
-    // Ações de edição/pré-visualização/regeneração existem somente em
-    // RASCUNHO/GERADO. ASSINADO/CANCELADO: documento congelado — apenas
-    // visualizar o arquivo já salvo, quando existir. ENVIADO: somente leitura.
-    final canGeneratePdf = editable;
+    // Ações de EDIÇÃO/REGENERAÇÃO existem somente em RASCUNHO/GERADO.
+    // ENVIADO/ASSINADO/CANCELADO/EXPIRADO: documento congelado — as ações de
+    // consulta (Visualizar/Baixar/Reenviar) continuam disponíveis e são somente
+    // leitura, geradas a partir da fotografia congelada do contrato.
+    // Exclusão permitida somente para contratos descartáveis (draft /
+    // generated / cancelled), conforme política de negócio. sent/signed/expired
+    // não mostram a ação.
+    final canDelete =
+        contract.status == ContractStatus.draft ||
+        contract.status == ContractStatus.generated ||
+        contract.status == ContractStatus.cancelled;
 
     final quote = ref.read(quotesProvider.notifier).findById(contract.quoteId);
 
@@ -431,29 +430,37 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
                       ],
                     ),
                   ],
-                  if (contract.filePath != null) ...[
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: SecondaryButton(
-                            key: const Key('contract_detail_view_pdf'),
-                            label: 'Visualizar PDF',
-                            iconWidget: const AppIcon(
-                              AppIconGlyph.pdf,
-                              size: 18,
-                              color: AppColors.primary,
-                            ),
-                            onPressed: () =>
-                                _openSavedPdf(contract.filePath!),
+                  // VISUALIZAR / BAIXAR / REENVIAR — disponíveis em QUALQUER
+                  // status. O PDF é sempre gerado a partir da fotografia
+                  // congelada do contrato (`ContractEventSnapshot`) e aberto em
+                  // memória: nenhum arquivo externo é necessário e nenhum dado
+                  // é gravado no banco.
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SecondaryButton(
+                          key: const Key('contract_detail_view_pdf'),
+                          label: 'Visualizar PDF',
+                          iconWidget: const AppIcon(
+                            AppIconGlyph.pdf,
+                            size: 18,
+                            color: AppColors.primary,
+                          ),
+                          onPressed: () => context.push(
+                            AppRoutes.contractPdf(contract.id),
                           ),
                         ),
-                      ],
-                    ),
-                  ] else if (!canGeneratePdf) ...[
-                    const SizedBox(height: 12),
-                    const _NoPdfNotice(),
-                  ],
+                      ),
+                      const SizedBox(width: 12),
+                      ContractPdfActionsMenu(
+                        contract: contract,
+                        onViewPdf: () => context.push(
+                          AppRoutes.contractPdf(contract.id),
+                        ),
+                      ),
+                    ],
+                  ),
                   if (canMarkSent) ...[
                     const SizedBox(height: 12),
                     PrimaryButton(
@@ -586,6 +593,71 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
                       },
                     ),
                   ],
+                  if (canDelete) ...[
+                    const SizedBox(height: 12),
+                    SecondaryButton(
+                      key: const Key('contract_detail_delete'),
+                      label: 'Excluir contrato',
+                      iconWidget: const AppIcon(
+                        AppIconGlyph.trash,
+                        size: 18,
+                        color: AppColors.error,
+                      ),
+                      onPressed: () async {
+                        final confirmed = await showDialog<bool>(
+                          context: context,
+                          builder: (dialogContext) {
+                            return AlertDialog(
+                              backgroundColor: AppColors.surface,
+                              title: const Text('Excluir contrato'),
+                              content: Text(
+                                'Excluir "${contract.contractNumber}"? '
+                                'Esta ação não pode ser desfeita e removerá '
+                                'o contrato e suas cláusulas.',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.of(dialogContext).pop(false),
+                                  child: const Text('Voltar'),
+                                ),
+                                TextButton(
+                                  key: const Key('contract_delete_confirm'),
+                                  onPressed: () =>
+                                      Navigator.of(dialogContext).pop(true),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppColors.error,
+                                  ),
+                                  child: const Text('Excluir'),
+                                ),
+                              ],
+                            );
+                          },
+                        );
+                        if (confirmed != true) return;
+                        final result = await ref
+                            .read(contractProvider.notifier)
+                            .deleteContract(contract.id);
+                        if (result.isDeleted) {
+                          // Garante que a lista de contratos do orçamento
+                          // (QuoteContractsScreen) reflita a exclusão ao voltar.
+                          ref.invalidate(
+                            quoteContractProvider(contract.quoteId),
+                          );
+                          ContractsFeedbackPresenter.showSnackBar(
+                            ContractsFeedback.contractDeleted,
+                          );
+                          if (context.mounted) context.pop();
+                        } else {
+                          ContractsFeedbackPresenter.showError(
+                            ContractsFeedbackPresenter.contractWriteError(
+                              result,
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -604,45 +676,6 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
       ContractStatus.cancelled => 'Cancelado',
       ContractStatus.expired => 'Expirado',
     };
-  }
-}
-
-class _NoPdfNotice extends StatelessWidget {
-  const _NoPdfNotice();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const Key('contract_detail_no_pdf_notice'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border, width: 1),
-      ),
-      child: Row(
-        children: [
-          const AppIcon(
-            AppIconGlyph.info,
-            size: 18,
-            color: AppColors.mutedWhite,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Este contrato ainda não possui um PDF final. '
-              'O PDF é gerado a partir das cláusulas persistidas no contrato; '
-              'nenhum conteúdo é inventado.',
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.mutedWhite,
-                fontSize: 13,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 
@@ -723,8 +756,8 @@ class _DetailRow extends StatelessWidget {
     final valueColor = highlighted
         ? AppColors.primary
         : isLink
-            ? AppColors.primary
-            : AppColors.white;
+        ? AppColors.primary
+        : AppColors.white;
     final valueText = Text(
       value,
       style: AppTextStyles.bodyLarge.copyWith(

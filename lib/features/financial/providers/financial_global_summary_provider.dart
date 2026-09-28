@@ -11,7 +11,5 @@ final financialGlobalSummaryProvider =
     Provider<AsyncValue<FinancialGlobalSummary>>((ref) {
       final entriesAsync = ref.watch(financialFilteredEntriesProvider);
 
-      return entriesAsync.whenData(
-        FinancialGlobalSummaryCalculator.calculate,
-      );
+      return entriesAsync.whenData(FinancialGlobalSummaryCalculator.calculate);
     });

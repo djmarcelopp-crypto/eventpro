@@ -14,11 +14,7 @@ abstract class EquipmentListFilter {
     ];
   }
 
-  static bool _matches(
-    Equipment item,
-    EquipmentFilters filters,
-    String query,
-  ) {
+  static bool _matches(Equipment item, EquipmentFilters filters, String query) {
     if (filters.categoryId != null && item.categoryId != filters.categoryId) {
       return false;
     }

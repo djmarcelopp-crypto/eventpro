@@ -62,13 +62,15 @@ class _FinancialQuoteSelectorSheetState
     if (query.isEmpty) {
       return widget.quotes;
     }
-    return widget.quotes.where((quote) {
-      final eventName = quote.eventSnapshot.name?.toLowerCase() ?? '';
-      final client = quote.clientSnapshot.displayName.toLowerCase();
-      return quote.number.toLowerCase().contains(query) ||
-          eventName.contains(query) ||
-          client.contains(query);
-    }).toList(growable: false);
+    return widget.quotes
+        .where((quote) {
+          final eventName = quote.eventSnapshot.name?.toLowerCase() ?? '';
+          final client = quote.clientSnapshot.displayName.toLowerCase();
+          return quote.number.toLowerCase().contains(query) ||
+              eventName.contains(query) ||
+              client.contains(query);
+        })
+        .toList(growable: false);
   }
 
   String _subtitle(Quote quote) {

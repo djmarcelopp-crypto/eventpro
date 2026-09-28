@@ -5,8 +5,7 @@ abstract class LotEquipmentItemValidator {
   static const equipmentRequiredError = 'Selecione um equipamento';
   static const equipmentNameEmptyError = 'Informe o nome do equipamento';
   static const plannedQuantityError = 'Informe a quantidade planejada';
-  static const negativeQuantityError =
-      'Quantidades não podem ser negativas';
+  static const negativeQuantityError = 'Quantidades não podem ser negativas';
   static const returnExceedsDepartureError =
       'O retorno não pode exceder a quantidade que saiu';
   static const separatedExceedsPlannedError =

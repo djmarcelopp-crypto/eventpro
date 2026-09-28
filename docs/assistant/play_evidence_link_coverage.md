@@ -10,7 +10,10 @@ continuidade 018.
 > **Não** é módulo do Planner (`PlayModuleId`).
 > Sem HTTP / SDK / IA externa / migrations / writes / safe actions.
 > Catálogo permanece **225**.
-> `schemaVersion` **26**.
+> `schemaVersion` **33** (inclui a coluna `scope` da Agenda, v29; a tabela
+> `invoice_number_sequences` de números monotônicos de faturas, v30; a receita
+> automática do Faturamento → Financeiro, v31; o estorno de fatura paga, v32;
+> e os dados do evento com snapshot no contrato, v33).
 
 ## Fluxo
 

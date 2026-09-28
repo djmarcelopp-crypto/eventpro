@@ -26,14 +26,14 @@ class AssistantActionRequest {
       '${sessionId ?? ''}';
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id,
-        'requestId': requestId,
-        'kind': kind.name,
-        'target': target.toDeterministicMap(),
-        'sessionId': sessionId,
-        'requiredCapabilities': requiredCapabilities.toList()..sort(),
-        'idempotencyKey': idempotencyKey,
-      };
+    'id': id,
+    'requestId': requestId,
+    'kind': kind.name,
+    'target': target.toDeterministicMap(),
+    'sessionId': sessionId,
+    'requiredCapabilities': requiredCapabilities.toList()..sort(),
+    'idempotencyKey': idempotencyKey,
+  };
 }
 
 /// Capability key required by smart-action requests.

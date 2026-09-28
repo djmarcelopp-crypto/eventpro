@@ -41,13 +41,13 @@ class AssistantMemoryPolicy {
   );
 
   Map<String, Object?> toDeterministicMap() => {
-        'defaultTtlMs': defaultTtl?.inMilliseconds,
-        'maxEntriesPerScope': maxEntriesPerScope,
-        'replaceSameKey': replaceSameKey,
-        'archiveOnExpire': archiveOnExpire,
-        'minRetentionMs': minRetention?.inMilliseconds,
-        'priorityFloor': priorityFloor,
-      };
+    'defaultTtlMs': defaultTtl?.inMilliseconds,
+    'maxEntriesPerScope': maxEntriesPerScope,
+    'replaceSameKey': replaceSameKey,
+    'archiveOnExpire': archiveOnExpire,
+    'minRetentionMs': minRetention?.inMilliseconds,
+    'priorityFloor': priorityFloor,
+  };
 }
 
 /// Evaluation outcome for policy checks.
@@ -63,10 +63,10 @@ class AssistantMemoryPolicyDecision {
   final String? reason;
 
   Map<String, Object?> toDeterministicMap() => {
-        'allowed': allowed,
-        'action': action.name,
-        'reason': reason,
-      };
+    'allowed': allowed,
+    'action': action.name,
+    'reason': reason,
+  };
 }
 
 enum AssistantMemoryPolicyAction {
@@ -92,7 +92,8 @@ class AssistantMemoryPolicyEvaluator {
     DateTime? now,
   }) {
     final clock = now ?? DateTime.now().toUtc();
-    final expiresAt = entry.metadata.expiresAt ??
+    final expiresAt =
+        entry.metadata.expiresAt ??
         (policy.defaultTtl == null
             ? null
             : entry.createdAt.add(policy.defaultTtl!));
@@ -160,9 +161,7 @@ class AssistantMemoryPolicyEvaluator {
   }
 
   /// Eviction candidate when scope exceeds [maxEntriesPerScope].
-  AssistantMemoryPolicyDecision evaluateCapacity({
-    required int currentCount,
-  }) {
+  AssistantMemoryPolicyDecision evaluateCapacity({required int currentCount}) {
     if (currentCount < policy.maxEntriesPerScope) {
       return const AssistantMemoryPolicyDecision(
         allowed: true,

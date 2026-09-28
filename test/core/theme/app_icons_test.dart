@@ -5,8 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('AppIcon', () {
-    testWidgets('renders every glyph at 24 without exceptions',
-        (tester) async {
+    testWidgets('renders every glyph at 24 without exceptions', (tester) async {
       for (final glyph in AppIconGlyph.values) {
         await tester.pumpWidget(
           MaterialApp(
@@ -25,8 +24,7 @@ void main() {
       }
     });
 
-    testWidgets('scales across small, regular and large sizes',
-        (tester) async {
+    testWidgets('scales across small, regular and large sizes', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -71,10 +69,7 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
-            body: AppIcon(
-              AppIconGlyph.library,
-              color: AppColors.primary,
-            ),
+            body: AppIcon(AppIconGlyph.library, color: AppColors.primary),
           ),
         ),
       );

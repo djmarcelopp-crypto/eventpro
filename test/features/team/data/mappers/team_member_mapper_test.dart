@@ -21,7 +21,9 @@ void main() {
       tempDir = await Directory.systemTemp.createTemp('team_member_mapper_');
       dbFile = File('${tempDir.path}/eventpro.sqlite');
       database = AppDatabase.forTesting(dbFile);
-      await database.into(database.teamRoles).insert(
+      await database
+          .into(database.teamRoles)
+          .insert(
             TeamRoleMapper.toInsertCompanion(
               TeamRole(
                 id: 'role-1',
@@ -44,54 +46,56 @@ void main() {
       await database
           .into(database.teamMembers)
           .insert(TeamMemberMapper.toInsertCompanion(member));
-      final row = await (database.select(database.teamMembers)
-            ..where((tbl) => tbl.id.equals(member.id)))
-          .getSingle();
+      final row = await (database.select(
+        database.teamMembers,
+      )..where((tbl) => tbl.id.equals(member.id))).getSingle();
       return TeamMemberMapper.toDomain(row);
     }
 
-    test('round-trips fields, status name and empty observations as null',
-        () async {
-      final original = TeamMember(
-        id: 'member-1',
-        name: 'Ana',
-        phone: '11999999999',
-        email: 'ana@example.com',
-        roleId: 'role-1',
-        observations: 'Nota',
-        dailyRate: 25_000,
-        status: TeamMemberStatus.unavailable,
-        createdAt: createdAt,
-        updatedAt: updatedAt,
-      );
+    test(
+      'round-trips fields, status name and empty observations as null',
+      () async {
+        final original = TeamMember(
+          id: 'member-1',
+          name: 'Ana',
+          phone: '11999999999',
+          email: 'ana@example.com',
+          roleId: 'role-1',
+          observations: 'Nota',
+          dailyRate: 25_000,
+          status: TeamMemberStatus.unavailable,
+          createdAt: createdAt,
+          updatedAt: updatedAt,
+        );
 
-      final companion = TeamMemberMapper.toInsertCompanion(original);
-      expect(companion.status.value, 'unavailable');
-      expect(companion.observations.value, 'Nota');
+        final companion = TeamMemberMapper.toInsertCompanion(original);
+        expect(companion.status.value, 'unavailable');
+        expect(companion.observations.value, 'Nota');
 
-      final restored = await persistAndReload(original);
-      expect(restored, original);
+        final restored = await persistAndReload(original);
+        expect(restored, original);
 
-      await database.teamMembersDao.deleteById('member-1');
+        await database.teamMembersDao.deleteById('member-1');
 
-      final emptyObs = TeamMember(
-        id: 'member-2',
-        name: 'Bruno',
-        phone: '11888888888',
-        roleId: 'role-1',
-        observations: '',
-        dailyRate: 0,
-        status: TeamMemberStatus.active,
-        createdAt: createdAt,
-        updatedAt: updatedAt,
-      );
-      final emptyCompanion = TeamMemberMapper.toInsertCompanion(emptyObs);
-      expect(emptyCompanion.observations.value, isNull);
+        final emptyObs = TeamMember(
+          id: 'member-2',
+          name: 'Bruno',
+          phone: '11888888888',
+          roleId: 'role-1',
+          observations: '',
+          dailyRate: 0,
+          status: TeamMemberStatus.active,
+          createdAt: createdAt,
+          updatedAt: updatedAt,
+        );
+        final emptyCompanion = TeamMemberMapper.toInsertCompanion(emptyObs);
+        expect(emptyCompanion.observations.value, isNull);
 
-      final restoredEmpty = await persistAndReload(emptyObs);
-      expect(restoredEmpty.observations, '');
-      expect(restoredEmpty.email, isNull);
-    });
+        final restoredEmpty = await persistAndReload(emptyObs);
+        expect(restoredEmpty.observations, '');
+        expect(restoredEmpty.email, isNull);
+      },
+    );
 
     test('round-trips photo, payment and professional rating', () async {
       final original = TeamMember(

@@ -18,11 +18,7 @@ Future<void> _tapCatalogSave(WidgetTester tester) async {
     of: saveButton,
     matching: find.byType(Scrollable),
   );
-  await tester.scrollUntilVisible(
-    saveButton,
-    800,
-    scrollable: formScrollable,
-  );
+  await tester.scrollUntilVisible(saveButton, 800, scrollable: formScrollable);
   await tester.pumpAndSettle();
   await tester.ensureVisible(saveButton);
   await tester.tap(saveButton);
@@ -33,10 +29,7 @@ Future<void> _selectPackageType(WidgetTester tester) async {
   final segmented = find.byKey(const Key('catalog_type_segmented'));
   if (segmented.evaluate().isNotEmpty) {
     await tester.tap(
-      find.descendant(
-        of: segmented,
-        matching: find.text('Pacote'),
-      ),
+      find.descendant(of: segmented, matching: find.text('Pacote')),
     );
     await tester.pumpAndSettle();
     return;
@@ -52,7 +45,9 @@ Future<void> _addComponentFromSheet(
   WidgetTester tester,
   String itemName,
 ) async {
-  await tester.tap(find.byKey(const Key('catalog_package_add_component_button')));
+  await tester.tap(
+    find.byKey(const Key('catalog_package_add_component_button')),
+  );
   await tester.pumpAndSettle();
 
   await tester.tap(find.text(itemName).last);
@@ -68,7 +63,9 @@ Future<void> _addComponentsFromSheet(
   WidgetTester tester,
   List<String> itemNames,
 ) async {
-  await tester.tap(find.byKey(const Key('catalog_package_add_component_button')));
+  await tester.tap(
+    find.byKey(const Key('catalog_package_add_component_button')),
+  );
   await tester.pumpAndSettle();
 
   for (final name in itemNames) {
@@ -171,9 +168,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(
-          home: NewCatalogItemScreen(itemId: editItemId),
-        ),
+        child: MaterialApp(home: NewCatalogItemScreen(itemId: editItemId)),
       ),
     );
     await tester.pumpAndSettle();
@@ -191,7 +186,10 @@ void main() {
 
       await _selectPackageType(tester);
 
-      expect(find.byKey(const Key('catalog_package_unit_field')), findsOneWidget);
+      expect(
+        find.byKey(const Key('catalog_package_unit_field')),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('catalog_unit_field')), findsNothing);
 
       await tester.enterText(
@@ -215,10 +213,7 @@ void main() {
     });
 
     testWidgets('bloqueia pacote sem componente', (tester) async {
-      await pumpPackageForm(
-        tester,
-        seedItems: [equipment()],
-      );
+      await pumpPackageForm(tester, seedItems: [equipment()]);
 
       await _selectPackageType(tester);
       await tester.enterText(
@@ -244,10 +239,7 @@ void main() {
         components: [component(id: 'eq-1')],
       );
 
-      await pumpPackageForm(
-        tester,
-        seedItems: [equipment(), nested],
-      );
+      await pumpPackageForm(tester, seedItems: [equipment(), nested]);
 
       await _selectPackageType(tester);
       await tester.enterText(
@@ -259,7 +251,9 @@ void main() {
         '5000',
       );
 
-      await tester.tap(find.byKey(const Key('catalog_package_add_component_button')));
+      await tester.tap(
+        find.byKey(const Key('catalog_package_add_component_button')),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Pacote Festa'), findsNothing);
@@ -271,27 +265,32 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('catalog_package_add_component_button')));
+      await tester.tap(
+        find.byKey(const Key('catalog_package_add_component_button')),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Caixa de som'), findsWidgets);
-      final duplicateOption = find.byKey(const Key('catalog_package_option_eq-1'));
+      final duplicateOption = find.byKey(
+        const Key('catalog_package_option_eq-1'),
+      );
       expect(duplicateOption, findsNothing);
     });
 
     testWidgets('componente inativo não aparece para nova inclusão', (
       tester,
     ) async {
-      await pumpPackageForm(
-        tester,
-        seedItems: [equipment(active: false)],
-      );
+      await pumpPackageForm(tester, seedItems: [equipment(active: false)]);
 
       await _selectPackageType(tester);
-      await tester.tap(find.byKey(const Key('catalog_package_add_component_button')));
+      await tester.tap(
+        find.byKey(const Key('catalog_package_add_component_button')),
+      );
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Nenhum equipamento ou serviço ativo disponível para incluir.'),
+        find.text(
+          'Nenhum equipamento ou serviço ativo disponível para incluir.',
+        ),
         findsOneWidget,
       );
     });
@@ -311,9 +310,7 @@ void main() {
       );
 
       expect(
-        find.byKey(
-          const Key('catalog_package_component_inactive_eq-1'),
-        ),
+        find.byKey(const Key('catalog_package_component_inactive_eq-1')),
         findsOneWidget,
       );
       expect(
@@ -325,20 +322,12 @@ void main() {
     });
 
     testWidgets('componente ausente bloqueia save', (tester) async {
-      final pkg = packageItem(
-        components: [component(id: 'missing-eq')],
-      );
+      final pkg = packageItem(components: [component(id: 'missing-eq')]);
 
-      await pumpPackageForm(
-        tester,
-        seedItems: [pkg],
-        editItemId: pkg.id,
-      );
+      await pumpPackageForm(tester, seedItems: [pkg], editItemId: pkg.id);
 
       expect(
-        find.byKey(
-          const Key('catalog_package_component_missing_missing-eq'),
-        ),
+        find.byKey(const Key('catalog_package_component_missing_missing-eq')),
         findsOneWidget,
       );
       expect(
@@ -355,10 +344,7 @@ void main() {
     });
 
     testWidgets('quantidade inválida bloqueia save', (tester) async {
-      await pumpPackageForm(
-        tester,
-        seedItems: [equipment()],
-      );
+      await pumpPackageForm(tester, seedItems: [equipment()]);
 
       await _selectPackageType(tester);
       await tester.enterText(
@@ -382,10 +368,7 @@ void main() {
     });
 
     testWidgets('permite remover componente antes de salvar', (tester) async {
-      await pumpPackageForm(
-        tester,
-        seedItems: [equipment(), service()],
-      );
+      await pumpPackageForm(tester, seedItems: [equipment(), service()]);
 
       await _selectPackageType(tester);
       await _addComponentFromSheet(tester, 'Caixa de som');
@@ -408,10 +391,7 @@ void main() {
     testWidgets('pede confirmação ao trocar tipo com componentes', (
       tester,
     ) async {
-      await pumpPackageForm(
-        tester,
-        seedItems: [equipment()],
-      );
+      await pumpPackageForm(tester, seedItems: [equipment()]);
 
       await _selectPackageType(tester);
       await _addComponentFromSheet(tester, 'Caixa de som');
@@ -452,27 +432,25 @@ void main() {
       expect(find.byKey(const Key('catalog_type_segmented')), findsNothing);
       expect(find.byKey(const Key('catalog_type_dropdown')), findsNothing);
       expect(find.byKey(const Key('catalog_category_field')), findsNothing);
-      expect(find.byKey(const Key('catalog_package_unit_field')), findsOneWidget);
+      expect(
+        find.byKey(const Key('catalog_package_unit_field')),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('catalog_unit_field')), findsNothing);
     });
 
-    testWidgets('edição de equipamento não permite virar pacote', (tester) async {
+    testWidgets('edição de equipamento não permite virar pacote', (
+      tester,
+    ) async {
       final eq = equipment(id: 'eq-edit');
-      await pumpPackageForm(
-        tester,
-        seedItems: [eq],
-        editItemId: eq.id,
-      );
+      await pumpPackageForm(tester, seedItems: [eq], editItemId: eq.id);
 
       expect(find.byKey(const Key('catalog_unit_field')), findsOneWidget);
       expect(find.byKey(const Key('catalog_package_unit_field')), findsNothing);
 
       final segmented = find.byKey(const Key('catalog_type_segmented'));
       await tester.tap(
-        find.descendant(
-          of: segmented,
-          matching: find.text('Pacote'),
-        ),
+        find.descendant(of: segmented, matching: find.text('Pacote')),
       );
       await tester.pumpAndSettle();
 
@@ -509,15 +487,13 @@ void main() {
         routes: [
           GoRoute(
             path: '/',
-            builder: (context, state) => const Scaffold(
-              body: Text('Lista do catálogo'),
-            ),
+            builder: (context, state) =>
+                const Scaffold(body: Text('Lista do catálogo')),
           ),
           GoRoute(
             path: '/edit',
-            builder: (context, state) => const NewCatalogItemScreen(
-              itemId: 'pkg-edit',
-            ),
+            builder: (context, state) =>
+                const NewCatalogItemScreen(itemId: 'pkg-edit'),
           ),
         ],
       );
@@ -525,9 +501,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MaterialApp.router(
-            routerConfig: router,
-          ),
+          child: MaterialApp.router(routerConfig: router),
         ),
       );
       await tester.pumpAndSettle();
@@ -567,7 +541,9 @@ void main() {
         '8900',
       );
 
-      await tester.tap(find.byKey(const Key('catalog_package_add_component_button')));
+      await tester.tap(
+        find.byKey(const Key('catalog_package_add_component_button')),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Caixa de som').last);
@@ -599,10 +575,7 @@ void main() {
     });
 
     testWidgets('pacote não exibe campo de categoria', (tester) async {
-      await pumpPackageForm(
-        tester,
-        seedItems: [equipment()],
-      );
+      await pumpPackageForm(tester, seedItems: [equipment()]);
 
       await _selectPackageType(tester);
 
@@ -660,7 +633,9 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('não estoura em desktop com seletor segmentado', (tester) async {
+    testWidgets('não estoura em desktop com seletor segmentado', (
+      tester,
+    ) async {
       await pumpPackageForm(
         tester,
         viewport: const Size(1280, 900),

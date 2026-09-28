@@ -1,7 +1,12 @@
 import 'financial_category.dart';
 
 /// Outcome of `FinancialCategoryService.create`/`update`.
-enum FinancialCategoryWriteStatus { success, validationFailed, notFound, failure }
+enum FinancialCategoryWriteStatus {
+  success,
+  validationFailed,
+  notFound,
+  failure,
+}
 
 /// Result of a write operation (create/update) on a [FinancialCategory].
 /// Exactly one of [category] or [errors] is meaningful, depending on

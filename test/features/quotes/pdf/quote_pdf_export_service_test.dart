@@ -146,7 +146,14 @@ void main() {
       addTearDown(() => tempDir.deleteSync(recursive: true));
 
       final path = '${tempDir.path}/desktop.pdf';
-      final bytes = Uint8List.fromList(const [0x25, 0x50, 0x44, 0x46, 0x2D, 0x31]);
+      final bytes = Uint8List.fromList(const [
+        0x25,
+        0x50,
+        0x44,
+        0x46,
+        0x2D,
+        0x31,
+      ]);
 
       final success = await writer.writeBytes(path: path, bytes: bytes);
 

@@ -11,25 +11,25 @@ final quoteCompanyLogoMemoryCacheProvider = Provider<AppImageMemoryCache>(
   (ref) => AppImageMemoryCache(),
 );
 
-final quoteCompanyLogoCopyServiceProvider = Provider<AppImageCopyService>(
-  (ref) {
-    return LocalAppImageCopyService(
-      cache: ref.watch(quoteCompanyLogoMemoryCacheProvider),
-      sourcePrefixToDirectoryName: {
-        LocalCompanyLogoStorageService.committedPrefix: 'settings_logo',
-      },
-      targetPrefixToDirectoryName: {
-        LocalQuoteCompanyLogoStorageService.committedPrefix:
-            LocalQuoteCompanyLogoStorageService.committedDirectoryName,
-      },
-    );
-  },
-);
+final quoteCompanyLogoCopyServiceProvider = Provider<AppImageCopyService>((
+  ref,
+) {
+  return LocalAppImageCopyService(
+    cache: ref.watch(quoteCompanyLogoMemoryCacheProvider),
+    sourcePrefixToDirectoryName: {
+      LocalCompanyLogoStorageService.committedPrefix: 'settings_logo',
+    },
+    targetPrefixToDirectoryName: {
+      LocalQuoteCompanyLogoStorageService.committedPrefix:
+          LocalQuoteCompanyLogoStorageService.committedDirectoryName,
+    },
+  );
+});
 
 final quoteCompanyLogoStorageProvider =
     Provider<QuoteCompanyLogoStorageService>((ref) {
-  return LocalQuoteCompanyLogoStorageService(
-    cache: ref.watch(quoteCompanyLogoMemoryCacheProvider),
-    copyService: ref.watch(quoteCompanyLogoCopyServiceProvider),
-  );
-});
+      return LocalQuoteCompanyLogoStorageService(
+        cache: ref.watch(quoteCompanyLogoMemoryCacheProvider),
+        copyService: ref.watch(quoteCompanyLogoCopyServiceProvider),
+      );
+    });

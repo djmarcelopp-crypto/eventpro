@@ -222,7 +222,10 @@ void main() {
         DateTime.utc(2026, 7, 19, 12, 0, 0, 40),
       ];
       var i = 0;
-      final timer = AssistantWriteTimer(clock: () => times[i++], startedAt: times[0]);
+      final timer = AssistantWriteTimer(
+        clock: () => times[i++],
+        startedAt: times[0],
+      );
       expect(timer.elapsedMs(finishedAt: times[1]), 40);
       expect(
         AssistantWriteTimer(

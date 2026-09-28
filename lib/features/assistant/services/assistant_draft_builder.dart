@@ -79,20 +79,15 @@ abstract class AssistantDraftBuilder {
     required List<AssistantEntity> entities,
   }) {
     List<String> ofType(AssistantEntityType type) => [
-          for (final entity in entities)
-            if (entity.type == type) entity.normalizedValue ?? entity.rawValue,
-        ];
+      for (final entity in entities)
+        if (entity.type == type) entity.normalizedValue ?? entity.rawValue,
+    ];
 
     final equipment = ofType(AssistantEntityType.equipment);
     final services = ofType(AssistantEntityType.service);
     final team = ofType(AssistantEntityType.teamRequirement);
     final logistics = ofType(AssistantEntityType.vehicleRequirement);
-    final filled = [
-      ...equipment,
-      ...services,
-      ...team,
-      ...logistics,
-    ];
+    final filled = [...equipment, ...services, ...team, ...logistics];
 
     return AssistantQuoteDraft(
       equipmentKeywords: equipment,

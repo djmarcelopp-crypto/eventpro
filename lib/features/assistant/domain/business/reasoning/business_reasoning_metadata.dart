@@ -15,10 +15,10 @@ class BusinessReasoningMetadata {
   final List<String> tags;
 
   Map<String, Object?> toDeterministicMap() => {
-        'correlationId': correlationId,
-        'sessionId': sessionId,
-        'engineVersion': engineVersion,
-        'evaluatedAt': evaluatedAt?.toUtc().toIso8601String(),
-        'tags': tags,
-      };
+    'correlationId': correlationId,
+    'sessionId': sessionId,
+    'engineVersion': engineVersion,
+    'evaluatedAt': evaluatedAt?.toUtc().toIso8601String(),
+    'tags': tags,
+  };
 }

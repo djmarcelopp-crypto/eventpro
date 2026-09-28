@@ -25,113 +25,111 @@ class LocalAssistantBusinessCommandRegistry
     return LocalAssistantBusinessCommandRegistry({
       AssistantBusinessCommandIds.findClient.value:
           const AssistantBusinessCommand(
-        id: AssistantBusinessCommandIds.findClient,
-        version: AssistantBusinessCommandVersion.v1,
-        category: AssistantBusinessCommandCategory.lookup,
-        metadata: AssistantBusinessCommandMetadata(
-          label: 'Comando: buscar cliente',
-          description: 'Ordem declarativa FIND_CLIENT.',
-          operationCode: AssistantBusinessOperationCodes.findClient,
-          tags: ['client', 'lookup', 'command'],
-        ),
-        parameters: [
-          AssistantBusinessCommandParameter(
-            key: 'query',
-            required: false,
-            description: 'Texto de busca do cliente',
+            id: AssistantBusinessCommandIds.findClient,
+            version: AssistantBusinessCommandVersion.v1,
+            category: AssistantBusinessCommandCategory.lookup,
+            metadata: AssistantBusinessCommandMetadata(
+              label: 'Comando: buscar cliente',
+              description: 'Ordem declarativa FIND_CLIENT.',
+              operationCode: AssistantBusinessOperationCodes.findClient,
+              tags: ['client', 'lookup', 'command'],
+            ),
+            parameters: [
+              AssistantBusinessCommandParameter(
+                key: 'query',
+                required: false,
+                description: 'Texto de busca do cliente',
+              ),
+            ],
+            results: [
+              AssistantBusinessCommandResult(
+                key: AssistantWorkflowBusinessKeys.clientReference,
+                description: 'Referência opaca do cliente',
+              ),
+            ],
           ),
-        ],
-        results: [
-          AssistantBusinessCommandResult(
-            key: AssistantWorkflowBusinessKeys.clientReference,
-            description: 'Referência opaca do cliente',
-          ),
-        ],
-      ),
       AssistantBusinessCommandIds.createQuote.value:
           const AssistantBusinessCommand(
-        id: AssistantBusinessCommandIds.createQuote,
-        version: AssistantBusinessCommandVersion.v1,
-        category: AssistantBusinessCommandCategory.create,
-        metadata: AssistantBusinessCommandMetadata(
-          label: 'Comando: criar orçamento',
-          operationCode: AssistantBusinessOperationCodes.createQuote,
-          tags: ['quote', 'create', 'command'],
-        ),
-        results: [
-          AssistantBusinessCommandResult(
-            key: AssistantWorkflowBusinessKeys.quoteReference,
+            id: AssistantBusinessCommandIds.createQuote,
+            version: AssistantBusinessCommandVersion.v1,
+            category: AssistantBusinessCommandCategory.create,
+            metadata: AssistantBusinessCommandMetadata(
+              label: 'Comando: criar orçamento',
+              operationCode: AssistantBusinessOperationCodes.createQuote,
+              tags: ['quote', 'create', 'command'],
+            ),
+            results: [
+              AssistantBusinessCommandResult(
+                key: AssistantWorkflowBusinessKeys.quoteReference,
+              ),
+            ],
           ),
-        ],
-      ),
       AssistantBusinessCommandIds.findEvent.value:
           const AssistantBusinessCommand(
-        id: AssistantBusinessCommandIds.findEvent,
-        version: AssistantBusinessCommandVersion.v1,
-        category: AssistantBusinessCommandCategory.lookup,
-        metadata: AssistantBusinessCommandMetadata(
-          label: 'Comando: buscar evento',
-          operationCode: AssistantBusinessOperationCodes.findEvent,
-          tags: ['event', 'lookup', 'command'],
-        ),
-        parameters: [
-          AssistantBusinessCommandParameter(key: 'query', required: false),
-        ],
-        results: [
-          AssistantBusinessCommandResult(
-            key: AssistantWorkflowBusinessKeys.eventReference,
+            id: AssistantBusinessCommandIds.findEvent,
+            version: AssistantBusinessCommandVersion.v1,
+            category: AssistantBusinessCommandCategory.lookup,
+            metadata: AssistantBusinessCommandMetadata(
+              label: 'Comando: buscar evento',
+              operationCode: AssistantBusinessOperationCodes.findEvent,
+              tags: ['event', 'lookup', 'command'],
+            ),
+            parameters: [
+              AssistantBusinessCommandParameter(key: 'query', required: false),
+            ],
+            results: [
+              AssistantBusinessCommandResult(
+                key: AssistantWorkflowBusinessKeys.eventReference,
+              ),
+            ],
           ),
-        ],
-      ),
       AssistantBusinessCommandIds.openEvent.value:
           const AssistantBusinessCommand(
-        id: AssistantBusinessCommandIds.openEvent,
-        version: AssistantBusinessCommandVersion.v1,
-        category: AssistantBusinessCommandCategory.open,
-        metadata: AssistantBusinessCommandMetadata(
-          label: 'Comando: abrir evento',
-          operationCode: AssistantBusinessOperationCodes.openEvent,
-          tags: ['event', 'open', 'command'],
-        ),
-        results: [
-          AssistantBusinessCommandResult(key: 'opened'),
-        ],
-      ),
+            id: AssistantBusinessCommandIds.openEvent,
+            version: AssistantBusinessCommandVersion.v1,
+            category: AssistantBusinessCommandCategory.open,
+            metadata: AssistantBusinessCommandMetadata(
+              label: 'Comando: abrir evento',
+              operationCode: AssistantBusinessOperationCodes.openEvent,
+              tags: ['event', 'open', 'command'],
+            ),
+            results: [AssistantBusinessCommandResult(key: 'opened')],
+          ),
       AssistantBusinessCommandIds.findQuote.value:
           const AssistantBusinessCommand(
-        id: AssistantBusinessCommandIds.findQuote,
-        version: AssistantBusinessCommandVersion.v1,
-        category: AssistantBusinessCommandCategory.lookup,
-        metadata: AssistantBusinessCommandMetadata(
-          label: 'Comando: buscar orçamento',
-          operationCode: AssistantBusinessOperationCodes.findQuote,
-          tags: ['quote', 'lookup', 'command'],
-        ),
-        parameters: [
-          AssistantBusinessCommandParameter(key: 'query', required: false),
-        ],
-        results: [
-          AssistantBusinessCommandResult(
-            key: AssistantWorkflowBusinessKeys.quoteReference,
+            id: AssistantBusinessCommandIds.findQuote,
+            version: AssistantBusinessCommandVersion.v1,
+            category: AssistantBusinessCommandCategory.lookup,
+            metadata: AssistantBusinessCommandMetadata(
+              label: 'Comando: buscar orçamento',
+              operationCode: AssistantBusinessOperationCodes.findQuote,
+              tags: ['quote', 'lookup', 'command'],
+            ),
+            parameters: [
+              AssistantBusinessCommandParameter(key: 'query', required: false),
+            ],
+            results: [
+              AssistantBusinessCommandResult(
+                key: AssistantWorkflowBusinessKeys.quoteReference,
+              ),
+            ],
           ),
-        ],
-      ),
       AssistantBusinessCommandIds.findContract.value:
           const AssistantBusinessCommand(
-        id: AssistantBusinessCommandIds.findContract,
-        version: AssistantBusinessCommandVersion.v1,
-        category: AssistantBusinessCommandCategory.lookup,
-        metadata: AssistantBusinessCommandMetadata(
-          label: 'Comando: buscar contrato',
-          operationCode: AssistantBusinessOperationCodes.findContract,
-          tags: ['contract', 'lookup', 'command'],
-        ),
-        results: [
-          AssistantBusinessCommandResult(
-            key: AssistantWorkflowBusinessKeys.contractReference,
+            id: AssistantBusinessCommandIds.findContract,
+            version: AssistantBusinessCommandVersion.v1,
+            category: AssistantBusinessCommandCategory.lookup,
+            metadata: AssistantBusinessCommandMetadata(
+              label: 'Comando: buscar contrato',
+              operationCode: AssistantBusinessOperationCodes.findContract,
+              tags: ['contract', 'lookup', 'command'],
+            ),
+            results: [
+              AssistantBusinessCommandResult(
+                key: AssistantWorkflowBusinessKeys.contractReference,
+              ),
+            ],
           ),
-        ],
-      ),
     });
   }
 
@@ -159,8 +157,7 @@ class LocalAssistantBusinessCommandRegistry
   @override
   Iterable<AssistantBusinessCommand> findByCategory(
     AssistantBusinessCommandCategory category,
-  ) =>
-      _byId.values.where((c) => c.category == category);
+  ) => _byId.values.where((c) => c.category == category);
 
   @override
   bool contains(AssistantBusinessCommandId id) => _byId.containsKey(id.value);

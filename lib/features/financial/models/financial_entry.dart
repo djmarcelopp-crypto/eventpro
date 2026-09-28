@@ -23,6 +23,7 @@ class FinancialEntry {
     this.notes,
     this.quoteId,
     this.invoiceId,
+    this.reversesEntryId,
   });
 
   final String id;
@@ -57,12 +58,24 @@ class FinancialEntry {
   /// `invoiceId` gives 1:1 invoice ↔ entry traceability (1 paid invoice = 1
   /// automatic revenue).
   final String? invoiceId;
+
+  /// Optional link to the original automatic revenue entry that this entry
+  /// reverses (invoice estorno). The original entry is never deleted nor
+  /// altered — the reversal is a compensatory `expense` entry pointing back
+  /// to it via this field, so the full audit trail (original revenue → its
+  /// estorno) survives. `null` means this is not a reversal entry. The
+  /// reversed invoice is reached transitively: this entry does NOT reuse
+  /// [invoiceId] (the 1:1 automatic-revenue unique index would be violated).
+  final String? reversesEntryId;
   final DateTime createdAt;
   final DateTime updatedAt;
 
   bool get isIncome => kind == FinancialFlowKind.income;
   bool get isExpense => kind == FinancialFlowKind.expense;
   bool get isPaid => status == FinancialEntryStatus.paid;
+
+  /// True when this entry is the compensatory reversal of another entry.
+  bool get isReversal => reversesEntryId != null;
 
   FinancialEntry copyWith({
     String? id,
@@ -76,12 +89,14 @@ class FinancialEntry {
     String? notes,
     String? quoteId,
     String? invoiceId,
+    String? reversesEntryId,
     DateTime? createdAt,
     DateTime? updatedAt,
     bool clearPaidAt = false,
     bool clearNotes = false,
     bool clearQuoteId = false,
     bool clearInvoiceId = false,
+    bool clearReversesEntryId = false,
   }) {
     return FinancialEntry(
       id: id ?? this.id,
@@ -95,6 +110,9 @@ class FinancialEntry {
       notes: clearNotes ? null : (notes ?? this.notes),
       quoteId: clearQuoteId ? null : (quoteId ?? this.quoteId),
       invoiceId: clearInvoiceId ? null : (invoiceId ?? this.invoiceId),
+      reversesEntryId: clearReversesEntryId
+          ? null
+          : (reversesEntryId ?? this.reversesEntryId),
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

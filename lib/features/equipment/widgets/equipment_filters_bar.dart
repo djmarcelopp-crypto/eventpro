@@ -172,10 +172,7 @@ class _EquipmentFiltersBarState extends State<EquipmentFiltersBar> {
                   const SizedBox(height: 12),
                   statusField,
                   const SizedBox(height: 12),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: sortSelector,
-                  ),
+                  Align(alignment: Alignment.centerLeft, child: sortSelector),
                 ],
               );
             },

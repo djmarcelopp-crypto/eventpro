@@ -66,7 +66,9 @@ class LocalAssistantVoiceRouter implements AssistantVoiceRouter {
     if (criteria.audioType != null &&
         registration.supportedAudioTypes.isNotEmpty &&
         !registration.supportedAudioTypes.contains(criteria.audioType) &&
-        !registration.supportedAudioTypes.contains(AssistantAudioType.unknown)) {
+        !registration.supportedAudioTypes.contains(
+          AssistantAudioType.unknown,
+        )) {
       return false;
     }
 
@@ -74,8 +76,9 @@ class LocalAssistantVoiceRouter implements AssistantVoiceRouter {
     if (mime != null &&
         mime.isNotEmpty &&
         registration.supportedMimePrefixes.isNotEmpty) {
-      final ok = registration.supportedMimePrefixes
-          .any((p) => mime.startsWith(p.toLowerCase()));
+      final ok = registration.supportedMimePrefixes.any(
+        (p) => mime.startsWith(p.toLowerCase()),
+      );
       if (!ok) return false;
     }
 

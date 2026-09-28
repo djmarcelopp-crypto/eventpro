@@ -25,13 +25,13 @@ class AssistantTransactionExecutionRequest {
   final AssistantWriteIdempotencyKey idempotencyKey;
 
   Map<String, Object?> toDeterministicMap() => {
-        'id': id,
-        'requestId': requestId,
-        'sessionId': sessionId,
-        'token': token.value,
-        'operationKind': operationKind.name,
-        'attributes': attributes,
-        'planFingerprint': planFingerprint,
-        'idempotencyKey': idempotencyKey.value,
-      };
+    'id': id,
+    'requestId': requestId,
+    'sessionId': sessionId,
+    'token': token.value,
+    'operationKind': operationKind.name,
+    'attributes': attributes,
+    'planFingerprint': planFingerprint,
+    'idempotencyKey': idempotencyKey.value,
+  };
 }

@@ -21,11 +21,11 @@ class AssistantInputProcessingResult {
   final String? message;
 
   Map<String, Object?> toDeterministicMap() => {
-        'inputId': inputId,
-        'correlationId': correlationId,
-        'status': status.name,
-        'processorId': processorId?.value,
-        'content': content?.toDeterministicMap(),
-        'message': message,
-      };
+    'inputId': inputId,
+    'correlationId': correlationId,
+    'status': status.name,
+    'processorId': processorId?.value,
+    'content': content?.toDeterministicMap(),
+    'message': message,
+  };
 }

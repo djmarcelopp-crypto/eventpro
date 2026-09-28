@@ -17,13 +17,11 @@ import 'widgets/catalog_section_header.dart';
 
 /// Default hero image shown on package details without a photo, extracted from
 /// the approved visual reference (02_CATALOGO_PACOTES).
-const String kCatalogPackageHeroAsset = 'assets/images/catalog_hero_reference.png';
+const String kCatalogPackageHeroAsset =
+    'assets/images/catalog_hero_reference.png';
 
 class CatalogItemDetailScreen extends ConsumerStatefulWidget {
-  const CatalogItemDetailScreen({
-    super.key,
-    required this.itemId,
-  });
+  const CatalogItemDetailScreen({super.key, required this.itemId});
 
   final String itemId;
 
@@ -107,7 +105,7 @@ class _CatalogItemDetailScreenState
             padding: const EdgeInsets.only(right: 24),
             child: Center(
               child: Text(
-                'EVENTPRO',
+                'OPPERAI',
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.primary,
                   fontSize: 13,
@@ -120,10 +118,7 @@ class _CatalogItemDetailScreenState
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(
-            height: 1,
-            color: AppColors.border,
-          ),
+          child: Container(height: 1, color: AppColors.border),
         ),
       ),
       body: LayoutBuilder(
@@ -169,15 +164,14 @@ class _CatalogItemDetailScreenState
                     const SizedBox(height: 36),
                     LayoutBuilder(
                       builder: (context, inner) {
-                        final summary = _ItemSummaryColumn(
-                          item: resolvedItem,
-                        );
+                        final summary = _ItemSummaryColumn(item: resolvedItem);
                         final facts = _ItemFactsColumn(
                           item: resolvedItem,
                           hasDescription: hasDescription,
                           description: description,
-                          onEdit: () =>
-                              context.push(AppRoutes.catalogEdit(widget.itemId)),
+                          onEdit: () => context.push(
+                            AppRoutes.catalogEdit(widget.itemId),
+                          ),
                         );
 
                         if (inner.maxWidth >= 720) {
@@ -278,10 +272,7 @@ class _ItemSummaryColumn extends StatelessWidget {
           style: AppTextStyles.bodyMedium,
         ),
         const SizedBox(height: 8),
-        Text(
-          'Unidade: ${item.unit}',
-          style: AppTextStyles.bodyMedium,
-        ),
+        Text('Unidade: ${item.unit}', style: AppTextStyles.bodyMedium),
       ],
     );
   }
@@ -312,10 +303,7 @@ class _ItemFactsColumn extends StatelessWidget {
         if (hasDescription) ...[
           const CatalogSectionHeader(title: 'Descrição'),
           const SizedBox(height: 12),
-          Text(
-            description!,
-            style: AppTextStyles.bodyMedium,
-          ),
+          Text(description!, style: AppTextStyles.bodyMedium),
           const SizedBox(height: 28),
         ],
         CatalogSectionHeader(

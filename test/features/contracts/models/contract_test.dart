@@ -71,7 +71,10 @@ void main() {
 
     test('status helpers reflect ContractStatus', () {
       expect(buildContract(status: ContractStatus.signed).isSigned, isTrue);
-      expect(buildContract(status: ContractStatus.cancelled).isCancelled, isTrue);
+      expect(
+        buildContract(status: ContractStatus.cancelled).isCancelled,
+        isTrue,
+      );
       expect(buildContract(status: ContractStatus.expired).isExpired, isTrue);
     });
   });

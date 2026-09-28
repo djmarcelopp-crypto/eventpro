@@ -129,10 +129,10 @@ class TeamMemberDetailScreen extends ConsumerWidget {
   }
 
   Color _statusColor(TeamMemberStatus status) => switch (status) {
-        TeamMemberStatus.active => AppColors.success,
-        TeamMemberStatus.unavailable => AppColors.warning,
-        TeamMemberStatus.inactive => AppColors.white.withValues(alpha: 0.5),
-      };
+    TeamMemberStatus.active => AppColors.success,
+    TeamMemberStatus.unavailable => AppColors.warning,
+    TeamMemberStatus.inactive => AppColors.white.withValues(alpha: 0.5),
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -160,12 +160,14 @@ class TeamMemberDetailScreen extends ConsumerWidget {
       ),
       body: membersAsync.when(
         data: (members) {
-          final member =
-              members.where((item) => item.id == memberId).firstOrNull;
+          final member = members
+              .where((item) => item.id == memberId)
+              .firstOrNull;
           if (member == null) {
             return const AppErrorState(message: 'Colaborador não encontrado.');
           }
-          final roleName = roles
+          final roleName =
+              roles
                   .where((role) => role.id == member.roleId)
                   .map((role) => role.name)
                   .firstOrNull ??
@@ -221,7 +223,10 @@ class _TeamMemberDetailBody extends StatelessWidget {
                       child: wide
                           ? Row(
                               children: [
-                                _HeroPhoto(member: member, onAddPhoto: onAddPhoto),
+                                _HeroPhoto(
+                                  member: member,
+                                  onAddPhoto: onAddPhoto,
+                                ),
                                 const SizedBox(width: 20),
                                 Expanded(
                                   child: _HeroIdentity(
@@ -235,7 +240,10 @@ class _TeamMemberDetailBody extends StatelessWidget {
                           : Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                _HeroPhoto(member: member, onAddPhoto: onAddPhoto),
+                                _HeroPhoto(
+                                  member: member,
+                                  onAddPhoto: onAddPhoto,
+                                ),
                                 const SizedBox(height: 16),
                                 _HeroIdentity(
                                   member: member,
@@ -307,7 +315,9 @@ class _TeamMemberDetailBody extends StatelessWidget {
                         spacing: 12,
                         runSpacing: 8,
                         children: [
-                          TeamProfessionalRatingStars(rating: member.professionalRating),
+                          TeamProfessionalRatingStars(
+                            rating: member.professionalRating,
+                          ),
                           TeamProfessionalRatingLabel(
                             rating: member.professionalRating,
                           ),
@@ -337,7 +347,8 @@ class _TeamMemberDetailBody extends StatelessWidget {
                           _DetailRow(label: 'Banco', value: member.bank!),
                         if (member.agency != null && member.agency!.isNotEmpty)
                           _DetailRow(label: 'Agência', value: member.agency!),
-                        if (member.account != null && member.account!.isNotEmpty)
+                        if (member.account != null &&
+                            member.account!.isNotEmpty)
                           _DetailRow(label: 'Conta', value: member.account!),
                         if (member.accountType != null)
                           _DetailRow(

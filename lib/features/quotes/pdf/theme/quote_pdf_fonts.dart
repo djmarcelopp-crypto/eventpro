@@ -3,10 +3,7 @@ import 'dart:typed_data';
 import 'package:pdf/widgets.dart' as pw;
 
 class QuotePdfFonts {
-  const QuotePdfFonts({
-    required this.regular,
-    required this.semiBold,
-  });
+  const QuotePdfFonts({required this.regular, required this.semiBold});
 
   final pw.Font regular;
   final pw.Font semiBold;

@@ -18,8 +18,8 @@ class PlatformQuotePdfExportService implements QuotePdfExportService {
   const PlatformQuotePdfExportService({
     QuotePdfSaveDialogService? saveDialog,
     QuotePdfFileWriterService? fileWriter,
-  })  : _saveDialog = saveDialog ?? const FilePickerQuotePdfSaveDialogService(),
-        _fileWriter = fileWriter ?? const LocalQuotePdfFileWriterService();
+  }) : _saveDialog = saveDialog ?? const FilePickerQuotePdfSaveDialogService(),
+       _fileWriter = fileWriter ?? const LocalQuotePdfFileWriterService();
 
   final QuotePdfSaveDialogService _saveDialog;
   final QuotePdfFileWriterService _fileWriter;

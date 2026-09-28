@@ -26,20 +26,18 @@ class LocalAssistantActionPlanner implements AssistantActionPlanner {
 
     return switch (intent) {
       OpenQuotesActionIntent() => AssistantActionRequest(
-          id: id,
-          requestId: request.id,
-          kind: AssistantActionKind.openQuotes,
-          sessionId: sessionId,
-          target: const AssistantActionTarget(
-            module: AssistantActionModules.quotes,
-            routePath: quotesPath,
-            screenId: 'quotes_list',
-            label: 'Orçamentos',
-          ),
-          requiredCapabilities: const {
-            AssistantActionCapabilities.smartActions,
-          },
+        id: id,
+        requestId: request.id,
+        kind: AssistantActionKind.openQuotes,
+        sessionId: sessionId,
+        target: const AssistantActionTarget(
+          module: AssistantActionModules.quotes,
+          routePath: quotesPath,
+          screenId: 'quotes_list',
+          label: 'Orçamentos',
         ),
+        requiredCapabilities: const {AssistantActionCapabilities.smartActions},
+      ),
       OpenClientActionIntent(:final clientId, :final clientLabel) =>
         AssistantActionRequest(
           id: id,
@@ -85,35 +83,31 @@ class LocalAssistantActionPlanner implements AssistantActionPlanner {
           },
         ),
       OpenDashboardActionIntent() => AssistantActionRequest(
-          id: id,
-          requestId: request.id,
-          kind: AssistantActionKind.openDashboard,
-          sessionId: sessionId,
-          target: const AssistantActionTarget(
-            module: AssistantActionModules.dashboard,
-            routePath: dashboardPath,
-            screenId: 'dashboard',
-            label: 'Dashboard',
-          ),
-          requiredCapabilities: const {
-            AssistantActionCapabilities.smartActions,
-          },
+        id: id,
+        requestId: request.id,
+        kind: AssistantActionKind.openDashboard,
+        sessionId: sessionId,
+        target: const AssistantActionTarget(
+          module: AssistantActionModules.dashboard,
+          routePath: dashboardPath,
+          screenId: 'dashboard',
+          label: 'Dashboard',
         ),
+        requiredCapabilities: const {AssistantActionCapabilities.smartActions},
+      ),
       OpenSettingsActionIntent() => AssistantActionRequest(
-          id: id,
-          requestId: request.id,
-          kind: AssistantActionKind.openSettings,
-          sessionId: sessionId,
-          target: const AssistantActionTarget(
-            module: AssistantActionModules.settings,
-            routePath: settingsPath,
-            screenId: 'settings',
-            label: 'Configurações',
-          ),
-          requiredCapabilities: const {
-            AssistantActionCapabilities.smartActions,
-          },
+        id: id,
+        requestId: request.id,
+        kind: AssistantActionKind.openSettings,
+        sessionId: sessionId,
+        target: const AssistantActionTarget(
+          module: AssistantActionModules.settings,
+          routePath: settingsPath,
+          screenId: 'settings',
+          label: 'Configurações',
         ),
+        requiredCapabilities: const {AssistantActionCapabilities.smartActions},
+      ),
     };
   }
 }

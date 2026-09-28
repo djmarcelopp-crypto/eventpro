@@ -48,8 +48,10 @@ void main() {
       expect(line.packageComponents!.single.typeLabel, 'Equipamento');
       expect(line.packageComponents!.single.quantityPerPackage, 2);
       expect(line.packageComponents!.single.effectiveQuantity(3), 6);
-      expect(() => line.packageComponents!.add(line.packageComponents!.first),
-          throwsUnsupportedError);
+      expect(
+        () => line.packageComponents!.add(line.packageComponents!.first),
+        throwsUnsupportedError,
+      );
     });
 
     test('copyWith limpa packageComponents', () {

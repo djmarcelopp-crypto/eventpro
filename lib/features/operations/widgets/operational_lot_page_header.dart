@@ -8,7 +8,7 @@ import '../../../core/utils/count_formatter.dart';
 
 /// Page header for the LOTES OPERACIONAIS screen following the approved
 /// premium navigation pattern: an eyebrow and a titled count aligned to the
-/// top-left corner, back affordance on the left and the EVENTPRO brand on the
+/// top-left corner, back affordance on the left and the OPPERAI brand on the
 /// right.
 ///
 /// The list is presented as OPERAÇÕES DOS EVENTOS under the OPERAÇÕES
@@ -96,7 +96,7 @@ class OperationalLotPageHeader extends StatelessWidget
                     vertical: 2,
                   ),
                   child: Text(
-                    'EVENTPRO',
+                    'OPPERAI',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.primary,
                       fontSize: 13,

@@ -83,15 +83,15 @@ class QuoteVehicle {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        quoteId,
-        vehicleId,
-        driverTeamMemberId,
-        plannedDepartureAt,
-        plannedReturnAt,
-        freightCostCents,
-        notes,
-        createdAt,
-        updatedAt,
-      );
+    id,
+    quoteId,
+    vehicleId,
+    driverTeamMemberId,
+    plannedDepartureAt,
+    plannedReturnAt,
+    freightCostCents,
+    notes,
+    createdAt,
+    updatedAt,
+  );
 }

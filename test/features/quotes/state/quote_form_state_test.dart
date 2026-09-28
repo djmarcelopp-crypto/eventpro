@@ -4,29 +4,32 @@ import 'package:eventpro/features/quotes/state/quote_form_state.dart';
 
 void main() {
   group('QuoteFormState', () {
-    test('linha inválida não quebra cálculo e total temporário pode ser zero', () {
-      final draft = QuoteLineDraft(
-        draftId: 'line_1',
-        catalogItemId: 'item-1',
-        name: 'Caixa de som',
-        unit: 'Unidade',
-        quantityText: '',
-        priceText: '1.500,00',
-        isExistingLine: false,
-      );
+    test(
+      'linha inválida não quebra cálculo e total temporário pode ser zero',
+      () {
+        final draft = QuoteLineDraft(
+          draftId: 'line_1',
+          catalogItemId: 'item-1',
+          name: 'Caixa de som',
+          unit: 'Unidade',
+          quantityText: '',
+          priceText: '1.500,00',
+          isExistingLine: false,
+        );
 
-      final calculation = QuoteFormState.calculateLine(draft);
-      expect(calculation.isValid, isFalse);
-      expect(calculation.lineTotalCents, 0);
+        final calculation = QuoteFormState.calculateLine(draft);
+        expect(calculation.isValid, isFalse);
+        expect(calculation.lineTotalCents, 0);
 
-      final summary = QuoteFormState.calculateSummary(
-        lines: [draft],
-        discountText: '',
-        freightText: '',
-      );
-      expect(summary.subtotalCents, 0);
-      expect(summary.totalCents, 0);
-    });
+        final summary = QuoteFormState.calculateSummary(
+          lines: [draft],
+          discountText: '',
+          freightText: '',
+        );
+        expect(summary.subtotalCents, 0);
+        expect(summary.totalCents, 0);
+      },
+    );
 
     test('recalcula subtotal e total com desconto', () {
       final draft = QuoteLineDraft(

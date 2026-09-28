@@ -2,9 +2,11 @@ import 'package:eventpro/features/equipment/data/repositories/equipment_reposito
 import 'package:eventpro/features/equipment/data/repositories/quote_equipment_repository.dart';
 import 'package:eventpro/features/logistics/data/repositories/quote_vehicle_repository.dart';
 import 'package:eventpro/features/logistics/data/repositories/vehicle_repository.dart';
+import 'package:eventpro/features/operations/data/repositories/lot_status_history_repository.dart';
 import 'package:eventpro/features/operations/data/repositories/operational_lot_repository.dart';
 import 'package:eventpro/features/operations/models/lot_equipment_item.dart';
 import 'package:eventpro/features/operations/models/lot_team_member.dart';
+import 'package:eventpro/features/operations/models/lot_status_history_entry.dart';
 import 'package:eventpro/features/operations/models/lot_vehicle.dart';
 import 'package:eventpro/features/operations/models/operational_lot.dart';
 import 'package:eventpro/features/operations/models/operational_lot_creation_result.dart';
@@ -55,16 +57,18 @@ class OperationalLotService {
     required QuoteVehicleRepository quoteVehicleRepository,
     required VehicleRepository vehicleRepository,
     DateTime Function()? clock,
-  })  : _lotRepository = lotRepository,
-        _quoteRepository = quoteRepository,
-        _quoteEquipmentRepository = quoteEquipmentRepository,
-        _equipmentRepository = equipmentRepository,
-        _quoteTeamRepository = quoteTeamRepository,
-        _teamMemberRepository = teamMemberRepository,
-        _teamRoleRepository = teamRoleRepository,
-        _quoteVehicleRepository = quoteVehicleRepository,
-        _vehicleRepository = vehicleRepository,
-        _clock = clock ?? DateTime.now;
+    LotStatusHistoryRepository? historyRepository,
+  }) : _lotRepository = lotRepository,
+       _quoteRepository = quoteRepository,
+       _quoteEquipmentRepository = quoteEquipmentRepository,
+       _equipmentRepository = equipmentRepository,
+       _quoteTeamRepository = quoteTeamRepository,
+       _teamMemberRepository = teamMemberRepository,
+       _teamRoleRepository = teamRoleRepository,
+       _quoteVehicleRepository = quoteVehicleRepository,
+       _vehicleRepository = vehicleRepository,
+       _clock = clock ?? DateTime.now,
+       _historyRepository = historyRepository;
 
   static const _uuid = Uuid();
 
@@ -91,6 +95,13 @@ class OperationalLotService {
   final QuoteVehicleRepository _quoteVehicleRepository;
   final VehicleRepository _vehicleRepository;
   final DateTime Function() _clock;
+
+  /// Optional status-history repository (FASE 3F). When provided, every
+  /// successful [transition] records a `lot_status_history` entry — the audit
+  /// trail answering "o que aconteceu com este lote e quando?". Optional so
+  /// pre-3F callers/tests keep working unchanged; the composition provider
+  /// always injects the real repository.
+  final LotStatusHistoryRepository? _historyRepository;
 
   /// Creates an [OperationalLot] from an approved quote, snapshotting the
   /// equipment/team/vehicles and generating the hybrid checklist. The whole
@@ -186,19 +197,20 @@ class OperationalLotService {
     );
     errors.addAll(lotValidation.errors);
 
-    final checklistItems = LotChecklistGenerator.generate(
-      lotId: lotId,
-      profile: LotChecklistProfile(
-        hasEquipment: equipmentItems.isNotEmpty,
-        hasTeam: teamMembers.isNotEmpty,
-        hasVehicles: vehicles.isNotEmpty,
-      ),
-      at: timestamp,
-    )
-        // The generator reuses placeholder ids; re-key them so the PK never
-        // collides across lots.
-        .map((item) => item.copyWith(id: _uuid.v7()))
-        .toList(growable: false);
+    final checklistItems =
+        LotChecklistGenerator.generate(
+              lotId: lotId,
+              profile: LotChecklistProfile(
+                hasEquipment: equipmentItems.isNotEmpty,
+                hasTeam: teamMembers.isNotEmpty,
+                hasVehicles: vehicles.isNotEmpty,
+              ),
+              at: timestamp,
+            )
+            // The generator reuses placeholder ids; re-key them so the PK never
+            // collides across lots.
+            .map((item) => item.copyWith(id: _uuid.v7()))
+            .toList(growable: false);
     for (final item in checklistItems) {
       final validation = LotChecklistItemValidator.validate(item);
       if (!validation.isValid) {
@@ -229,10 +241,17 @@ class OperationalLotService {
 
   /// Validates a status change against the single transition matrix and
   /// persists it only when allowed.
+  ///
+  /// When a status-history repository is configured (FASE 3F), the change is
+  /// also recorded in `lot_status_history` (audit trail). The history write is
+  /// best-effort: a failure to record it never fails the already-validated
+  /// transition.
   Future<OperationalLotTransitionResult> transition({
     required String id,
     required OperationalLotStatus to,
     DateTime? now,
+    String? responsibleTeamMemberId,
+    String? observation,
   }) async {
     final lot = await _lotRepository.findById(id);
     if (lot == null) {
@@ -258,18 +277,53 @@ class OperationalLotService {
 
     try {
       await _lotRepository.update(updated);
+      await _recordHistory(
+        lotId: lot.id,
+        from: lot.status,
+        to: to,
+        changedAt: timestamp,
+        responsibleTeamMemberId: responsibleTeamMemberId,
+        observation: observation,
+      );
       return OperationalLotTransitionResult.success(updated, lot.status, to);
     } catch (_) {
       return OperationalLotTransitionResult.failure();
     }
   }
 
+  Future<void> _recordHistory({
+    required String lotId,
+    required OperationalLotStatus from,
+    required OperationalLotStatus to,
+    required DateTime changedAt,
+    String? responsibleTeamMemberId,
+    String? observation,
+  }) async {
+    final historyRepository = _historyRepository;
+    if (historyRepository == null) {
+      return;
+    }
+    try {
+      await historyRepository.insert(
+        LotStatusHistoryEntry(
+          id: _uuid.v7(),
+          lotId: lotId,
+          fromStatus: from,
+          toStatus: to,
+          changedAt: changedAt,
+          responsibleTeamMemberId: responsibleTeamMemberId,
+          observation: observation,
+          createdAt: changedAt,
+        ),
+      );
+    } catch (_) {
+      // Best-effort audit trail — never fails a validated transition.
+    }
+  }
+
   /// Cancels a lot. The matrix only allows `planned`/`preparing` →
   /// `cancelled`; no parallel rules.
-  Future<OperationalLotTransitionResult> cancel(
-    String id, {
-    DateTime? now,
-  }) {
+  Future<OperationalLotTransitionResult> cancel(String id, {DateTime? now}) {
     return transition(id: id, to: OperationalLotStatus.cancelled, now: now);
   }
 

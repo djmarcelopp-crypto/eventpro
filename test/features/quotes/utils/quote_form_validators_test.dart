@@ -28,10 +28,7 @@ void main() {
       final today = DateTime(2026, 7, 13);
       final future = QuoteDateFormatter.addDays(today, 7);
 
-      expect(
-        QuoteFormValidators.validateValidUntil(future, today),
-        isNull,
-      );
+      expect(QuoteFormValidators.validateValidUntil(future, today), isNull);
     });
   });
 }

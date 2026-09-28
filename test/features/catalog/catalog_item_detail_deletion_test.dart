@@ -2,10 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:eventpro/features/catalog/widgets/catalog_permanent_delete_dialog.dart';
 
-Future<bool?> _pumpDialog(
-  WidgetTester tester,
-  String itemName,
-) async {
+Future<bool?> _pumpDialog(WidgetTester tester, String itemName) async {
   bool? result;
   await tester.pumpWidget(
     MaterialApp(
@@ -53,8 +50,9 @@ void main() {
     ) async {
       await _pumpDialog(tester, 'Caixa de som');
 
-      final confirmButton =
-          find.byKey(const Key('catalog_delete_confirm_button'));
+      final confirmButton = find.byKey(
+        const Key('catalog_delete_confirm_button'),
+      );
       expect(tester.widget<TextButton>(confirmButton).onPressed, isNull);
 
       await tester.enterText(
@@ -122,8 +120,9 @@ void main() {
       await tester.tap(find.text('abrir'));
       await tester.pumpAndSettle();
 
-      final confirmButton =
-          find.byKey(const Key('catalog_delete_confirm_button'));
+      final confirmButton = find.byKey(
+        const Key('catalog_delete_confirm_button'),
+      );
       await tester.enterText(
         find.byKey(const Key('catalog_delete_confirm_name_field')),
         'Caixa de som',

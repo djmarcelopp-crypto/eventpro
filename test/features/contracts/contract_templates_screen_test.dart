@@ -7,8 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'contracts_test_helpers.dart';
 
 void main() {
-  testWidgets('lists templates with category, clause count and status',
-      (tester) async {
+  testWidgets('lists templates with category, clause count and status', (
+    tester,
+  ) async {
     await pumpContractsApp(
       tester,
       initialLocation: '/contracts/templates',
@@ -35,12 +36,18 @@ void main() {
     expect(find.text('Casamento'), findsNWidgets(2));
     expect(find.text('2 cláusulas'), findsOneWidget);
     expect(find.text('ATIVO'), findsOneWidget);
-    expect(find.byKey(const Key('contract_template_edit_template-1')),
-        findsOneWidget);
-    expect(find.byKey(const Key('contract_template_duplicate_template-1')),
-        findsOneWidget);
-    expect(find.byKey(const Key('contract_template_toggle_template-1')),
-        findsOneWidget);
+    expect(
+      find.byKey(const Key('contract_template_edit_template-1')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('contract_template_duplicate_template-1')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('contract_template_toggle_template-1')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('creates a new template via notifier', (tester) async {
@@ -54,15 +61,16 @@ void main() {
     expect(find.byKey(const Key('contract_template_add')), findsOneWidget);
 
     final now = DateTime(2026, 7, 17);
-    final result =
-        await container.read(contractTemplateProvider.notifier).addTemplate(
-              ContractTemplate(
-                id: '',
-                name: 'Premium',
-                createdAt: now,
-                updatedAt: now,
-              ),
-            );
+    final result = await container
+        .read(contractTemplateProvider.notifier)
+        .addTemplate(
+          ContractTemplate(
+            id: '',
+            name: 'Premium',
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
     expect(result.isSuccess, isTrue);
     await tester.pumpAndSettle();
 
@@ -82,19 +90,28 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('NOVO MODELO'), findsOneWidget);
-    expect(find.byKey(const Key('contract_template_form_name')), findsOneWidget);
-    expect(find.byKey(const Key('contract_template_form_save')), findsOneWidget);
+    expect(
+      find.byKey(const Key('contract_template_form_name')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('contract_template_form_save')),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('edit button opens the detail screen for the template',
-      (tester) async {
+  testWidgets('edit button opens the detail screen for the template', (
+    tester,
+  ) async {
     await pumpContractsApp(
       tester,
       initialLocation: '/contracts/templates',
       templates: [buildTestTemplate(id: 'template-1', name: 'Casamento')],
     );
 
-    await tester.tap(find.byKey(const Key('contract_template_edit_template-1')));
+    await tester.tap(
+      find.byKey(const Key('contract_template_edit_template-1')),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('EDITAR MODELO'), findsOneWidget);
@@ -130,8 +147,9 @@ void main() {
     );
   });
 
-  testWidgets('duplicates a template with copy name and clauses',
-      (tester) async {
+  testWidgets('duplicates a template with copy name and clauses', (
+    tester,
+  ) async {
     final container = await pumpContractsApp(
       tester,
       initialLocation: '/contracts/templates',

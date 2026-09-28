@@ -22,10 +22,9 @@ abstract class TeamMemberMapper {
       agency: row.agency,
       account: row.account,
       accountType: TeamMemberAccountTypeLabels.fromNameOrNull(row.accountType),
-      accountHolderType:
-          TeamMemberAccountHolderTypeLabels.fromNameOrNull(
-            row.accountHolderType,
-          ),
+      accountHolderType: TeamMemberAccountHolderTypeLabels.fromNameOrNull(
+        row.accountHolderType,
+      ),
       professionalRating: row.professionalRating,
       createdAt: TimestampConverter.fromUtcMillis(row.createdAt),
       updatedAt: TimestampConverter.fromUtcMillis(row.updatedAt),

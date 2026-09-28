@@ -51,11 +51,11 @@ class InvoiceItem {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        invoiceId,
-        description,
-        quantity,
-        unitPriceCents,
-        totalPriceCents,
-      );
+    id,
+    invoiceId,
+    description,
+    quantity,
+    unitPriceCents,
+    totalPriceCents,
+  );
 }

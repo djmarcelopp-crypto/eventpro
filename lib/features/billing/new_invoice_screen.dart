@@ -36,8 +36,9 @@ class _NewInvoiceScreenState extends ConsumerState<NewInvoiceScreen> {
   @override
   void initState() {
     super.initState();
-    _quoteIdController =
-        TextEditingController(text: widget.initialQuoteId ?? '');
+    _quoteIdController = TextEditingController(
+      text: widget.initialQuoteId ?? '',
+    );
     _numberController = TextEditingController();
     _descriptionController = TextEditingController();
     _quantityController = TextEditingController(text: '1');
@@ -61,21 +62,30 @@ class _NewInvoiceScreenState extends ConsumerState<NewInvoiceScreen> {
   }
 
   Future<void> _save() async {
-    final quantity = double.tryParse(_quantityController.text.replaceAll(',', '.'));
-    final unitPrice =
-        QuoteMoneyDisplay.parseNonNegativeCents(_unitPriceController.text);
+    final quantity = double.tryParse(
+      _quantityController.text.replaceAll(',', '.'),
+    );
+    final unitPrice = QuoteMoneyDisplay.parseNonNegativeCents(
+      _unitPriceController.text,
+    );
     final tax = QuoteMoneyDisplay.parseNonNegativeCents(_taxController.text);
-    final discount =
-        QuoteMoneyDisplay.parseNonNegativeCents(_discountController.text);
+    final discount = QuoteMoneyDisplay.parseNonNegativeCents(
+      _discountController.text,
+    );
 
-    if (quantity == null || unitPrice == null || tax == null || discount == null) {
+    if (quantity == null ||
+        unitPrice == null ||
+        tax == null ||
+        discount == null) {
       BillingFeedbackPresenter.showError('Verifique quantidade e valores');
       return;
     }
 
     setState(() => _saving = true);
     final number = _numberController.text.trim();
-    final result = await ref.read(invoiceProvider.notifier).createInvoice(
+    final result = await ref
+        .read(invoiceProvider.notifier)
+        .createInvoice(
           quoteId: _quoteIdController.text.trim(),
           type: _type,
           invoiceNumber: number.isEmpty ? null : number,

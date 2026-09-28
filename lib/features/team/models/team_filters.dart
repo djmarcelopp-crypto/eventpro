@@ -2,11 +2,7 @@ import '../models/team_member_status.dart';
 
 /// Presentation filters for the team list (UI only).
 class TeamFilters {
-  const TeamFilters({
-    this.roleId,
-    this.status,
-    this.nameQuery = '',
-  });
+  const TeamFilters({this.roleId, this.status, this.nameQuery = ''});
 
   static const empty = TeamFilters();
 

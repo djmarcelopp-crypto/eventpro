@@ -45,15 +45,11 @@ class EquipmentWriteResult {
   }
 
   factory EquipmentWriteResult.notFound() {
-    return const EquipmentWriteResult._(
-      status: EquipmentWriteStatus.notFound,
-    );
+    return const EquipmentWriteResult._(status: EquipmentWriteStatus.notFound);
   }
 
   factory EquipmentWriteResult.failure() {
-    return const EquipmentWriteResult._(
-      status: EquipmentWriteStatus.failure,
-    );
+    return const EquipmentWriteResult._(status: EquipmentWriteStatus.failure);
   }
 
   final EquipmentWriteStatus status;

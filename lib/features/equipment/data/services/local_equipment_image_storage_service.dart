@@ -18,13 +18,13 @@ class LocalEquipmentImageStorageService
     required AppImageMemoryCache cache,
     Future<Directory> Function()? documentsDirectoryProvider,
   }) : _delegate = LocalAppImageStorageService(
-          cache: cache,
-          stagedReferencePrefix: stagedPrefix,
-          committedReferencePrefix: committedPrefix,
-          stagedDirectoryName: 'equipment_images_staged',
-          committedDirectoryName: 'equipment_images',
-          documentsDirectoryProvider: documentsDirectoryProvider,
-        );
+         cache: cache,
+         stagedReferencePrefix: stagedPrefix,
+         committedReferencePrefix: committedPrefix,
+         stagedDirectoryName: 'equipment_images_staged',
+         committedDirectoryName: 'equipment_images',
+         documentsDirectoryProvider: documentsDirectoryProvider,
+       );
 
   static const stagedPrefix = 'equipment/images/staged/';
   static const committedPrefix = 'equipment/images/';

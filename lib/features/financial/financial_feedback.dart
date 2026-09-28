@@ -30,9 +30,10 @@ abstract class FinancialFeedbackPresenter {
 
   static String entryWriteError(FinancialEntryWriteResult result) {
     return switch (result.status) {
-      FinancialEntryWriteStatus.validationFailed => result.errors.isEmpty
-          ? 'Verifique os campos do lançamento.'
-          : result.errors.first,
+      FinancialEntryWriteStatus.validationFailed =>
+        result.errors.isEmpty
+            ? 'Verifique os campos do lançamento.'
+            : result.errors.first,
       FinancialEntryWriteStatus.categoryNotFound =>
         'Categoria não encontrada. Escolha outra categoria.',
       FinancialEntryWriteStatus.categoryInactive =>
@@ -57,9 +58,10 @@ abstract class FinancialFeedbackPresenter {
 
   static String categoryWriteError(FinancialCategoryWriteResult result) {
     return switch (result.status) {
-      FinancialCategoryWriteStatus.validationFailed => result.errors.isEmpty
-          ? 'Verifique o nome da categoria.'
-          : result.errors.first,
+      FinancialCategoryWriteStatus.validationFailed =>
+        result.errors.isEmpty
+            ? 'Verifique o nome da categoria.'
+            : result.errors.first,
       FinancialCategoryWriteStatus.notFound => 'Categoria não encontrada.',
       FinancialCategoryWriteStatus.failure =>
         'Não foi possível salvar a categoria. Tente novamente.',
@@ -87,10 +89,7 @@ abstract class FinancialFeedbackPresenter {
     _show(message: message, backgroundColor: AppColors.error);
   }
 
-  static void _show({
-    required String message,
-    required Color backgroundColor,
-  }) {
+  static void _show({required String message, required Color backgroundColor}) {
     EventProApp.scaffoldMessengerKey.currentState?.showSnackBar(
       SnackBar(
         content: Text(message, style: const TextStyle(color: AppColors.white)),

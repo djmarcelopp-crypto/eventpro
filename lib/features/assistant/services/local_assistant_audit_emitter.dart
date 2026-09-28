@@ -14,16 +14,13 @@ class LocalAssistantAuditEmitter {
   LocalAssistantAuditEmitter({
     required AssistantAuditGateway gateway,
     required AssistantAuditEventFactory factory,
-  })  : _gateway = gateway,
-        _factory = factory;
+  }) : _gateway = gateway,
+       _factory = factory;
 
   final AssistantAuditGateway _gateway;
   final AssistantAuditEventFactory _factory;
 
-  String correlationFor({
-    required String sessionId,
-    String? rawToken,
-  }) {
+  String correlationFor({required String sessionId, String? rawToken}) {
     if (rawToken == null || rawToken.isEmpty) {
       return 'corr-$sessionId-none';
     }
@@ -67,7 +64,7 @@ class LocalAssistantAuditEmitter {
     // Status checks that still show an active pending map to statusChecked.
     final isStatus =
         result.outcome == AssistantConfirmationOutcome.previewCreated &&
-            result.summary?.contains('pendente') == true;
+        result.summary?.contains('pendente') == true;
     final eventType = isStatus
         ? AssistantAuditEventType.confirmationStatusChecked
         : type;
@@ -112,8 +109,7 @@ class LocalAssistantAuditEmitter {
     if (failure == null) return null;
     return const AssistantAuditWarning(
       code: AssistantAuditWarning.appendFailedBeforeExecution,
-      message:
-          'Falha de auditoria antes da execução — escrita bloqueada.',
+      message: 'Falha de auditoria antes da execução — escrita bloqueada.',
     );
   }
 
@@ -146,8 +142,8 @@ class LocalAssistantAuditEmitter {
   }) {
     final type =
         result.outcome == AssistantTransactionExecutionOutcome.writeFailed
-            ? AssistantAuditEventType.executionWriteFailed
-            : AssistantAuditEventType.executionCompleted;
+        ? AssistantAuditEventType.executionWriteFailed
+        : AssistantAuditEventType.executionCompleted;
     final event = _factory.build(
       eventType: type,
       sessionId: sessionId,
@@ -156,9 +152,11 @@ class LocalAssistantAuditEmitter {
       rawToken: rawToken,
       planFingerprint: planFingerprint,
       outcomeCode: result.outcome.name,
-      errorCode: result.outcome ==
-              AssistantTransactionExecutionOutcome.writeFailed
-          ? (result.warnings.isEmpty ? 'writeFailed' : result.warnings.first.code)
+      errorCode:
+          result.outcome == AssistantTransactionExecutionOutcome.writeFailed
+          ? (result.warnings.isEmpty
+                ? 'writeFailed'
+                : result.warnings.first.code)
           : null,
       extra: {
         if (result.writeResult?.draftId != null)

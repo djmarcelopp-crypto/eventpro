@@ -9,13 +9,13 @@ void main() {
     final invoice = buildTestInvoice(status: InvoiceStatus.issued);
     final summary = InvoiceWorkflowSummary(
       invoice: invoice,
-      allowedNextStatuses: {
-        InvoiceStatus.paid,
-        InvoiceStatus.cancelled,
-      },
+      allowedNextStatuses: {InvoiceStatus.paid, InvoiceStatus.cancelled},
       canIssue: false,
       canMarkPaid: true,
       canCancel: true,
+      canReverse: false,
+      canEdit: false,
+      canDelete: true,
       isFinal: false,
       nextStatus: InvoiceStatus.paid,
     );
@@ -27,17 +27,20 @@ void main() {
     expect(summary.nextStatus, InvoiceStatus.paid);
   });
 
-  test('final when paid or cancelled', () {
-    for (final status in [InvoiceStatus.paid, InvoiceStatus.cancelled]) {
+  test('final when reversed or cancelled', () {
+    for (final status in [InvoiceStatus.reversed, InvoiceStatus.cancelled]) {
       final summary = InvoiceWorkflowSummary(
         invoice: buildTestInvoice(status: status),
         allowedNextStatuses: const {},
         canIssue: false,
         canMarkPaid: false,
         canCancel: false,
+        canReverse: false,
+        canEdit: false,
+        canDelete: false,
         isFinal: true,
-        blockReason: status == InvoiceStatus.paid
-            ? 'Faturamento já está pago'
+        blockReason: status == InvoiceStatus.reversed
+            ? 'Faturamento estornado'
             : 'Faturamento cancelado',
       );
       expect(summary.isFinal, isTrue);

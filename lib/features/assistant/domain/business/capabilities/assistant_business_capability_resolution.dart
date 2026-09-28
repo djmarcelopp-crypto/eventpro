@@ -22,10 +22,10 @@ class AssistantBusinessCapabilityResolution {
   bool get ready => status.isReady;
 
   Map<String, Object?> toDeterministicMap() => {
-        'capabilityId': capabilityId,
-        'status': status.name,
-        'ready': ready,
-        'capability': capability?.toDeterministicMap(),
-        'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
-      };
+    'capabilityId': capabilityId,
+    'status': status.name,
+    'ready': ready,
+    'capability': capability?.toDeterministicMap(),
+    'warnings': warnings.map((w) => w.toDeterministicMap()).toList(),
+  };
 }

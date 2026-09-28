@@ -7,14 +7,13 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: CatalogItemImagePlaceholder(),
-        ),
-      ),
+      const MaterialApp(home: Scaffold(body: CatalogItemImagePlaceholder())),
     );
 
-    expect(find.byKey(const Key('catalog_item_image_placeholder')), findsOneWidget);
+    expect(
+      find.byKey(const Key('catalog_item_image_placeholder')),
+      findsOneWidget,
+    );
     expect(find.byIcon(Icons.image_outlined), findsOneWidget);
   });
 }

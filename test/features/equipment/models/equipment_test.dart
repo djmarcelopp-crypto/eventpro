@@ -124,7 +124,9 @@ void main() {
     });
 
     test('copyWith can clear imageReference', () {
-      final original = buildEquipment(imageReference: 'equipment/images/eq-1_1.jpg');
+      final original = buildEquipment(
+        imageReference: 'equipment/images/eq-1_1.jpg',
+      );
 
       final cleared = original.copyWith(clearImageReference: true);
 
@@ -133,8 +135,9 @@ void main() {
 
     test('equality distinguishes imageReference', () {
       final withPhoto = buildEquipment();
-      final withoutPhoto =
-          buildEquipment(imageReference: 'equipment/images/eq-1_1.jpg');
+      final withoutPhoto = buildEquipment(
+        imageReference: 'equipment/images/eq-1_1.jpg',
+      );
 
       expect(withPhoto, equals(withoutPhoto));
       expect(withPhoto, isNot(equals(buildEquipment(imageReference: null))));
@@ -145,7 +148,10 @@ void main() {
       final withoutBarcode = buildEquipment(barcode: null);
 
       expect(withBarcode, isNot(equals(withoutBarcode)));
-      expect(withBarcode, isNot(equals(buildEquipment(barcode: '0000000000000'))));
+      expect(
+        withBarcode,
+        isNot(equals(buildEquipment(barcode: '0000000000000'))),
+      );
     });
   });
 }

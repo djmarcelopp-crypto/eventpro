@@ -11,7 +11,9 @@ import 'package:eventpro/features/clients/data/services/brasil_api_cnpj_lookup_s
 void main() {
   group('CnpjCompanyData', () {
     test('mapeia JSON fictício e prioriza celular válido', () {
-      final jsonString = File('test/fixtures/cnpj_response.json').readAsStringSync();
+      final jsonString = File(
+        'test/fixtures/cnpj_response.json',
+      ).readAsStringSync();
       final json = jsonDecode(jsonString) as Map<String, dynamic>;
       final data = CnpjCompanyData.fromJson(json);
 

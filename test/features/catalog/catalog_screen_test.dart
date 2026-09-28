@@ -52,9 +52,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
-          home: CatalogScreen(),
-        ),
+        child: const MaterialApp(home: CatalogScreen()),
       ),
     );
     await tester.pumpAndSettle();
@@ -94,10 +92,7 @@ void main() {
     });
 
     testWidgets('não estoura em tablet e celular', (tester) async {
-      for (final viewport in [
-        const Size(768, 1024),
-        const Size(390, 844),
-      ]) {
+      for (final viewport in [const Size(768, 1024), const Size(390, 844)]) {
         await pumpCatalog(
           tester,
           viewport: viewport,
@@ -182,10 +177,7 @@ void main() {
         find.byKey(const Key('catalog_list_item_row_pkg-1')),
         findsOneWidget,
       );
-      expect(
-        find.byKey(const Key('catalog_list_item_row_eq-1')),
-        findsNothing,
-      );
+      expect(find.byKey(const Key('catalog_list_item_row_eq-1')), findsNothing);
     });
 
     testWidgets('busca filtra por nome', (tester) async {
@@ -212,10 +204,7 @@ void main() {
         find.byKey(const Key('catalog_list_item_row_eq-2')),
         findsOneWidget,
       );
-      expect(
-        find.byKey(const Key('catalog_list_item_row_eq-1')),
-        findsNothing,
-      );
+      expect(find.byKey(const Key('catalog_list_item_row_eq-1')), findsNothing);
     });
 
     testWidgets('paginação mostra contador e muda de página', (tester) async {
@@ -240,10 +229,7 @@ void main() {
       await tester.tap(find.text('2'));
       await tester.pumpAndSettle();
 
-      expect(
-        container.read(catalogListControllerProvider).page,
-        1,
-      );
+      expect(container.read(catalogListControllerProvider).page, 1);
       expect(find.text('Item 13'), findsOneWidget);
     });
 

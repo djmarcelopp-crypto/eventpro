@@ -101,10 +101,7 @@ void main() {
             ),
           );
 
-      expect(
-        result.status,
-        FinancialEntryWriteStatus.categoryKindMismatch,
-      );
+      expect(result.status, FinancialEntryWriteStatus.categoryKindMismatch);
       expect(container.read(financialEntriesProvider).value, isEmpty);
     });
 
@@ -136,7 +133,9 @@ void main() {
     });
 
     test('filters narrow the derived entry list and summary', () async {
-      await container.read(financialEntriesProvider.notifier).addEntry(
+      await container
+          .read(financialEntriesProvider.notifier)
+          .addEntry(
             buildDraft(
               description: 'Receita',
               kind: FinancialFlowKind.income,
@@ -145,16 +144,15 @@ void main() {
               status: FinancialEntryStatus.paid,
             ),
           );
-      await container.read(financialEntriesProvider.notifier).addEntry(
-            buildDraft(description: 'Despesa', amountCents: 10000),
-          );
+      await container
+          .read(financialEntriesProvider.notifier)
+          .addEntry(buildDraft(description: 'Despesa', amountCents: 10000));
 
       container
           .read(financialEntryFiltersProvider.notifier)
           .setKind(FinancialFlowKind.income);
 
-      final filtered =
-          container.read(financialFilteredEntriesProvider).value!;
+      final filtered = container.read(financialFilteredEntriesProvider).value!;
       expect(filtered, hasLength(1));
       expect(filtered.single.description, 'Receita');
 

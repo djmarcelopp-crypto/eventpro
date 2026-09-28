@@ -257,37 +257,39 @@ void main() {
     await file.writeAsBytes(result.bytes!, flush: true);
   });
 
-  test('gera PDF de evidência — lote vazio (sem equipamentos/checklist)',
-      () async {
-    final lot = OperationalLot(
-      id: 'lot-2',
-      quoteId: 'quote-2',
-      number: 'LOT-2026-0002',
-      status: OperationalLotStatus.planned,
-      eventName: 'Reunião Executiva',
-      clientName: 'Solução & Cia.',
-      eventDate: DateTime(2026, 10, 5),
-      venueName: null,
-      responsibleTeamMemberId: null,
-      createdAt: now,
-      updatedAt: now,
-    );
+  test(
+    'gera PDF de evidência — lote vazio (sem equipamentos/checklist)',
+    () async {
+      final lot = OperationalLot(
+        id: 'lot-2',
+        quoteId: 'quote-2',
+        number: 'LOT-2026-0002',
+        status: OperationalLotStatus.planned,
+        eventName: 'Reunião Executiva',
+        clientName: 'Solução & Cia.',
+        eventDate: DateTime(2026, 10, 5),
+        venueName: null,
+        responsibleTeamMemberId: null,
+        createdAt: now,
+        updatedAt: now,
+      );
 
-    final service = buildService(
-      lotRepository: FakeOperationalLotRepository(initialLots: [lot]),
-      equipmentRepository: FakeLotEquipmentItemRepository(),
-      checklistRepository: FakeLotChecklistItemRepository(),
-      teamRepository: FakeLotTeamMemberRepository(),
-      vehicleRepository: FakeLotVehicleRepository(),
-      movementRepository: FakeLotMovementRepository(),
-    );
+      final service = buildService(
+        lotRepository: FakeOperationalLotRepository(initialLots: [lot]),
+        equipmentRepository: FakeLotEquipmentItemRepository(),
+        checklistRepository: FakeLotChecklistItemRepository(),
+        teamRepository: FakeLotTeamMemberRepository(),
+        vehicleRepository: FakeLotVehicleRepository(),
+        movementRepository: FakeLotMovementRepository(),
+      );
 
-    final result = await service.generate('lot-2');
-    expect(result.isSuccess, isTrue);
+      final result = await service.generate('lot-2');
+      expect(result.isSuccess, isTrue);
 
-    final file = File('${outDir.path}/CHECKLIST_LOT-2026-0002_vazio.pdf');
-    await file.writeAsBytes(result.bytes!, flush: true);
-  });
+      final file = File('${outDir.path}/CHECKLIST_LOT-2026-0002_vazio.pdf');
+      await file.writeAsBytes(result.bytes!, flush: true);
+    },
+  );
 
   test('gera PDF de evidência — lote grande com múltiplas páginas', () async {
     final lot = OperationalLot(
@@ -352,9 +354,7 @@ void main() {
     final result = await service.generate('lot-3');
     expect(result.isSuccess, isTrue);
 
-    final file = File(
-      '${outDir.path}/CHECKLIST_LOT-2026-0003_multipagina.pdf',
-    );
+    final file = File('${outDir.path}/CHECKLIST_LOT-2026-0003_multipagina.pdf');
     await file.writeAsBytes(result.bytes!, flush: true);
   });
 }

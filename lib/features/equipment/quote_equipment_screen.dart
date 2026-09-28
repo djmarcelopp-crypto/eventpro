@@ -128,7 +128,9 @@ class QuoteEquipmentScreen extends ConsumerWidget {
   }
 
   String _equipmentName(WidgetRef ref, String equipmentId) {
-    return ref.read(equipmentProvider).value
+    return ref
+            .read(equipmentProvider)
+            .value
             ?.where((item) => item.id == equipmentId)
             .map((item) => item.name)
             .firstOrNull ??

@@ -13,8 +13,8 @@ class LocalAssistantWorkflowExecutor implements AssistantWorkflowExecutor {
   LocalAssistantWorkflowExecutor({
     required AssistantWorkflowStepRegistry registry,
     DateTime Function()? clock,
-  })  : _registry = registry,
-        _clock = clock ?? DateTime.now;
+  }) : _registry = registry,
+       _clock = clock ?? DateTime.now;
 
   final AssistantWorkflowStepRegistry _registry;
   final DateTime Function() _clock;

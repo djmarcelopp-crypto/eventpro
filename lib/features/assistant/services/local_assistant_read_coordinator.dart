@@ -12,8 +12,8 @@ class LocalAssistantReadCoordinator {
   LocalAssistantReadCoordinator({
     AssistantReadValidator? validator,
     DateTime Function()? clock,
-  })  : _validator = validator ?? const LocalAssistantReadValidator(),
-        _clock = clock ?? DateTime.now;
+  }) : _validator = validator ?? const LocalAssistantReadValidator(),
+       _clock = clock ?? DateTime.now;
 
   final AssistantReadValidator _validator;
   final DateTime Function() _clock;
@@ -108,10 +108,18 @@ class LocalAssistantReadCoordinator {
     AssistantReadQuery query,
     AssistantCapabilities capabilities,
   ) {
-    if (query.module == AssistantReadModules.quote) {
-      return capabilities.canExecuteStructuredQuoteRead;
+    switch (query.module) {
+      case AssistantReadModules.quote:
+        return capabilities.canExecuteStructuredQuoteRead;
+      case AssistantReadModules.client:
+        return capabilities.canExecuteStructuredClientRead;
+      case AssistantReadModules.agenda:
+        return capabilities.canExecuteStructuredAgendaRead;
+      case AssistantReadModules.equipment:
+        return capabilities.canExecuteStructuredEquipmentRead;
+      default:
+        return false;
     }
-    return false;
   }
 
   static int _elapsed(DateTime start, DateTime end) {

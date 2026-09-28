@@ -60,15 +60,15 @@ void main() {
     }
 
     LocalAssistantGateway clientGateway() => LocalAssistantGateway(
-          clients: InMemoryClientGateway(
-            seed: const [
-              InMemoryClientRecord(
-                identifier: 'cli-joao',
-                displayName: 'João Pereira',
-              ),
-            ],
+      clients: InMemoryClientGateway(
+        seed: const [
+          InMemoryClientRecord(
+            identifier: 'cli-joao',
+            displayName: 'João Pereira',
           ),
-        );
+        ],
+      ),
+    );
 
     test('consults when plan+execute+gateway aligned and tags inMemory', () {
       final consultant = AssistantModuleConsultant(
@@ -81,7 +81,9 @@ void main() {
         plan: clientPlan(),
       );
 
-      expect(outcome.consultedModules, [AssistantModuleCapability.searchClient]);
+      expect(outcome.consultedModules, [
+        AssistantModuleCapability.searchClient,
+      ]);
       expect(outcome.results.single.result?.found, isTrue);
       expect(outcome.results.single.result?.displayName, 'João Pereira');
       expect(
@@ -134,9 +136,7 @@ void main() {
     test('gateway registered for another module → unavailable', () {
       final consultant = AssistantModuleConsultant(
         capabilities: AssistantCapabilities.localReadIntegration(),
-        gateway: LocalAssistantGateway(
-          agenda: InMemoryAgendaGateway(),
-        ),
+        gateway: LocalAssistantGateway(agenda: InMemoryAgendaGateway()),
       );
 
       final outcome = consultant.consult(
@@ -210,7 +210,9 @@ void main() {
         plan: clientPlan(),
       );
 
-      expect(outcome.consultedModules, [AssistantModuleCapability.searchClient]);
+      expect(outcome.consultedModules, [
+        AssistantModuleCapability.searchClient,
+      ]);
       expect(outcome.results.single.result?.found, isFalse);
       expect(
         outcome.results.single.dataSource,

@@ -6,10 +6,9 @@ class InvoicesDao extends DatabaseAccessor<AppDatabase>
   InvoicesDao(super.db);
 
   Future<List<InvoiceRow>> getAllOrdered() {
-    return (select(invoices)..orderBy([
-          (row) => OrderingTerm.desc(row.createdAt),
-        ]))
-        .get();
+    return (select(
+      invoices,
+    )..orderBy([(row) => OrderingTerm.desc(row.createdAt)])).get();
   }
 
   Future<InvoiceRow?> getById(String id) {

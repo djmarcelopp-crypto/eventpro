@@ -1,6 +1,7 @@
 import 'package:eventpro/features/contracts/models/contract_status.dart';
 import 'package:eventpro/features/contracts/models/contract_template.dart';
 import 'package:eventpro/features/contracts/utils/contract_service.dart';
+import 'package:eventpro/features/contracts/utils/contract_write_transaction.dart';
 import 'package:eventpro/features/contracts/utils/contract_workflow_service.dart';
 import 'package:eventpro/features/contracts/utils/quote_contract_service.dart';
 import 'package:eventpro/features/quotes/models/quote.dart';
@@ -14,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../quotes/fakes/fake_quote_repository.dart';
 import '../fakes/fake_contract_clause_library_repository.dart';
 import '../fakes/fake_contract_clause_repository.dart';
+import '../fakes/fake_contract_event_snapshot_repository.dart';
 import '../fakes/fake_contract_repository.dart';
 import '../fakes/fake_contract_template_repository.dart';
 
@@ -73,6 +75,8 @@ void main() {
         quoteRepository: quoteRepository,
         clauseRepository: FakeContractClauseRepository(),
         libraryRepository: FakeContractClauseLibraryRepository(),
+        eventSnapshotRepository: FakeContractEventSnapshotRepository(),
+        runInTransaction: directContractWrite,
         clock: () => now,
       );
       final workflowService = ContractWorkflowService(
@@ -85,23 +89,28 @@ void main() {
       );
     });
 
-    test('generateForQuote creates generated contract and exposes status',
-        () async {
-      final result = await service.generateForQuote(
-        quoteId: 'quote-1',
-        templateId: 'tpl-1',
-      );
-      expect(result.isSuccess, isTrue);
-      expect(result.contract!.status, ContractStatus.generated);
+    test(
+      'generateForQuote creates generated contract and exposes status',
+      () async {
+        final result = await service.generateForQuote(
+          quoteId: 'quote-1',
+          templateId: 'tpl-1',
+        );
+        expect(result.isSuccess, isTrue);
+        expect(result.contract!.status, ContractStatus.generated);
 
-      expect(await service.statusForQuote('quote-1'), ContractStatus.generated);
+        expect(
+          await service.statusForQuote('quote-1'),
+          ContractStatus.generated,
+        );
 
-      final summary = await service.summaryForQuote('quote-1');
-      expect(summary.contractCount, 1);
-      expect(summary.latestStatus, ContractStatus.generated);
-      expect(summary.hasSigned, isFalse);
-      expect(summary.hasCancellable, isTrue);
-    });
+        final summary = await service.summaryForQuote('quote-1');
+        expect(summary.contractCount, 1);
+        expect(summary.latestStatus, ContractStatus.generated);
+        expect(summary.hasSigned, isFalse);
+        expect(summary.hasCancellable, isTrue);
+      },
+    );
 
     test('cancelContract updates summary status', () async {
       final generated = await service.generateForQuote(quoteId: 'quote-1');

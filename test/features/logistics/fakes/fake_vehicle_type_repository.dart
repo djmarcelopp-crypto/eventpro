@@ -3,7 +3,7 @@ import 'package:eventpro/features/logistics/models/vehicle_type.dart';
 
 class FakeVehicleTypeRepository implements VehicleTypeRepository {
   FakeVehicleTypeRepository({List<VehicleType>? initialTypes})
-      : _types = List<VehicleType>.from(initialTypes ?? const []);
+    : _types = List<VehicleType>.from(initialTypes ?? const []);
 
   final List<VehicleType> _types;
   var shouldFailOnNextOperation = false;

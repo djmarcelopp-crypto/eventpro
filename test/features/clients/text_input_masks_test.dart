@@ -58,10 +58,7 @@ void main() {
 
   group('applyDigitMask', () {
     test('aplica máscara parcial de CPF', () {
-      expect(
-        applyDigitMask('123456', '###.###.###-##'),
-        '123.456',
-      );
+      expect(applyDigitMask('123456', '###.###.###-##'), '123.456');
     });
   });
 }

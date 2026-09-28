@@ -38,10 +38,8 @@ class _ClientSearchFieldState extends State<ClientSearchField> {
   Widget build(BuildContext context) {
     return Shortcuts(
       shortcuts: {
-        const SingleActivator(
-          LogicalKeyboardKey.keyK,
-          meta: true,
-        ): const _FocusSearchIntent(),
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
+            const _FocusSearchIntent(),
       },
       child: Actions(
         actions: {

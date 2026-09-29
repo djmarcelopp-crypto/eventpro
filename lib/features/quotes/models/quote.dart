@@ -22,6 +22,7 @@ class Quote {
     this.validUntil,
     this.notes,
     this.internalNotes,
+    this.guarantees,
     this.companySnapshot,
     this.revision = 1,
     this.responsibleName,
@@ -48,6 +49,11 @@ class Quote {
   final DateTime? validUntil;
   final String? notes;
   final String? internalNotes;
+
+  /// Garantias apresentadas ao cliente no PDF (v34). Texto livre por
+  /// orçamento. Quando nulo/vazio, o PDF mantém os cards padrão de garantias.
+  final String? guarantees;
+
   final QuoteCompanySnapshot? companySnapshot;
 
   /// Revision counter (FASE 3 — Orçamentos). Default 1; incrementado quando
@@ -85,6 +91,7 @@ class Quote {
     DateTime? validUntil,
     String? notes,
     String? internalNotes,
+    String? guarantees,
     QuoteCompanySnapshot? companySnapshot,
     int? revision,
     String? responsibleName,
@@ -96,6 +103,7 @@ class Quote {
     bool clearValidUntil = false,
     bool clearNotes = false,
     bool clearInternalNotes = false,
+    bool clearGuarantees = false,
     bool clearApprovedAt = false,
     bool clearResponsibleName = false,
     bool clearPaymentTerms = false,
@@ -117,6 +125,7 @@ class Quote {
       internalNotes: clearInternalNotes
           ? null
           : (internalNotes ?? this.internalNotes),
+      guarantees: clearGuarantees ? null : (guarantees ?? this.guarantees),
       companySnapshot: companySnapshot ?? this.companySnapshot,
       revision: revision ?? this.revision,
       responsibleName: clearResponsibleName

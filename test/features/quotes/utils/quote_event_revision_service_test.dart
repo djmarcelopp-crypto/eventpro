@@ -227,6 +227,55 @@ void main() {
       );
     });
 
+    test('alterar a data final do evento é recusado', () {
+      final current = approvedQuote(
+        event: QuoteEventSnapshot(
+          date: DateTime(2026, 11, 7),
+          endDate: DateTime(2026, 11, 8),
+        ),
+      );
+
+      final result = service.revise(
+        current: current,
+        proposed: current.copyWith(
+          eventSnapshot: current.eventSnapshot.copyWith(
+            endDate: DateTime(2026, 11, 9),
+          ),
+        ),
+      );
+
+      expect(result.status, QuoteEventRevisionStatus.blocked);
+      expect(result.quote, isNull);
+      expect(result.changes, isEmpty);
+      expect(result.blockers, hasLength(1));
+      expect(result.blockers.single.fieldName, 'endDate');
+      expect(
+        result.blockers.single.reason,
+        QuoteEventRevisionBlockerReason.temporal,
+        reason: 'a faixa do evento é dado temporal: não se revisa',
+      );
+    });
+
+    test('remover a data final também é recusado', () {
+      final current = approvedQuote(
+        event: QuoteEventSnapshot(
+          date: DateTime(2026, 11, 7),
+          endDate: DateTime(2026, 11, 8),
+        ),
+      );
+
+      final result = service.revise(
+        current: current,
+        proposed: current.copyWith(
+          eventSnapshot: current.eventSnapshot.copyWith(clearEndDate: true),
+        ),
+      );
+
+      expect(result.status, QuoteEventRevisionStatus.blocked);
+      expect(result.blockers.single.fieldName, 'endDate');
+      expect(result.blockers.single.reason, QuoteEventRevisionBlockerReason.temporal);
+    });
+
     test('alterar horário de início e término é recusado', () {
       final current = approvedQuote(
         event: const QuoteEventSnapshot(startTime: '18:00', endTime: '23:00'),
@@ -294,6 +343,29 @@ void main() {
 
       expect(result.status, QuoteEventRevisionStatus.blocked);
       expect(result.blockers.single.fieldName, 'discountCents');
+      expect(
+        result.blockers.single.reason,
+        QuoteEventRevisionBlockerReason.commercial,
+      );
+    });
+
+    test('alterar as garantias do orçamento é recusado', () {
+      final current = approvedQuote(guarantees: 'Equipe técnica dedicada.');
+
+      final result = service.revise(
+        current: current,
+        proposed: current.copyWith(guarantees: 'Outra garantia qualquer.'),
+      );
+
+      expect(result.status, QuoteEventRevisionStatus.blocked);
+      expect(result.quote, isNull);
+      expect(
+        result.blockers.single.fieldName,
+        'guarantees',
+        reason:
+            'garantias são conteúdo comercial do PDF — mesma postura de notes '
+            'e internalNotes',
+      );
       expect(
         result.blockers.single.reason,
         QuoteEventRevisionBlockerReason.commercial,
@@ -515,9 +587,22 @@ void main() {
         ),
         isEmpty,
       );
-      expect(QuoteEventRevisionPolicy.canRevise('honoreeName'), isTrue);
-      expect(QuoteEventRevisionPolicy.canRevise('date'), isFalse);
-      expect(QuoteEventRevisionPolicy.isBlockedTemporal('startTime'), isTrue);
+        expect(QuoteEventRevisionPolicy.canRevise('honoreeName'), isTrue);
+        expect(QuoteEventRevisionPolicy.canRevise('date'), isFalse);
+        expect(
+          QuoteEventRevisionPolicy.canRevise('endDate'),
+          isFalse,
+          reason: 'a data final (v34) é temporal, como a data inicial',
+        );
+        expect(
+          QuoteEventRevisionPolicy.isBlockedTemporal('endDate'),
+          isTrue,
+        );
+        expect(
+          QuoteEventRevisionPolicy.labelFor('endDate'),
+          'Data final do evento',
+        );
+        expect(QuoteEventRevisionPolicy.isBlockedTemporal('startTime'), isTrue);
       expect(QuoteEventRevisionPolicy.isBlockedTemporal('endTime'), isTrue);
       expect(QuoteEventRevisionPolicy.isBlockedTemporal('guestCount'), isFalse);
     });

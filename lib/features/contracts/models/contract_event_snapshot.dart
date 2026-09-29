@@ -15,6 +15,7 @@ class ContractEventSnapshot {
     this.name,
     this.type,
     this.date,
+    this.endDate,
     this.startTime,
     this.endTime,
     this.venueName,
@@ -30,6 +31,12 @@ class ContractEventSnapshot {
   final String? name;
   final String? type;
   final DateTime? date;
+
+  /// Data final do evento, congelada na criação do contrato (v34). `null`
+  /// significa evento de um único dia — o estado de toda fotografia criada
+  /// antes da v34, que permanece intocada.
+  final DateTime? endDate;
+
   final String? startTime;
   final String? endTime;
   final String? venueName;
@@ -46,11 +53,25 @@ class ContractEventSnapshot {
   /// v33, equivale ao `generatedAt` (ou `createdAt`) do contrato.
   final DateTime frozenAt;
 
+  /// `true` quando o evento congelado ocupa mais de um dia. Única condição em
+  /// que a faixa "data inicial a data final" é exibida no contrato.
+  bool get isMultiDay {
+    final start = date;
+    final end = endDate;
+    if (start == null || end == null) {
+      return false;
+    }
+    return start.year != end.year ||
+        start.month != end.month ||
+        start.day != end.day;
+  }
+
   ContractEventSnapshot copyWith({
     String? contractId,
     String? name,
     String? type,
     DateTime? date,
+    DateTime? endDate,
     String? startTime,
     String? endTime,
     String? venueName,
@@ -61,6 +82,7 @@ class ContractEventSnapshot {
     bool clearName = false,
     bool clearType = false,
     bool clearDate = false,
+    bool clearEndDate = false,
     bool clearStartTime = false,
     bool clearEndTime = false,
     bool clearVenueName = false,
@@ -73,6 +95,7 @@ class ContractEventSnapshot {
       name: clearName ? null : (name ?? this.name),
       type: clearType ? null : (type ?? this.type),
       date: clearDate ? null : (date ?? this.date),
+      endDate: clearEndDate ? null : (endDate ?? this.endDate),
       startTime: clearStartTime ? null : (startTime ?? this.startTime),
       endTime: clearEndTime ? null : (endTime ?? this.endTime),
       venueName: clearVenueName ? null : (venueName ?? this.venueName),
@@ -95,6 +118,7 @@ class ContractEventSnapshot {
             other.name == name &&
             other.type == type &&
             other.date == date &&
+            other.endDate == endDate &&
             other.startTime == startTime &&
             other.endTime == endTime &&
             other.venueName == venueName &&
@@ -110,6 +134,7 @@ class ContractEventSnapshot {
     name,
     type,
     date,
+    endDate,
     startTime,
     endTime,
     venueName,

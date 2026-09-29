@@ -23,6 +23,7 @@ class ContractEventSnapshotFreezer {
       name: event.name,
       type: event.type,
       date: event.date,
+      endDate: event.endDate,
       startTime: event.startTime,
       endTime: event.endTime,
       venueName: event.venueName,

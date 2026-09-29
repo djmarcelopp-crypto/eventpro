@@ -3966,6 +3966,17 @@ class $QuotesTable extends Quotes with TableInfo<$QuotesTable, QuoteRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _guaranteesMeta = const VerificationMeta(
+    'guarantees',
+  );
+  @override
+  late final GeneratedColumn<String> guarantees = GeneratedColumn<String>(
+    'guarantees',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -4014,6 +4025,7 @@ class $QuotesTable extends Quotes with TableInfo<$QuotesTable, QuoteRow> {
     revision,
     responsibleName,
     paymentTerms,
+    guarantees,
     createdAt,
     updatedAt,
     approvedAt,
@@ -4137,6 +4149,12 @@ class $QuotesTable extends Quotes with TableInfo<$QuotesTable, QuoteRow> {
         ),
       );
     }
+    if (data.containsKey('guarantees')) {
+      context.handle(
+        _guaranteesMeta,
+        guarantees.isAcceptableOrUnknown(data['guarantees']!, _guaranteesMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -4220,6 +4238,10 @@ class $QuotesTable extends Quotes with TableInfo<$QuotesTable, QuoteRow> {
         DriftSqlType.string,
         data['${effectivePrefix}payment_terms'],
       ),
+      guarantees: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}guarantees'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
@@ -4265,6 +4287,13 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
   /// Commercial/payment terms of the quote (FASE 3). Optional; separate from
   /// the company snapshot payment terms so each quote can carry its own.
   final String? paymentTerms;
+
+  /// Garantias apresentadas ao cliente no PDF da proposta (v34).
+  ///
+  /// Texto livre por orçamento, independente das garantias fixas de marketing
+  /// que o gerador de PDF usa como fallback. Nullable — orçamentos anteriores
+  /// à v34 ficam com NULL e continuam renderizando os cards padrão.
+  final String? guarantees;
   final int createdAt;
   final int updatedAt;
   final int? approvedAt;
@@ -4282,6 +4311,7 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
     required this.revision,
     this.responsibleName,
     this.paymentTerms,
+    this.guarantees,
     required this.createdAt,
     required this.updatedAt,
     this.approvedAt,
@@ -4311,6 +4341,9 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
     }
     if (!nullToAbsent || paymentTerms != null) {
       map['payment_terms'] = Variable<String>(paymentTerms);
+    }
+    if (!nullToAbsent || guarantees != null) {
+      map['guarantees'] = Variable<String>(guarantees);
     }
     map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
@@ -4345,6 +4378,9 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
       paymentTerms: paymentTerms == null && nullToAbsent
           ? const Value.absent()
           : Value(paymentTerms),
+      guarantees: guarantees == null && nullToAbsent
+          ? const Value.absent()
+          : Value(guarantees),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       approvedAt: approvedAt == null && nullToAbsent
@@ -4372,6 +4408,7 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
       revision: serializer.fromJson<int>(json['revision']),
       responsibleName: serializer.fromJson<String?>(json['responsibleName']),
       paymentTerms: serializer.fromJson<String?>(json['paymentTerms']),
+      guarantees: serializer.fromJson<String?>(json['guarantees']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
       approvedAt: serializer.fromJson<int?>(json['approvedAt']),
@@ -4394,6 +4431,7 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
       'revision': serializer.toJson<int>(revision),
       'responsibleName': serializer.toJson<String?>(responsibleName),
       'paymentTerms': serializer.toJson<String?>(paymentTerms),
+      'guarantees': serializer.toJson<String?>(guarantees),
       'createdAt': serializer.toJson<int>(createdAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
       'approvedAt': serializer.toJson<int?>(approvedAt),
@@ -4414,6 +4452,7 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
     int? revision,
     Value<String?> responsibleName = const Value.absent(),
     Value<String?> paymentTerms = const Value.absent(),
+    Value<String?> guarantees = const Value.absent(),
     int? createdAt,
     int? updatedAt,
     Value<int?> approvedAt = const Value.absent(),
@@ -4435,6 +4474,7 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
         ? responsibleName.value
         : this.responsibleName,
     paymentTerms: paymentTerms.present ? paymentTerms.value : this.paymentTerms,
+    guarantees: guarantees.present ? guarantees.value : this.guarantees,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     approvedAt: approvedAt.present ? approvedAt.value : this.approvedAt,
@@ -4470,6 +4510,9 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
       paymentTerms: data.paymentTerms.present
           ? data.paymentTerms.value
           : this.paymentTerms,
+      guarantees: data.guarantees.present
+          ? data.guarantees.value
+          : this.guarantees,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       approvedAt: data.approvedAt.present
@@ -4494,6 +4537,7 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
           ..write('revision: $revision, ')
           ..write('responsibleName: $responsibleName, ')
           ..write('paymentTerms: $paymentTerms, ')
+          ..write('guarantees: $guarantees, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('approvedAt: $approvedAt')
@@ -4516,6 +4560,7 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
     revision,
     responsibleName,
     paymentTerms,
+    guarantees,
     createdAt,
     updatedAt,
     approvedAt,
@@ -4537,6 +4582,7 @@ class QuoteRow extends DataClass implements Insertable<QuoteRow> {
           other.revision == this.revision &&
           other.responsibleName == this.responsibleName &&
           other.paymentTerms == this.paymentTerms &&
+          other.guarantees == this.guarantees &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.approvedAt == this.approvedAt);
@@ -4556,6 +4602,7 @@ class QuotesCompanion extends UpdateCompanion<QuoteRow> {
   final Value<int> revision;
   final Value<String?> responsibleName;
   final Value<String?> paymentTerms;
+  final Value<String?> guarantees;
   final Value<int> createdAt;
   final Value<int> updatedAt;
   final Value<int?> approvedAt;
@@ -4574,6 +4621,7 @@ class QuotesCompanion extends UpdateCompanion<QuoteRow> {
     this.revision = const Value.absent(),
     this.responsibleName = const Value.absent(),
     this.paymentTerms = const Value.absent(),
+    this.guarantees = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.approvedAt = const Value.absent(),
@@ -4593,6 +4641,7 @@ class QuotesCompanion extends UpdateCompanion<QuoteRow> {
     this.revision = const Value.absent(),
     this.responsibleName = const Value.absent(),
     this.paymentTerms = const Value.absent(),
+    this.guarantees = const Value.absent(),
     required int createdAt,
     required int updatedAt,
     this.approvedAt = const Value.absent(),
@@ -4620,6 +4669,7 @@ class QuotesCompanion extends UpdateCompanion<QuoteRow> {
     Expression<int>? revision,
     Expression<String>? responsibleName,
     Expression<String>? paymentTerms,
+    Expression<String>? guarantees,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
     Expression<int>? approvedAt,
@@ -4639,6 +4689,7 @@ class QuotesCompanion extends UpdateCompanion<QuoteRow> {
       if (revision != null) 'revision': revision,
       if (responsibleName != null) 'responsible_name': responsibleName,
       if (paymentTerms != null) 'payment_terms': paymentTerms,
+      if (guarantees != null) 'guarantees': guarantees,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (approvedAt != null) 'approved_at': approvedAt,
@@ -4660,6 +4711,7 @@ class QuotesCompanion extends UpdateCompanion<QuoteRow> {
     Value<int>? revision,
     Value<String?>? responsibleName,
     Value<String?>? paymentTerms,
+    Value<String?>? guarantees,
     Value<int>? createdAt,
     Value<int>? updatedAt,
     Value<int?>? approvedAt,
@@ -4679,6 +4731,7 @@ class QuotesCompanion extends UpdateCompanion<QuoteRow> {
       revision: revision ?? this.revision,
       responsibleName: responsibleName ?? this.responsibleName,
       paymentTerms: paymentTerms ?? this.paymentTerms,
+      guarantees: guarantees ?? this.guarantees,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       approvedAt: approvedAt ?? this.approvedAt,
@@ -4728,6 +4781,9 @@ class QuotesCompanion extends UpdateCompanion<QuoteRow> {
     if (paymentTerms.present) {
       map['payment_terms'] = Variable<String>(paymentTerms.value);
     }
+    if (guarantees.present) {
+      map['guarantees'] = Variable<String>(guarantees.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
@@ -4759,6 +4815,7 @@ class QuotesCompanion extends UpdateCompanion<QuoteRow> {
           ..write('revision: $revision, ')
           ..write('responsibleName: $responsibleName, ')
           ..write('paymentTerms: $paymentTerms, ')
+          ..write('guarantees: $guarantees, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('approvedAt: $approvedAt, ')
@@ -5476,6 +5533,17 @@ class $QuoteEventSnapshotsTable extends QuoteEventSnapshots
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _eventEndDateMeta = const VerificationMeta(
+    'eventEndDate',
+  );
+  @override
+  late final GeneratedColumn<String> eventEndDate = GeneratedColumn<String>(
+    'event_end_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _startTimeMeta = const VerificationMeta(
     'startTime',
   );
@@ -5548,6 +5616,7 @@ class $QuoteEventSnapshotsTable extends QuoteEventSnapshots
     name,
     type,
     eventDate,
+    eventEndDate,
     startTime,
     endTime,
     venueName,
@@ -5591,6 +5660,15 @@ class $QuoteEventSnapshotsTable extends QuoteEventSnapshots
       context.handle(
         _eventDateMeta,
         eventDate.isAcceptableOrUnknown(data['event_date']!, _eventDateMeta),
+      );
+    }
+    if (data.containsKey('event_end_date')) {
+      context.handle(
+        _eventEndDateMeta,
+        eventEndDate.isAcceptableOrUnknown(
+          data['event_end_date']!,
+          _eventEndDateMeta,
+        ),
       );
     }
     if (data.containsKey('start_time')) {
@@ -5660,6 +5738,10 @@ class $QuoteEventSnapshotsTable extends QuoteEventSnapshots
         DriftSqlType.string,
         data['${effectivePrefix}event_date'],
       ),
+      eventEndDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_end_date'],
+      ),
       startTime: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}start_time'],
@@ -5699,6 +5781,11 @@ class QuoteEventSnapshotRow extends DataClass
   final String? name;
   final String? type;
   final String? eventDate;
+
+  /// Data final do evento, em ISO (v34). Nullable: `NULL` significa evento de
+  /// um único dia — o estado de todo orçamento anterior à v34. Só é preenchida
+  /// quando o evento termina em dia diferente de [eventDate].
+  final String? eventEndDate;
   final String? startTime;
   final String? endTime;
   final String? venueName;
@@ -5718,6 +5805,7 @@ class QuoteEventSnapshotRow extends DataClass
     this.name,
     this.type,
     this.eventDate,
+    this.eventEndDate,
     this.startTime,
     this.endTime,
     this.venueName,
@@ -5737,6 +5825,9 @@ class QuoteEventSnapshotRow extends DataClass
     }
     if (!nullToAbsent || eventDate != null) {
       map['event_date'] = Variable<String>(eventDate);
+    }
+    if (!nullToAbsent || eventEndDate != null) {
+      map['event_end_date'] = Variable<String>(eventEndDate);
     }
     if (!nullToAbsent || startTime != null) {
       map['start_time'] = Variable<String>(startTime);
@@ -5767,6 +5858,9 @@ class QuoteEventSnapshotRow extends DataClass
       eventDate: eventDate == null && nullToAbsent
           ? const Value.absent()
           : Value(eventDate),
+      eventEndDate: eventEndDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eventEndDate),
       startTime: startTime == null && nullToAbsent
           ? const Value.absent()
           : Value(startTime),
@@ -5798,6 +5892,7 @@ class QuoteEventSnapshotRow extends DataClass
       name: serializer.fromJson<String?>(json['name']),
       type: serializer.fromJson<String?>(json['type']),
       eventDate: serializer.fromJson<String?>(json['eventDate']),
+      eventEndDate: serializer.fromJson<String?>(json['eventEndDate']),
       startTime: serializer.fromJson<String?>(json['startTime']),
       endTime: serializer.fromJson<String?>(json['endTime']),
       venueName: serializer.fromJson<String?>(json['venueName']),
@@ -5814,6 +5909,7 @@ class QuoteEventSnapshotRow extends DataClass
       'name': serializer.toJson<String?>(name),
       'type': serializer.toJson<String?>(type),
       'eventDate': serializer.toJson<String?>(eventDate),
+      'eventEndDate': serializer.toJson<String?>(eventEndDate),
       'startTime': serializer.toJson<String?>(startTime),
       'endTime': serializer.toJson<String?>(endTime),
       'venueName': serializer.toJson<String?>(venueName),
@@ -5828,6 +5924,7 @@ class QuoteEventSnapshotRow extends DataClass
     Value<String?> name = const Value.absent(),
     Value<String?> type = const Value.absent(),
     Value<String?> eventDate = const Value.absent(),
+    Value<String?> eventEndDate = const Value.absent(),
     Value<String?> startTime = const Value.absent(),
     Value<String?> endTime = const Value.absent(),
     Value<String?> venueName = const Value.absent(),
@@ -5839,6 +5936,7 @@ class QuoteEventSnapshotRow extends DataClass
     name: name.present ? name.value : this.name,
     type: type.present ? type.value : this.type,
     eventDate: eventDate.present ? eventDate.value : this.eventDate,
+    eventEndDate: eventEndDate.present ? eventEndDate.value : this.eventEndDate,
     startTime: startTime.present ? startTime.value : this.startTime,
     endTime: endTime.present ? endTime.value : this.endTime,
     venueName: venueName.present ? venueName.value : this.venueName,
@@ -5854,6 +5952,9 @@ class QuoteEventSnapshotRow extends DataClass
       name: data.name.present ? data.name.value : this.name,
       type: data.type.present ? data.type.value : this.type,
       eventDate: data.eventDate.present ? data.eventDate.value : this.eventDate,
+      eventEndDate: data.eventEndDate.present
+          ? data.eventEndDate.value
+          : this.eventEndDate,
       startTime: data.startTime.present ? data.startTime.value : this.startTime,
       endTime: data.endTime.present ? data.endTime.value : this.endTime,
       venueName: data.venueName.present ? data.venueName.value : this.venueName,
@@ -5876,6 +5977,7 @@ class QuoteEventSnapshotRow extends DataClass
           ..write('name: $name, ')
           ..write('type: $type, ')
           ..write('eventDate: $eventDate, ')
+          ..write('eventEndDate: $eventEndDate, ')
           ..write('startTime: $startTime, ')
           ..write('endTime: $endTime, ')
           ..write('venueName: $venueName, ')
@@ -5892,6 +5994,7 @@ class QuoteEventSnapshotRow extends DataClass
     name,
     type,
     eventDate,
+    eventEndDate,
     startTime,
     endTime,
     venueName,
@@ -5907,6 +6010,7 @@ class QuoteEventSnapshotRow extends DataClass
           other.name == this.name &&
           other.type == this.type &&
           other.eventDate == this.eventDate &&
+          other.eventEndDate == this.eventEndDate &&
           other.startTime == this.startTime &&
           other.endTime == this.endTime &&
           other.venueName == this.venueName &&
@@ -5921,6 +6025,7 @@ class QuoteEventSnapshotsCompanion
   final Value<String?> name;
   final Value<String?> type;
   final Value<String?> eventDate;
+  final Value<String?> eventEndDate;
   final Value<String?> startTime;
   final Value<String?> endTime;
   final Value<String?> venueName;
@@ -5933,6 +6038,7 @@ class QuoteEventSnapshotsCompanion
     this.name = const Value.absent(),
     this.type = const Value.absent(),
     this.eventDate = const Value.absent(),
+    this.eventEndDate = const Value.absent(),
     this.startTime = const Value.absent(),
     this.endTime = const Value.absent(),
     this.venueName = const Value.absent(),
@@ -5946,6 +6052,7 @@ class QuoteEventSnapshotsCompanion
     this.name = const Value.absent(),
     this.type = const Value.absent(),
     this.eventDate = const Value.absent(),
+    this.eventEndDate = const Value.absent(),
     this.startTime = const Value.absent(),
     this.endTime = const Value.absent(),
     this.venueName = const Value.absent(),
@@ -5959,6 +6066,7 @@ class QuoteEventSnapshotsCompanion
     Expression<String>? name,
     Expression<String>? type,
     Expression<String>? eventDate,
+    Expression<String>? eventEndDate,
     Expression<String>? startTime,
     Expression<String>? endTime,
     Expression<String>? venueName,
@@ -5972,6 +6080,7 @@ class QuoteEventSnapshotsCompanion
       if (name != null) 'name': name,
       if (type != null) 'type': type,
       if (eventDate != null) 'event_date': eventDate,
+      if (eventEndDate != null) 'event_end_date': eventEndDate,
       if (startTime != null) 'start_time': startTime,
       if (endTime != null) 'end_time': endTime,
       if (venueName != null) 'venue_name': venueName,
@@ -5987,6 +6096,7 @@ class QuoteEventSnapshotsCompanion
     Value<String?>? name,
     Value<String?>? type,
     Value<String?>? eventDate,
+    Value<String?>? eventEndDate,
     Value<String?>? startTime,
     Value<String?>? endTime,
     Value<String?>? venueName,
@@ -6000,6 +6110,7 @@ class QuoteEventSnapshotsCompanion
       name: name ?? this.name,
       type: type ?? this.type,
       eventDate: eventDate ?? this.eventDate,
+      eventEndDate: eventEndDate ?? this.eventEndDate,
       startTime: startTime ?? this.startTime,
       endTime: endTime ?? this.endTime,
       venueName: venueName ?? this.venueName,
@@ -6024,6 +6135,9 @@ class QuoteEventSnapshotsCompanion
     }
     if (eventDate.present) {
       map['event_date'] = Variable<String>(eventDate.value);
+    }
+    if (eventEndDate.present) {
+      map['event_end_date'] = Variable<String>(eventEndDate.value);
     }
     if (startTime.present) {
       map['start_time'] = Variable<String>(startTime.value);
@@ -6056,6 +6170,7 @@ class QuoteEventSnapshotsCompanion
           ..write('name: $name, ')
           ..write('type: $type, ')
           ..write('eventDate: $eventDate, ')
+          ..write('eventEndDate: $eventEndDate, ')
           ..write('startTime: $startTime, ')
           ..write('endTime: $endTime, ')
           ..write('venueName: $venueName, ')
@@ -21136,6 +21251,17 @@ class $ContractEventSnapshotsTable extends ContractEventSnapshots
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _eventEndDateMeta = const VerificationMeta(
+    'eventEndDate',
+  );
+  @override
+  late final GeneratedColumn<String> eventEndDate = GeneratedColumn<String>(
+    'event_end_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _startTimeMeta = const VerificationMeta(
     'startTime',
   );
@@ -21219,6 +21345,7 @@ class $ContractEventSnapshotsTable extends ContractEventSnapshots
     name,
     type,
     eventDate,
+    eventEndDate,
     startTime,
     endTime,
     venueName,
@@ -21263,6 +21390,15 @@ class $ContractEventSnapshotsTable extends ContractEventSnapshots
       context.handle(
         _eventDateMeta,
         eventDate.isAcceptableOrUnknown(data['event_date']!, _eventDateMeta),
+      );
+    }
+    if (data.containsKey('event_end_date')) {
+      context.handle(
+        _eventEndDateMeta,
+        eventEndDate.isAcceptableOrUnknown(
+          data['event_end_date']!,
+          _eventEndDateMeta,
+        ),
       );
     }
     if (data.containsKey('start_time')) {
@@ -21343,6 +21479,10 @@ class $ContractEventSnapshotsTable extends ContractEventSnapshots
         DriftSqlType.string,
         data['${effectivePrefix}event_date'],
       ),
+      eventEndDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_end_date'],
+      ),
       startTime: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}start_time'],
@@ -21389,6 +21529,12 @@ class ContractEventSnapshotRow extends DataClass
 
   /// Data do evento em ISO (mesma convenção de `quote_event_snapshots`).
   final String? eventDate;
+
+  /// Data final do evento em ISO (v34). `NULL` significa evento de um único
+  /// dia — o estado de toda fotografia congelada antes da v34, que permanece
+  /// intocada: não há backfill retroativo, pois o segundo dia não era
+  /// conhecido no instante do congelamento.
+  final String? eventEndDate;
   final String? startTime;
   final String? endTime;
   final String? venueName;
@@ -21407,6 +21553,7 @@ class ContractEventSnapshotRow extends DataClass
     this.name,
     this.type,
     this.eventDate,
+    this.eventEndDate,
     this.startTime,
     this.endTime,
     this.venueName,
@@ -21427,6 +21574,9 @@ class ContractEventSnapshotRow extends DataClass
     }
     if (!nullToAbsent || eventDate != null) {
       map['event_date'] = Variable<String>(eventDate);
+    }
+    if (!nullToAbsent || eventEndDate != null) {
+      map['event_end_date'] = Variable<String>(eventEndDate);
     }
     if (!nullToAbsent || startTime != null) {
       map['start_time'] = Variable<String>(startTime);
@@ -21458,6 +21608,9 @@ class ContractEventSnapshotRow extends DataClass
       eventDate: eventDate == null && nullToAbsent
           ? const Value.absent()
           : Value(eventDate),
+      eventEndDate: eventEndDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eventEndDate),
       startTime: startTime == null && nullToAbsent
           ? const Value.absent()
           : Value(startTime),
@@ -21490,6 +21643,7 @@ class ContractEventSnapshotRow extends DataClass
       name: serializer.fromJson<String?>(json['name']),
       type: serializer.fromJson<String?>(json['type']),
       eventDate: serializer.fromJson<String?>(json['eventDate']),
+      eventEndDate: serializer.fromJson<String?>(json['eventEndDate']),
       startTime: serializer.fromJson<String?>(json['startTime']),
       endTime: serializer.fromJson<String?>(json['endTime']),
       venueName: serializer.fromJson<String?>(json['venueName']),
@@ -21507,6 +21661,7 @@ class ContractEventSnapshotRow extends DataClass
       'name': serializer.toJson<String?>(name),
       'type': serializer.toJson<String?>(type),
       'eventDate': serializer.toJson<String?>(eventDate),
+      'eventEndDate': serializer.toJson<String?>(eventEndDate),
       'startTime': serializer.toJson<String?>(startTime),
       'endTime': serializer.toJson<String?>(endTime),
       'venueName': serializer.toJson<String?>(venueName),
@@ -21522,6 +21677,7 @@ class ContractEventSnapshotRow extends DataClass
     Value<String?> name = const Value.absent(),
     Value<String?> type = const Value.absent(),
     Value<String?> eventDate = const Value.absent(),
+    Value<String?> eventEndDate = const Value.absent(),
     Value<String?> startTime = const Value.absent(),
     Value<String?> endTime = const Value.absent(),
     Value<String?> venueName = const Value.absent(),
@@ -21534,6 +21690,7 @@ class ContractEventSnapshotRow extends DataClass
     name: name.present ? name.value : this.name,
     type: type.present ? type.value : this.type,
     eventDate: eventDate.present ? eventDate.value : this.eventDate,
+    eventEndDate: eventEndDate.present ? eventEndDate.value : this.eventEndDate,
     startTime: startTime.present ? startTime.value : this.startTime,
     endTime: endTime.present ? endTime.value : this.endTime,
     venueName: venueName.present ? venueName.value : this.venueName,
@@ -21554,6 +21711,9 @@ class ContractEventSnapshotRow extends DataClass
       name: data.name.present ? data.name.value : this.name,
       type: data.type.present ? data.type.value : this.type,
       eventDate: data.eventDate.present ? data.eventDate.value : this.eventDate,
+      eventEndDate: data.eventEndDate.present
+          ? data.eventEndDate.value
+          : this.eventEndDate,
       startTime: data.startTime.present ? data.startTime.value : this.startTime,
       endTime: data.endTime.present ? data.endTime.value : this.endTime,
       venueName: data.venueName.present ? data.venueName.value : this.venueName,
@@ -21577,6 +21737,7 @@ class ContractEventSnapshotRow extends DataClass
           ..write('name: $name, ')
           ..write('type: $type, ')
           ..write('eventDate: $eventDate, ')
+          ..write('eventEndDate: $eventEndDate, ')
           ..write('startTime: $startTime, ')
           ..write('endTime: $endTime, ')
           ..write('venueName: $venueName, ')
@@ -21594,6 +21755,7 @@ class ContractEventSnapshotRow extends DataClass
     name,
     type,
     eventDate,
+    eventEndDate,
     startTime,
     endTime,
     venueName,
@@ -21610,6 +21772,7 @@ class ContractEventSnapshotRow extends DataClass
           other.name == this.name &&
           other.type == this.type &&
           other.eventDate == this.eventDate &&
+          other.eventEndDate == this.eventEndDate &&
           other.startTime == this.startTime &&
           other.endTime == this.endTime &&
           other.venueName == this.venueName &&
@@ -21625,6 +21788,7 @@ class ContractEventSnapshotsCompanion
   final Value<String?> name;
   final Value<String?> type;
   final Value<String?> eventDate;
+  final Value<String?> eventEndDate;
   final Value<String?> startTime;
   final Value<String?> endTime;
   final Value<String?> venueName;
@@ -21638,6 +21802,7 @@ class ContractEventSnapshotsCompanion
     this.name = const Value.absent(),
     this.type = const Value.absent(),
     this.eventDate = const Value.absent(),
+    this.eventEndDate = const Value.absent(),
     this.startTime = const Value.absent(),
     this.endTime = const Value.absent(),
     this.venueName = const Value.absent(),
@@ -21652,6 +21817,7 @@ class ContractEventSnapshotsCompanion
     this.name = const Value.absent(),
     this.type = const Value.absent(),
     this.eventDate = const Value.absent(),
+    this.eventEndDate = const Value.absent(),
     this.startTime = const Value.absent(),
     this.endTime = const Value.absent(),
     this.venueName = const Value.absent(),
@@ -21667,6 +21833,7 @@ class ContractEventSnapshotsCompanion
     Expression<String>? name,
     Expression<String>? type,
     Expression<String>? eventDate,
+    Expression<String>? eventEndDate,
     Expression<String>? startTime,
     Expression<String>? endTime,
     Expression<String>? venueName,
@@ -21681,6 +21848,7 @@ class ContractEventSnapshotsCompanion
       if (name != null) 'name': name,
       if (type != null) 'type': type,
       if (eventDate != null) 'event_date': eventDate,
+      if (eventEndDate != null) 'event_end_date': eventEndDate,
       if (startTime != null) 'start_time': startTime,
       if (endTime != null) 'end_time': endTime,
       if (venueName != null) 'venue_name': venueName,
@@ -21697,6 +21865,7 @@ class ContractEventSnapshotsCompanion
     Value<String?>? name,
     Value<String?>? type,
     Value<String?>? eventDate,
+    Value<String?>? eventEndDate,
     Value<String?>? startTime,
     Value<String?>? endTime,
     Value<String?>? venueName,
@@ -21711,6 +21880,7 @@ class ContractEventSnapshotsCompanion
       name: name ?? this.name,
       type: type ?? this.type,
       eventDate: eventDate ?? this.eventDate,
+      eventEndDate: eventEndDate ?? this.eventEndDate,
       startTime: startTime ?? this.startTime,
       endTime: endTime ?? this.endTime,
       venueName: venueName ?? this.venueName,
@@ -21736,6 +21906,9 @@ class ContractEventSnapshotsCompanion
     }
     if (eventDate.present) {
       map['event_date'] = Variable<String>(eventDate.value);
+    }
+    if (eventEndDate.present) {
+      map['event_end_date'] = Variable<String>(eventEndDate.value);
     }
     if (startTime.present) {
       map['start_time'] = Variable<String>(startTime.value);
@@ -21771,6 +21944,7 @@ class ContractEventSnapshotsCompanion
           ..write('name: $name, ')
           ..write('type: $type, ')
           ..write('eventDate: $eventDate, ')
+          ..write('eventEndDate: $eventEndDate, ')
           ..write('startTime: $startTime, ')
           ..write('endTime: $endTime, ')
           ..write('venueName: $venueName, ')
@@ -32330,6 +32504,7 @@ typedef $$QuotesTableCreateCompanionBuilder =
       Value<int> revision,
       Value<String?> responsibleName,
       Value<String?> paymentTerms,
+      Value<String?> guarantees,
       required int createdAt,
       required int updatedAt,
       Value<int?> approvedAt,
@@ -32350,6 +32525,7 @@ typedef $$QuotesTableUpdateCompanionBuilder =
       Value<int> revision,
       Value<String?> responsibleName,
       Value<String?> paymentTerms,
+      Value<String?> guarantees,
       Value<int> createdAt,
       Value<int> updatedAt,
       Value<int?> approvedAt,
@@ -32708,6 +32884,11 @@ class $$QuotesTableFilterComposer
 
   ColumnFilters<String> get paymentTerms => $composableBuilder(
     column: $table.paymentTerms,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get guarantees => $composableBuilder(
+    column: $table.guarantees,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -33127,6 +33308,11 @@ class $$QuotesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get guarantees => $composableBuilder(
+    column: $table.guarantees,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -33204,6 +33390,11 @@ class $$QuotesTableAnnotationComposer
 
   GeneratedColumn<String> get paymentTerms => $composableBuilder(
     column: $table.paymentTerms,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get guarantees => $composableBuilder(
+    column: $table.guarantees,
     builder: (column) => column,
   );
 
@@ -33605,6 +33796,7 @@ class $$QuotesTableTableManager
                 Value<int> revision = const Value.absent(),
                 Value<String?> responsibleName = const Value.absent(),
                 Value<String?> paymentTerms = const Value.absent(),
+                Value<String?> guarantees = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<int?> approvedAt = const Value.absent(),
@@ -33623,6 +33815,7 @@ class $$QuotesTableTableManager
                 revision: revision,
                 responsibleName: responsibleName,
                 paymentTerms: paymentTerms,
+                guarantees: guarantees,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 approvedAt: approvedAt,
@@ -33643,6 +33836,7 @@ class $$QuotesTableTableManager
                 Value<int> revision = const Value.absent(),
                 Value<String?> responsibleName = const Value.absent(),
                 Value<String?> paymentTerms = const Value.absent(),
+                Value<String?> guarantees = const Value.absent(),
                 required int createdAt,
                 required int updatedAt,
                 Value<int?> approvedAt = const Value.absent(),
@@ -33661,6 +33855,7 @@ class $$QuotesTableTableManager
                 revision: revision,
                 responsibleName: responsibleName,
                 paymentTerms: paymentTerms,
+                guarantees: guarantees,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 approvedAt: approvedAt,
@@ -34466,6 +34661,7 @@ typedef $$QuoteEventSnapshotsTableCreateCompanionBuilder =
       Value<String?> name,
       Value<String?> type,
       Value<String?> eventDate,
+      Value<String?> eventEndDate,
       Value<String?> startTime,
       Value<String?> endTime,
       Value<String?> venueName,
@@ -34480,6 +34676,7 @@ typedef $$QuoteEventSnapshotsTableUpdateCompanionBuilder =
       Value<String?> name,
       Value<String?> type,
       Value<String?> eventDate,
+      Value<String?> eventEndDate,
       Value<String?> startTime,
       Value<String?> endTime,
       Value<String?> venueName,
@@ -34541,6 +34738,11 @@ class $$QuoteEventSnapshotsTableFilterComposer
 
   ColumnFilters<String> get eventDate => $composableBuilder(
     column: $table.eventDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eventEndDate => $composableBuilder(
+    column: $table.eventEndDate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -34622,6 +34824,11 @@ class $$QuoteEventSnapshotsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get eventEndDate => $composableBuilder(
+    column: $table.eventEndDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get startTime => $composableBuilder(
     column: $table.startTime,
     builder: (column) => ColumnOrderings(column),
@@ -34693,6 +34900,11 @@ class $$QuoteEventSnapshotsTableAnnotationComposer
 
   GeneratedColumn<String> get eventDate =>
       $composableBuilder(column: $table.eventDate, builder: (column) => column);
+
+  GeneratedColumn<String> get eventEndDate => $composableBuilder(
+    column: $table.eventEndDate,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get startTime =>
       $composableBuilder(column: $table.startTime, builder: (column) => column);
@@ -34782,6 +34994,7 @@ class $$QuoteEventSnapshotsTableTableManager
                 Value<String?> name = const Value.absent(),
                 Value<String?> type = const Value.absent(),
                 Value<String?> eventDate = const Value.absent(),
+                Value<String?> eventEndDate = const Value.absent(),
                 Value<String?> startTime = const Value.absent(),
                 Value<String?> endTime = const Value.absent(),
                 Value<String?> venueName = const Value.absent(),
@@ -34794,6 +35007,7 @@ class $$QuoteEventSnapshotsTableTableManager
                 name: name,
                 type: type,
                 eventDate: eventDate,
+                eventEndDate: eventEndDate,
                 startTime: startTime,
                 endTime: endTime,
                 venueName: venueName,
@@ -34808,6 +35022,7 @@ class $$QuoteEventSnapshotsTableTableManager
                 Value<String?> name = const Value.absent(),
                 Value<String?> type = const Value.absent(),
                 Value<String?> eventDate = const Value.absent(),
+                Value<String?> eventEndDate = const Value.absent(),
                 Value<String?> startTime = const Value.absent(),
                 Value<String?> endTime = const Value.absent(),
                 Value<String?> venueName = const Value.absent(),
@@ -34820,6 +35035,7 @@ class $$QuoteEventSnapshotsTableTableManager
                 name: name,
                 type: type,
                 eventDate: eventDate,
+                eventEndDate: eventEndDate,
                 startTime: startTime,
                 endTime: endTime,
                 venueName: venueName,
@@ -47937,6 +48153,7 @@ typedef $$ContractEventSnapshotsTableCreateCompanionBuilder =
       Value<String?> name,
       Value<String?> type,
       Value<String?> eventDate,
+      Value<String?> eventEndDate,
       Value<String?> startTime,
       Value<String?> endTime,
       Value<String?> venueName,
@@ -47952,6 +48169,7 @@ typedef $$ContractEventSnapshotsTableUpdateCompanionBuilder =
       Value<String?> name,
       Value<String?> type,
       Value<String?> eventDate,
+      Value<String?> eventEndDate,
       Value<String?> startTime,
       Value<String?> endTime,
       Value<String?> venueName,
@@ -48014,6 +48232,11 @@ class $$ContractEventSnapshotsTableFilterComposer
 
   ColumnFilters<String> get eventDate => $composableBuilder(
     column: $table.eventDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eventEndDate => $composableBuilder(
+    column: $table.eventEndDate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -48100,6 +48323,11 @@ class $$ContractEventSnapshotsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get eventEndDate => $composableBuilder(
+    column: $table.eventEndDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get startTime => $composableBuilder(
     column: $table.startTime,
     builder: (column) => ColumnOrderings(column),
@@ -48176,6 +48404,11 @@ class $$ContractEventSnapshotsTableAnnotationComposer
 
   GeneratedColumn<String> get eventDate =>
       $composableBuilder(column: $table.eventDate, builder: (column) => column);
+
+  GeneratedColumn<String> get eventEndDate => $composableBuilder(
+    column: $table.eventEndDate,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get startTime =>
       $composableBuilder(column: $table.startTime, builder: (column) => column);
@@ -48271,6 +48504,7 @@ class $$ContractEventSnapshotsTableTableManager
                 Value<String?> name = const Value.absent(),
                 Value<String?> type = const Value.absent(),
                 Value<String?> eventDate = const Value.absent(),
+                Value<String?> eventEndDate = const Value.absent(),
                 Value<String?> startTime = const Value.absent(),
                 Value<String?> endTime = const Value.absent(),
                 Value<String?> venueName = const Value.absent(),
@@ -48284,6 +48518,7 @@ class $$ContractEventSnapshotsTableTableManager
                 name: name,
                 type: type,
                 eventDate: eventDate,
+                eventEndDate: eventEndDate,
                 startTime: startTime,
                 endTime: endTime,
                 venueName: venueName,
@@ -48299,6 +48534,7 @@ class $$ContractEventSnapshotsTableTableManager
                 Value<String?> name = const Value.absent(),
                 Value<String?> type = const Value.absent(),
                 Value<String?> eventDate = const Value.absent(),
+                Value<String?> eventEndDate = const Value.absent(),
                 Value<String?> startTime = const Value.absent(),
                 Value<String?> endTime = const Value.absent(),
                 Value<String?> venueName = const Value.absent(),
@@ -48312,6 +48548,7 @@ class $$ContractEventSnapshotsTableTableManager
                 name: name,
                 type: type,
                 eventDate: eventDate,
+                eventEndDate: eventEndDate,
                 startTime: startTime,
                 endTime: endTime,
                 venueName: venueName,

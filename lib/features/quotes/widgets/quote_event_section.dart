@@ -16,6 +16,9 @@ class QuoteEventSection extends StatelessWidget {
     required this.eventDateFirstDate,
     required this.eventDateLastDate,
     required this.eventDateInitialPickerDate,
+    this.eventEndDate,
+    this.eventEndDateError,
+    this.onEventEndDateChanged,
     required this.startTimeController,
     required this.endTimeController,
     required this.venueNameController,
@@ -42,6 +45,16 @@ class QuoteEventSection extends StatelessWidget {
   final DateTime eventDateFirstDate;
   final DateTime eventDateLastDate;
   final DateTime eventDateInitialPickerDate;
+
+  /// Data final do evento (v34). `null` = evento de um único dia — o estado
+  /// padrão e o de todo orçamento anterior à v34.
+  final DateTime? eventEndDate;
+
+  /// Erro da data final (ex.: anterior à inicial). `null` quando válida.
+  final String? eventEndDateError;
+
+  final ValueChanged<DateTime?>? onEventEndDateChanged;
+
   final TextEditingController startTimeController;
   final TextEditingController endTimeController;
   final TextEditingController venueNameController;
@@ -117,6 +130,37 @@ class QuoteEventSection extends StatelessWidget {
             Text(
               revisionLockedHint,
               key: const Key('quote_event_date_locked_hint'),
+              style: AppTextStyles.caption,
+            ),
+          ],
+          const SizedBox(height: 16),
+          // Data final (v34). Opcional e vazia por padrão: um evento de um
+          // único dia continua sendo representado apenas pela data inicial.
+          // Fica desabilitada enquanto não houver data inicial — não existe
+          // faixa sem início.
+          AppDateField(
+            fieldKey: const Key('quote_event_end_date_field'),
+            label: 'Data final do evento',
+            hint: 'DD/MM/AAAA',
+            value: eventEndDate,
+            onChanged: onEventEndDateChanged ?? (_) {},
+            firstDate: eventDate ?? eventDateFirstDate,
+            lastDate: eventDateLastDate,
+            initialPickerDate: eventDate ?? eventDateInitialPickerDate,
+            enabled: !revisionMode && eventDate != null,
+          ),
+          if (eventEndDateError != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              eventEndDateError!,
+              key: const Key('quote_event_end_date_error'),
+              style: AppTextStyles.caption.copyWith(color: AppColors.error),
+            ),
+          ] else ...[
+            const SizedBox(height: 4),
+            Text(
+              'Preencha somente se o evento terminar em outro dia.',
+              key: const Key('quote_event_end_date_hint'),
               style: AppTextStyles.caption,
             ),
           ],

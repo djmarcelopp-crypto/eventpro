@@ -46,6 +46,10 @@ abstract class QuoteEventSnapshotDiff {
         _date(current.date),
         _date(proposed.date),
       ),
+      QuoteEventFieldNames.endDate: (
+        _date(current.endDate),
+        _date(proposed.endDate),
+      ),
       QuoteEventFieldNames.startTime: (
         _text(current.startTime),
         _text(proposed.startTime),

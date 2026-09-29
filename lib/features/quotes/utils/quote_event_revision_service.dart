@@ -309,6 +309,7 @@ class QuoteEventRevisionService {
     check('validUntil', proposed.validUntil != current.validUntil);
     check('notes', proposed.notes != current.notes);
     check('internalNotes', proposed.internalNotes != current.internalNotes);
+    check('guarantees', proposed.guarantees != current.guarantees);
     check('revision', proposed.revision != current.revision);
     check(
       'clientSnapshot',

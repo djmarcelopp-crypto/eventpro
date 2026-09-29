@@ -71,8 +71,25 @@ abstract class QuoteFormValidators {
     return null;
   }
 
-  static String? validateGuestCount(String? input) {
-    if (input == null || input.trim().isEmpty) {
+  /// Data final do evento (v34) — precisa ser igual ou posterior à inicial.
+  ///
+  /// Ausência de qualquer uma das datas não é erro: o evento de um único dia é
+  /// representado por `endDate` nulo, exatamente como antes da v34.
+  static String? validateEventEndDate(DateTime? start, DateTime? end) {
+    if (start == null || end == null) {
+      return null;
+    }
+
+    final startDate = QuoteDateFormatter.dateOnly(start);
+    final endDate = QuoteDateFormatter.dateOnly(end);
+    if (endDate.isBefore(startDate)) {
+      return 'A data final não pode ser anterior à data inicial';
+    }
+
+    return null;
+  }
+
+  static String? validateGuestCount(String? input) {    if (input == null || input.trim().isEmpty) {
       return null;
     }
 

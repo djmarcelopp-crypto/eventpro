@@ -21,6 +21,26 @@ abstract class QuoteDateFormatter {
     return '$day/$month/${normalized.year}';
   }
 
+  /// Duas datas no mesmo dia civil (ano/mês/dia). A hora é irrelevante aqui:
+  /// os snapshots guardam apenas datas civis.
+  static bool isSameDay(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
+  /// Datas do evento como **uma faixa** quando [end] cai em dia diferente de
+  /// [start]; caso contrário, exatamente o mesmo texto de [format] para
+  /// [start].
+  ///
+  /// A condição de igualdade é o que preserva o comportamento de eventos de um
+  /// único dia: `end` nulo (todo orçamento anterior à v34) ou igual a `start`
+  /// produz a data única de sempre, sem faixa e sem repetição.
+  static String formatRange(DateTime start, DateTime? end) {
+    if (end == null || isSameDay(start, end)) {
+      return format(start);
+    }
+    return '${format(start)} a ${format(end)}';
+  }
+
   static DateTime dateOnly(DateTime date) {
     return DateTime(date.year, date.month, date.day);
   }

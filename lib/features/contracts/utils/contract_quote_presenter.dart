@@ -17,8 +17,13 @@ abstract class ContractQuotePresenter {
   }
 
   static String eventDate(Quote? quote) {
-    final date = quote?.eventSnapshot.date;
-    return date == null ? '—' : QuoteDateFormatter.format(date);
+    final event = quote?.eventSnapshot;
+    final date = event?.date;
+    if (event == null || date == null) {
+      return '—';
+    }
+    // Faixa quando o evento termina em outro dia; single-day segue idêntico.
+    return QuoteDateFormatter.formatRange(date, event.endDate);
   }
 
   static String value(Quote? quote) {

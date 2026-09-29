@@ -74,7 +74,7 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 33);
+        expect(upgraded.schemaVersion, 34);
         expect(
           (await upgraded.select(upgraded.vehicles).get()).single.id,
           'vehicle-v9',

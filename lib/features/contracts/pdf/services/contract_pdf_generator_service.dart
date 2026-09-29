@@ -319,6 +319,7 @@ class ContractPdfGeneratorService {
       name: snapshot.name,
       type: snapshot.type,
       date: snapshot.date,
+      endDate: snapshot.endDate,
       startTime: snapshot.startTime,
       endTime: snapshot.endTime,
       venueName: snapshot.venueName,

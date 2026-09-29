@@ -19,6 +19,22 @@ abstract class ContractPdfFormatter {
     return '$day/$month/${date.year}';
   }
 
+  /// Datas do evento como faixa (`07/11/2026 a 08/11/2026`) quando o evento
+  /// termina em dia diferente do inicial.
+  ///
+  /// [end] nulo — o estado de toda fotografia congelada antes da v34 — ou igual
+  /// a [start] devolve a data única de sempre, mantendo o PDF histórico
+  /// inalterado.
+  static String dateRange(DateTime? start, DateTime? end) {
+    if (start == null) return '';
+    if (end == null || _sameDay(start, end)) return date(start);
+    return '${date(start)} a ${date(end)}';
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
   static String document(String? digits) {
     if (digits == null || digits.isEmpty) return '';
     if (digits.length == 11) {

@@ -134,6 +134,13 @@ class Quotes extends Table {
   /// the company snapshot payment terms so each quote can carry its own.
   TextColumn get paymentTerms => text().nullable()();
 
+  /// Garantias apresentadas ao cliente no PDF da proposta (v34).
+  ///
+  /// Texto livre por orçamento, independente das garantias fixas de marketing
+  /// que o gerador de PDF usa como fallback. Nullable — orçamentos anteriores
+  /// à v34 ficam com NULL e continuam renderizando os cards padrão.
+  TextColumn get guarantees => text().nullable()();
+
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
   IntColumn get approvedAt => integer().nullable()();
@@ -167,6 +174,12 @@ class QuoteEventSnapshots extends Table {
   TextColumn get name => text().nullable()();
   TextColumn get type => text().nullable()();
   TextColumn get eventDate => text().nullable()();
+
+  /// Data final do evento, em ISO (v34). Nullable: `NULL` significa evento de
+  /// um único dia — o estado de todo orçamento anterior à v34. Só é preenchida
+  /// quando o evento termina em dia diferente de [eventDate].
+  TextColumn get eventEndDate => text().nullable()();
+
   TextColumn get startTime => text().nullable()();
   TextColumn get endTime => text().nullable()();
   TextColumn get venueName => text().nullable()();
@@ -1085,6 +1098,13 @@ class ContractEventSnapshots extends Table {
 
   /// Data do evento em ISO (mesma convenção de `quote_event_snapshots`).
   TextColumn get eventDate => text().nullable()();
+
+  /// Data final do evento em ISO (v34). `NULL` significa evento de um único
+  /// dia — o estado de toda fotografia congelada antes da v34, que permanece
+  /// intocada: não há backfill retroativo, pois o segundo dia não era
+  /// conhecido no instante do congelamento.
+  TextColumn get eventEndDate => text().nullable()();
+
   TextColumn get startTime => text().nullable()();
   TextColumn get endTime => text().nullable()();
   TextColumn get venueName => text().nullable()();

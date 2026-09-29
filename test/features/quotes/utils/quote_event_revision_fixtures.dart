@@ -29,6 +29,7 @@ Quote approvedQuote({
   int revision = 1,
   List<QuoteRevisionChange> revisionChanges = const [],
   String? paymentTerms = 'Entrada 30% + saldo no dia',
+  String? guarantees,
   DateTime? approvedAt,
 }) {
   final created = DateTime(2026, 8, 1, 9, 0);
@@ -53,6 +54,7 @@ Quote approvedQuote({
     companySnapshot: sampleCompanySnapshot(),
     revision: revision,
     paymentTerms: paymentTerms,
+    guarantees: guarantees,
     revisionChanges: revisionChanges,
     createdAt: created,
     updatedAt: created,

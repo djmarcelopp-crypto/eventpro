@@ -20,6 +20,7 @@ Quote _buildQuote({
   DateTime? validUntil,
   DateTime? approvedAt,
   QuoteEventSnapshot? eventSnapshot,
+  String? guarantees,
 }) {
   return Quote(
     id: 'quote-1',
@@ -64,6 +65,7 @@ Quote _buildQuote({
     validUntil: validUntil,
     notes: 'Nota pública',
     internalNotes: 'Nota interna',
+    guarantees: guarantees,
     companySnapshot: companySnapshot,
     createdAt: DateTime(2026, 7, 13, 10, 0),
     updatedAt: DateTime(2026, 7, 13, 10, 0),
@@ -175,6 +177,62 @@ void main() {
       final companion = QuoteMapper.toEventSnapshotCompanion(_buildQuote());
 
       expect(companion.honoreeName.value, isNull);
+    });
+
+    // CP-1 (v34) — data final do evento e garantias.
+    test('toEventSnapshotCompanion persiste a data final do evento', () {
+      final companion = QuoteMapper.toEventSnapshotCompanion(
+        _buildQuote(
+          eventSnapshot: QuoteEventSnapshot(
+            name: 'Casamento',
+            date: DateTime(2026, 11, 7),
+            endDate: DateTime(2026, 11, 8),
+          ),
+        ),
+      );
+
+      expect(companion.eventDate.value, '2026-11-07');
+      expect(companion.eventEndDate.value, '2026-11-08');
+    });
+
+    test('toEventSnapshotCompanion grava null quando o evento é de um dia', () {
+      final companion = QuoteMapper.toEventSnapshotCompanion(
+        _buildQuote(
+          eventSnapshot: QuoteEventSnapshot(
+            name: 'Corporativo',
+            date: DateTime(2026, 11, 7),
+          ),
+        ),
+      );
+
+      expect(companion.eventDate.value, '2026-11-07');
+      expect(
+        companion.eventEndDate.value,
+        isNull,
+        reason:
+            'orçamento de um único dia grava exatamente como antes da v34',
+      );
+    });
+
+    test('toQuoteCompanion persiste as garantias', () {
+      final companion = QuoteMapper.toQuoteCompanion(
+        _buildQuote(guarantees: 'Equipe técnica dedicada.\nSeguro incluso.'),
+      );
+
+      expect(
+        companion.guarantees.value,
+        'Equipe técnica dedicada.\nSeguro incluso.',
+      );
+    });
+
+    test('toQuoteCompanion grava null quando não há garantias próprias', () {
+      final companion = QuoteMapper.toQuoteCompanion(_buildQuote());
+
+      expect(
+        companion.guarantees.value,
+        isNull,
+        reason: 'o PDF cai nos cards padrão, como antes da v34',
+      );
     });
 
     test('toCompanySnapshotCompanion retorna null quando snapshot é null', () {
@@ -379,6 +437,98 @@ void main() {
       expect(quote.items.single.packageComponents, isNull);
       expect(quote.statusHistory.single.previousStatus, QuoteStatus.draft);
       expect(quote.eventSnapshot.honoreeName, 'Maria Vitória');
+    });
+
+    // CP-1 (v34) — round-trip da data final e das garantias.
+    test('toDomain reconstrói a data final do evento e as garantias', () {
+      final quoteRow = QuoteRow(
+        id: 'quote-v34',
+        number: 'ORC-2026-0034',
+        status: 'sent',
+        subtotalCents: 30000,
+        discountCents: 0,
+        freightCents: 0,
+        totalCents: 30000,
+        notes: 'Nota',
+        internalNotes: 'Interna',
+        guarantees: 'Equipe técnica dedicada.',
+        revision: 1,
+        createdAt: DateTime(2026, 11, 1).toUtc().millisecondsSinceEpoch,
+        updatedAt: DateTime(2026, 11, 1).toUtc().millisecondsSinceEpoch,
+        approvedAt: null,
+      );
+      final clientRow = QuoteClientSnapshotRow(
+        quoteId: 'quote-v34',
+        sourceClientId: 'client-1',
+        type: 'individual',
+        displayName: 'Maria Silva',
+      );
+      final eventRow = QuoteEventSnapshotRow(
+        quoteId: 'quote-v34',
+        name: 'Casamento',
+        eventDate: '2026-11-07',
+        eventEndDate: '2026-11-08',
+      );
+
+      final quote = QuoteMapper.toDomain(
+        quote: quoteRow,
+        clientSnapshot: clientRow,
+        eventSnapshot: eventRow,
+        companySnapshot: null,
+        lineItems: const [],
+        packageComponentsByLineItemId: const {},
+        statusHistory: const [],
+      );
+
+      expect(quote.eventSnapshot.date, DateTime(2026, 11, 7));
+      expect(quote.eventSnapshot.endDate, DateTime(2026, 11, 8));
+      expect(quote.eventSnapshot.isMultiDay, isTrue);
+      expect(quote.guarantees, 'Equipe técnica dedicada.');
+    });
+
+    test('toDomain trata as colunas v34 nulas como evento de um dia', () {
+      // Estado exato de qualquer orçamento gravado antes da v34.
+      final quoteRow = QuoteRow(
+        id: 'quote-legado',
+        number: 'ORC-2026-0001',
+        status: 'sent',
+        subtotalCents: 30000,
+        discountCents: 0,
+        freightCents: 0,
+        totalCents: 30000,
+        notes: '',
+        internalNotes: '',
+        revision: 1,
+        createdAt: DateTime(2026, 7, 13).toUtc().millisecondsSinceEpoch,
+        updatedAt: DateTime(2026, 7, 13).toUtc().millisecondsSinceEpoch,
+        approvedAt: null,
+      );
+      final clientRow = QuoteClientSnapshotRow(
+        quoteId: 'quote-legado',
+        sourceClientId: 'client-1',
+        type: 'individual',
+        displayName: 'Maria Silva',
+      );
+      final eventRow = QuoteEventSnapshotRow(
+        quoteId: 'quote-legado',
+        name: 'Corporativo',
+        eventDate: '2026-11-07',
+      );
+
+      final quote = QuoteMapper.toDomain(
+        quote: quoteRow,
+        clientSnapshot: clientRow,
+        eventSnapshot: eventRow,
+        companySnapshot: null,
+        lineItems: const [],
+        packageComponentsByLineItemId: const {},
+        statusHistory: const [],
+      );
+
+      expect(quote.eventSnapshot.date, DateTime(2026, 11, 7));
+      expect(quote.eventSnapshot.endDate, isNull);
+      expect(quote.eventSnapshot.isMultiDay, isFalse);
+      expect(quote.guarantees, isNull);
     });
 
     test(

@@ -27,6 +27,17 @@ abstract class QuoteDetailPresenter {
     return QuoteDateFormatter.format(date);
   }
 
+  /// Datas do evento a partir do snapshot — faixa quando o evento termina em
+  /// dia diferente do inicial, data única caso contrário (inclui todo orçamento
+  /// anterior à v34, cujo `endDate` é nulo).
+  static String formatDateRange(QuoteEventSnapshot event) {
+    final start = event.date;
+    if (start == null) {
+      return '—';
+    }
+    return QuoteDateFormatter.formatRange(start, event.endDate);
+  }
+
   static String formatDateTime(DateTime dateTime) {
     return QuoteDateTimeFormatter.format(dateTime);
   }

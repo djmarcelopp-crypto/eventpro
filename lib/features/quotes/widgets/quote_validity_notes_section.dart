@@ -16,6 +16,7 @@ class QuoteValidityNotesSection extends StatelessWidget {
     required this.validUntilInitialPickerDate,
     required this.notesController,
     required this.internalNotesController,
+    required this.guaranteesController,
     required this.onValidUntilChanged,
   });
 
@@ -26,6 +27,11 @@ class QuoteValidityNotesSection extends StatelessWidget {
   final DateTime validUntilInitialPickerDate;
   final TextEditingController notesController;
   final TextEditingController internalNotesController;
+
+  /// Garantias apresentadas ao cliente no PDF (v34). Texto livre por
+  /// orçamento; vazio mantém os cards padrão do PDF.
+  final TextEditingController guaranteesController;
+
   final ValueChanged<DateTime?> onValidUntilChanged;
 
   @override
@@ -61,6 +67,22 @@ class QuoteValidityNotesSection extends StatelessWidget {
             controller: notesController,
             maxLines: 3,
             hint: 'Poderão aparecer no PDF futuro',
+          ),
+          const SizedBox(height: 16),
+          AppTextField(
+            key: const Key('quote_guarantees_field'),
+            label: 'Garantias',
+            controller: guaranteesController,
+            maxLines: 4,
+            hint: 'Uma garantia por linha — aparece na seção "Garantias" do PDF',
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Se ficar vazio, o PDF mostra as garantias padrão.',
+            key: const Key('quote_guarantees_hint'),
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.secondaryText,
+            ),
           ),
           const SizedBox(height: 16),
           AppTextField(

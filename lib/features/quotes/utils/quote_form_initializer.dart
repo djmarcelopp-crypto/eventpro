@@ -21,8 +21,10 @@ class QuoteFormInitializerValues {
     required this.honoreeName,
     required this.notes,
     required this.internalNotes,
+    required this.guarantees,
     this.validUntil,
     this.eventDate,
+    this.eventEndDate,
   });
 
   final String? selectedClientId;
@@ -33,6 +35,10 @@ class QuoteFormInitializerValues {
   final String eventName;
   final String eventType;
   final DateTime? eventDate;
+
+  /// Data final do evento (v34). `null` = evento de um único dia.
+  final DateTime? eventEndDate;
+
   final String eventStartTimeText;
   final String eventEndTimeText;
   final String eventVenueName;
@@ -41,6 +47,9 @@ class QuoteFormInitializerValues {
   final String honoreeName;
   final String notes;
   final String internalNotes;
+
+  /// Garantias por orçamento (v34). Vazio quando nunca preenchidas.
+  final String guarantees;
 }
 
 abstract class QuoteFormInitializer {
@@ -63,6 +72,7 @@ abstract class QuoteFormInitializer {
       eventName: event.name ?? '',
       eventType: event.type ?? '',
       eventDate: event.date,
+      eventEndDate: event.endDate,
       eventStartTimeText: event.startTime ?? '',
       eventEndTimeText: event.endTime ?? '',
       eventVenueName: event.venueName ?? '',
@@ -73,6 +83,7 @@ abstract class QuoteFormInitializer {
       honoreeName: event.honoreeName ?? '',
       notes: quote.notes ?? '',
       internalNotes: quote.internalNotes ?? '',
+      guarantees: quote.guarantees ?? '',
     );
   }
 

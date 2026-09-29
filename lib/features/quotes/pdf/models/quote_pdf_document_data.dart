@@ -22,6 +22,7 @@ class QuotePdfDocumentData {
     required this.financial,
     this.payment,
     this.proposalNotes,
+    this.guarantees,
     this.acceptanceSection,
     required this.footerProfessionalText,
     required this.footerProposalDateLabel,
@@ -40,6 +41,12 @@ class QuotePdfDocumentData {
   final QuotePdfFinancialSummary financial;
   final QuotePdfPaymentSection? payment;
   final String? proposalNotes;
+
+  /// Garantias escritas pelo usuário para ESTE orçamento (v34). Quando nulo ou
+  /// vazio, o gerador mantém os cards padrão de garantias — nenhum PDF
+  /// existente muda.
+  final String? guarantees;
+
   final QuotePdfAcceptanceSection? acceptanceSection;
   final String footerProfessionalText;
   final String footerProposalDateLabel;

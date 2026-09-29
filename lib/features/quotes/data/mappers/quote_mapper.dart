@@ -52,6 +52,7 @@ abstract class QuoteMapper {
       validUntil: CivilDateConverter.fromIsoDate(quote.validUntil),
       notes: quote.notes,
       internalNotes: quote.internalNotes,
+      guarantees: quote.guarantees,
       companySnapshot: companySnapshot == null
           ? null
           : _companySnapshotToDomain(companySnapshot),
@@ -79,6 +80,7 @@ abstract class QuoteMapper {
       validUntil: Value(CivilDateConverter.toIsoDate(quote.validUntil)),
       notes: Value(quote.notes),
       internalNotes: Value(quote.internalNotes),
+      guarantees: Value(quote.guarantees),
       revision: Value(quote.revision),
       responsibleName: Value(quote.responsibleName),
       paymentTerms: Value(quote.paymentTerms),
@@ -115,6 +117,7 @@ abstract class QuoteMapper {
       name: Value(snapshot.name),
       type: Value(snapshot.type),
       eventDate: Value(CivilDateConverter.toIsoDate(snapshot.date)),
+      eventEndDate: Value(CivilDateConverter.toIsoDate(snapshot.endDate)),
       startTime: Value(snapshot.startTime),
       endTime: Value(snapshot.endTime),
       venueName: Value(snapshot.venueName),
@@ -347,6 +350,7 @@ abstract class QuoteMapper {
       name: row.name,
       type: row.type,
       date: CivilDateConverter.fromIsoDate(row.eventDate),
+      endDate: CivilDateConverter.fromIsoDate(row.eventEndDate),
       startTime: row.startTime,
       endTime: row.endTime,
       venueName: row.venueName,

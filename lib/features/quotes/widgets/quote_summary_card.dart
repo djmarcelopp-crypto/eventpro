@@ -25,7 +25,7 @@ class QuoteSummaryCard extends StatelessWidget {
       ('Cliente', quote.clientSnapshot.displayName),
       if (_has(event.name)) ('Evento', event.name!),
       if (event.date != null)
-        ('Data', QuoteDetailPresenter.formatDate(event.date)),
+        ('Data', QuoteDetailPresenter.formatDateRange(event)),
       if (_has(event.venueName)) ('Local', event.venueName!),
       if (quote.validUntil != null)
         ('Validade', QuoteDetailPresenter.formatDate(quote.validUntil)),

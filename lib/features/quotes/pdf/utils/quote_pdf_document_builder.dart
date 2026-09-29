@@ -73,6 +73,7 @@ abstract class QuotePdfDocumentBuilder {
         ),
         payment: _buildPaymentSection(companySnapshot.payment),
         proposalNotes: QuotePdfFormatter.optionalText(quote.notes),
+        guarantees: QuotePdfFormatter.optionalText(quote.guarantees),
         acceptanceSection: _buildAcceptanceSection(quote),
         footerProfessionalText: QuotePdfFormatter.composeFooterProfessionalText(
           tradeName: companySnapshot.identification.tradeName,
@@ -142,9 +143,14 @@ abstract class QuotePdfDocumentBuilder {
     final section = QuotePdfEventSection(
       name: QuotePdfFormatter.optionalText(eventSnapshot.name),
       type: QuotePdfFormatter.optionalText(eventSnapshot.type),
+      // Faixa apenas quando o evento termina em dia diferente do inicial;
+      // single-day (endDate nulo) segue com uma única data.
       dateLabel: eventSnapshot.date == null
           ? null
-          : QuotePdfFormatter.formatProposalDate(eventSnapshot.date!),
+          : QuotePdfFormatter.formatEventDateRange(
+              eventSnapshot.date!,
+              eventSnapshot.endDate,
+            ),
       timeLabel: QuotePdfFormatter.formatEventTimeRange(
         startTime: eventSnapshot.startTime,
         endTime: eventSnapshot.endTime,

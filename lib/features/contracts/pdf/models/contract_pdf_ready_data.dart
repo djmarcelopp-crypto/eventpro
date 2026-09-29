@@ -77,6 +77,7 @@ class ContractPdfEventData {
     this.name,
     this.type,
     this.date,
+    this.endDate,
     this.startTime,
     this.endTime,
     this.venueName,
@@ -88,6 +89,11 @@ class ContractPdfEventData {
   final String? name;
   final String? type;
   final DateTime? date;
+
+  /// Data final congelada do evento (v34). `null` = evento de um único dia —
+  /// inclusive toda fotografia congelada antes da v34.
+  final DateTime? endDate;
+
   final String? startTime;
   final String? endTime;
   final String? venueName;

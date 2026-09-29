@@ -137,12 +137,15 @@ ContractEventSnapshot _buildSnapshot({
   String? honoreeName,
   int? guestCount = 120,
   String venueName = 'Espaço Garden',
+  DateTime? eventDate,
+  DateTime? eventEndDate,
 }) {
   return ContractEventSnapshot(
     contractId: _contractId,
     name: name,
     type: 'Corporativo',
-    date: DateTime(2026, 9, 20),
+    date: eventDate ?? DateTime(2026, 9, 20),
+    endDate: eventEndDate,
     startTime: '18:00',
     endTime: '23:00',
     venueName: venueName,
@@ -210,6 +213,93 @@ int _countOf(String text, String needle) =>
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('CP-1 — faixa multi-dia no PDF do contrato (snapshot congelado)', () {
+    test('cabeçalho DATA mostra a faixa 07/11/2026 a 08/11/2026', () async {
+      final repository = FakeContractEventSnapshotRepository(
+        initialSnapshots: [
+          _buildSnapshot(
+            eventDate: DateTime(2026, 11, 7),
+            eventEndDate: DateTime(2026, 11, 8),
+          ),
+        ],
+      );
+      final generator = _buildGenerator(
+        quote: _buildQuote(),
+        eventSnapshotRepository: repository,
+        clauses: _buildClauses(
+          content: 'Evento em {{data_evento}} no {{local_evento}}.',
+        ),
+      );
+
+      final result = await generator.generate(_buildContract());
+
+      expect(result.isSuccess, isTrue);
+      final text = _compact(extractPdfText(result.bytes!));
+
+      expect(text, contains('07/11/2026a08/11/2026'));
+      expect(
+        _countOf(text, '07/11/2026a08/11/2026'),
+        2,
+        reason:
+            'a faixa aparece no cabeçalho DATA e na cláusula via '
+            '{{data_evento}} — as duas em concordância',
+      );
+      expect(
+        _countOf(text, '07/11/2026'),
+        2,
+        reason:
+            'o dia inicial nunca aparece sozinho: em ambas as ocorrências ele '
+            'está colado ao final — era exatamente essa a inconsistência com '
+            'o orçamento',
+      );
+      expect(_countOf(text, '08/11/2026'), 2);
+    });
+
+    test('fotografia de um único dia mantém a data única (sem faixa)', () async {
+      final repository = FakeContractEventSnapshotRepository(
+        initialSnapshots: [_buildSnapshot(eventDate: DateTime(2026, 11, 7))],
+      );
+      final generator = _buildGenerator(
+        quote: _buildQuote(),
+        eventSnapshotRepository: repository,
+      );
+
+      final result = await generator.generate(_buildContract());
+
+      expect(result.isSuccess, isTrue);
+      final text = _compact(extractPdfText(result.bytes!));
+
+      expect(text, contains('07/11/2026'));
+      expect(
+        text,
+        isNot(contains('07/11/2026a')),
+        reason: 'sem data final não existe faixa',
+      );
+    });
+
+    test('data final igual à inicial não gera faixa no contrato', () async {
+      final repository = FakeContractEventSnapshotRepository(
+        initialSnapshots: [
+          _buildSnapshot(
+            eventDate: DateTime(2026, 11, 7),
+            eventEndDate: DateTime(2026, 11, 7),
+          ),
+        ],
+      );
+      final generator = _buildGenerator(
+        quote: _buildQuote(),
+        eventSnapshotRepository: repository,
+      );
+
+      final result = await generator.generate(_buildContract());
+
+      expect(result.isSuccess, isTrue);
+      final text = _compact(extractPdfText(result.bytes!));
+      expect(text, contains('07/11/2026'));
+      expect(text, isNot(contains('07/11/2026a')));
+    });
+  });
 
   group('CP-E — ANIVERSARIANTE no PDF (snapshot congelado)', () {
     test('honoreeName presente gera a linha ANIVERSARIANTE', () async {

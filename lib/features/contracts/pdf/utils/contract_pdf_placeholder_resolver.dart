@@ -32,7 +32,10 @@ class ContractPdfPlaceholderResolver {
         .replaceAll('{{aniversariante}}', data.event.honoreeName ?? '')
         .replaceAll(
           '{{data_evento}}',
-          ContractPdfFormatter.date(data.event.date),
+          // Faixa quando o evento congelado atravessa mais de um dia: a data
+          // dentro do corpo das cláusulas precisa contar a mesma história que o
+          // cabeçalho "DATA" do documento.
+          ContractPdfFormatter.dateRange(data.event.date, data.event.endDate),
         )
         .replaceAll('{{local_evento}}', _eventLocal())
         .replaceAll(

@@ -9,7 +9,7 @@ O módulo **Contratos & Assinaturas** gerencia:
 3. **Contratos vinculados a orçamentos** — com cópia automática de cláusulas, edição/reordenação, pré-visualização e **geração de PDF Premium**.
 4. **Ciclo de vida interno de status** (rascunho → gerado → enviado → assinado), com cancelamento e expiração controlados.
 
-- Persistência local: Drift/SQLite (`schemaVersion` **33**).
+- Persistência local: Drift/SQLite (`schemaVersion` **34**).
 - PDF do contrato **implementado e fechado pelo PO**; assinatura digital e integrações externas estão **fora do escopo** desta fase.
 - `ContractSignatureStatus` existe no domínio para evolução futura, mas **não** é persistido como coluna do contrato.
 
@@ -117,9 +117,11 @@ Fotografia congelada dos dados do evento, gravada **uma única vez**, na criaç�
 |-------|--------|
 | `contractId` | PK e FK **CASCADE** para `contracts` — a relação é **1:1** |
 | `name` / `type` / `eventDate` / `startTime` / `endTime` / `venueName` / `addressSummary` / `guestCount` / `honoreeName` | Dados do evento copiados do orçamento (todos nullable) |
+| `eventEndDate` | Data final do evento (nullable). `NULL` = evento de um único dia — o estado de toda fotografia criada antes da v34. Só é preenchida quando o evento termina em dia diferente de `eventDate` |
 | `frozenAt` | Instante em que a fotografia foi tirada |
 
 - Criada na migração v33, que também fez o **backfill** dos contratos existentes a partir do orçamento de origem.
+- `eventEndDate` foi adicionada na v34, **sem backfill**: a coluna nasce `NULL` em todas as fotografias existentes. Preencher retroativamente o segundo dia inventaria um dado que não existia no instante do congelamento — as fotografias antigas seguem mostrando uma única data, exatamente como foram emitidas.
 - No backfill, `frozenAt` usa `contracts.generated_at` com fallback para `created_at` — nunca "agora", para não mentir sobre a data do congelamento.
 - O backfill é idempotente (`INSERT OR IGNORE` por `contract_id`) e **nunca** sobrescreve uma fotografia já gravada.
 - **Imutável:** não há operação de atualização nem de exclusão. A remoção acompanha o contrato, por `CASCADE`.

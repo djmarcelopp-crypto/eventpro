@@ -29,6 +29,9 @@ QuotePdfDocumentData buildSamplePdfDocumentData({
   List<QuoteLineItem>? items,
   String? proposalNotes,
   QuoteCompanySnapshot? companySnapshot,
+  DateTime? eventDate,
+  DateTime? eventEndDate,
+  String? guarantees,
 }) {
   final quote =
       sampleQuoteDraft(
@@ -40,13 +43,15 @@ QuotePdfDocumentData buildSamplePdfDocumentData({
         notes:
             proposalNotes ??
             'Proposta válida em São Paulo — condição especial.',
+        guarantees: guarantees,
         validUntil: DateTime(2026, 7, 20),
         createdAt: DateTime(2026, 7, 13),
         approvedAt: null,
         eventSnapshot: QuoteEventSnapshot(
           name: 'Ação beneficente',
           type: 'Corporativo',
-          date: DateTime(2026, 9, 15),
+          date: eventDate ?? DateTime(2026, 9, 15),
+          endDate: eventEndDate,
           startTime: '18:00',
           endTime: '23:00',
           venueName: 'Espaço Garden',

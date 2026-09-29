@@ -6,6 +6,12 @@ abstract class QuoteEventFieldNames {
   static const name = 'name';
   static const type = 'type';
   static const date = 'date';
+
+  /// Data final do evento (v34). Valor NOVO: `date` acima permanece com o
+  /// significado original (data inicial) e nunca é renomeado, para não
+  /// invalidar os registros de revisão já persistidos.
+  static const endDate = 'endDate';
+
   static const startTime = 'startTime';
   static const endTime = 'endTime';
   static const venueName = 'venueName';
@@ -44,6 +50,7 @@ abstract class QuoteEventRevisionPolicy {
   /// uma regra própria para eles.
   static const blockedTemporalFields = <String>{
     QuoteEventFieldNames.date,
+    QuoteEventFieldNames.endDate,
     QuoteEventFieldNames.startTime,
     QuoteEventFieldNames.endTime,
   };
@@ -60,6 +67,7 @@ abstract class QuoteEventRevisionPolicy {
       QuoteEventFieldNames.name => 'Nome do evento',
       QuoteEventFieldNames.type => 'Tipo do evento',
       QuoteEventFieldNames.date => 'Data do evento',
+      QuoteEventFieldNames.endDate => 'Data final do evento',
       QuoteEventFieldNames.startTime => 'Horário de início',
       QuoteEventFieldNames.endTime => 'Horário de término',
       QuoteEventFieldNames.venueName => 'Local do evento',

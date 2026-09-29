@@ -139,7 +139,9 @@ abstract class QuoteListPresenter {
     if (date == null) {
       return '—';
     }
-    return QuoteDateFormatter.format(date);
+    // Faixa apenas quando o evento termina em outro dia; single-day (endDate
+    // nulo) continua exatamente como antes da v34.
+    return QuoteDateFormatter.formatRange(date, quote.eventSnapshot.endDate);
   }
 
   static String formatValidUntil(Quote quote) {

@@ -7,6 +7,7 @@ ContractPdfReadyData _buildData({
   String? originQuoteNumber,
   String? paymentTerms,
   DateTime? eventDate,
+  DateTime? eventEndDate,
   String? eventName,
   String? venueName,
   String? addressSummary,
@@ -29,6 +30,7 @@ ContractPdfReadyData _buildData({
     event: ContractPdfEventData(
       name: eventName ?? 'Festa Corporativa Anual',
       date: eventDate ?? DateTime(2026, 9, 20),
+      endDate: eventEndDate,
       venueName: venueName ?? 'Espaço Garden',
       addressSummary: addressSummary ?? 'Av. Central, 500 • Campo Grande - MS',
       honoreeName: honoreeName,
@@ -164,6 +166,72 @@ void main() {
     // CP-F, caso 11 — `{{aniversariante}}` alimentado pelo `honoreeName` do
     // `ContractEventSnapshot`. O placeholder é aditivo: só resolve quando a
     // cláusula o usa, e as cláusulas existentes seguem intactas.
+    // CP-1 (v34) — `{{data_evento}}` com evento de MÚLTIPLOS DIAS. A faixa
+    // precisa aparecer no corpo das cláusulas para não contradizer o cabeçalho
+    // "DATA" do contrato.
+    group('{{data_evento}} em evento multi-dia', () {
+      test('renderiza a faixa quando termina em outro dia', () {
+        final resolver = ContractPdfPlaceholderResolver(
+          data: _buildData(
+            eventDate: DateTime(2026, 11, 7),
+            eventEndDate: DateTime(2026, 11, 8),
+          ),
+        );
+
+        expect(resolver.resolve('{{data_evento}}'), '07/11/2026 a 08/11/2026');
+      });
+
+      test('data final igual à inicial mantém data única (sem faixa)', () {
+        final resolver = ContractPdfPlaceholderResolver(
+          data: _buildData(
+            eventDate: DateTime(2026, 11, 7),
+            eventEndDate: DateTime(2026, 11, 7),
+          ),
+        );
+
+        expect(resolver.resolve('{{data_evento}}'), '07/11/2026');
+      });
+
+      test('fotografia congelada antes da v34 (endDate nulo) segue idêntica', () {
+        final resolver = ContractPdfPlaceholderResolver(
+          data: _buildData(
+            eventDate: DateTime(2026, 11, 7),
+            eventEndDate: null,
+          ),
+        );
+
+        expect(
+          resolver.resolve('{{data_evento}}'),
+          ContractPdfFormatter.date(DateTime(2026, 11, 7)),
+        );
+        expect(resolver.resolve('{{data_evento}}'), '07/11/2026');
+      });
+
+      test('a faixa não interfere nos demais placeholders da cláusula', () {
+        final resolver = ContractPdfPlaceholderResolver(
+          data: _buildData(
+            eventDate: DateTime(2026, 11, 7),
+            eventEndDate: DateTime(2026, 11, 8),
+            honoreeName: 'Maria',
+          ),
+        );
+
+        final resolved = resolver.resolve(
+          '{{cliente}} contrata {{contratada}} para {{evento}} em '
+          '{{data_evento}} no {{local_evento}} por {{valor_total}}, '
+          'homenageando {{aniversariante}}.',
+        );
+
+        expect(resolved, contains('07/11/2026 a 08/11/2026'));
+        expect(resolved, contains('Marcelo PP Produções'));
+        expect(resolved, contains('DJ Marcelo PP'));
+        expect(resolved, contains('Espaço Garden'));
+        expect(resolved, contains('R\$ 8.900,00'));
+        expect(resolved, contains('Maria'));
+        expect(resolved, isNot(contains('{{')));
+      });
+    });
+
     group('{{aniversariante}}', () {
       test('resolve para o homenageado congelado no snapshot', () {
         final resolver = ContractPdfPlaceholderResolver(

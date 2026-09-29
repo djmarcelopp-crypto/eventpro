@@ -143,7 +143,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 33;
+  int get schemaVersion => 34;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -713,6 +713,63 @@ class AppDatabase extends _$AppDatabase {
               mode: InsertMode.insertOrIgnore,
             );
           }
+        }
+      }
+
+      // DATA FINAL DO EVENTO + GARANTIAS (v34) — estritamente ADITIVO e SEM
+      // backfill:
+      // 1. `quote_event_snapshots.event_end_date` (nullable) — faixa multi-dia;
+      // 2. `quotes.guarantees` (nullable) — garantias por orçamento (texto livre);
+      // 3. `contract_event_snapshots.event_end_date` (nullable) — faixa congelada.
+      //
+      // Por que NÃO há backfill aqui (diferença deliberada em relação à v33):
+      // a v33 precisou POVOAR uma tabela nova (`contract_event_snapshots`) com
+      // dados que já existiam no orçamento. Nesta versão as tabelas já existem
+      // e já estão populadas, e a origem da cópia
+      // (`quote_event_snapshots.event_end_date`) é criada como NULL por ESTA
+      // mesma migração — um backfill copiaria NULL -> NULL. Além disso,
+      // preencher a fotografia congelada de um contrato antigo com um segundo
+      // dia seria inventar um dado que não existia no instante do congelamento,
+      // violando a imutabilidade do snapshot. Nenhum UPDATE, DELETE ou
+      // reordenação é executado: contratos existentes seguem com
+      // `event_end_date = NULL` e renderizam exatamente como antes.
+      //
+      // `from <= 33` cobre quem salta de versões anteriores direto para a v34.
+      if (from <= 33 && to >= 34) {
+        // Cada tabela é guardada por existência: `PRAGMA table_info` sobre
+        // tabela inexistente retorna vazio e o `addColumn` seguinte falharia
+        // com "no such table", abortando o `onUpgrade` e travando TODO acesso
+        // ao banco no bootstrap. `quotes` existe desde a v1, mas nem todo
+        // banco real ou fixture de teste tem o conjunto completo de tabelas —
+        // a mesma salvaguarda já usada na v33 é aplicada aqui sem exceção.
+        final hasQuotes = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'quotes'",
+        ).get();
+        if (hasQuotes.isNotEmpty) {
+          await ensureColumn(quotes, quotes.guarantees);
+        }
+
+        final hasQuoteEventSnapshots = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'quote_event_snapshots'",
+        ).get();
+        if (hasQuoteEventSnapshots.isNotEmpty) {
+          await ensureColumn(
+            quoteEventSnapshots,
+            quoteEventSnapshots.eventEndDate,
+          );
+        }
+
+        final hasContractEventSnapshots = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'contract_event_snapshots'",
+        ).get();
+        if (hasContractEventSnapshots.isNotEmpty) {
+          await ensureColumn(
+            contractEventSnapshots,
+            contractEventSnapshots.eventEndDate,
+          );
         }
       }
     },

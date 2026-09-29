@@ -3,6 +3,7 @@ import '../../models/quote_client_snapshot.dart';
 import '../../models/quote_client_type.dart';
 import '../../models/quote_company_snapshot.dart';
 import '../../models/quote_pix_key_type.dart';
+import '../../utils/quote_date_formatter.dart';
 import '../../utils/quote_detail_presenter.dart';
 import '../models/quote_pdf_client_section.dart';
 import '../models/quote_pdf_signature_block.dart';
@@ -154,6 +155,18 @@ abstract class QuotePdfFormatter {
 
   static String formatProposalDate(DateTime createdAt) {
     return _formatLongDate(createdAt);
+  }
+
+  /// Datas do evento em formato longo, como faixa quando o evento termina em
+  /// dia diferente do inicial.
+  ///
+  /// `end` nulo (todo orçamento anterior à v34) ou igual a `start` devolve
+  /// exatamente o texto de uma única data — nenhuma mudança no PDF existente.
+  static String formatEventDateRange(DateTime start, DateTime? end) {
+    if (end == null || QuoteDateFormatter.isSameDay(start, end)) {
+      return _formatLongDate(start);
+    }
+    return '${_formatLongDate(start)} a ${_formatLongDate(end)}';
   }
 
   static String formatApprovedAtSystemLabel(DateTime approvedAt) {

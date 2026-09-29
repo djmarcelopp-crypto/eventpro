@@ -256,6 +256,7 @@ class _QuoteDetailScreenState extends ConsumerState<QuoteDetailScreen> {
             resolvedQuote.companySnapshot!,
           );
     final internalNotes = resolvedQuote.internalNotes?.trim();
+    final guarantees = resolvedQuote.guarantees?.trim();
 
     return Scaffold(
       appBar: QuoteDetailPageHeader(
@@ -334,6 +335,16 @@ class _QuoteDetailScreenState extends ConsumerState<QuoteDetailScreen> {
                             ),
                           ],
                         ),
+                      ),
+                    ],
+                    if (guarantees != null && guarantees.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      QuoteDetailSection(
+                        key: const Key('quote_guarantees_section'),
+                        title: 'Garantias',
+                        items: [
+                          QuoteDetailItem(label: 'Cliente', value: guarantees),
+                        ],
                       ),
                     ],
                     const SizedBox(height: 16),

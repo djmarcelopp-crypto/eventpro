@@ -80,6 +80,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
   final _freightController = TextEditingController();
   final _notesController = TextEditingController();
   final _internalNotesController = TextEditingController();
+  final _guaranteesController = TextEditingController();
 
   final Map<String, TextEditingController> _quantityControllers = {};
   final Map<String, TextEditingController> _priceControllers = {};
@@ -87,6 +88,10 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
   String? _selectedClientId;
   DateTime? _validUntil;
   DateTime? _eventDate;
+
+  /// Data final do evento (v34). `null` = evento de um único dia.
+  DateTime? _eventEndDate;
+
   TimeOfDayValue? _startTime;
   TimeOfDayValue? _endTime;
   final List<QuoteLineDraft> _lines = [];
@@ -104,6 +109,10 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
   String? _linesError;
   String? _guestCountError;
   String? _validUntilError;
+
+  /// Erro da data final do evento (v34): data final anterior à inicial.
+  String? _eventEndDateError;
+
   String? _saveError;
 
   /// Aviso neutro do modo revisão (ex.: nada foi alterado). Separado de
@@ -153,6 +162,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
       _freightController,
       _notesController,
       _internalNotesController,
+      _guaranteesController,
     ]) {
       controller.addListener(_markDirty);
     }
@@ -247,6 +257,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
     _selectedClientId = values.selectedClientId;
     _validUntil = values.validUntil;
     _eventDate = values.eventDate;
+    _eventEndDate = values.eventEndDate;
     _startTime = _parseTime(values.eventStartTimeText);
     _endTime = _parseTime(values.eventEndTimeText);
 
@@ -262,6 +273,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
     _freightController.text = values.freightText;
     _notesController.text = values.notes;
     _internalNotesController.text = values.internalNotes;
+    _guaranteesController.text = values.guarantees;
 
     for (final controller in _quantityControllers.values) {
       controller.dispose();
@@ -360,6 +372,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
     _freightController.dispose();
     _notesController.dispose();
     _internalNotesController.dispose();
+    _guaranteesController.dispose();
     for (final controller in _quantityControllers.values) {
       controller.dispose();
     }
@@ -569,6 +582,22 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
   void _onEventDateChanged(DateTime? date) {
     setState(() {
       _eventDate = date;
+      // A data inicial mudou: a data final precisa ser reavaliada contra ela.
+      _eventEndDateError = QuoteFormValidators.validateEventEndDate(
+        date,
+        _eventEndDate,
+      );
+      _markDirty();
+    });
+  }
+
+  void _onEventEndDateChanged(DateTime? date) {
+    setState(() {
+      _eventEndDate = date;
+      _eventEndDateError = QuoteFormValidators.validateEventEndDate(
+        _eventDate,
+        date,
+      );
       _markDirty();
     });
   }
@@ -785,6 +814,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
         validUntil: _validUntil,
         notes: _optionalText(_notesController.text),
         internalNotes: _optionalText(_internalNotesController.text),
+        guarantees: _optionalText(_guaranteesController.text),
         companySnapshot: companySnapshot,
         createdAt: now,
         updatedAt: now,
@@ -868,6 +898,20 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
       return;
     }
 
+    // Data final anterior à inicial é recusada antes de qualquer gravação —
+    // mesma postura do erro de convidados: nada é persistido.
+    final endDateError = QuoteFormValidators.validateEventEndDate(
+      _eventDate,
+      _eventEndDate,
+    );
+    if (endDateError != null) {
+      setState(() {
+        _eventEndDateError = endDateError;
+        _saveError = endDateError;
+      });
+      return;
+    }
+
     setState(() {
       _saving = true;
       _saveError = null;
@@ -919,6 +963,10 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
       name: _optionalText(_eventNameController.text),
       type: _optionalText(_eventTypeController.text),
       date: _eventDate,
+      // Data final só é gravada quando difere da inicial: assim um evento de um
+      // único dia continua sendo gravado exatamente como antes da v34
+      // (`endDate = null`), e nenhum registro ganha faixa por acidente.
+      endDate: _normalizedEventEndDate(),
       startTime: QuoteTimeFormatter.formatOptional(_startTime),
       endTime: QuoteTimeFormatter.formatOptional(_endTime),
       venueName: _optionalText(_eventVenueController.text),
@@ -926,6 +974,18 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
       guestCount: guestCount,
       honoreeName: _optionalText(_eventHonoreeNameController.text),
     );
+  }
+
+  /// Data final normalizada: `null` quando ausente ou quando cai no MESMO dia
+  /// da data inicial. Isso mantém a regra de exibição (faixa só em multi-dia)
+  /// alinhada com o dado persistido — não existe "faixa de um dia só".
+  DateTime? _normalizedEventEndDate() {
+    final start = _eventDate;
+    final end = _eventEndDate;
+    if (start == null || end == null) {
+      return end;
+    }
+    return QuoteDateFormatter.isSameDay(start, end) ? null : end;
   }
 
   /// Snapshot do evento para a REVISÃO de um orçamento aprovado.
@@ -940,6 +1000,8 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
     return proposed.copyWith(
       date: frozen.date,
       clearDate: frozen.date == null,
+      endDate: frozen.endDate,
+      clearEndDate: frozen.endDate == null,
       startTime: frozen.startTime,
       clearStartTime: frozen.startTime == null,
       endTime: frozen.endTime,
@@ -1109,6 +1171,9 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
                           eventDateFirstDate: eventDateFirstDate,
                           eventDateLastDate: eventDateLastDate,
                           eventDateInitialPickerDate: eventDateNow,
+                          eventEndDate: _eventEndDate,
+                          eventEndDateError: _eventEndDateError,
+                          onEventEndDateChanged: _onEventEndDateChanged,
                           startTimeController: _eventStartTimeController,
                           endTimeController: _eventEndTimeController,
                           venueNameController: _eventVenueController,
@@ -1224,6 +1289,7 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
                                 validUntilInitialPickerDate,
                             notesController: _notesController,
                             internalNotesController: _internalNotesController,
+                            guaranteesController: _guaranteesController,
                             onValidUntilChanged: _onValidUntilChanged,
                           ),
                         ],

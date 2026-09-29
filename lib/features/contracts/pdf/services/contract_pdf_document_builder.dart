@@ -497,7 +497,7 @@ class ContractPdfDocumentBuilder {
 
   List<pw.Widget> _firstPageBlocks() {
     final event = data.event;
-    final eventDate = ContractPdfFormatter.date(event.date);
+    final eventDate = ContractPdfFormatter.dateRange(event.date, event.endDate);
     final eventTime = [
       if (event.startTime != null && event.startTime!.isNotEmpty)
         event.startTime,

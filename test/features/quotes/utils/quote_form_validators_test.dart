@@ -31,4 +31,65 @@ void main() {
       expect(QuoteFormValidators.validateValidUntil(future, today), isNull);
     });
   });
+
+  // CP-1 (v34) — data final do evento.
+  group('validateEventEndDate', () {
+    test('aceita data final posterior à inicial', () {
+      expect(
+        QuoteFormValidators.validateEventEndDate(
+          DateTime(2026, 11, 7),
+          DateTime(2026, 11, 8),
+        ),
+        isNull,
+      );
+    });
+
+    test('aceita data final igual à inicial (evento de um dia)', () {
+      expect(
+        QuoteFormValidators.validateEventEndDate(
+          DateTime(2026, 11, 7),
+          DateTime(2026, 11, 7),
+        ),
+        isNull,
+      );
+    });
+
+    test('recusa data final anterior à inicial', () {
+      expect(
+        QuoteFormValidators.validateEventEndDate(
+          DateTime(2026, 11, 8),
+          DateTime(2026, 11, 7),
+        ),
+        'A data final não pode ser anterior à data inicial',
+      );
+    });
+
+    test('ignora horário: mesmo dia em horas diferentes é válido', () {
+      expect(
+        QuoteFormValidators.validateEventEndDate(
+          DateTime(2026, 11, 7, 8),
+          DateTime(2026, 11, 7, 23, 45),
+        ),
+        isNull,
+      );
+    });
+
+    test('sem data inicial ou sem data final não é erro', () {
+      expect(
+        QuoteFormValidators.validateEventEndDate(
+          null,
+          DateTime(2026, 11, 7),
+        ),
+        isNull,
+      );
+      expect(
+        QuoteFormValidators.validateEventEndDate(
+          DateTime(2026, 11, 7),
+          null,
+        ),
+        isNull,
+      );
+      expect(QuoteFormValidators.validateEventEndDate(null, null), isNull);
+    });
+  });
 }

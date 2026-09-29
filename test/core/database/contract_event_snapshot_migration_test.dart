@@ -156,18 +156,18 @@ void main() {
 
     test(
       'upgrading a genuine v32 database adds honoree_name, creates '
-      'contract_event_snapshots and moves to v33',
+      'contract_event_snapshots and lands on the current schema version',
       () async {
         await buildV32Database();
 
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 33);
+        expect(upgraded.schemaVersion, 34);
         final version = await upgraded
             .customSelect('PRAGMA user_version')
             .getSingle();
-        expect(version.read<int>('user_version'), 33);
+        expect(version.read<int>('user_version'), 34);
 
         final eventColumns = await upgraded
             .customSelect('PRAGMA table_info(quote_event_snapshots)')

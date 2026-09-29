@@ -73,6 +73,9 @@ Um orçamento é um **documento congelado**. Alterações futuras em Clientes, C
 - Dados essenciais: nome, tipo, data, horários, local, endereço, convidados.
 - `honoreeName` (TASK-033): nome do homenageado do evento. Campo **deliberadamente genérico** — a seção permanece "Dados do Evento" para acomodar aniversariante, debutante, formando, noivos e afins sem remodelagem.
 - Formulário na seção **Dados do Evento** do orçamento (TASK-033), não em tela separada.
+- `endDate` (v34): **data final** do evento, opcional. `null` = evento de um único dia — o estado de todo orçamento anterior à v34, que continua renderizando uma única data. Só é preenchida quando o evento termina em dia diferente de `date`; o formulário normaliza o mesmo dia para `null`, de modo que não existe "faixa de um dia só". Quando preenchida, orçamento e contrato passam a exibir a faixa (ex.: `07/11/2026 a 08/11/2026`).
+- `endDate` é **dado temporal**: entra em `blockedTemporalFields`, junto de `date`, e por isso não é revisável após a aprovação.
+- `guarantees` (v34): garantias apresentadas ao cliente no PDF, texto livre **por orçamento**. Quando nulo/vazio, o PDF mantém os cards padrão de garantias — nenhum PDF anterior à v34 muda. É conteúdo comercial: alterá-lo após a aprovação é recusado, como `notes` e `internalNotes`.
 
 ### Itens (`QuoteLineItem`)
 
@@ -226,8 +229,8 @@ Correção de dados **cadastrais** do evento em orçamento **aprovado**, sem inv
 
 | Bloqueio | Motivo |
 |---|---|
-| Itens, quantidades, valores, desconto, frete, condições de pagamento, cliente, empresa | Comerciais — exigem fluxo comercial próprio |
-| `eventDate`, `startTime`, `endTime` | **Data e horário são temporais, não cadastrais.** Alimentam `AgendaOccupancy`, disponibilidade de Equipe/Equipamento/Veículo e os Lotes Operacionais já criados. Bloqueados nesta fase |
+| Itens, quantidades, valores, desconto, frete, condições de pagamento, cliente, empresa, `notes`, `internalNotes`, `guarantees` | Comerciais — exigem fluxo comercial próprio |
+| `eventDate`, `endDate`, `startTime`, `endTime` | **Data e horário são temporais, não cadastrais.** Alimentam `AgendaOccupancy`, disponibilidade de Equipe/Equipamento/Veículo e os Lotes Operacionais já criados. Bloqueados nesta fase |
 | `status`, `revision`, `approvedAt`, `statusHistory` | Estruturais |
 | `revisionChanges` anteriores | Auditoria — sempre preservados |
 

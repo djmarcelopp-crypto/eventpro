@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_router.dart';
-import '../../core/formatting/brazilian_date_format.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_text_styles.dart';
@@ -25,6 +24,7 @@ import 'widgets/operational_lot_pending_section.dart';
 import 'widgets/operational_lot_progress_section.dart';
 import 'widgets/operational_lot_status_chip.dart';
 import 'widgets/operational_lot_timeline.dart';
+import 'utils/operational_lot_date_formatter.dart';
 
 /// Premium detail screen of a LOTE OPERACIONAL — a "CENTRAL DE OPERAÇÕES".
 ///
@@ -293,8 +293,7 @@ class _HeaderCard extends ConsumerWidget {
   String _infoLine(OperationalLot lot) {
     final parts = <String>[
       if (lot.clientName != null) lot.clientName!,
-      if (lot.eventDate != null)
-        BrazilianDateFormat.format(lot.eventDate!.toLocal()),
+      ?OperationalLotDateFormatter.eventDateOf(lot),
       if (lot.venueName != null) lot.venueName!,
     ];
     return parts.isEmpty ? '' : parts.join(' • ');

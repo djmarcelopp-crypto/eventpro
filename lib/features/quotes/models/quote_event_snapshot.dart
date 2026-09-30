@@ -50,6 +50,42 @@ class QuoteEventSnapshot {
         start.day != end.day;
   }
 
+  /// Data civil em que o evento **termina** — o único ponto que decide qual dia
+  /// recebe o horário de término.
+  ///
+  /// Ponto único da regra multi-dia, deliberadamente no modelo e não em cada
+  /// consumidor: os quatro resolvedores de período (Agenda, Equipamento,
+  /// Equipe, Veículo) compartilham exatamente esta decisão, e duplicá-la quatro
+  /// vezes abriria a porta para eles divergirem sobre o mesmo evento.
+  ///
+  /// Regras:
+  /// * `endDate` nulo -> devolve [date]. É o estado de todo orçamento anterior
+  ///   à v34 e de todo evento de um dia, então o resultado é idêntico ao de
+  ///   antes da v34;
+  /// * `endDate` igual a [date] -> devolve [date] (o formulário já normaliza
+  ///   esse caso para nulo, mas o modelo não depende disso);
+  /// * `endDate` anterior a [date] -> devolve [date]. Dado invertido é
+  ///   inválido e a UI o recusa, mas um motor de disponibilidade não pode
+  ///   derivar um período sem sentido de um registro inconsistente: o
+  ///   conservador é tratá-lo como evento de um dia;
+  /// * caso contrário -> devolve a data final, normalizada para meia-noite
+  ///   civil (a hora vem do `endTime`, não daqui);
+  /// * [date] nulo -> `null`, pois sem data inicial não há evento.
+  DateTime? get endCivilDate {
+    final start = date;
+    if (start == null) {
+      return null;
+    }
+    final end = endDate;
+    if (end == null) {
+      return DateTime(start.year, start.month, start.day);
+    }
+
+    final startDay = DateTime(start.year, start.month, start.day);
+    final endDay = DateTime(end.year, end.month, end.day);
+    return endDay.isBefore(startDay) ? startDay : endDay;
+  }
+
   QuoteEventSnapshot copyWith({
     String? name,
     String? type,

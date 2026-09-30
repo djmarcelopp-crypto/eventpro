@@ -116,5 +116,79 @@ void main() {
       expect(interval.start, DateTime(2026, 8, 15, 0, 0));
       expect(interval.end, DateTime(2026, 8, 15, 23, 59));
     });
+
+    // CP-2 — evento de múltiplos dias: `date` é o início, `endDate` o término.
+    // A Agenda passa a ocupar TODOS os dias da faixa, num intervalo contínuo.
+    group('multi-day', () {
+      test('occupies from the first day start to the last day end', () {
+        final interval = AgendaEventIntervalResolver.resolve(
+          QuoteEventSnapshot(
+            name: 'Casamento',
+            date: DateTime(2026, 11, 7),
+            endDate: DateTime(2026, 11, 8),
+            startTime: '18:00',
+            endTime: '02:00',
+          ),
+        )!;
+
+        expect(interval.start, DateTime(2026, 11, 7, 18, 0));
+        expect(interval.end, DateTime(2026, 11, 8, 2, 0));
+      });
+
+      test('covers the intermediate day of a three-day event', () {
+        final interval = AgendaEventIntervalResolver.resolve(
+          QuoteEventSnapshot(
+            name: 'Festival',
+            date: DateTime(2026, 11, 7),
+            endDate: DateTime(2026, 11, 9),
+            startTime: '18:00',
+            endTime: '02:00',
+          ),
+        )!;
+
+        expect(interval.start, DateTime(2026, 11, 7, 18, 0));
+        expect(interval.end, DateTime(2026, 11, 9, 2, 0));
+        // O dia 08 está contido no intervalo ocupado.
+        expect(
+          interval.start.isBefore(DateTime(2026, 11, 8, 12)),
+          isTrue,
+        );
+        expect(
+          interval.end.isAfter(DateTime(2026, 11, 8, 12)),
+          isTrue,
+        );
+      });
+
+      test('uses the last day for the fallback end time when omitted', () {
+        final interval = AgendaEventIntervalResolver.resolve(
+          QuoteEventSnapshot(
+            name: 'Congresso',
+            date: DateTime(2026, 11, 7),
+            endDate: DateTime(2026, 11, 8),
+          ),
+        )!;
+
+        expect(interval.start, DateTime(2026, 11, 7, 0, 0));
+        expect(
+          interval.end,
+          DateTime(2026, 11, 8, 23, 59),
+          reason: 'sem endTime o fallback 23:59 cai no dia final da faixa',
+        );
+      });
+
+      test('legacy record (endDate null) resolves exactly as before', () {
+        final legacy = AgendaEventIntervalResolver.resolve(
+          QuoteEventSnapshot(
+            name: 'Festa',
+            date: DateTime(2026, 8, 15),
+            startTime: '22:00',
+            endTime: '02:00',
+          ),
+        )!;
+
+        expect(legacy.start, DateTime(2026, 8, 15, 22, 0));
+        expect(legacy.end, DateTime(2026, 8, 16, 2, 0));
+      });
+    });
   });
 }

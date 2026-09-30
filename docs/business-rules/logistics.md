@@ -63,6 +63,9 @@ Ordem de resolução (`VehicleEventPeriodResolver`):
 
 1. Usar `plannedDepartureAt` e `plannedReturnAt` quando **ambos** existem e retorno é **posterior** à saída.
 2. Caso contrário, usar o período do evento (`Quote.eventSnapshot`) com as mesmas regras civil-date de equipe/estoque.
+   Em **evento multi-dia** o dia do término vem de `QuoteEventSnapshot.endCivilDate`, formando um único
+   intervalo contínuo de `date` + `startTime` até `endDate` + `endTime`. Com `endDate == null` (todo
+   orçamento anterior à v34) o término usa a própria `date`.
 3. Se apenas um dos timestamps planejados existir, **não inventar** o outro — cair no fallback do evento.
 4. Se nenhum período válido for resolvível, o vínculo **é ignorado** no cálculo de disponibilidade.
 

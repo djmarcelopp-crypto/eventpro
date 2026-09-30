@@ -47,6 +47,7 @@ void main() {
     String? eventName = 'Festa Corporativa Anual',
     String? clientName = 'Marcelo PP Produções',
     DateTime? eventDate,
+    DateTime? eventEndDate,
     String? venueName = 'Espaço Garden',
     String? responsibleTeamMemberId,
     String? notes,
@@ -59,6 +60,7 @@ void main() {
       eventName: eventName,
       clientName: clientName,
       eventDate: eventDate ?? DateTime(2026, 9, 20),
+      eventEndDate: eventEndDate,
       venueName: venueName,
       responsibleTeamMemberId: responsibleTeamMemberId,
       notes: notes,
@@ -808,6 +810,82 @@ void main() {
       expect(reloadedVehicles.single, equals(vehicle));
       final reloadedMovements = await movementRepository.listByLotId('lot-1');
       expect(reloadedMovements.single, equals(movement));
+    });
+  });
+
+  // CP-2/v35 — a faixa multi-dia precisa chegar ao papel que a equipe leva para
+  // a rua. Antes, um evento de 07 a 08/11 imprimia apenas 07/11.
+  group('OperationalChecklistPdfGeneratorService — faixa multi-dia (v35)', () {
+    Future<Uint8List> renderLot(OperationalLot lot) async {
+      final service = buildService(
+        lotRepository: FakeOperationalLotRepository(initialLots: [lot]),
+        equipmentRepository: FakeLotEquipmentItemRepository(),
+        checklistRepository: FakeLotChecklistItemRepository(),
+        teamRepository: FakeLotTeamMemberRepository(),
+        vehicleRepository: FakeLotVehicleRepository(),
+        movementRepository: FakeLotMovementRepository(),
+      );
+
+      final result = await service.generate('lot-1');
+      expect(result.isSuccess, isTrue);
+      return result.bytes!;
+    }
+
+    test('imprime a faixa quando o evento termina em outro dia', () async {
+      final bytes = await renderLot(
+        makeLot(
+          eventDate: DateTime(2026, 11, 7),
+          eventEndDate: DateTime(2026, 11, 8),
+        ),
+      );
+
+      final c = compact(extractPdfText(bytes));
+      expect(
+        c,
+        contains(compact('07/11/2026 a 08/11/2026')),
+        reason: 'a duração do evento tem de estar legível no checklist',
+      );
+    });
+
+    test('imprime uma única data em evento de um dia', () async {
+      final bytes = await renderLot(
+        makeLot(eventDate: DateTime(2026, 11, 7)),
+      );
+
+      final c = compact(extractPdfText(bytes));
+      expect(c, contains('07/11/2026'));
+      expect(
+        c,
+        isNot(contains('07/11/2026a')),
+        reason:
+            'sem data final não pode aparecer faixa: o PDF histórico de um dia '
+            'tem de continuar idêntico',
+      );
+    });
+
+    test('não imprime faixa quando a data final é o mesmo dia', () async {
+      final bytes = await renderLot(
+        makeLot(
+          eventDate: DateTime(2026, 11, 7),
+          eventEndDate: DateTime(2026, 11, 7, 23, 30),
+        ),
+      );
+
+      final c = compact(extractPdfText(bytes));
+      expect(c, contains('07/11/2026'));
+      expect(c, isNot(contains('07/11/2026a')));
+    });
+
+    test('imprime a faixa de três dias', () async {
+      final bytes = await renderLot(
+        makeLot(
+          eventDate: DateTime(2026, 11, 7),
+          eventEndDate: DateTime(2026, 11, 9),
+        ),
+      );
+
+      final c = compact(extractPdfText(bytes));
+      expect(c, contains(compact('07/11/2026 a 09/11/2026')));
     });
   });
 }

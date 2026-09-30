@@ -140,6 +140,10 @@ Orçamento **sem** `eventSnapshot.date` **não** consome disponibilidade.
 
 1. Para cada equipamento, coletar linhas `QuoteEquipment` cujo orçamento está em status consumidor e tem período resolvido.
 2. Resolver período com `EquipmentEventPeriodResolver` (defaults `00:00`–`23:59`; virada de noite se `end <= start`).
+   Em **evento multi-dia** o dia do término vem de `QuoteEventSnapshot.endCivilDate`: o período vai do
+   início em `date` até `endTime` em `endDate`, **um único intervalo contínuo** que retém o estoque em
+   todos os dias da faixa. Com `endDate == null` (todo orçamento anterior à v34) o término usa a própria
+   `date` e o resultado é idêntico ao anterior.
 3. Calcular **pico concorrente** (`reservedQuantity`) com sweep-line: eventos `+quantity` no início e `−quantity` no fim; no mesmo instante, liberações antes de aquisições (intervalos que apenas se tocam **não** sobrepõem).
 4. `availableQuantity = max(0, totalQuantity − reservedQuantity)`.
 5. Nível:

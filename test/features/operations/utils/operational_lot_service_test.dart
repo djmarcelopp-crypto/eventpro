@@ -65,6 +65,7 @@ void main() {
     QuoteStatus status = QuoteStatus.approved,
     String eventName = 'Casamento Ana & João',
     DateTime? eventDate,
+    DateTime? eventEndDate,
     String venueName = 'Espaço Villa',
     String clientName = 'Maria Silva',
   }) {
@@ -79,6 +80,7 @@ void main() {
       eventSnapshot: QuoteEventSnapshot(
         name: eventName,
         date: eventDate ?? DateTime(2026, 3, 14),
+        endDate: eventEndDate,
         venueName: venueName,
       ),
       items: const [],
@@ -773,6 +775,63 @@ void main() {
 
       expect(result.isSuccess, isTrue);
       expect(result.lot!.finalizedAt, fixedNow);
+    });
+  });
+
+  // CP-2/v35 — o lote congela a faixa do evento multi-dia na criação. Sem
+  // isso a equipe de operação sairia para a rua com a duração errada.
+  group('criação a partir de orçamento multi-dia', () {
+    test('congela a data final quando o evento termina em outro dia', () async {
+      await seedFullQuote(
+        quote: buildQuote(
+          eventDate: DateTime(2026, 11, 7),
+          eventEndDate: DateTime(2026, 11, 8),
+        ),
+      );
+
+      final result = await buildService().createFromQuote(
+        quoteId: 'quote-1',
+      );
+
+      expect(result.isSuccess, isTrue);
+      expect(result.lot!.eventDate, DateTime(2026, 11, 7));
+      expect(result.lot!.eventEndDate, DateTime(2026, 11, 8));
+    });
+
+    test('mantém a data final nula em evento de um dia', () async {
+      await seedFullQuote(
+        quote: buildQuote(eventDate: DateTime(2026, 11, 7)),
+      );
+
+      final result = await buildService().createFromQuote(
+        quoteId: 'quote-1',
+      );
+
+      expect(result.isSuccess, isTrue);
+      expect(
+        result.lot!.eventEndDate,
+        isNull,
+        reason:
+            'sem endDate não gravamos nada: a coluna fica nula e o lote '
+            'continua exibindo uma única data',
+      );
+    });
+
+    test('persiste a faixa (round-trip pelo repositório)', () async {
+      await seedFullQuote(
+        quote: buildQuote(
+          eventDate: DateTime(2026, 11, 7),
+          eventEndDate: DateTime(2026, 11, 9),
+        ),
+      );
+
+      final created = await buildService().createFromQuote(
+        quoteId: 'quote-1',
+      );
+      final reloaded = await lotRepository.findById(created.lot!.id);
+
+      expect(reloaded!.eventEndDate, DateTime(2026, 11, 9));
+      expect(reloaded.eventDate, DateTime(2026, 11, 7));
     });
   });
 }

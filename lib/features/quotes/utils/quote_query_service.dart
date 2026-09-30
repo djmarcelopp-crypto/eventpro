@@ -138,9 +138,26 @@ class QuoteQueryService {
     if (eventDateFrom != null || eventDateTo != null) {
       final eventDate = quote.eventSnapshot.date;
       if (eventDate == null) return false;
-      final day = DateTime(eventDate.year, eventDate.month, eventDate.day);
-      if (eventDateFrom != null && day.isBefore(eventDateFrom)) return false;
-      if (eventDateTo != null && day.isAfter(eventDateTo)) return false;
+
+      // Interseção de intervalos, não igualdade de dia: um evento ocupa o
+      // intervalo fechado [data inicial, data final]. Um evento de 07 a 09/11
+      // PRECISA ser encontrado ao procurar por 08/11 — antes ele era invisível
+      // em qualquer busca que não fosse pelo primeiro dia.
+      //
+      // Com `endDate == null` (todo orçamento anterior à v34) `endCivilDate`
+      // devolve a própria data inicial e as duas comparações abaixo reduzem
+      // exatamente às de antes: `end < from` vira `start < from` e
+      // `start > to` permanece.
+      final startDay = DateTime(
+        eventDate.year,
+        eventDate.month,
+        eventDate.day,
+      );
+      final endDay =
+          quote.eventSnapshot.endCivilDate ?? startDay;
+
+      if (eventDateFrom != null && endDay.isBefore(eventDateFrom)) return false;
+      if (eventDateTo != null && startDay.isAfter(eventDateTo)) return false;
     }
     return true;
   }

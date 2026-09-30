@@ -39,6 +39,7 @@ void main() {
       String quoteId = 'quote-1',
       String number = 'LOT-2026-0001',
       OperationalLotStatus status = OperationalLotStatus.planned,
+      DateTime? eventEndDate,
     }) {
       return OperationalLot(
         id: id,
@@ -48,6 +49,7 @@ void main() {
         eventName: 'Casamento Ana & João',
         clientName: 'Ana Silva',
         eventDate: DateTime(2026, 3, 14),
+        eventEndDate: eventEndDate,
         venueName: 'Espaço Villa',
         responsibleTeamMemberId: 'member-1',
         createdAt: stamp,
@@ -200,6 +202,80 @@ void main() {
         offset: 1,
       );
       expect(page.single.id, 'lot-1');
+    });
+
+    // CP-2/v35 — `event_end_date` no banco real: a coluna precisa existir, ser
+    // INTEGER (UTC millis) e sobreviver ao INSERT/UPDATE, não só ao fake.
+    group('event_end_date (v35)', () {
+      test('column exists and is nullable INTEGER', () async {
+        final rows = await database
+            .customSelect('PRAGMA table_info(operational_lots)')
+            .get();
+        final column = rows.firstWhere(
+          (row) => row.read<String>('name') == 'event_end_date',
+        );
+
+        expect(column.read<String>('type').toUpperCase(), 'INTEGER');
+        expect(
+          column.read<int>('notnull'),
+          0,
+          reason: 'nullable: todo lote histórico fica sem data final',
+        );
+      });
+
+      test('round-trips a multi-day range through INSERT', () async {
+        await repository.insert(
+          buildLot(
+            id: 'lot-multi',
+            number: 'LOT-2026-0007',
+            eventEndDate: DateTime(2026, 3, 16, 12),
+          ),
+        );
+
+        final persisted = (await repository.findById('lot-multi'))!;
+        expect(persisted.eventDate, DateTime(2026, 3, 14));
+        expect(persisted.eventEndDate, DateTime(2026, 3, 16, 12));
+      });
+
+      test('stays NULL for a single-day lot', () async {
+        await repository.insert(buildLot(id: 'lot-single'));
+
+        final raw = await database
+            .customSelect(
+              "SELECT event_end_date FROM operational_lots "
+              "WHERE id = 'lot-single'",
+            )
+            .getSingle();
+
+        expect(raw.read<int?>('event_end_date'), isNull);
+        expect((await repository.findById('lot-single'))!.eventEndDate, isNull);
+      });
+
+      test('round-trips through UPDATE', () async {
+        final lot = buildLot(id: 'lot-upd');
+        await repository.insert(lot);
+
+        await repository.update(
+          lot.copyWith(eventEndDate: DateTime(2026, 3, 18, 8)),
+        );
+
+        expect(
+          (await repository.findById('lot-upd'))!.eventEndDate,
+          DateTime(2026, 3, 18, 8),
+        );
+      });
+
+      test('UPDATE can clear it back to NULL', () async {
+        final lot = buildLot(
+          id: 'lot-clear',
+          eventEndDate: DateTime(2026, 3, 16),
+        );
+        await repository.insert(lot);
+
+        await repository.update(lot.copyWith(clearEventEndDate: true));
+
+        expect((await repository.findById('lot-clear'))!.eventEndDate, isNull);
+      });
     });
   });
 }

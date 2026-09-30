@@ -309,7 +309,10 @@ class OperationalChecklistPdfDocumentBuilder {
                       'DATA',
                       data.eventDate == null
                           ? null
-                          : ContractPdfFormatter.date(data.eventDate),
+                          : ContractPdfFormatter.dateRange(
+                              data.eventDate,
+                              data.eventEndDate,
+                            ),
                     ),
                   ],
                 ),

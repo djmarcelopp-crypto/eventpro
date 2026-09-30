@@ -143,7 +143,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 34;
+  int get schemaVersion => 35;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -770,6 +770,42 @@ class AppDatabase extends _$AppDatabase {
             contractEventSnapshots,
             contractEventSnapshots.eventEndDate,
           );
+        }
+      }
+
+      // DATA FINAL NO LOTE OPERACIONAL (v35) — estritamente ADITIVO e SEM
+      // backfill: `operational_lots.event_end_date` (nullable).
+      //
+      // Por que a v35 existe e por que ela NÃO replica a v34: as colunas da v34
+      // alteraram o ORÇAMENTO e a fotografia CONGELADA do contrato — documentos
+      // que o cliente recebe. O lote é um documento INTERNO de execução, com
+      // tabela própria (`operational_lots.event_date`), e ele também fotografia
+      // a data do evento na criação. Sem esta coluna, um evento de 07–08/11
+      // geraria um lote exibindo apenas 07/11, e a equipe de operação sairia
+      // para a rua com a duração errada — exatamente a inconsistência que o CP-1
+      // corrigiu no orçamento e no contrato.
+      //
+      // Por que SEM backfill: `event_end_date` nasce NULL e NULL é *o* valor
+      // correto para todo lote já existente — nenhum deles foi criado a partir
+      // de um evento multi-dia, porque o conceito não existia. Preencher um
+      // segundo dia aqui inventaria dado histórico, e a origem
+      // (`quote_event_snapshots.event_end_date`) é criada como NULL pela própria
+      // v34. Nenhum UPDATE/DELETE é executado: lotes existentes seguem
+      // renderizando uma única data, byte-for-byte como antes.
+      //
+      // `from <= 34` cobre quem salta de versões anteriores direto para a v35.
+      if (from <= 34 && to >= 35) {
+        // Mesma salvaguarda da v33/v34: `PRAGMA table_info` sobre tabela
+        // inexistente retorna vazio e o `addColumn` seguinte falharia com
+        // "no such table", abortando o `onUpgrade` e travando TODO acesso ao
+        // banco no bootstrap. Nem todo banco real ou fixture de teste tem o
+        // conjunto completo de tabelas.
+        final hasOperationalLots = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'operational_lots'",
+        ).get();
+        if (hasOperationalLots.isNotEmpty) {
+          await ensureColumn(operationalLots, operationalLots.eventEndDate);
         }
       }
     },

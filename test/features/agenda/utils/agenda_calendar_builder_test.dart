@@ -1,3 +1,4 @@
+import 'package:eventpro/features/agenda/models/agenda_month_day.dart';
 import 'package:eventpro/features/agenda/models/agenda_occupancy.dart';
 import 'package:eventpro/features/agenda/utils/agenda_calendar_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -144,6 +145,163 @@ void main() {
         (c) => c.date.day == 1 && c.date.month == 8,
       );
       expect(dayOne, 5);
+    });
+
+    // CP-2 — a grade mensal indexa por TODO dia abrangido pelo intervalo, e não
+    // só pelo dia de início. É a MESMA regra semiaberta do painel do dia
+    // (`start < dayEnd && end > dayStart`), então as duas visões concordam.
+    //
+    // Antes, um evento de 07 a 09/11 aparecia apenas no dia 07 na grade,
+    // enquanto o painel do dia já o mostrava nos três — a inconsistência que
+    // estes testes travam.
+    group('multi-dia e virada de noite', () {
+      List<AgendaMonthDay> november(List<AgendaOccupancy> occupancies) {
+        return AgendaCalendarBuilder.buildForMonth(
+          reference: DateTime(2026, 11),
+          occupancies: occupancies,
+        );
+      }
+
+      AgendaMonthDay dayOf(List<AgendaMonthDay> cells, int day) =>
+          cells.firstWhere((c) => c.date.day == day && c.isInMonth);
+
+      List<String> idsOn(List<AgendaMonthDay> cells, int day) =>
+          dayOf(cells, day).occupancies.map((o) => o.id).toList();
+
+      test('evento de dois dias aparece nos DOIS dias', () {
+        final cells = november([
+          _occupancy(
+            id: 'multi',
+            start: DateTime(2026, 11, 7, 10),
+            end: DateTime(2026, 11, 8, 16),
+          ),
+        ]);
+
+        expect(idsOn(cells, 7), ['multi']);
+        expect(
+          idsOn(cells, 8),
+          ['multi'],
+          reason: 'o dia 08 está abrangido pelo intervalo e precisa constar',
+        );
+      });
+
+      test('evento de três dias aparece nos TRÊS dias', () {
+        final cells = november([
+          _occupancy(
+            id: 'festival',
+            start: DateTime(2026, 11, 7, 10),
+            end: DateTime(2026, 11, 9, 16),
+          ),
+        ]);
+
+        expect(idsOn(cells, 7), ['festival']);
+        expect(idsOn(cells, 8), ['festival']);
+        expect(idsOn(cells, 9), ['festival']);
+      });
+
+      test('não vaza para o dia seguinte ao término', () {
+        final cells = november([
+          _occupancy(
+            id: 'multi',
+            start: DateTime(2026, 11, 7, 10),
+            end: DateTime(2026, 11, 8, 16),
+          ),
+        ]);
+
+        expect(dayOf(cells, 9).occupancies, isEmpty);
+        expect(dayOf(cells, 6).occupancies, isEmpty);
+      });
+
+      test('virada de noite ocupa os dois dias civis', () {
+        final cells = november([
+          _occupancy(
+            id: 'madrugada',
+            start: DateTime(2026, 11, 20, 22),
+            end: DateTime(2026, 11, 21, 2),
+          ),
+        ]);
+
+        expect(idsOn(cells, 20), ['madrugada']);
+        expect(
+          idsOn(cells, 21),
+          ['madrugada'],
+          reason:
+              'o compromisso atravessa a meia-noite: o dia 21 é abrangido, '
+              'exatamente como o painel do dia já mostrava',
+        );
+      });
+
+      test('término exatamente à meia-noite NÃO marca o dia seguinte', () {
+        final cells = november([
+          _occupancy(
+            id: 'ate-meia-noite',
+            start: DateTime(2026, 11, 20, 20),
+            end: DateTime(2026, 11, 21),
+          ),
+        ]);
+
+        expect(idsOn(cells, 20), ['ate-meia-noite']);
+        expect(
+          dayOf(cells, 21).occupancies,
+          isEmpty,
+          reason:
+              'intervalo semiaberto: o fim pertence ao dia 21 mas o dia 21 não '
+              'é ocupado — mesma borda do painel do dia',
+        );
+      });
+
+      test('evento multi-dia não conflita consigo mesmo no dia do meio', () {
+        final cells = november([
+          _occupancy(
+            id: 'festival',
+            start: DateTime(2026, 11, 7, 10),
+            end: DateTime(2026, 11, 9, 16),
+          ),
+        ]);
+
+        expect(
+          dayOf(cells, 8).hasConflict,
+          isFalse,
+          reason: 'o dia do meio tem UM compromisso, não dois',
+        );
+      });
+
+      test('conflito é detectado no dia do meio com outro compromisso', () {
+        final cells = november([
+          _occupancy(
+            id: 'festival',
+            start: DateTime(2026, 11, 7, 10),
+            end: DateTime(2026, 11, 9, 16),
+          ),
+          _occupancy(
+            id: 'avulso',
+            start: DateTime(2026, 11, 8, 9),
+            end: DateTime(2026, 11, 8, 12),
+          ),
+        ]);
+
+        expect(
+          dayOf(cells, 8).hasConflict,
+          isTrue,
+          reason:
+              'a grade passa a concordar com os resolvers: há sobreposição no '
+              'dia 08',
+        );
+        expect(dayOf(cells, 8).occupancies, hasLength(2));
+      });
+
+      test('evento que começa no mês anterior aparece nos dias do mês', () {
+        final cells = november([
+          _occupancy(
+            id: 'transbordo',
+            start: DateTime(2026, 10, 30, 10),
+            end: DateTime(2026, 11, 2, 16),
+          ),
+        ]);
+
+        expect(idsOn(cells, 1), ['transbordo']);
+        expect(idsOn(cells, 2), ['transbordo']);
+      });
     });
   });
 

@@ -19,6 +19,7 @@ class OperationalLot {
     this.eventName,
     this.clientName,
     this.eventDate,
+    this.eventEndDate,
     this.venueName,
     this.responsibleTeamMemberId,
     this.notes,
@@ -40,6 +41,15 @@ class OperationalLot {
   final String? eventName;
   final String? clientName;
   final DateTime? eventDate;
+
+  /// Data civil em que o evento termina, congelada na criação (v35).
+  ///
+  /// Nula em todo lote anterior à v35 e em todo evento de um dia — a exibição
+  /// trata `null` como "uma única data", então o comportamento anterior é
+  /// preservado. Só é preenchida quando o orçamento de origem tinha
+  /// `eventSnapshot.endDate`, ou seja, quando o evento termina em dia
+  /// diferente do inicial.
+  final DateTime? eventEndDate;
   final String? venueName;
 
   /// Team member responsible for the operation (FK `TeamMembers.id`).
@@ -68,6 +78,7 @@ class OperationalLot {
     String? eventName,
     String? clientName,
     DateTime? eventDate,
+    DateTime? eventEndDate,
     String? venueName,
     String? responsibleTeamMemberId,
     String? notes,
@@ -78,6 +89,7 @@ class OperationalLot {
     bool clearEventName = false,
     bool clearClientName = false,
     bool clearEventDate = false,
+    bool clearEventEndDate = false,
     bool clearVenueName = false,
     bool clearResponsibleTeamMemberId = false,
     bool clearNotes = false,
@@ -92,6 +104,9 @@ class OperationalLot {
       eventName: clearEventName ? null : (eventName ?? this.eventName),
       clientName: clearClientName ? null : (clientName ?? this.clientName),
       eventDate: clearEventDate ? null : (eventDate ?? this.eventDate),
+      eventEndDate: clearEventEndDate
+          ? null
+          : (eventEndDate ?? this.eventEndDate),
       venueName: clearVenueName ? null : (venueName ?? this.venueName),
       responsibleTeamMemberId: clearResponsibleTeamMemberId
           ? null
@@ -115,6 +130,7 @@ class OperationalLot {
             other.eventName == eventName &&
             other.clientName == clientName &&
             other.eventDate == eventDate &&
+            other.eventEndDate == eventEndDate &&
             other.venueName == venueName &&
             other.responsibleTeamMemberId == responsibleTeamMemberId &&
             other.notes == notes &&
@@ -133,6 +149,7 @@ class OperationalLot {
     eventName,
     clientName,
     eventDate,
+    eventEndDate,
     venueName,
     responsibleTeamMemberId,
     notes,

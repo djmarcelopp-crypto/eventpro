@@ -23267,6 +23267,17 @@ class $OperationalLotsTable extends OperationalLots
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _eventEndDateMeta = const VerificationMeta(
+    'eventEndDate',
+  );
+  @override
+  late final GeneratedColumn<int> eventEndDate = GeneratedColumn<int>(
+    'event_end_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _venueNameMeta = const VerificationMeta(
     'venueName',
   );
@@ -23354,6 +23365,7 @@ class $OperationalLotsTable extends OperationalLots
     eventName,
     clientName,
     eventDate,
+    eventEndDate,
     venueName,
     responsibleTeamMemberId,
     notes,
@@ -23419,6 +23431,15 @@ class $OperationalLotsTable extends OperationalLots
       context.handle(
         _eventDateMeta,
         eventDate.isAcceptableOrUnknown(data['event_date']!, _eventDateMeta),
+      );
+    }
+    if (data.containsKey('event_end_date')) {
+      context.handle(
+        _eventEndDateMeta,
+        eventEndDate.isAcceptableOrUnknown(
+          data['event_end_date']!,
+          _eventEndDateMeta,
+        ),
       );
     }
     if (data.containsKey('venue_name')) {
@@ -23513,6 +23534,10 @@ class $OperationalLotsTable extends OperationalLots
         DriftSqlType.int,
         data['${effectivePrefix}event_date'],
       ),
+      eventEndDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}event_end_date'],
+      ),
       venueName: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}venue_name'],
@@ -23567,6 +23592,12 @@ class OperationalLotRow extends DataClass
   final String? eventName;
   final String? clientName;
   final int? eventDate;
+
+  /// Data civil em que o evento TERMINA (v35, aditiva e nullable). Nula em
+  /// todo lote anterior à v35 e em todo evento de um dia — nesse caso a
+  /// exibição continua mostrando uma única data. Mesma convenção de
+  /// [eventDate]: UTC millis, via `TimestampConverter`.
+  final int? eventEndDate;
   final String? venueName;
 
   /// Team member responsible for the operation. SET NULL on delete.
@@ -23584,6 +23615,7 @@ class OperationalLotRow extends DataClass
     this.eventName,
     this.clientName,
     this.eventDate,
+    this.eventEndDate,
     this.venueName,
     this.responsibleTeamMemberId,
     this.notes,
@@ -23607,6 +23639,9 @@ class OperationalLotRow extends DataClass
     }
     if (!nullToAbsent || eventDate != null) {
       map['event_date'] = Variable<int>(eventDate);
+    }
+    if (!nullToAbsent || eventEndDate != null) {
+      map['event_end_date'] = Variable<int>(eventEndDate);
     }
     if (!nullToAbsent || venueName != null) {
       map['venue_name'] = Variable<String>(venueName);
@@ -23645,6 +23680,9 @@ class OperationalLotRow extends DataClass
       eventDate: eventDate == null && nullToAbsent
           ? const Value.absent()
           : Value(eventDate),
+      eventEndDate: eventEndDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eventEndDate),
       venueName: venueName == null && nullToAbsent
           ? const Value.absent()
           : Value(venueName),
@@ -23678,6 +23716,7 @@ class OperationalLotRow extends DataClass
       eventName: serializer.fromJson<String?>(json['eventName']),
       clientName: serializer.fromJson<String?>(json['clientName']),
       eventDate: serializer.fromJson<int?>(json['eventDate']),
+      eventEndDate: serializer.fromJson<int?>(json['eventEndDate']),
       venueName: serializer.fromJson<String?>(json['venueName']),
       responsibleTeamMemberId: serializer.fromJson<String?>(
         json['responsibleTeamMemberId'],
@@ -23700,6 +23739,7 @@ class OperationalLotRow extends DataClass
       'eventName': serializer.toJson<String?>(eventName),
       'clientName': serializer.toJson<String?>(clientName),
       'eventDate': serializer.toJson<int?>(eventDate),
+      'eventEndDate': serializer.toJson<int?>(eventEndDate),
       'venueName': serializer.toJson<String?>(venueName),
       'responsibleTeamMemberId': serializer.toJson<String?>(
         responsibleTeamMemberId,
@@ -23720,6 +23760,7 @@ class OperationalLotRow extends DataClass
     Value<String?> eventName = const Value.absent(),
     Value<String?> clientName = const Value.absent(),
     Value<int?> eventDate = const Value.absent(),
+    Value<int?> eventEndDate = const Value.absent(),
     Value<String?> venueName = const Value.absent(),
     Value<String?> responsibleTeamMemberId = const Value.absent(),
     Value<String?> notes = const Value.absent(),
@@ -23735,6 +23776,7 @@ class OperationalLotRow extends DataClass
     eventName: eventName.present ? eventName.value : this.eventName,
     clientName: clientName.present ? clientName.value : this.clientName,
     eventDate: eventDate.present ? eventDate.value : this.eventDate,
+    eventEndDate: eventEndDate.present ? eventEndDate.value : this.eventEndDate,
     venueName: venueName.present ? venueName.value : this.venueName,
     responsibleTeamMemberId: responsibleTeamMemberId.present
         ? responsibleTeamMemberId.value
@@ -23756,6 +23798,9 @@ class OperationalLotRow extends DataClass
           ? data.clientName.value
           : this.clientName,
       eventDate: data.eventDate.present ? data.eventDate.value : this.eventDate,
+      eventEndDate: data.eventEndDate.present
+          ? data.eventEndDate.value
+          : this.eventEndDate,
       venueName: data.venueName.present ? data.venueName.value : this.venueName,
       responsibleTeamMemberId: data.responsibleTeamMemberId.present
           ? data.responsibleTeamMemberId.value
@@ -23782,6 +23827,7 @@ class OperationalLotRow extends DataClass
           ..write('eventName: $eventName, ')
           ..write('clientName: $clientName, ')
           ..write('eventDate: $eventDate, ')
+          ..write('eventEndDate: $eventEndDate, ')
           ..write('venueName: $venueName, ')
           ..write('responsibleTeamMemberId: $responsibleTeamMemberId, ')
           ..write('notes: $notes, ')
@@ -23802,6 +23848,7 @@ class OperationalLotRow extends DataClass
     eventName,
     clientName,
     eventDate,
+    eventEndDate,
     venueName,
     responsibleTeamMemberId,
     notes,
@@ -23821,6 +23868,7 @@ class OperationalLotRow extends DataClass
           other.eventName == this.eventName &&
           other.clientName == this.clientName &&
           other.eventDate == this.eventDate &&
+          other.eventEndDate == this.eventEndDate &&
           other.venueName == this.venueName &&
           other.responsibleTeamMemberId == this.responsibleTeamMemberId &&
           other.notes == this.notes &&
@@ -23838,6 +23886,7 @@ class OperationalLotsCompanion extends UpdateCompanion<OperationalLotRow> {
   final Value<String?> eventName;
   final Value<String?> clientName;
   final Value<int?> eventDate;
+  final Value<int?> eventEndDate;
   final Value<String?> venueName;
   final Value<String?> responsibleTeamMemberId;
   final Value<String?> notes;
@@ -23854,6 +23903,7 @@ class OperationalLotsCompanion extends UpdateCompanion<OperationalLotRow> {
     this.eventName = const Value.absent(),
     this.clientName = const Value.absent(),
     this.eventDate = const Value.absent(),
+    this.eventEndDate = const Value.absent(),
     this.venueName = const Value.absent(),
     this.responsibleTeamMemberId = const Value.absent(),
     this.notes = const Value.absent(),
@@ -23871,6 +23921,7 @@ class OperationalLotsCompanion extends UpdateCompanion<OperationalLotRow> {
     this.eventName = const Value.absent(),
     this.clientName = const Value.absent(),
     this.eventDate = const Value.absent(),
+    this.eventEndDate = const Value.absent(),
     this.venueName = const Value.absent(),
     this.responsibleTeamMemberId = const Value.absent(),
     this.notes = const Value.absent(),
@@ -23893,6 +23944,7 @@ class OperationalLotsCompanion extends UpdateCompanion<OperationalLotRow> {
     Expression<String>? eventName,
     Expression<String>? clientName,
     Expression<int>? eventDate,
+    Expression<int>? eventEndDate,
     Expression<String>? venueName,
     Expression<String>? responsibleTeamMemberId,
     Expression<String>? notes,
@@ -23910,6 +23962,7 @@ class OperationalLotsCompanion extends UpdateCompanion<OperationalLotRow> {
       if (eventName != null) 'event_name': eventName,
       if (clientName != null) 'client_name': clientName,
       if (eventDate != null) 'event_date': eventDate,
+      if (eventEndDate != null) 'event_end_date': eventEndDate,
       if (venueName != null) 'venue_name': venueName,
       if (responsibleTeamMemberId != null)
         'responsible_team_member_id': responsibleTeamMemberId,
@@ -23930,6 +23983,7 @@ class OperationalLotsCompanion extends UpdateCompanion<OperationalLotRow> {
     Value<String?>? eventName,
     Value<String?>? clientName,
     Value<int?>? eventDate,
+    Value<int?>? eventEndDate,
     Value<String?>? venueName,
     Value<String?>? responsibleTeamMemberId,
     Value<String?>? notes,
@@ -23947,6 +24001,7 @@ class OperationalLotsCompanion extends UpdateCompanion<OperationalLotRow> {
       eventName: eventName ?? this.eventName,
       clientName: clientName ?? this.clientName,
       eventDate: eventDate ?? this.eventDate,
+      eventEndDate: eventEndDate ?? this.eventEndDate,
       venueName: venueName ?? this.venueName,
       responsibleTeamMemberId:
           responsibleTeamMemberId ?? this.responsibleTeamMemberId,
@@ -23982,6 +24037,9 @@ class OperationalLotsCompanion extends UpdateCompanion<OperationalLotRow> {
     }
     if (eventDate.present) {
       map['event_date'] = Variable<int>(eventDate.value);
+    }
+    if (eventEndDate.present) {
+      map['event_end_date'] = Variable<int>(eventEndDate.value);
     }
     if (venueName.present) {
       map['venue_name'] = Variable<String>(venueName.value);
@@ -24022,6 +24080,7 @@ class OperationalLotsCompanion extends UpdateCompanion<OperationalLotRow> {
           ..write('eventName: $eventName, ')
           ..write('clientName: $clientName, ')
           ..write('eventDate: $eventDate, ')
+          ..write('eventEndDate: $eventEndDate, ')
           ..write('venueName: $venueName, ')
           ..write('responsibleTeamMemberId: $responsibleTeamMemberId, ')
           ..write('notes: $notes, ')
@@ -49411,6 +49470,7 @@ typedef $$OperationalLotsTableCreateCompanionBuilder =
       Value<String?> eventName,
       Value<String?> clientName,
       Value<int?> eventDate,
+      Value<int?> eventEndDate,
       Value<String?> venueName,
       Value<String?> responsibleTeamMemberId,
       Value<String?> notes,
@@ -49429,6 +49489,7 @@ typedef $$OperationalLotsTableUpdateCompanionBuilder =
       Value<String?> eventName,
       Value<String?> clientName,
       Value<int?> eventDate,
+      Value<int?> eventEndDate,
       Value<String?> venueName,
       Value<String?> responsibleTeamMemberId,
       Value<String?> notes,
@@ -49661,6 +49722,11 @@ class $$OperationalLotsTableFilterComposer
 
   ColumnFilters<int> get eventDate => $composableBuilder(
     column: $table.eventDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get eventEndDate => $composableBuilder(
+    column: $table.eventEndDate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -49955,6 +50021,11 @@ class $$OperationalLotsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get eventEndDate => $composableBuilder(
+    column: $table.eventEndDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get venueName => $composableBuilder(
     column: $table.venueName,
     builder: (column) => ColumnOrderings(column),
@@ -50060,6 +50131,11 @@ class $$OperationalLotsTableAnnotationComposer
 
   GeneratedColumn<int> get eventDate =>
       $composableBuilder(column: $table.eventDate, builder: (column) => column);
+
+  GeneratedColumn<int> get eventEndDate => $composableBuilder(
+    column: $table.eventEndDate,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get venueName =>
       $composableBuilder(column: $table.venueName, builder: (column) => column);
@@ -50354,6 +50430,7 @@ class $$OperationalLotsTableTableManager
                 Value<String?> eventName = const Value.absent(),
                 Value<String?> clientName = const Value.absent(),
                 Value<int?> eventDate = const Value.absent(),
+                Value<int?> eventEndDate = const Value.absent(),
                 Value<String?> venueName = const Value.absent(),
                 Value<String?> responsibleTeamMemberId = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
@@ -50370,6 +50447,7 @@ class $$OperationalLotsTableTableManager
                 eventName: eventName,
                 clientName: clientName,
                 eventDate: eventDate,
+                eventEndDate: eventEndDate,
                 venueName: venueName,
                 responsibleTeamMemberId: responsibleTeamMemberId,
                 notes: notes,
@@ -50388,6 +50466,7 @@ class $$OperationalLotsTableTableManager
                 Value<String?> eventName = const Value.absent(),
                 Value<String?> clientName = const Value.absent(),
                 Value<int?> eventDate = const Value.absent(),
+                Value<int?> eventEndDate = const Value.absent(),
                 Value<String?> venueName = const Value.absent(),
                 Value<String?> responsibleTeamMemberId = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
@@ -50404,6 +50483,7 @@ class $$OperationalLotsTableTableManager
                 eventName: eventName,
                 clientName: clientName,
                 eventDate: eventDate,
+                eventEndDate: eventEndDate,
                 venueName: venueName,
                 responsibleTeamMemberId: responsibleTeamMemberId,
                 notes: notes,

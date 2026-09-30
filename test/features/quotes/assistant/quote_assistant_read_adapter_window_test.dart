@@ -39,6 +39,14 @@ void main() {
               date: DateTime(2026, 9, 12),
             ),
           ),
+          // CP-2 — evento de três dias, de 07 a 09/11/2026.
+          sampleQuoteDraft(id: 'q-multi', status: QuoteStatus.approved).copyWith(
+            eventSnapshot: QuoteEventSnapshot(
+              name: 'Festival 07 a 09/11',
+              date: DateTime(2026, 11, 7),
+              endDate: DateTime(2026, 11, 9),
+            ),
+          ),
           sampleQuoteDraft(
             id: 'q-nodate',
             status: QuoteStatus.sent,
@@ -128,6 +136,51 @@ void main() {
         ),
       );
       expect(result.isEmpty, isTrue);
+    });
+
+    // CP-2 — a janela casa por INTERSEÇÃO com a faixa do evento, não por
+    // igualdade com a data inicial. Antes, um evento de 07 a 09/11 era
+    // invisível em qualquer busca que não fosse pelo dia 07.
+    group('evento multi-dia', () {
+      Future<List<String>> idsInWindow(String from, String to) async {
+        final result = await adapter.execute(
+          query(
+            filters: [
+              AssistantReadFilter(field: 'from', operator: 'gte', value: from),
+              AssistantReadFilter(field: 'to', operator: 'lte', value: to),
+            ],
+          ),
+        );
+        return result.records.map((r) => r.id).toList();
+      }
+
+      test('encontrado ao buscar um dia do MEIO da faixa', () async {
+        expect(await idsInWindow('2026-11-08', '2026-11-08'), ['q-multi']);
+      });
+
+      test('encontrado ao buscar o ÚLTIMO dia da faixa', () async {
+        expect(await idsInWindow('2026-11-09', '2026-11-09'), ['q-multi']);
+      });
+
+      test('encontrado ao buscar uma janela que só toca a faixa', () async {
+        expect(await idsInWindow('2026-11-01', '2026-11-07'), ['q-multi']);
+      });
+
+      test('não é encontrado depois do término da faixa', () async {
+        expect(await idsInWindow('2026-11-10', '2026-11-30'), isEmpty);
+      });
+
+      test('não é encontrado antes do início da faixa', () async {
+        expect(await idsInWindow('2026-10-01', '2026-11-06'), isEmpty);
+      });
+
+      test('evento de um dia continua casando apenas o próprio dia', () async {
+        expect(
+          await idsInWindow('2026-08-30', '2026-08-30'),
+          contains('q-in2'),
+        );
+        expect(await idsInWindow('2026-08-31', '2026-08-31'), isEmpty);
+      });
     });
   });
 }

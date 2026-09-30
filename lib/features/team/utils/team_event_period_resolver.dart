@@ -14,6 +14,13 @@ abstract class TeamEventPeriodResolver {
 
   /// Returns `null` when the snapshot has no date — the quote does not
   /// consume team availability.
+  ///
+  /// **Multi-day:** `date` anchors the start and
+  /// [QuoteEventSnapshot.endCivilDate] anchors the end, so a 07→08/11 event
+  /// commits the team from `07/11` start time to `08/11` end time as one
+  /// continuous period. Anyone scheduled on any day of the range overlaps and
+  /// is reported as a conflict. With `endDate == null` (every pre-v34 record)
+  /// the end date falls back to `date`, reproducing the previous behavior.
   static TeamEventPeriod? resolve(QuoteEventSnapshot snapshot) {
     final date = snapshot.date;
     if (date == null) {
@@ -27,7 +34,7 @@ abstract class TeamEventPeriodResolver {
       fallbackMinute: fallbackStartMinute,
     );
     var end = _applyTime(
-      date,
+      snapshot.endCivilDate ?? date,
       snapshot.endTime,
       fallbackHour: fallbackEndHour,
       fallbackMinute: fallbackEndMinute,

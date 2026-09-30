@@ -177,5 +177,82 @@ void main() {
         expect(snapshot.isMultiDay, isFalse);
       });
     });
+
+    // CP-2 — `endCivilDate` é o ponto ÚNICO que decide qual dia recebe o
+    // horário de término. Os quatro resolvedores de período (Agenda,
+    // Equipamento, Equipe, Veículo) consomem esta propriedade em vez de
+    // reimplementarem a regra.
+    group('endCivilDate', () {
+      test('sem data inicial devolve null (não há evento)', () {
+        expect(const QuoteEventSnapshot().endCivilDate, isNull);
+        expect(
+          QuoteEventSnapshot(endDate: DateTime(2026, 11, 8)).endCivilDate,
+          isNull,
+        );
+      });
+
+      test('endDate nulo devolve a própria data inicial', () {
+        final snapshot = QuoteEventSnapshot(
+          date: DateTime(2026, 11, 7, 18, 30),
+        );
+
+        expect(snapshot.endCivilDate, DateTime(2026, 11, 7));
+      });
+
+      test('endDate posterior devolve o dia final, normalizado', () {
+        final snapshot = QuoteEventSnapshot(
+          date: DateTime(2026, 11, 7, 18),
+          endDate: DateTime(2026, 11, 8, 10, 45),
+        );
+
+        expect(
+          snapshot.endCivilDate,
+          DateTime(2026, 11, 8),
+          reason: 'a hora do término vem do endTime, não daqui',
+        );
+      });
+
+      test('endDate igual à data inicial devolve a data inicial', () {
+        final snapshot = QuoteEventSnapshot(
+          date: DateTime(2026, 11, 7),
+          endDate: DateTime(2026, 11, 7),
+        );
+
+        expect(snapshot.endCivilDate, DateTime(2026, 11, 7));
+      });
+
+      test('endDate anterior à inicial é tratado como evento de um dia', () {
+        final snapshot = QuoteEventSnapshot(
+          date: DateTime(2026, 11, 8),
+          endDate: DateTime(2026, 11, 7),
+        );
+
+        expect(
+          snapshot.endCivilDate,
+          DateTime(2026, 11, 8),
+          reason:
+              'dado invertido é inválido e a UI o recusa, mas um motor de '
+              'disponibilidade não pode derivar um período sem sentido: o '
+              'conservador é tratar como evento de um dia',
+        );
+      });
+
+      test('virada de mês e de ano preservam o dia final', () {
+        expect(
+          QuoteEventSnapshot(
+            date: DateTime(2026, 11, 30),
+            endDate: DateTime(2026, 12, 1),
+          ).endCivilDate,
+          DateTime(2026, 12, 1),
+        );
+        expect(
+          QuoteEventSnapshot(
+            date: DateTime(2026, 12, 31),
+            endDate: DateTime(2027, 1, 1),
+          ).endCivilDate,
+          DateTime(2027, 1, 1),
+        );
+      });
+    });
   });
 }

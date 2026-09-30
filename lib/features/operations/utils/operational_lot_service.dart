@@ -176,6 +176,11 @@ class OperationalLotService {
       eventName: quote.eventSnapshot.name,
       clientName: quote.clientSnapshot.displayName,
       eventDate: quote.eventSnapshot.date,
+      // CP-2/v35 — congela a data final quando o evento é multi-dia. Persistimos
+      // o `endDate` cru, não o `endCivilDate` já normalizado: assim um evento de
+      // um dia continua gravando `null` e o lote segue exibindo uma data única,
+      // sem coluna preenchida à toa em todo lote do sistema.
+      eventEndDate: quote.eventSnapshot.endDate,
       venueName: quote.eventSnapshot.venueName,
       responsibleTeamMemberId: responsibleTeamMemberId,
       notes: notes,

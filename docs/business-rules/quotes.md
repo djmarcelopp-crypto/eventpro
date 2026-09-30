@@ -75,6 +75,26 @@ Um orçamento é um **documento congelado**. Alterações futuras em Clientes, C
 - Formulário na seção **Dados do Evento** do orçamento (TASK-033), não em tela separada.
 - `endDate` (v34): **data final** do evento, opcional. `null` = evento de um único dia — o estado de todo orçamento anterior à v34, que continua renderizando uma única data. Só é preenchida quando o evento termina em dia diferente de `date`; o formulário normaliza o mesmo dia para `null`, de modo que não existe "faixa de um dia só". Quando preenchida, orçamento e contrato passam a exibir a faixa (ex.: `07/11/2026 a 08/11/2026`).
 - `endDate` é **dado temporal**: entra em `blockedTemporalFields`, junto de `date`, e por isso não é revisável após a aprovação.
+
+#### Consequência na disponibilidade (CP-2)
+
+Um evento multi-dia é tratado como **um único intervalo contínuo**, de `date` + `startTime` até
+`endDate` + `endTime`. `QuoteEventSnapshot.endCivilDate` é o **ponto único** dessa decisão: os quatro
+resolvedores de período (Agenda, Equipamento, Equipe, Veículo) consomem a propriedade em vez de
+reimplementarem a regra, para que nunca discordem sobre o mesmo evento.
+
+| Situação | Comportamento |
+|---|---|
+| `endDate == null` (todo orçamento anterior à v34) | O período resolvido é **byte-for-byte** o de antes: nenhuma regressão em dado histórico. |
+| `endDate` em dia posterior | O recurso fica comprometido em **todos** os dias da faixa; uma segunda demanda em qualquer um desses dias sobrepõe e vira conflito. |
+| `endDate` no mesmo dia ou anterior (inválido) | Colapsa para evento de um dia — um motor de disponibilidade não pode derivar período sem sentido de registro inconsistente. |
+
+- **Busca por janela de datas**: um evento é encontrado se a janela consultada **intersectar** a faixa
+  `[date, endDate]` — procurar por um dia do meio acha o evento (antes era invisível fora do primeiro dia).
+- **Janela de logística declarada**: quando o operador informa `plannedDepartureAt`/`plannedReturnAt` em
+  `QuoteVehicle`, essa janela tem **precedência** sobre a faixa do evento — descreve o compromisso real do veículo.
+- **Lote operacional**: congela `eventEndDate` (v35) na criação, para que a equipe de operação não saia
+  para a rua com a duração errada.
 - `guarantees` (v34): garantias apresentadas ao cliente no PDF, texto livre **por orçamento**. Quando nulo/vazio, o PDF mantém os cards padrão de garantias — nenhum PDF anterior à v34 muda. É conteúdo comercial: alterá-lo após a aprovação é recusado, como `notes` e `internalNotes`.
 
 ### Itens (`QuoteLineItem`)

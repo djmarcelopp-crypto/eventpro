@@ -18,6 +18,13 @@ abstract class AgendaEventIntervalResolver {
 
   /// Returns `null` when the snapshot has no date — an event without a date
   /// does not occupy the agenda.
+  ///
+  /// **Multi-day:** the start comes from `date` and the end from
+  /// [QuoteEventSnapshot.endCivilDate] — the last day of the range. A two-day
+  /// event 07→08/11 with `18:00`–`02:00` therefore occupies
+  /// `07/11 18:00` → `08/11 02:00`, one continuous span that blocks every day
+  /// of the range. With `endDate == null` (every pre-v34 record) the end date
+  /// is `date`, so the resolved interval is byte-for-byte what it was before.
   static ResolvedAgendaInterval? resolve(QuoteEventSnapshot snapshot) {
     final date = snapshot.date;
     if (date == null) {
@@ -31,7 +38,7 @@ abstract class AgendaEventIntervalResolver {
       fallbackMinute: fallbackStartMinute,
     );
     var end = _applyTime(
-      date,
+      snapshot.endCivilDate ?? date,
       snapshot.endTime,
       fallbackHour: fallbackEndHour,
       fallbackMinute: fallbackEndMinute,

@@ -148,6 +148,7 @@ class OperationalChecklistPdfGeneratorService {
         eventName: lot.eventName,
         clientName: lot.clientName,
         eventDate: lot.eventDate,
+        eventEndDate: lot.eventEndDate,
         venueName: lot.venueName,
         responsibleName: _responsibleName(lot, teamMembers),
         lotNotes: lot.notes,

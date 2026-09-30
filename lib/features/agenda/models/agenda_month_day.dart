@@ -17,7 +17,9 @@ class AgendaMonthDay {
   /// only to align the grid (leading/trailing) are `false`.
   final bool isInMonth;
 
-  /// Occupancies starting on this day.
+  /// Occupancies covering this day — not only the ones that start on it. A
+  /// multi-day event and an overnight event appear on every day they reach, the
+  /// same rule the day panel applies.
   final List<AgendaOccupancy> occupancies;
 
   /// True when at least two occupancies overlap on this day.

@@ -1158,6 +1158,12 @@ class OperationalLots extends Table {
   TextColumn get eventName => text().nullable()();
   TextColumn get clientName => text().nullable()();
   IntColumn get eventDate => integer().nullable()();
+
+  /// Data civil em que o evento TERMINA (v35, aditiva e nullable). Nula em
+  /// todo lote anterior à v35 e em todo evento de um dia — nesse caso a
+  /// exibição continua mostrando uma única data. Mesma convenção de
+  /// [eventDate]: UTC millis, via `TimestampConverter`.
+  IntColumn get eventEndDate => integer().nullable()();
   TextColumn get venueName => text().nullable()();
 
   /// Team member responsible for the operation. SET NULL on delete.

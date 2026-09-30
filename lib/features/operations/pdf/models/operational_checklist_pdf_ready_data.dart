@@ -12,6 +12,7 @@ class OperationalChecklistPdfData {
     required this.eventName,
     required this.clientName,
     required this.eventDate,
+    required this.eventEndDate,
     required this.venueName,
     required this.responsibleName,
     required this.lotNotes,
@@ -31,6 +32,10 @@ class OperationalChecklistPdfData {
   final String? eventName;
   final String? clientName;
   final DateTime? eventDate;
+
+  /// Data final do evento (v35), exibida como faixa com [eventDate] quando cai
+  /// em dia diferente. `null` para evento de um dia e para lote anterior à v35.
+  final DateTime? eventEndDate;
   final String? venueName;
   final String? responsibleName;
 

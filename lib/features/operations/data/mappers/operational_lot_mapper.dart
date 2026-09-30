@@ -16,6 +16,9 @@ abstract class OperationalLotMapper {
       eventDate: row.eventDate == null
           ? null
           : TimestampConverter.fromUtcMillis(row.eventDate!),
+      eventEndDate: row.eventEndDate == null
+          ? null
+          : TimestampConverter.fromUtcMillis(row.eventEndDate!),
       venueName: row.venueName,
       responsibleTeamMemberId: row.responsibleTeamMemberId,
       notes: row.notes,
@@ -42,6 +45,11 @@ abstract class OperationalLotMapper {
         lot.eventDate == null
             ? null
             : TimestampConverter.toUtcMillis(lot.eventDate!),
+      ),
+      eventEndDate: Value(
+        lot.eventEndDate == null
+            ? null
+            : TimestampConverter.toUtcMillis(lot.eventEndDate!),
       ),
       venueName: Value(lot.venueName),
       responsibleTeamMemberId: Value(lot.responsibleTeamMemberId),
@@ -73,6 +81,11 @@ abstract class OperationalLotMapper {
         lot.eventDate == null
             ? null
             : TimestampConverter.toUtcMillis(lot.eventDate!),
+      ),
+      eventEndDate: Value(
+        lot.eventEndDate == null
+            ? null
+            : TimestampConverter.toUtcMillis(lot.eventEndDate!),
       ),
       venueName: Value(lot.venueName),
       responsibleTeamMemberId: Value(lot.responsibleTeamMemberId),

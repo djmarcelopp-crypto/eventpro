@@ -43,6 +43,17 @@ abstract class VehicleEventPeriodResolver {
   }
 
   /// Returns `null` when the snapshot has no date.
+  ///
+  /// **Multi-day:** `date` anchors the start and
+  /// [QuoteEventSnapshot.endCivilDate] anchors the end, so a 07→08/11 event
+  /// holds the vehicle from `07/11` start time to `08/11` end time as one
+  /// continuous period. With `endDate == null` (every pre-v34 record) the end
+  /// date falls back to `date`, reproducing the previous behavior.
+  ///
+  /// Only the *fallback* path changes: a planned logistics window
+  /// ([resolvePlanned]) keeps its absolute precedence, and that is deliberate —
+  /// when the operator has declared real departure/return timestamps, those
+  /// describe the vehicle's actual commitment better than the event range.
   static VehicleEventPeriod? resolveFromEvent(QuoteEventSnapshot snapshot) {
     final date = snapshot.date;
     if (date == null) {
@@ -56,7 +67,7 @@ abstract class VehicleEventPeriodResolver {
       fallbackMinute: fallbackStartMinute,
     );
     var end = _applyTime(
-      date,
+      snapshot.endCivilDate ?? date,
       snapshot.endTime,
       fallbackHour: fallbackEndHour,
       fallbackMinute: fallbackEndMinute,

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_router.dart';
-import '../../core/formatting/brazilian_date_format.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_text_styles.dart';
@@ -30,6 +29,7 @@ import '../team/providers/team_role_provider.dart';
 import 'models/operational_lot_creation_result.dart';
 import 'providers/approved_quotes_provider.dart';
 import 'providers/operational_lots_provider.dart';
+import 'utils/operational_lot_date_formatter.dart';
 
 /// NOVO LOTE OPERACIONAL flow: select an approved quote, confirm its data and
 /// create the lot. The final eligibility rule stays in the lot service — the
@@ -203,9 +203,10 @@ class _QuoteRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final date = quote.eventSnapshot.date == null
-        ? null
-        : BrazilianDateFormat.format(quote.eventSnapshot.date!);
+    final date = OperationalLotDateFormatter.formatRange(
+      quote.eventSnapshot.date,
+      quote.eventSnapshot.endDate,
+    );
     final parts = <String>[?date, ?quote.eventSnapshot.venueName];
 
     return Material(
@@ -435,9 +436,10 @@ class _EventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final date = quote.eventSnapshot.date == null
-        ? null
-        : BrazilianDateFormat.format(quote.eventSnapshot.date!);
+    final date = OperationalLotDateFormatter.formatRange(
+      quote.eventSnapshot.date,
+      quote.eventSnapshot.endDate,
+    );
 
     return AppCard(
       padding: const EdgeInsets.all(20),

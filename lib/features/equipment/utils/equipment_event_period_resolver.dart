@@ -14,6 +14,14 @@ abstract class EquipmentEventPeriodResolver {
 
   /// Returns `null` when the snapshot has no date — the quote does not
   /// consume equipment availability.
+  ///
+  /// **Multi-day:** `date` anchors the start and
+  /// [QuoteEventSnapshot.endCivilDate] anchors the end, so a 07→08/11 event is
+  /// reserved from `07/11` start time to `08/11` end time as one continuous
+  /// period. Stock is therefore held for **every** day of the range, and an
+  /// overlap on any of them is a conflict. With `endDate == null` (every
+  /// pre-v34 record) the end date falls back to `date`, reproducing the
+  /// previous single-day behavior exactly.
   static EquipmentEventPeriod? resolve(QuoteEventSnapshot snapshot) {
     final date = snapshot.date;
     if (date == null) {
@@ -27,7 +35,7 @@ abstract class EquipmentEventPeriodResolver {
       fallbackMinute: fallbackStartMinute,
     );
     var end = _applyTime(
-      date,
+      snapshot.endCivilDate ?? date,
       snapshot.endTime,
       fallbackHour: fallbackEndHour,
       fallbackMinute: fallbackEndMinute,

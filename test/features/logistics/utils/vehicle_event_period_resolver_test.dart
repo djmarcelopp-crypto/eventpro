@@ -11,7 +11,12 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final now = DateTime(2026, 7, 17);
 
-  Quote quote({DateTime? eventDate, String? startTime, String? endTime}) {
+  Quote quote({
+    DateTime? eventDate,
+    DateTime? eventEndDate,
+    String? startTime,
+    String? endTime,
+  }) {
     return Quote(
       id: 'q1',
       number: 'ORC-1',
@@ -25,6 +30,7 @@ void main() {
       eventSnapshot: QuoteEventSnapshot(
         name: 'Evento',
         date: eventDate,
+        endDate: eventEndDate,
         startTime: startTime,
         endTime: endTime,
       ),
@@ -110,6 +116,81 @@ void main() {
       );
 
       expect(period, isNull);
+    });
+
+    // CP-2 — evento de múltiplos dias: `date` é o início, `endDate` o término.
+    group('multi-day', () {
+      test('holds the vehicle from the first day start to the last day end', () {
+        final period = VehicleEventPeriodResolver.resolve(
+          link: link(),
+          quote: quote(
+            eventDate: DateTime(2026, 11, 7),
+            eventEndDate: DateTime(2026, 11, 8),
+            startTime: '18:00',
+            endTime: '02:00',
+          ),
+        );
+
+        expect(period, isNotNull);
+        expect(period!.start, DateTime(2026, 11, 7, 18, 0));
+        expect(period.end, DateTime(2026, 11, 8, 2, 0));
+      });
+
+      test('spans three days as one continuous period', () {
+        final period = VehicleEventPeriodResolver.resolve(
+          link: link(),
+          quote: quote(
+            eventDate: DateTime(2026, 11, 7),
+            eventEndDate: DateTime(2026, 11, 9),
+            startTime: '18:00',
+            endTime: '02:00',
+          ),
+        );
+
+        expect(period!.start, DateTime(2026, 11, 7, 18, 0));
+        expect(period.end, DateTime(2026, 11, 9, 2, 0));
+      });
+
+      test(
+        'planned logistics window keeps precedence over the event range',
+        () {
+          final period = VehicleEventPeriodResolver.resolve(
+            link: link(
+              departure: DateTime(2026, 11, 6, 8),
+              returnAt: DateTime(2026, 11, 9, 20),
+            ),
+            quote: quote(
+              eventDate: DateTime(2026, 11, 7),
+              eventEndDate: DateTime(2026, 11, 8),
+              startTime: '18:00',
+              endTime: '02:00',
+            ),
+          );
+
+          expect(
+            period!.start,
+            DateTime(2026, 11, 6, 8),
+            reason:
+                'quando o operador declarou a janela real de logística, ela '
+                'descreve o compromisso do veículo melhor que a faixa do evento',
+          );
+          expect(period.end, DateTime(2026, 11, 9, 20));
+        },
+      );
+
+      test('legacy record (endDate null) keeps the previous period', () {
+        final period = VehicleEventPeriodResolver.resolve(
+          link: link(),
+          quote: quote(
+            eventDate: DateTime(2026, 8, 1),
+            startTime: '22:00',
+            endTime: '02:00',
+          ),
+        )!;
+
+        expect(period.start, DateTime(2026, 8, 1, 22, 0));
+        expect(period.end, DateTime(2026, 8, 2, 2, 0));
+      });
     });
   });
 }

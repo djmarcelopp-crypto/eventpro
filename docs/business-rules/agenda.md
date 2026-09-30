@@ -69,6 +69,7 @@ O snapshot do evento guarda `date` (data civil) e `startTime`/`endTime` (`"HH:mm
 - Sem `startTime` → assume `00:00`.
 - Sem `endTime` → assume `23:59`.
 - `endTime` inválido ou não posterior a `startTime` (`end <= start`, inclusive quando ambos usam o fallback) → o fim é empurrado para o dia seguinte (`end + 1 dia`), cobrindo eventos que atravessam a madrugada.
+- **Multi-dia** → o dia do término vem de `QuoteEventSnapshot.endCivilDate`: o intervalo vai do início em `date` até `endTime` em `endDate`, ocupando **todos** os dias da faixa num intervalo contínuo. Com `endDate == null` (todo orçamento anterior à v34) o término usa a própria `date` e o resultado é idêntico ao anterior.
 
 ### Bloqueios manuais
 

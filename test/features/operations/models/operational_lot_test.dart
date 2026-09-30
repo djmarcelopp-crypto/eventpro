@@ -73,5 +73,57 @@ void main() {
 
       expect(a.copyWith(number: 'LOT-2026-0002'), isNot(a));
     });
+
+    // CP-2/v35 — data final do evento congelada no lote.
+    group('eventEndDate (v35)', () {
+      test('is null for a single-day event (legacy shape)', () {
+        expect(buildOperationalLot().eventEndDate, isNull);
+      });
+
+      test('is carried by the snapshot for a multi-day event', () {
+        final lot = buildOperationalLot(
+          eventDate: DateTime.utc(2026, 11, 7),
+          eventEndDate: DateTime.utc(2026, 11, 8),
+        );
+
+        expect(lot.eventEndDate, DateTime.utc(2026, 11, 8));
+      });
+
+      test('participates in equality', () {
+        final singleDay = buildOperationalLot();
+        final multiDay = buildOperationalLot(
+          eventEndDate: DateTime.utc(2026, 3, 15),
+        );
+
+        expect(singleDay, isNot(multiDay));
+      });
+
+      test('copyWith sets and clears it', () {
+        final lot = buildOperationalLot(
+          eventEndDate: DateTime.utc(2026, 3, 15),
+        );
+
+        expect(
+          lot.copyWith(eventEndDate: DateTime.utc(2026, 3, 16)).eventEndDate,
+          DateTime.utc(2026, 3, 16),
+        );
+        expect(lot.copyWith(clearEventEndDate: true).eventEndDate, isNull);
+      });
+
+      test('copyWith without arguments preserves it', () {
+        final lot = buildOperationalLot(
+          eventEndDate: DateTime.utc(2026, 3, 15),
+        );
+
+        expect(lot.copyWith(notes: 'x').eventEndDate, lot.eventEndDate);
+        expect(
+          lot.copyWith(clearEventDate: true).eventEndDate,
+          lot.eventEndDate,
+          reason:
+              'limpar a data inicial não pode arrastar a data final: são '
+              'campos independentes',
+        );
+      });
+    });
   });
 }

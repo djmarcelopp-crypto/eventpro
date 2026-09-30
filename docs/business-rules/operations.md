@@ -27,12 +27,19 @@ Entidade raiz: `OperationalLot` (`lib/features/operations/models/operational_lot
 | Número | `LOT-YYYY-NNNN`, atribuído **atomicamente dentro da transação** de criação. O número recebido é apenas placeholder. |
 | Ano da numeração | `quote.eventSnapshot.date.year`, com fallback para o ano corrente. |
 | Data do evento | Lotes podem ser criados para eventos **passados** — a validação de `eventDate` é deliberadamente omitida no lote (regra aprovada pelo PO). |
+| Evento multi-dia | `eventEndDate` (v35) é copiado de `quote.eventSnapshot.endDate`. `null` = evento de um único dia (todo lote anterior à v35) e a exibição continua mostrando **uma** data. Quando preenchido, lote e checklist exibem a faixa (ex.: `07/11/2026 a 08/11/2026`). Um `endDate` no mesmo dia civil do início também colapsa para data única. |
 | Atomicidade | Contrato de criação grava lote + itens + equipe + veículos + checklist numa **única transação** (rollback total em falha). |
 | Status inicial | Sempre `planned`. |
 
 ### Snapshot de cabeçalho
-`eventName`, `clientName`, `eventDate`, `venueName` são copiados do orçamento e **não** acompanham
-alterações posteriores do orçamento.
+`eventName`, `clientName`, `eventDate`, `eventEndDate`, `venueName` são copiados do orçamento e **não**
+acompanham alterações posteriores do orçamento.
+
+### Exibição da data do evento
+`OperationalLotDateFormatter` é o **único** ponto que monta o texto da data no módulo (tela de criação,
+detalhe, lista e checklist PDF). Ele imprime a faixa apenas quando a data final cai em dia civil
+estritamente posterior à inicial — a mesma decisão conservadora de
+`QuoteEventSnapshot.endCivilDate`, para que lote e orçamento nunca discordem sobre o mesmo evento.
 
 ### Checklist híbrido
 Gerado automaticamente na criação (`LotChecklistGenerator`) conforme o perfil do lote

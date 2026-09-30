@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/formatting/brazilian_date_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -9,6 +8,7 @@ import '../models/lot_team_member.dart';
 import '../models/operational_lot.dart';
 import '../providers/lot_children_providers.dart';
 import '../providers/operational_lot_progress_provider.dart';
+import '../utils/operational_lot_date_formatter.dart';
 import 'operational_lot_status_chip.dart';
 
 /// Compact enterprise row for the LOTES OPERACIONAIS list, mirroring the
@@ -155,8 +155,7 @@ class OperationalLotListItem extends ConsumerWidget {
   String _subtitleLine(OperationalLot lot) {
     final parts = <String>[
       if (lot.clientName != null) lot.clientName!,
-      if (lot.eventDate != null)
-        BrazilianDateFormat.format(lot.eventDate!.toLocal()),
+      ?OperationalLotDateFormatter.eventDateOf(lot),
       if (lot.venueName != null) lot.venueName!,
     ];
     return parts.isEmpty ? '' : parts.join(' • ');

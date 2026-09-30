@@ -82,14 +82,17 @@ abstract class AgendaCalendarBuilder {
   /// [firstDayOfWeek] uses `DateTime.weekday` numbering (1 = Monday, ...
   /// 7 = Sunday). Defaults to Sunday (7), a common calendar start for
   /// Brazilian event planning.
+  ///
+  /// Each cell lists every occupancy that **covers** that day — see
+  /// [_indexOccupanciesByCivilDate] — so a multi-day event shows up on all the
+  /// days of its range, exactly as the day panel and the availability
+  /// resolvers already treat it.
   static List<AgendaMonthDay> buildForMonth({
     required DateTime reference,
     required List<AgendaOccupancy> occupancies,
     int firstDayOfWeek = weekStartDay,
   }) {
     final month = DateTime(reference.year, reference.month);
-
-    final byCivilDate = _indexOccupanciesByCivilDate(occupancies);
 
     final leadingOffset = _leadingOffset(month.weekday, firstDayOfWeek);
     final firstCell = DateTime(
@@ -98,36 +101,84 @@ abstract class AgendaCalendarBuilder {
       1,
     ).subtract(Duration(days: leadingOffset));
 
-    return List.generate(gridSize, (index) {
-      final date = DateTime(
+    // As [gridSize] datas da grade, geradas antes da indexação para que o
+    // agrupamento por dia seja filtrado exatamente sobre a janela visível.
+    final days = List<DateTime>.generate(
+      gridSize,
+      (index) => DateTime(
         firstCell.year,
         firstCell.month,
-        firstCell.day,
-      ).add(Duration(days: index));
-      final isInMonth = date.month == month.month;
-      final key = _civilDateKeyOf(date);
-      final dayOccurrences = byCivilDate[key] ?? const [];
-      return AgendaMonthDay(
-        date: date,
-        isInMonth: isInMonth,
-        occupancies: dayOccurrences,
-        hasConflict: isInMonth && _hasOverlap(dayOccurrences),
-      );
-    });
+        firstCell.day + index,
+      ),
+      growable: false,
+    );
+
+    final byCivilDate = _indexOccupanciesByCivilDate(occupancies, days);
+
+    return [
+      for (final date in days)
+        _buildDay(
+          date: date,
+          month: month,
+          occupancies: byCivilDate[_civilDateKeyOf(date)] ?? const [],
+        ),
+    ];
   }
 
-  /// Groups occupancies by their civil start date (year/month/day only, time
-  /// ignored) using a fixed-width key, so days of adjacent months never
-  /// collide in the grid.
+  static AgendaMonthDay _buildDay({
+    required DateTime date,
+    required DateTime month,
+    required List<AgendaOccupancy> occupancies,
+  }) {
+    final isInMonth = date.month == month.month;
+    return AgendaMonthDay(
+      date: date,
+      isInMonth: isInMonth,
+      occupancies: occupancies,
+      hasConflict: isInMonth && _hasOverlap(occupancies),
+    );
+  }
+
+  /// Groups occupancies by the civil day they **cover**, restricted to the
+  /// visible [days] window (year/month/day only, time ignored) using a
+  /// fixed-width key, so days of adjacent months never collide in the grid.
+  ///
+  /// An occupancy is registered on every day its interval `[start, end)`
+  /// reaches — not only on its start day. A multi-day event (07/11 10:00 →
+  /// 08/11 16:00) therefore appears on the 7th **and** the 8th, and an
+  /// overnight event (22:00 → 02:00) appears on both days too: the civil day
+  /// the operator sees is every day the commitment occupies.
+  ///
+  /// The predicate is the SAME half-open rule the day panel uses
+  /// (`start < dayEnd && end > dayStart`), so the monthly grid and the day
+  /// panel can never disagree about which days a commitment occupies. Two
+  /// consequences of the rule are intentional: an occupancy ending exactly at
+  /// midnight does **not** mark the following day, and one whose end is not
+  /// after its start marks no day at all (degenerate data).
+  ///
+  /// Filtering per visible day — instead of iterating every day a span covers —
+  /// also bounds the work to `gridSize × occupancies`, so a corrupt span (an
+  /// end date in a far future year) can never turn this into an unbounded loop.
   static Map<String, List<AgendaOccupancy>> _indexOccupanciesByCivilDate(
     List<AgendaOccupancy> occupancies,
+    List<DateTime> days,
   ) {
     final byDate = <String, List<AgendaOccupancy>>{};
-    for (final occupancy in occupancies) {
-      final s = occupancy.start;
-      final key = _civilDateKeyOf(DateTime(s.year, s.month, s.day));
-      byDate.putIfAbsent(key, () => <AgendaOccupancy>[]).add(occupancy);
+
+    for (final day in days) {
+      final dayEnd = day.add(const Duration(days: 1));
+      for (final occupancy in occupancies) {
+        final coversDay =
+            occupancy.start.isBefore(dayEnd) && occupancy.end.isAfter(day);
+        if (!coversDay) {
+          continue;
+        }
+        byDate
+            .putIfAbsent(_civilDateKeyOf(day), () => <AgendaOccupancy>[])
+            .add(occupancy);
+      }
     }
+
     return byDate;
   }
 

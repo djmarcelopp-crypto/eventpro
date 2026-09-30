@@ -112,7 +112,7 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 34);
+        expect(upgraded.schemaVersion, 35);
 
         final clients = await upgraded.select(upgraded.clients).get();
         expect(clients.single.id, 'client-v4');
@@ -198,7 +198,7 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 34);
+        expect(upgraded.schemaVersion, 35);
 
         final clients = await upgraded.select(upgraded.clients).get();
         expect(clients.single.id, 'client-v1');

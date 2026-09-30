@@ -176,6 +176,10 @@ Orçamento **sem** `eventSnapshot.date` **não** consome disponibilidade.
 
 1. Para cada colaborador, coletar linhas `QuoteTeamMember` cujo orçamento está em status consumidor e tem período resolvido.
 2. Resolver período com `TeamEventPeriodResolver` (defaults de dia inteiro quando horários faltam; virada de noite se `end <= start`).
+   Em **evento multi-dia** o dia do término vem de `QuoteEventSnapshot.endCivilDate`: o período vai do
+   início em `date` até `endTime` em `endDate`, **um único intervalo contínuo** que compromete a equipe
+   em todos os dias da faixa. Com `endDate == null` (todo orçamento anterior à v34) o término usa a
+   própria `date` e o resultado é idêntico ao anterior.
 3. Montar `TeamConsumingQuote` por atribuição.
 4. Detectar conflitos por **pares** de períodos: overlap se `startA < endB && startB < endA` (intervalos semiabertos — extremos que apenas se tocam **não** conflitam).
 5. Motivo do conflito:

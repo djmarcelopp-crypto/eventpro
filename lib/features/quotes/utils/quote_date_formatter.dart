@@ -45,6 +45,18 @@ abstract class QuoteDateFormatter {
     return DateTime(date.year, date.month, date.day);
   }
 
+  /// Chave civil estável (`YYYY-MM-DD`) de [date].
+  ///
+  /// É a identidade de um dia para quem precisa **indexá-lo** — uma ocupação da
+  /// agenda, uma linha de horário por dia. Um `DateTime` não serve como chave:
+  /// duas instâncias do mesmo dia civil podem carregar horas ou `isUtc`
+  /// diferentes e simplesmente não serem iguais entre si.
+  static String dayKey(DateTime date) {
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '${date.year}-$month-$day';
+  }
+
   static DateTime addDays(DateTime date, int days) {
     final normalized = dateOnly(date);
     return DateTime(normalized.year, normalized.month, normalized.day + days);

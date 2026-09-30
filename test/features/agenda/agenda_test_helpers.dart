@@ -256,21 +256,69 @@ Future<void> _pickDateTime(
   await tester.pumpAndSettle();
 }
 
-/// Clica no dia [day] dentro do calendário do picker. O calendário abre no mês
-/// de referência do formulário; se o alvo estiver no mês seguinte (ex.: "hoje"
-/// é o último dia do mês e o alvo é "amanhã"), avança uma página.
+/// Clica no dia [day] dentro do calendário do picker.
+///
+/// O calendário abre no mês de referência do formulário — e esse mês NÃO é
+/// necessariamente o do alvo: se hoje é o último dia do mês, "amanhã" cai no
+/// mês seguinte. Por isso a página é virada até o mês do alvo ficar visível,
+/// comparando o cabeçalho com o rótulo gerado pela PRÓPRIA localização do app
+/// (`MaterialLocalizations.formatMonthYear`) — nada de nome de mês escrito à
+/// mão, que quebraria em outra locale.
+///
+/// A versão anterior procurava somente pelo NÚMERO do dia e só virava a página
+/// quando ele não existia no mês visível. Isso nunca acontece: o dia "1" existe
+/// em TODOS os meses, então a busca encontrava o "1" do mês errado e clicava
+/// nele. O bug ficava latente e só aparecia quando o alvo caía em outro mês —
+/// por exemplo, em 30/09, "amanhã" (01/10) virava 01/09.
 Future<void> _selectDayInPicker(WidgetTester tester, DateTime day) async {
   final dialog = find.byType(DatePickerDialog);
-  var cell = find.descendant(of: dialog, matching: find.text('${day.day}'));
-  if (cell.evaluate().isEmpty) {
-    await tester.tap(
-      find.descendant(of: dialog, matching: find.byIcon(Icons.chevron_right)),
-    );
-    await tester.pumpAndSettle();
-    cell = find.descendant(of: dialog, matching: find.text('${day.day}'));
+  final localizations = MaterialLocalizations.of(tester.element(dialog));
+  final targetLabel = localizations.formatMonthYear(day);
+
+  bool targetMonthIsVisible() => find
+      .descendant(of: dialog, matching: find.text(targetLabel))
+      .evaluate()
+      .isNotEmpty;
+
+  // Avança primeiro (o caso comum: o alvo é hoje ou amanhã). Se ainda não
+  // apareceu, procura para trás — passando pelo ponto de partida no caminho.
+  // Os limites existem apenas para não girar indefinidamente.
+  for (var i = 0; i < 12 && !targetMonthIsVisible(); i++) {
+    await _turnMonthPage(tester, dialog, forward: true);
   }
+  for (var i = 0; i < 24 && !targetMonthIsVisible(); i++) {
+    await _turnMonthPage(tester, dialog, forward: false);
+  }
+
+  expect(
+    targetMonthIsVisible(),
+    isTrue,
+    reason:
+        'o mês de "${day.day.toString().padLeft(2, '0')}/'
+        '${day.month.toString().padLeft(2, '0')}/${day.year}" precisa estar '
+        'visível no picker antes de escolher o dia',
+  );
+
+  final cell = find.descendant(of: dialog, matching: find.text('${day.day}'));
   expect(cell, findsWidgets, reason: 'o dia ${day.day} existe no picker');
   await tester.tap(cell.first);
+  await tester.pumpAndSettle();
+}
+
+/// Vira uma página de mês no calendário do picker.
+Future<void> _turnMonthPage(
+  WidgetTester tester,
+  Finder dialog, {
+  required bool forward,
+}) async {
+  await tester.tap(
+    find.descendant(
+      of: dialog,
+      matching: find.byIcon(
+        forward ? Icons.chevron_right : Icons.chevron_left,
+      ),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 

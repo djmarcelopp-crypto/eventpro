@@ -1,3 +1,4 @@
+import '../../../core/utils/interval_merger.dart';
 import '../../quotes/models/quote.dart';
 import '../../quotes/models/quote_status.dart';
 import '../models/logistics_plan_summary.dart';
@@ -15,12 +16,20 @@ class _Assignment {
   const _Assignment({
     required this.quote,
     required this.link,
-    required this.period,
+    required this.periods,
   });
 
   final Quote quote;
   final QuoteVehicle link;
-  final VehicleEventPeriod period;
+
+  /// Janelas do vínculo, ordenadas e FUNDIDAS.
+  ///
+  /// Uma janela para evento contínuo ou para janela planejada de logística
+  /// (idêntico a antes da v36); uma por dia em evento por dia. Ver
+  /// `IntervalMerger`.
+  final List<VehicleEventPeriod> periods;
+
+  DateTime get start => periods.first.start;
 }
 
 /// Pure calculator for dynamic vehicle logistics availability.
@@ -94,27 +103,32 @@ abstract class VehicleAvailabilityCalculator {
       if (!consumingStatuses.contains(quote.status)) {
         continue;
       }
-      final period = VehicleEventPeriodResolver.resolve(
+      final periods = VehicleEventPeriodResolver.resolveAll(
         link: link,
         quote: quote,
       );
-      if (period == null) {
+      if (periods.isEmpty) {
         continue;
       }
-      assignments.add(_Assignment(quote: quote, link: link, period: period));
+      assignments.add(
+        _Assignment(quote: quote, link: link, periods: _mergedPeriods(periods)),
+      );
     }
 
-    assignments.sort((a, b) => a.period.start.compareTo(b.period.start));
+    assignments.sort((a, b) => a.start.compareTo(b.start));
 
+    // Uma entrada por JANELA: uma para o caso contínuo/planejado (como antes da
+    // v36), uma por dia em evento por dia.
     final consumingQuotes = [
       for (final assignment in assignments)
-        VehicleConsumingQuote(
-          quoteId: assignment.quote.id,
-          quoteNumber: assignment.quote.number,
-          eventName: assignment.quote.eventSnapshot.name,
-          eventPeriod: assignment.period,
-          freightCostCents: assignment.link.freightCostCents,
-        ),
+        for (final period in assignment.periods)
+          VehicleConsumingQuote(
+            quoteId: assignment.quote.id,
+            quoteNumber: assignment.quote.number,
+            eventName: assignment.quote.eventSnapshot.name,
+            eventPeriod: period,
+            freightCostCents: assignment.link.freightCostCents,
+          ),
     ];
 
     final conflicts = <VehicleScheduleConflict>[];
@@ -122,15 +136,18 @@ abstract class VehicleAvailabilityCalculator {
       for (var j = i + 1; j < assignments.length; j++) {
         final first = assignments[i];
         final second = assignments[j];
-        if (!_periodsOverlap(first.period, second.period)) {
+        // UM conflito por PAR de orçamentos, como antes da v36.
+        final overlap = _firstOverlap(first, second);
+        if (overlap == null) {
           continue;
         }
-        final reason = _overlapReason(first.period, second.period);
+        final reason = _overlapReason(overlap.$1, overlap.$2);
         conflicts.add(
           VehicleScheduleConflict(
             vehicleId: vehicle.id,
             quoteId: first.quote.id,
-            eventPeriod: first.period,
+            // A janela que de fato colide, não a primeira do evento.
+            eventPeriod: overlap.$1,
             reason: reason,
           ),
         );
@@ -138,7 +155,7 @@ abstract class VehicleAvailabilityCalculator {
           VehicleScheduleConflict(
             vehicleId: vehicle.id,
             quoteId: second.quote.id,
-            eventPeriod: second.period,
+            eventPeriod: overlap.$2,
             reason: reason,
           ),
         );
@@ -149,7 +166,7 @@ abstract class VehicleAvailabilityCalculator {
         ? assignments
         : [
             for (final assignment in assignments)
-              if (_periodsOverlap(assignment.period, queryPeriod)) assignment,
+              if (_overlapsQuery(assignment, queryPeriod)) assignment,
           ];
 
     final operationallyEligible = vehicle.status == VehicleStatus.available;
@@ -173,6 +190,47 @@ abstract class VehicleAvailabilityCalculator {
     VehicleEventPeriod second,
   ) {
     return first.start.isBefore(second.end) && second.start.isBefore(first.end);
+  }
+
+  /// Primeiro par de janelas que colide entre dois vínculos, ou `null`.
+  static (VehicleEventPeriod, VehicleEventPeriod)? _firstOverlap(
+    _Assignment first,
+    _Assignment second,
+  ) {
+    for (final a in first.periods) {
+      for (final b in second.periods) {
+        if (_periodsOverlap(a, b)) {
+          return (a, b);
+        }
+      }
+    }
+    return null;
+  }
+
+  /// `true` quando alguma janela do vínculo cai na janela consultada.
+  static bool _overlapsQuery(
+    _Assignment assignment,
+    VehicleEventPeriod query,
+  ) {
+    for (final period in assignment.periods) {
+      if (_periodsOverlap(period, query)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Ordena e funde as janelas de um vínculo (ver `IntervalMerger`).
+  static List<VehicleEventPeriod> _mergedPeriods(
+    List<VehicleEventPeriod> periods,
+  ) {
+    final merged = IntervalMerger.merge([
+      for (final period in periods) (start: period.start, end: period.end),
+    ]);
+    return List.unmodifiable([
+      for (final interval in merged)
+        VehicleEventPeriod(start: interval.start, end: interval.end),
+    ]);
   }
 
   static String _overlapReason(

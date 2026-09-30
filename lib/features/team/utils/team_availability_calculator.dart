@@ -1,3 +1,4 @@
+import '../../../core/utils/interval_merger.dart';
 import '../../quotes/models/quote.dart';
 import '../../quotes/models/quote_status.dart';
 import '../models/quote_team_member.dart';
@@ -10,10 +11,17 @@ import '../models/team_schedule_conflict.dart';
 import 'team_event_period_resolver.dart';
 
 class _Assignment {
-  const _Assignment({required this.quote, required this.period});
+  const _Assignment({required this.quote, required this.periods});
 
   final Quote quote;
-  final TeamEventPeriod period;
+
+  /// Janelas do orçamento para este membro, ordenadas e FUNDIDAS.
+  ///
+  /// Uma janela para evento contínuo (idêntico a antes da v36); uma por dia em
+  /// evento por dia. Ver `IntervalMerger`.
+  final List<TeamEventPeriod> periods;
+
+  DateTime get start => periods.first.start;
 }
 
 /// Pure calculator for dynamic team availability.
@@ -77,23 +85,29 @@ abstract class TeamAvailabilityCalculator {
       if (!consumingStatuses.contains(quote.status)) {
         continue;
       }
-      final period = TeamEventPeriodResolver.resolve(quote.eventSnapshot);
-      if (period == null) {
+      final periods = TeamEventPeriodResolver.resolveAll(quote.eventSnapshot);
+      if (periods.isEmpty) {
         continue;
       }
-      assignments.add(_Assignment(quote: quote, period: period));
+      assignments.add(
+        _Assignment(quote: quote, periods: _mergedPeriods(periods)),
+      );
     }
 
-    assignments.sort((a, b) => a.period.start.compareTo(b.period.start));
+    assignments.sort((a, b) => a.start.compareTo(b.start));
 
+    // Uma entrada por JANELA: uma para evento contínuo (como antes da v36),
+    // uma por dia em evento por dia — a equipe está de fato comprometida em
+    // cada janela.
     final consumingQuotes = [
       for (final assignment in assignments)
-        TeamConsumingQuote(
-          quoteId: assignment.quote.id,
-          quoteNumber: assignment.quote.number,
-          eventName: assignment.quote.eventSnapshot.name,
-          eventPeriod: assignment.period,
-        ),
+        for (final period in assignment.periods)
+          TeamConsumingQuote(
+            quoteId: assignment.quote.id,
+            quoteNumber: assignment.quote.number,
+            eventName: assignment.quote.eventSnapshot.name,
+            eventPeriod: period,
+          ),
     ];
 
     final conflicts = <TeamScheduleConflict>[];
@@ -101,15 +115,20 @@ abstract class TeamAvailabilityCalculator {
       for (var j = i + 1; j < assignments.length; j++) {
         final first = assignments[i];
         final second = assignments[j];
-        if (!_periodsOverlap(first.period, second.period)) {
+        // UM conflito por PAR de orçamentos, como antes da v36 — não um por
+        // janela sobreposta, para não multiplicar entradas do mesmo par.
+        final overlap = _firstOverlap(first, second);
+        if (overlap == null) {
           continue;
         }
-        final reason = _overlapReason(first.period, second.period);
+        final reason = _overlapReason(overlap.$1, overlap.$2);
         conflicts.add(
           TeamScheduleConflict(
             teamMemberId: member.id,
             quoteId: first.quote.id,
-            eventPeriod: first.period,
+            // A janela que de fato colide, não a primeira do evento: em evento
+            // por dia, apontar o dia errado seria enganoso.
+            eventPeriod: overlap.$1,
             reason: reason,
           ),
         );
@@ -117,7 +136,7 @@ abstract class TeamAvailabilityCalculator {
           TeamScheduleConflict(
             teamMemberId: member.id,
             quoteId: second.quote.id,
-            eventPeriod: second.period,
+            eventPeriod: overlap.$2,
             reason: reason,
           ),
         );
@@ -128,7 +147,7 @@ abstract class TeamAvailabilityCalculator {
         ? assignments
         : [
             for (final assignment in assignments)
-              if (_periodsOverlap(assignment.period, queryPeriod)) assignment,
+              if (_overlapsQuery(assignment, queryPeriod)) assignment,
           ];
 
     final status = relevantAssignments.isEmpty
@@ -145,6 +164,44 @@ abstract class TeamAvailabilityCalculator {
 
   static bool _periodsOverlap(TeamEventPeriod first, TeamEventPeriod second) {
     return first.start.isBefore(second.end) && second.start.isBefore(first.end);
+  }
+
+  /// Primeiro par de janelas que colide entre duas escalas, ou `null`.
+  static (TeamEventPeriod, TeamEventPeriod)? _firstOverlap(
+    _Assignment first,
+    _Assignment second,
+  ) {
+    for (final a in first.periods) {
+      for (final b in second.periods) {
+        if (_periodsOverlap(a, b)) {
+          return (a, b);
+        }
+      }
+    }
+    return null;
+  }
+
+  /// `true` quando alguma janela da escala cai na janela consultada.
+  static bool _overlapsQuery(_Assignment assignment, TeamEventPeriod query) {
+    for (final period in assignment.periods) {
+      if (_periodsOverlap(period, query)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Ordena e funde as janelas de uma escala (ver `IntervalMerger`).
+  static List<TeamEventPeriod> _mergedPeriods(
+    List<TeamEventPeriod> periods,
+  ) {
+    final merged = IntervalMerger.merge([
+      for (final period in periods) (start: period.start, end: period.end),
+    ]);
+    return List.unmodifiable([
+      for (final interval in merged)
+        TeamEventPeriod(start: interval.start, end: interval.end),
+    ]);
   }
 
   /// Total overlap when one period contains the other (or they are equal);

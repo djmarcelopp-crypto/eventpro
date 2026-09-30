@@ -1,83 +1,41 @@
 import '../../quotes/models/quote_event_snapshot.dart';
+import '../../quotes/utils/event_day_span_builder.dart';
 import '../models/team_event_period.dart';
 
-/// Resolves a quote event snapshot into a concrete local period for team
+/// Resolves a quote event snapshot into concrete local periods for team
 /// schedule overlap checks.
 ///
 /// Rules match civil-date conversion (optional `HH:mm`, overnight wrap) but
 /// this class does **not** depend on the Agenda feature.
+///
+/// O fatiamento mora em [EventDaySpanBuilder]; aqui só há a tradução para o
+/// vocabulário da Equipe.
 abstract class TeamEventPeriodResolver {
-  static const fallbackStartHour = 0;
-  static const fallbackStartMinute = 0;
-  static const fallbackEndHour = 23;
-  static const fallbackEndMinute = 59;
+  static const fallbackStartHour = EventDaySpanBuilder.fallbackStartHour;
+  static const fallbackStartMinute = EventDaySpanBuilder.fallbackStartMinute;
+  static const fallbackEndHour = EventDaySpanBuilder.fallbackEndHour;
+  static const fallbackEndMinute = EventDaySpanBuilder.fallbackEndMinute;
 
-  /// Returns `null` when the snapshot has no date — the quote does not
-  /// consume team availability.
+  /// Todos os períodos do evento, em ordem cronológica.
   ///
-  /// **Multi-day:** `date` anchors the start and
-  /// [QuoteEventSnapshot.endCivilDate] anchors the end, so a 07→08/11 event
-  /// commits the team from `07/11` start time to `08/11` end time as one
-  /// continuous period. Anyone scheduled on any day of the range overlaps and
-  /// is reported as a conflict. With `endDate == null` (every pre-v34 record)
-  /// the end date falls back to `date`, reproducing the previous behavior.
+  /// **Multi-dia contínuo:** um único período de `date + startTime` a
+  /// `endCivilDate + endTime`, como antes da v36 — quem estiver escalado em
+  /// qualquer dia da faixa conflita.
+  ///
+  /// **Por dia:** um período por dia. A equipe é comprometida nas janelas
+  /// reais de cada dia, e o intervalo livre entre elas volta a aceitar escalas.
+  ///
+  /// Vazio quando o snapshot não tem data.
+  static List<TeamEventPeriod> resolveAll(QuoteEventSnapshot snapshot) {
+    return List.unmodifiable([
+      for (final span in EventDaySpanBuilder.build(snapshot))
+        TeamEventPeriod(start: span.start, end: span.end),
+    ]);
+  }
+
+  /// Primeiro período do evento, ou `null` quando não há data.
   static TeamEventPeriod? resolve(QuoteEventSnapshot snapshot) {
-    final date = snapshot.date;
-    if (date == null) {
-      return null;
-    }
-
-    final start = _applyTime(
-      date,
-      snapshot.startTime,
-      fallbackHour: fallbackStartHour,
-      fallbackMinute: fallbackStartMinute,
-    );
-    var end = _applyTime(
-      snapshot.endCivilDate ?? date,
-      snapshot.endTime,
-      fallbackHour: fallbackEndHour,
-      fallbackMinute: fallbackEndMinute,
-    );
-
-    if (!end.isAfter(start)) {
-      end = end.add(const Duration(days: 1));
-    }
-
-    return TeamEventPeriod(start: start, end: end);
-  }
-
-  static DateTime _applyTime(
-    DateTime civilDate,
-    String? time, {
-    required int fallbackHour,
-    required int fallbackMinute,
-  }) {
-    final parsed = _parseTime(time);
-    return DateTime(
-      civilDate.year,
-      civilDate.month,
-      civilDate.day,
-      parsed?.hour ?? fallbackHour,
-      parsed?.minute ?? fallbackMinute,
-    );
-  }
-
-  static ({int hour, int minute})? _parseTime(String? value) {
-    if (value == null) {
-      return null;
-    }
-    final match = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(value.trim());
-    if (match == null) {
-      return null;
-    }
-
-    final hour = int.parse(match.group(1)!);
-    final minute = int.parse(match.group(2)!);
-    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
-      return null;
-    }
-
-    return (hour: hour, minute: minute);
+    final periods = resolveAll(snapshot);
+    return periods.isEmpty ? null : periods.first;
   }
 }

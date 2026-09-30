@@ -1,87 +1,60 @@
 import 'package:eventpro/features/quotes/models/quote_event_snapshot.dart';
+import 'package:eventpro/features/quotes/utils/event_day_span_builder.dart';
 
 class ResolvedAgendaInterval {
   const ResolvedAgendaInterval({required this.start, required this.end});
 
   final DateTime start;
   final DateTime end;
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is ResolvedAgendaInterval &&
+            other.start == start &&
+            other.end == end;
+  }
+
+  @override
+  int get hashCode => Object.hash(start, end);
+
+  @override
+  String toString() => 'ResolvedAgendaInterval($start -> $end)';
 }
 
 /// Converts a [QuoteEventSnapshot] (civil date + optional "HH:mm" strings)
-/// into a concrete local [DateTime] interval, without any timezone
-/// conversion (the civil date and local wall-clock time are preserved as-is).
+/// into concrete local [DateTime] intervals, without any timezone conversion
+/// (the civil date and local wall-clock time are preserved as-is).
+///
+/// O fatiamento em si mora em [EventDaySpanBuilder] — este resolvedor só troca
+/// o vocabulário de volta para a Agenda. Ver o builder para as duas formas
+/// temporais (contínuo x por dia) e para a regra de virada da meia-noite.
 abstract class AgendaEventIntervalResolver {
-  static const fallbackStartHour = 0;
-  static const fallbackStartMinute = 0;
-  static const fallbackEndHour = 23;
-  static const fallbackEndMinute = 59;
+  static const fallbackStartHour = EventDaySpanBuilder.fallbackStartHour;
+  static const fallbackStartMinute = EventDaySpanBuilder.fallbackStartMinute;
+  static const fallbackEndHour = EventDaySpanBuilder.fallbackEndHour;
+  static const fallbackEndMinute = EventDaySpanBuilder.fallbackEndMinute;
 
-  /// Returns `null` when the snapshot has no date — an event without a date
-  /// does not occupy the agenda.
+  /// Todos os intervalos do evento, em ordem cronológica.
   ///
-  /// **Multi-day:** the start comes from `date` and the end from
-  /// [QuoteEventSnapshot.endCivilDate] — the last day of the range. A two-day
-  /// event 07→08/11 with `18:00`–`02:00` therefore occupies
-  /// `07/11 18:00` → `08/11 02:00`, one continuous span that blocks every day
-  /// of the range. With `endDate == null` (every pre-v34 record) the end date
-  /// is `date`, so the resolved interval is byte-for-byte what it was before.
+  /// Um evento de um dia rende **um** intervalo; um evento contínuo multi-dia
+  /// rende **um** intervalo (um compromisso noturno não é dois); um evento por
+  /// dia rende **um por dia**. Vazio quando o snapshot não tem data.
+  static List<ResolvedAgendaInterval> resolveAll(
+    QuoteEventSnapshot snapshot,
+  ) {
+    return List.unmodifiable([
+      for (final span in EventDaySpanBuilder.build(snapshot))
+        ResolvedAgendaInterval(start: span.start, end: span.end),
+    ]);
+  }
+
+  /// Primeiro intervalo do evento, ou `null` quando não há data.
+  ///
+  /// Atalho para quem consulta um único dia e só precisa de um período de
+  /// referência. Quem precisa cobrir a faixa inteira usa [resolveAll].
   static ResolvedAgendaInterval? resolve(QuoteEventSnapshot snapshot) {
-    final date = snapshot.date;
-    if (date == null) {
-      return null;
-    }
-
-    final start = _applyTime(
-      date,
-      snapshot.startTime,
-      fallbackHour: fallbackStartHour,
-      fallbackMinute: fallbackStartMinute,
-    );
-    var end = _applyTime(
-      snapshot.endCivilDate ?? date,
-      snapshot.endTime,
-      fallbackHour: fallbackEndHour,
-      fallbackMinute: fallbackEndMinute,
-    );
-
-    if (!end.isAfter(start)) {
-      end = end.add(const Duration(days: 1));
-    }
-
-    return ResolvedAgendaInterval(start: start, end: end);
-  }
-
-  static DateTime _applyTime(
-    DateTime civilDate,
-    String? time, {
-    required int fallbackHour,
-    required int fallbackMinute,
-  }) {
-    final parsed = _parseTime(time);
-    return DateTime(
-      civilDate.year,
-      civilDate.month,
-      civilDate.day,
-      parsed?.hour ?? fallbackHour,
-      parsed?.minute ?? fallbackMinute,
-    );
-  }
-
-  static ({int hour, int minute})? _parseTime(String? value) {
-    if (value == null) {
-      return null;
-    }
-    final match = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(value.trim());
-    if (match == null) {
-      return null;
-    }
-
-    final hour = int.parse(match.group(1)!);
-    final minute = int.parse(match.group(2)!);
-    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
-      return null;
-    }
-
-    return (hour: hour, minute: minute);
+    final intervals = resolveAll(snapshot);
+    return intervals.isEmpty ? null : intervals.first;
   }
 }

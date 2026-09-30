@@ -1,5 +1,6 @@
 import 'package:eventpro/features/quotes/models/quote.dart';
 import 'package:eventpro/features/quotes/models/quote_status.dart';
+import 'package:eventpro/features/quotes/utils/quote_date_formatter.dart';
 
 import '../utils/agenda_event_interval_resolver.dart';
 import 'agenda_block.dart';
@@ -63,32 +64,66 @@ class AgendaOccupancy {
 
   /// Returns `null` when the quote's status is ignored for agenda purposes
   /// (rejected/cancelled) or when the event snapshot has no date.
+  ///
+  /// Atalho para quem só precisa de UMA ocupação — eventos de um dia, e o
+  /// evento contínuo (que é uma ocupação por definição). Para um evento por dia
+  /// esta função devolve apenas o primeiro dia; quem exibe a agenda usa
+  /// [fromQuoteAll].
   static AgendaOccupancy? fromQuote(Quote quote) {
+    final all = fromQuoteAll(quote);
+    return all.isEmpty ? null : all.first;
+  }
+
+  /// Todas as ocupações que o orçamento gera, em ordem cronológica.
+  ///
+  /// * evento de um dia, ou multi-dia **contínuo** -> UMA ocupação que cobre a
+  ///   faixa inteira. É o caso do casamento que atravessa a meia-noite e o
+  ///   estado de todo registro anterior à v36 — o visual não muda;
+  /// * evento **por dia** -> uma ocupação por dia, cada uma no horário real
+  ///   daquele dia. É o que faz a agenda refletir a programação de um
+  ///   congresso, em vez de mostrar um bloco único de ponta a ponta.
+  ///
+  /// Vazia quando o status é ignorado (rejeitado/cancelado) ou quando o evento
+  /// não tem data.
+  static List<AgendaOccupancy> fromQuoteAll(Quote quote) {
     final kind = _kindForStatus(quote.status);
     if (kind == null) {
-      return null;
+      return const [];
     }
 
-    final interval = AgendaEventIntervalResolver.resolve(quote.eventSnapshot);
-    if (interval == null) {
-      return null;
+    final intervals = AgendaEventIntervalResolver.resolveAll(
+      quote.eventSnapshot,
+    );
+    if (intervals.isEmpty) {
+      return const [];
     }
 
     final snapshotName = quote.eventSnapshot.name?.trim();
     final title = (snapshotName == null || snapshotName.isEmpty)
         ? quote.number
         : snapshotName;
+    final venue = _effectiveVenue(quote);
+    final address = _effectiveAddress(quote);
 
-    return AgendaOccupancy(
-      id: 'quote-${quote.id}',
-      kind: kind,
-      title: title,
-      start: interval.start,
-      end: interval.end,
-      sourceQuoteId: quote.id,
-      venue: _effectiveVenue(quote),
-      localAddress: _effectiveAddress(quote),
-    );
+    return List.unmodifiable([
+      for (final interval in intervals)
+        AgendaOccupancy(
+          // O id precisa ser ÚNICO por ocupação: um evento por dia gera várias,
+          // e repetir `quote-<id>` faria a lista tratar dias distintos como a
+          // mesma entrada. O dia entra como sufixo só quando já há mais de uma;
+          // com uma única ocupação o id permanece EXATAMENTE o de antes da v36.
+          id: intervals.length == 1
+              ? 'quote-${quote.id}'
+              : 'quote-${quote.id}#${QuoteDateFormatter.dayKey(interval.start)}',
+          kind: kind,
+          title: title,
+          start: interval.start,
+          end: interval.end,
+          sourceQuoteId: quote.id,
+          venue: venue,
+          localAddress: address,
+        ),
+    ]);
   }
 
   static AgendaOccupancy fromBlock(AgendaBlock block) {

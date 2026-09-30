@@ -17,10 +17,7 @@ final agendaOccupancyProvider = Provider<AsyncValue<List<AgendaOccupancy>>>((
     final occupancies = <AgendaOccupancy>[];
 
     for (final quote in quotes) {
-      final occupancy = AgendaOccupancy.fromQuote(quote);
-      if (occupancy != null) {
-        occupancies.add(occupancy);
-      }
+      occupancies.addAll(AgendaOccupancy.fromQuoteAll(quote));
     }
 
     for (final block in blocks) {

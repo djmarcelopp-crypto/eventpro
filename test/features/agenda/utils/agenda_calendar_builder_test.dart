@@ -302,6 +302,97 @@ void main() {
         expect(idsOn(cells, 1), ['transbordo']);
         expect(idsOn(cells, 2), ['transbordo']);
       });
+
+      // CP-3 (v36) — evento POR DIA.
+      //
+      // Antes da v36 um evento multi-dia sempre chegava à grade como UMA
+      // ocupação que atravessava a faixa. Com horários por dia ele passa a
+      // chegar como várias, uma por dia. A grade não muda em nada: continua
+      // indexando cada ocupação pelo dia civil que ela abrange — e é isso que
+      // estes testes travam, porque a mudança aconteceu no produtor das
+      // ocupações, não aqui.
+      test('evento por dia aparece nos DOIS dias, como ocupações distintas', () {
+        final cells = november([
+          _occupancy(
+            id: 'congresso#2026-11-07',
+            start: DateTime(2026, 11, 7, 10),
+            end: DateTime(2026, 11, 7, 16),
+          ),
+          _occupancy(
+            id: 'congresso#2026-11-08',
+            start: DateTime(2026, 11, 8, 9),
+            end: DateTime(2026, 11, 8, 12),
+          ),
+        ]);
+
+        expect(idsOn(cells, 7), ['congresso#2026-11-07']);
+        expect(idsOn(cells, 8), ['congresso#2026-11-08']);
+      });
+
+      test('as ocupações diárias NÃO são lidas como conflito entre si', () {
+        final cells = november([
+          _occupancy(
+            id: 'congresso#2026-11-07',
+            start: DateTime(2026, 11, 7, 10),
+            end: DateTime(2026, 11, 7, 16),
+          ),
+          _occupancy(
+            id: 'congresso#2026-11-08',
+            start: DateTime(2026, 11, 8, 9),
+            end: DateTime(2026, 11, 8, 12),
+          ),
+        ]);
+
+        expect(
+          dayOf(cells, 7).hasConflict,
+          isFalse,
+          reason: 'cada dia tem UM compromisso: o mesmo evento, em outro dia',
+        );
+        expect(dayOf(cells, 8).hasConflict, isFalse);
+      });
+
+      test('o intervalo livre entre os dias não fica ocupado na grade', () {
+        final cells = november([
+          _occupancy(
+            id: 'congresso#2026-11-07',
+            start: DateTime(2026, 11, 7, 10),
+            end: DateTime(2026, 11, 7, 16),
+          ),
+          _occupancy(
+            id: 'congresso#2026-11-08',
+            start: DateTime(2026, 11, 8, 9),
+            end: DateTime(2026, 11, 8, 12),
+          ),
+        ]);
+
+        expect(dayOf(cells, 6).occupancies, isEmpty);
+        expect(
+          dayOf(cells, 7).occupancies.single.end,
+          DateTime(2026, 11, 7, 16),
+          reason:
+              'a ocupação do dia 07 termina no dia 07 e não transborda para o '
+              'dia 08, como faria um bloco contínuo',
+        );
+        expect(dayOf(cells, 9).occupancies, isEmpty);
+      });
+
+      test('ainda há conflito real quando um terceiro cai numa janela', () {
+        final cells = november([
+          _occupancy(
+            id: 'congresso#2026-11-08',
+            start: DateTime(2026, 11, 8, 9),
+            end: DateTime(2026, 11, 8, 12),
+          ),
+          _occupancy(
+            id: 'avulso',
+            start: DateTime(2026, 11, 8, 10),
+            end: DateTime(2026, 11, 8, 14),
+          ),
+        ]);
+
+        expect(dayOf(cells, 8).hasConflict, isTrue);
+        expect(dayOf(cells, 8).occupancies, hasLength(2));
+      });
     });
   });
 

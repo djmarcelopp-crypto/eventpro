@@ -5610,6 +5610,17 @@ class $QuoteEventSnapshotsTable extends QuoteEventSnapshots
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _dayTimesModeMeta = const VerificationMeta(
+    'dayTimesMode',
+  );
+  @override
+  late final GeneratedColumn<String> dayTimesMode = GeneratedColumn<String>(
+    'day_times_mode',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     quoteId,
@@ -5623,6 +5634,7 @@ class $QuoteEventSnapshotsTable extends QuoteEventSnapshots
     addressSummary,
     guestCount,
     honoreeName,
+    dayTimesMode,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5713,6 +5725,15 @@ class $QuoteEventSnapshotsTable extends QuoteEventSnapshots
         ),
       );
     }
+    if (data.containsKey('day_times_mode')) {
+      context.handle(
+        _dayTimesModeMeta,
+        dayTimesMode.isAcceptableOrUnknown(
+          data['day_times_mode']!,
+          _dayTimesModeMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -5766,6 +5787,10 @@ class $QuoteEventSnapshotsTable extends QuoteEventSnapshots
         DriftSqlType.string,
         data['${effectivePrefix}honoree_name'],
       ),
+      dayTimesMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day_times_mode'],
+      ),
     );
   }
 
@@ -5800,6 +5825,11 @@ class QuoteEventSnapshotRow extends DataClass
   /// Nullable — orçamentos anteriores à v33 e eventos sem homenageado ficam
   /// com NULL.
   final String? honoreeName;
+
+  /// Forma temporal do evento ao longo dos dias que ele abrange (v36).
+  /// Nullable: `NULL` = intervalo contínuo de ponta a ponta, o estado de todo
+  /// orçamento anterior à v36. Veja `EventDayTimesMode.storageName`.
+  final String? dayTimesMode;
   const QuoteEventSnapshotRow({
     required this.quoteId,
     this.name,
@@ -5812,6 +5842,7 @@ class QuoteEventSnapshotRow extends DataClass
     this.addressSummary,
     this.guestCount,
     this.honoreeName,
+    this.dayTimesMode,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5847,6 +5878,9 @@ class QuoteEventSnapshotRow extends DataClass
     if (!nullToAbsent || honoreeName != null) {
       map['honoree_name'] = Variable<String>(honoreeName);
     }
+    if (!nullToAbsent || dayTimesMode != null) {
+      map['day_times_mode'] = Variable<String>(dayTimesMode);
+    }
     return map;
   }
 
@@ -5879,6 +5913,9 @@ class QuoteEventSnapshotRow extends DataClass
       honoreeName: honoreeName == null && nullToAbsent
           ? const Value.absent()
           : Value(honoreeName),
+      dayTimesMode: dayTimesMode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dayTimesMode),
     );
   }
 
@@ -5899,6 +5936,7 @@ class QuoteEventSnapshotRow extends DataClass
       addressSummary: serializer.fromJson<String?>(json['addressSummary']),
       guestCount: serializer.fromJson<int?>(json['guestCount']),
       honoreeName: serializer.fromJson<String?>(json['honoreeName']),
+      dayTimesMode: serializer.fromJson<String?>(json['dayTimesMode']),
     );
   }
   @override
@@ -5916,6 +5954,7 @@ class QuoteEventSnapshotRow extends DataClass
       'addressSummary': serializer.toJson<String?>(addressSummary),
       'guestCount': serializer.toJson<int?>(guestCount),
       'honoreeName': serializer.toJson<String?>(honoreeName),
+      'dayTimesMode': serializer.toJson<String?>(dayTimesMode),
     };
   }
 
@@ -5931,6 +5970,7 @@ class QuoteEventSnapshotRow extends DataClass
     Value<String?> addressSummary = const Value.absent(),
     Value<int?> guestCount = const Value.absent(),
     Value<String?> honoreeName = const Value.absent(),
+    Value<String?> dayTimesMode = const Value.absent(),
   }) => QuoteEventSnapshotRow(
     quoteId: quoteId ?? this.quoteId,
     name: name.present ? name.value : this.name,
@@ -5945,6 +5985,7 @@ class QuoteEventSnapshotRow extends DataClass
         : this.addressSummary,
     guestCount: guestCount.present ? guestCount.value : this.guestCount,
     honoreeName: honoreeName.present ? honoreeName.value : this.honoreeName,
+    dayTimesMode: dayTimesMode.present ? dayTimesMode.value : this.dayTimesMode,
   );
   QuoteEventSnapshotRow copyWithCompanion(QuoteEventSnapshotsCompanion data) {
     return QuoteEventSnapshotRow(
@@ -5967,6 +6008,9 @@ class QuoteEventSnapshotRow extends DataClass
       honoreeName: data.honoreeName.present
           ? data.honoreeName.value
           : this.honoreeName,
+      dayTimesMode: data.dayTimesMode.present
+          ? data.dayTimesMode.value
+          : this.dayTimesMode,
     );
   }
 
@@ -5983,7 +6027,8 @@ class QuoteEventSnapshotRow extends DataClass
           ..write('venueName: $venueName, ')
           ..write('addressSummary: $addressSummary, ')
           ..write('guestCount: $guestCount, ')
-          ..write('honoreeName: $honoreeName')
+          ..write('honoreeName: $honoreeName, ')
+          ..write('dayTimesMode: $dayTimesMode')
           ..write(')'))
         .toString();
   }
@@ -6001,6 +6046,7 @@ class QuoteEventSnapshotRow extends DataClass
     addressSummary,
     guestCount,
     honoreeName,
+    dayTimesMode,
   );
   @override
   bool operator ==(Object other) =>
@@ -6016,7 +6062,8 @@ class QuoteEventSnapshotRow extends DataClass
           other.venueName == this.venueName &&
           other.addressSummary == this.addressSummary &&
           other.guestCount == this.guestCount &&
-          other.honoreeName == this.honoreeName);
+          other.honoreeName == this.honoreeName &&
+          other.dayTimesMode == this.dayTimesMode);
 }
 
 class QuoteEventSnapshotsCompanion
@@ -6032,6 +6079,7 @@ class QuoteEventSnapshotsCompanion
   final Value<String?> addressSummary;
   final Value<int?> guestCount;
   final Value<String?> honoreeName;
+  final Value<String?> dayTimesMode;
   final Value<int> rowid;
   const QuoteEventSnapshotsCompanion({
     this.quoteId = const Value.absent(),
@@ -6045,6 +6093,7 @@ class QuoteEventSnapshotsCompanion
     this.addressSummary = const Value.absent(),
     this.guestCount = const Value.absent(),
     this.honoreeName = const Value.absent(),
+    this.dayTimesMode = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   QuoteEventSnapshotsCompanion.insert({
@@ -6059,6 +6108,7 @@ class QuoteEventSnapshotsCompanion
     this.addressSummary = const Value.absent(),
     this.guestCount = const Value.absent(),
     this.honoreeName = const Value.absent(),
+    this.dayTimesMode = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : quoteId = Value(quoteId);
   static Insertable<QuoteEventSnapshotRow> custom({
@@ -6073,6 +6123,7 @@ class QuoteEventSnapshotsCompanion
     Expression<String>? addressSummary,
     Expression<int>? guestCount,
     Expression<String>? honoreeName,
+    Expression<String>? dayTimesMode,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6087,6 +6138,7 @@ class QuoteEventSnapshotsCompanion
       if (addressSummary != null) 'address_summary': addressSummary,
       if (guestCount != null) 'guest_count': guestCount,
       if (honoreeName != null) 'honoree_name': honoreeName,
+      if (dayTimesMode != null) 'day_times_mode': dayTimesMode,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -6103,6 +6155,7 @@ class QuoteEventSnapshotsCompanion
     Value<String?>? addressSummary,
     Value<int?>? guestCount,
     Value<String?>? honoreeName,
+    Value<String?>? dayTimesMode,
     Value<int>? rowid,
   }) {
     return QuoteEventSnapshotsCompanion(
@@ -6117,6 +6170,7 @@ class QuoteEventSnapshotsCompanion
       addressSummary: addressSummary ?? this.addressSummary,
       guestCount: guestCount ?? this.guestCount,
       honoreeName: honoreeName ?? this.honoreeName,
+      dayTimesMode: dayTimesMode ?? this.dayTimesMode,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -6157,6 +6211,9 @@ class QuoteEventSnapshotsCompanion
     if (honoreeName.present) {
       map['honoree_name'] = Variable<String>(honoreeName.value);
     }
+    if (dayTimesMode.present) {
+      map['day_times_mode'] = Variable<String>(dayTimesMode.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -6177,6 +6234,337 @@ class QuoteEventSnapshotsCompanion
           ..write('addressSummary: $addressSummary, ')
           ..write('guestCount: $guestCount, ')
           ..write('honoreeName: $honoreeName, ')
+          ..write('dayTimesMode: $dayTimesMode, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $QuoteEventDayTimesTable extends QuoteEventDayTimes
+    with TableInfo<$QuoteEventDayTimesTable, QuoteEventDayTimeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuoteEventDayTimesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _quoteIdMeta = const VerificationMeta(
+    'quoteId',
+  );
+  @override
+  late final GeneratedColumn<String> quoteId = GeneratedColumn<String>(
+    'quote_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES quotes (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _dayDateMeta = const VerificationMeta(
+    'dayDate',
+  );
+  @override
+  late final GeneratedColumn<String> dayDate = GeneratedColumn<String>(
+    'day_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startTimeMeta = const VerificationMeta(
+    'startTime',
+  );
+  @override
+  late final GeneratedColumn<String> startTime = GeneratedColumn<String>(
+    'start_time',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _endTimeMeta = const VerificationMeta(
+    'endTime',
+  );
+  @override
+  late final GeneratedColumn<String> endTime = GeneratedColumn<String>(
+    'end_time',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [quoteId, dayDate, startTime, endTime];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'quote_event_day_times';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<QuoteEventDayTimeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('quote_id')) {
+      context.handle(
+        _quoteIdMeta,
+        quoteId.isAcceptableOrUnknown(data['quote_id']!, _quoteIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_quoteIdMeta);
+    }
+    if (data.containsKey('day_date')) {
+      context.handle(
+        _dayDateMeta,
+        dayDate.isAcceptableOrUnknown(data['day_date']!, _dayDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayDateMeta);
+    }
+    if (data.containsKey('start_time')) {
+      context.handle(
+        _startTimeMeta,
+        startTime.isAcceptableOrUnknown(data['start_time']!, _startTimeMeta),
+      );
+    }
+    if (data.containsKey('end_time')) {
+      context.handle(
+        _endTimeMeta,
+        endTime.isAcceptableOrUnknown(data['end_time']!, _endTimeMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {quoteId, dayDate};
+  @override
+  QuoteEventDayTimeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuoteEventDayTimeRow(
+      quoteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quote_id'],
+      )!,
+      dayDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day_date'],
+      )!,
+      startTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start_time'],
+      ),
+      endTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}end_time'],
+      ),
+    );
+  }
+
+  @override
+  $QuoteEventDayTimesTable createAlias(String alias) {
+    return $QuoteEventDayTimesTable(attachedDatabase, alias);
+  }
+}
+
+class QuoteEventDayTimeRow extends DataClass
+    implements Insertable<QuoteEventDayTimeRow> {
+  final String quoteId;
+
+  /// Dia civil coberto, em ISO (`YYYY-MM-DD`), via `CivilDateConverter`. O ISO
+  /// é ordenável lexicograficamente, então a data já é a ordem canônica de
+  /// exibição e nenhuma coluna de ordenação é necessária.
+  final String dayDate;
+
+  /// `HH:mm`. `NULL` = herda o `start_time` global do evento.
+  final String? startTime;
+
+  /// `HH:mm`. `NULL` = herda o `end_time` global do evento.
+  final String? endTime;
+  const QuoteEventDayTimeRow({
+    required this.quoteId,
+    required this.dayDate,
+    this.startTime,
+    this.endTime,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['quote_id'] = Variable<String>(quoteId);
+    map['day_date'] = Variable<String>(dayDate);
+    if (!nullToAbsent || startTime != null) {
+      map['start_time'] = Variable<String>(startTime);
+    }
+    if (!nullToAbsent || endTime != null) {
+      map['end_time'] = Variable<String>(endTime);
+    }
+    return map;
+  }
+
+  QuoteEventDayTimesCompanion toCompanion(bool nullToAbsent) {
+    return QuoteEventDayTimesCompanion(
+      quoteId: Value(quoteId),
+      dayDate: Value(dayDate),
+      startTime: startTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startTime),
+      endTime: endTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endTime),
+    );
+  }
+
+  factory QuoteEventDayTimeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuoteEventDayTimeRow(
+      quoteId: serializer.fromJson<String>(json['quoteId']),
+      dayDate: serializer.fromJson<String>(json['dayDate']),
+      startTime: serializer.fromJson<String?>(json['startTime']),
+      endTime: serializer.fromJson<String?>(json['endTime']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'quoteId': serializer.toJson<String>(quoteId),
+      'dayDate': serializer.toJson<String>(dayDate),
+      'startTime': serializer.toJson<String?>(startTime),
+      'endTime': serializer.toJson<String?>(endTime),
+    };
+  }
+
+  QuoteEventDayTimeRow copyWith({
+    String? quoteId,
+    String? dayDate,
+    Value<String?> startTime = const Value.absent(),
+    Value<String?> endTime = const Value.absent(),
+  }) => QuoteEventDayTimeRow(
+    quoteId: quoteId ?? this.quoteId,
+    dayDate: dayDate ?? this.dayDate,
+    startTime: startTime.present ? startTime.value : this.startTime,
+    endTime: endTime.present ? endTime.value : this.endTime,
+  );
+  QuoteEventDayTimeRow copyWithCompanion(QuoteEventDayTimesCompanion data) {
+    return QuoteEventDayTimeRow(
+      quoteId: data.quoteId.present ? data.quoteId.value : this.quoteId,
+      dayDate: data.dayDate.present ? data.dayDate.value : this.dayDate,
+      startTime: data.startTime.present ? data.startTime.value : this.startTime,
+      endTime: data.endTime.present ? data.endTime.value : this.endTime,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuoteEventDayTimeRow(')
+          ..write('quoteId: $quoteId, ')
+          ..write('dayDate: $dayDate, ')
+          ..write('startTime: $startTime, ')
+          ..write('endTime: $endTime')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(quoteId, dayDate, startTime, endTime);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuoteEventDayTimeRow &&
+          other.quoteId == this.quoteId &&
+          other.dayDate == this.dayDate &&
+          other.startTime == this.startTime &&
+          other.endTime == this.endTime);
+}
+
+class QuoteEventDayTimesCompanion
+    extends UpdateCompanion<QuoteEventDayTimeRow> {
+  final Value<String> quoteId;
+  final Value<String> dayDate;
+  final Value<String?> startTime;
+  final Value<String?> endTime;
+  final Value<int> rowid;
+  const QuoteEventDayTimesCompanion({
+    this.quoteId = const Value.absent(),
+    this.dayDate = const Value.absent(),
+    this.startTime = const Value.absent(),
+    this.endTime = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  QuoteEventDayTimesCompanion.insert({
+    required String quoteId,
+    required String dayDate,
+    this.startTime = const Value.absent(),
+    this.endTime = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : quoteId = Value(quoteId),
+       dayDate = Value(dayDate);
+  static Insertable<QuoteEventDayTimeRow> custom({
+    Expression<String>? quoteId,
+    Expression<String>? dayDate,
+    Expression<String>? startTime,
+    Expression<String>? endTime,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (quoteId != null) 'quote_id': quoteId,
+      if (dayDate != null) 'day_date': dayDate,
+      if (startTime != null) 'start_time': startTime,
+      if (endTime != null) 'end_time': endTime,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  QuoteEventDayTimesCompanion copyWith({
+    Value<String>? quoteId,
+    Value<String>? dayDate,
+    Value<String?>? startTime,
+    Value<String?>? endTime,
+    Value<int>? rowid,
+  }) {
+    return QuoteEventDayTimesCompanion(
+      quoteId: quoteId ?? this.quoteId,
+      dayDate: dayDate ?? this.dayDate,
+      startTime: startTime ?? this.startTime,
+      endTime: endTime ?? this.endTime,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (quoteId.present) {
+      map['quote_id'] = Variable<String>(quoteId.value);
+    }
+    if (dayDate.present) {
+      map['day_date'] = Variable<String>(dayDate.value);
+    }
+    if (startTime.present) {
+      map['start_time'] = Variable<String>(startTime.value);
+    }
+    if (endTime.present) {
+      map['end_time'] = Variable<String>(endTime.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuoteEventDayTimesCompanion(')
+          ..write('quoteId: $quoteId, ')
+          ..write('dayDate: $dayDate, ')
+          ..write('startTime: $startTime, ')
+          ..write('endTime: $endTime, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -21328,6 +21716,17 @@ class $ContractEventSnapshotsTable extends ContractEventSnapshots
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _dayTimesModeMeta = const VerificationMeta(
+    'dayTimesMode',
+  );
+  @override
+  late final GeneratedColumn<String> dayTimesMode = GeneratedColumn<String>(
+    'day_times_mode',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _frozenAtMeta = const VerificationMeta(
     'frozenAt',
   );
@@ -21352,6 +21751,7 @@ class $ContractEventSnapshotsTable extends ContractEventSnapshots
     addressSummary,
     guestCount,
     honoreeName,
+    dayTimesMode,
     frozenAt,
   ];
   @override
@@ -21443,6 +21843,15 @@ class $ContractEventSnapshotsTable extends ContractEventSnapshots
         ),
       );
     }
+    if (data.containsKey('day_times_mode')) {
+      context.handle(
+        _dayTimesModeMeta,
+        dayTimesMode.isAcceptableOrUnknown(
+          data['day_times_mode']!,
+          _dayTimesModeMeta,
+        ),
+      );
+    }
     if (data.containsKey('frozen_at')) {
       context.handle(
         _frozenAtMeta,
@@ -21507,6 +21916,10 @@ class $ContractEventSnapshotsTable extends ContractEventSnapshots
         DriftSqlType.string,
         data['${effectivePrefix}honoree_name'],
       ),
+      dayTimesMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day_times_mode'],
+      ),
       frozenAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}frozen_at'],
@@ -21544,6 +21957,11 @@ class ContractEventSnapshotRow extends DataClass
   /// Nome do homenageado congelado na criação do contrato.
   final String? honoreeName;
 
+  /// Forma temporal congelada do evento (v36). Nullable: `NULL` = intervalo
+  /// contínuo — o estado de toda fotografia tirada antes da v36, que permanece
+  /// intocada. Veja `EventDayTimesMode.storageName`.
+  final String? dayTimesMode;
+
   /// Quando esta fotografia foi tirada. No backfill da v33 usa o
   /// `generated_at` do contrato (fallback `created_at`) — nunca "agora",
   /// para não mentir sobre a data do congelamento.
@@ -21560,6 +21978,7 @@ class ContractEventSnapshotRow extends DataClass
     this.addressSummary,
     this.guestCount,
     this.honoreeName,
+    this.dayTimesMode,
     required this.frozenAt,
   });
   @override
@@ -21596,6 +22015,9 @@ class ContractEventSnapshotRow extends DataClass
     if (!nullToAbsent || honoreeName != null) {
       map['honoree_name'] = Variable<String>(honoreeName);
     }
+    if (!nullToAbsent || dayTimesMode != null) {
+      map['day_times_mode'] = Variable<String>(dayTimesMode);
+    }
     map['frozen_at'] = Variable<int>(frozenAt);
     return map;
   }
@@ -21629,6 +22051,9 @@ class ContractEventSnapshotRow extends DataClass
       honoreeName: honoreeName == null && nullToAbsent
           ? const Value.absent()
           : Value(honoreeName),
+      dayTimesMode: dayTimesMode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dayTimesMode),
       frozenAt: Value(frozenAt),
     );
   }
@@ -21650,6 +22075,7 @@ class ContractEventSnapshotRow extends DataClass
       addressSummary: serializer.fromJson<String?>(json['addressSummary']),
       guestCount: serializer.fromJson<int?>(json['guestCount']),
       honoreeName: serializer.fromJson<String?>(json['honoreeName']),
+      dayTimesMode: serializer.fromJson<String?>(json['dayTimesMode']),
       frozenAt: serializer.fromJson<int>(json['frozenAt']),
     );
   }
@@ -21668,6 +22094,7 @@ class ContractEventSnapshotRow extends DataClass
       'addressSummary': serializer.toJson<String?>(addressSummary),
       'guestCount': serializer.toJson<int?>(guestCount),
       'honoreeName': serializer.toJson<String?>(honoreeName),
+      'dayTimesMode': serializer.toJson<String?>(dayTimesMode),
       'frozenAt': serializer.toJson<int>(frozenAt),
     };
   }
@@ -21684,6 +22111,7 @@ class ContractEventSnapshotRow extends DataClass
     Value<String?> addressSummary = const Value.absent(),
     Value<int?> guestCount = const Value.absent(),
     Value<String?> honoreeName = const Value.absent(),
+    Value<String?> dayTimesMode = const Value.absent(),
     int? frozenAt,
   }) => ContractEventSnapshotRow(
     contractId: contractId ?? this.contractId,
@@ -21699,6 +22127,7 @@ class ContractEventSnapshotRow extends DataClass
         : this.addressSummary,
     guestCount: guestCount.present ? guestCount.value : this.guestCount,
     honoreeName: honoreeName.present ? honoreeName.value : this.honoreeName,
+    dayTimesMode: dayTimesMode.present ? dayTimesMode.value : this.dayTimesMode,
     frozenAt: frozenAt ?? this.frozenAt,
   );
   ContractEventSnapshotRow copyWithCompanion(
@@ -21726,6 +22155,9 @@ class ContractEventSnapshotRow extends DataClass
       honoreeName: data.honoreeName.present
           ? data.honoreeName.value
           : this.honoreeName,
+      dayTimesMode: data.dayTimesMode.present
+          ? data.dayTimesMode.value
+          : this.dayTimesMode,
       frozenAt: data.frozenAt.present ? data.frozenAt.value : this.frozenAt,
     );
   }
@@ -21744,6 +22176,7 @@ class ContractEventSnapshotRow extends DataClass
           ..write('addressSummary: $addressSummary, ')
           ..write('guestCount: $guestCount, ')
           ..write('honoreeName: $honoreeName, ')
+          ..write('dayTimesMode: $dayTimesMode, ')
           ..write('frozenAt: $frozenAt')
           ..write(')'))
         .toString();
@@ -21762,6 +22195,7 @@ class ContractEventSnapshotRow extends DataClass
     addressSummary,
     guestCount,
     honoreeName,
+    dayTimesMode,
     frozenAt,
   );
   @override
@@ -21779,6 +22213,7 @@ class ContractEventSnapshotRow extends DataClass
           other.addressSummary == this.addressSummary &&
           other.guestCount == this.guestCount &&
           other.honoreeName == this.honoreeName &&
+          other.dayTimesMode == this.dayTimesMode &&
           other.frozenAt == this.frozenAt);
 }
 
@@ -21795,6 +22230,7 @@ class ContractEventSnapshotsCompanion
   final Value<String?> addressSummary;
   final Value<int?> guestCount;
   final Value<String?> honoreeName;
+  final Value<String?> dayTimesMode;
   final Value<int> frozenAt;
   final Value<int> rowid;
   const ContractEventSnapshotsCompanion({
@@ -21809,6 +22245,7 @@ class ContractEventSnapshotsCompanion
     this.addressSummary = const Value.absent(),
     this.guestCount = const Value.absent(),
     this.honoreeName = const Value.absent(),
+    this.dayTimesMode = const Value.absent(),
     this.frozenAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -21824,6 +22261,7 @@ class ContractEventSnapshotsCompanion
     this.addressSummary = const Value.absent(),
     this.guestCount = const Value.absent(),
     this.honoreeName = const Value.absent(),
+    this.dayTimesMode = const Value.absent(),
     required int frozenAt,
     this.rowid = const Value.absent(),
   }) : contractId = Value(contractId),
@@ -21840,6 +22278,7 @@ class ContractEventSnapshotsCompanion
     Expression<String>? addressSummary,
     Expression<int>? guestCount,
     Expression<String>? honoreeName,
+    Expression<String>? dayTimesMode,
     Expression<int>? frozenAt,
     Expression<int>? rowid,
   }) {
@@ -21855,6 +22294,7 @@ class ContractEventSnapshotsCompanion
       if (addressSummary != null) 'address_summary': addressSummary,
       if (guestCount != null) 'guest_count': guestCount,
       if (honoreeName != null) 'honoree_name': honoreeName,
+      if (dayTimesMode != null) 'day_times_mode': dayTimesMode,
       if (frozenAt != null) 'frozen_at': frozenAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -21872,6 +22312,7 @@ class ContractEventSnapshotsCompanion
     Value<String?>? addressSummary,
     Value<int?>? guestCount,
     Value<String?>? honoreeName,
+    Value<String?>? dayTimesMode,
     Value<int>? frozenAt,
     Value<int>? rowid,
   }) {
@@ -21887,6 +22328,7 @@ class ContractEventSnapshotsCompanion
       addressSummary: addressSummary ?? this.addressSummary,
       guestCount: guestCount ?? this.guestCount,
       honoreeName: honoreeName ?? this.honoreeName,
+      dayTimesMode: dayTimesMode ?? this.dayTimesMode,
       frozenAt: frozenAt ?? this.frozenAt,
       rowid: rowid ?? this.rowid,
     );
@@ -21928,6 +22370,9 @@ class ContractEventSnapshotsCompanion
     if (honoreeName.present) {
       map['honoree_name'] = Variable<String>(honoreeName.value);
     }
+    if (dayTimesMode.present) {
+      map['day_times_mode'] = Variable<String>(dayTimesMode.value);
+    }
     if (frozenAt.present) {
       map['frozen_at'] = Variable<int>(frozenAt.value);
     }
@@ -21951,7 +22396,348 @@ class ContractEventSnapshotsCompanion
           ..write('addressSummary: $addressSummary, ')
           ..write('guestCount: $guestCount, ')
           ..write('honoreeName: $honoreeName, ')
+          ..write('dayTimesMode: $dayTimesMode, ')
           ..write('frozenAt: $frozenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ContractEventDayTimesTable extends ContractEventDayTimes
+    with TableInfo<$ContractEventDayTimesTable, ContractEventDayTimeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ContractEventDayTimesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _contractIdMeta = const VerificationMeta(
+    'contractId',
+  );
+  @override
+  late final GeneratedColumn<String> contractId = GeneratedColumn<String>(
+    'contract_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES contracts (id) ON UPDATE CASCADE ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _dayDateMeta = const VerificationMeta(
+    'dayDate',
+  );
+  @override
+  late final GeneratedColumn<String> dayDate = GeneratedColumn<String>(
+    'day_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startTimeMeta = const VerificationMeta(
+    'startTime',
+  );
+  @override
+  late final GeneratedColumn<String> startTime = GeneratedColumn<String>(
+    'start_time',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _endTimeMeta = const VerificationMeta(
+    'endTime',
+  );
+  @override
+  late final GeneratedColumn<String> endTime = GeneratedColumn<String>(
+    'end_time',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    contractId,
+    dayDate,
+    startTime,
+    endTime,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'contract_event_day_times';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ContractEventDayTimeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('contract_id')) {
+      context.handle(
+        _contractIdMeta,
+        contractId.isAcceptableOrUnknown(data['contract_id']!, _contractIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contractIdMeta);
+    }
+    if (data.containsKey('day_date')) {
+      context.handle(
+        _dayDateMeta,
+        dayDate.isAcceptableOrUnknown(data['day_date']!, _dayDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayDateMeta);
+    }
+    if (data.containsKey('start_time')) {
+      context.handle(
+        _startTimeMeta,
+        startTime.isAcceptableOrUnknown(data['start_time']!, _startTimeMeta),
+      );
+    }
+    if (data.containsKey('end_time')) {
+      context.handle(
+        _endTimeMeta,
+        endTime.isAcceptableOrUnknown(data['end_time']!, _endTimeMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {contractId, dayDate};
+  @override
+  ContractEventDayTimeRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ContractEventDayTimeRow(
+      contractId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}contract_id'],
+      )!,
+      dayDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day_date'],
+      )!,
+      startTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start_time'],
+      ),
+      endTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}end_time'],
+      ),
+    );
+  }
+
+  @override
+  $ContractEventDayTimesTable createAlias(String alias) {
+    return $ContractEventDayTimesTable(attachedDatabase, alias);
+  }
+}
+
+class ContractEventDayTimeRow extends DataClass
+    implements Insertable<ContractEventDayTimeRow> {
+  final String contractId;
+
+  /// Dia civil coberto, em ISO (`YYYY-MM-DD`), via `CivilDateConverter`.
+  final String dayDate;
+
+  /// `HH:mm`. `NULL` = herda o `start_time` congelado do evento.
+  final String? startTime;
+
+  /// `HH:mm`. `NULL` = herda o `end_time` congelado do evento.
+  final String? endTime;
+  const ContractEventDayTimeRow({
+    required this.contractId,
+    required this.dayDate,
+    this.startTime,
+    this.endTime,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['contract_id'] = Variable<String>(contractId);
+    map['day_date'] = Variable<String>(dayDate);
+    if (!nullToAbsent || startTime != null) {
+      map['start_time'] = Variable<String>(startTime);
+    }
+    if (!nullToAbsent || endTime != null) {
+      map['end_time'] = Variable<String>(endTime);
+    }
+    return map;
+  }
+
+  ContractEventDayTimesCompanion toCompanion(bool nullToAbsent) {
+    return ContractEventDayTimesCompanion(
+      contractId: Value(contractId),
+      dayDate: Value(dayDate),
+      startTime: startTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startTime),
+      endTime: endTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endTime),
+    );
+  }
+
+  factory ContractEventDayTimeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ContractEventDayTimeRow(
+      contractId: serializer.fromJson<String>(json['contractId']),
+      dayDate: serializer.fromJson<String>(json['dayDate']),
+      startTime: serializer.fromJson<String?>(json['startTime']),
+      endTime: serializer.fromJson<String?>(json['endTime']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'contractId': serializer.toJson<String>(contractId),
+      'dayDate': serializer.toJson<String>(dayDate),
+      'startTime': serializer.toJson<String?>(startTime),
+      'endTime': serializer.toJson<String?>(endTime),
+    };
+  }
+
+  ContractEventDayTimeRow copyWith({
+    String? contractId,
+    String? dayDate,
+    Value<String?> startTime = const Value.absent(),
+    Value<String?> endTime = const Value.absent(),
+  }) => ContractEventDayTimeRow(
+    contractId: contractId ?? this.contractId,
+    dayDate: dayDate ?? this.dayDate,
+    startTime: startTime.present ? startTime.value : this.startTime,
+    endTime: endTime.present ? endTime.value : this.endTime,
+  );
+  ContractEventDayTimeRow copyWithCompanion(
+    ContractEventDayTimesCompanion data,
+  ) {
+    return ContractEventDayTimeRow(
+      contractId: data.contractId.present
+          ? data.contractId.value
+          : this.contractId,
+      dayDate: data.dayDate.present ? data.dayDate.value : this.dayDate,
+      startTime: data.startTime.present ? data.startTime.value : this.startTime,
+      endTime: data.endTime.present ? data.endTime.value : this.endTime,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContractEventDayTimeRow(')
+          ..write('contractId: $contractId, ')
+          ..write('dayDate: $dayDate, ')
+          ..write('startTime: $startTime, ')
+          ..write('endTime: $endTime')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(contractId, dayDate, startTime, endTime);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ContractEventDayTimeRow &&
+          other.contractId == this.contractId &&
+          other.dayDate == this.dayDate &&
+          other.startTime == this.startTime &&
+          other.endTime == this.endTime);
+}
+
+class ContractEventDayTimesCompanion
+    extends UpdateCompanion<ContractEventDayTimeRow> {
+  final Value<String> contractId;
+  final Value<String> dayDate;
+  final Value<String?> startTime;
+  final Value<String?> endTime;
+  final Value<int> rowid;
+  const ContractEventDayTimesCompanion({
+    this.contractId = const Value.absent(),
+    this.dayDate = const Value.absent(),
+    this.startTime = const Value.absent(),
+    this.endTime = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ContractEventDayTimesCompanion.insert({
+    required String contractId,
+    required String dayDate,
+    this.startTime = const Value.absent(),
+    this.endTime = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : contractId = Value(contractId),
+       dayDate = Value(dayDate);
+  static Insertable<ContractEventDayTimeRow> custom({
+    Expression<String>? contractId,
+    Expression<String>? dayDate,
+    Expression<String>? startTime,
+    Expression<String>? endTime,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (contractId != null) 'contract_id': contractId,
+      if (dayDate != null) 'day_date': dayDate,
+      if (startTime != null) 'start_time': startTime,
+      if (endTime != null) 'end_time': endTime,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ContractEventDayTimesCompanion copyWith({
+    Value<String>? contractId,
+    Value<String>? dayDate,
+    Value<String?>? startTime,
+    Value<String?>? endTime,
+    Value<int>? rowid,
+  }) {
+    return ContractEventDayTimesCompanion(
+      contractId: contractId ?? this.contractId,
+      dayDate: dayDate ?? this.dayDate,
+      startTime: startTime ?? this.startTime,
+      endTime: endTime ?? this.endTime,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (contractId.present) {
+      map['contract_id'] = Variable<String>(contractId.value);
+    }
+    if (dayDate.present) {
+      map['day_date'] = Variable<String>(dayDate.value);
+    }
+    if (startTime.present) {
+      map['start_time'] = Variable<String>(startTime.value);
+    }
+    if (endTime.present) {
+      map['end_time'] = Variable<String>(endTime.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContractEventDayTimesCompanion(')
+          ..write('contractId: $contractId, ')
+          ..write('dayDate: $dayDate, ')
+          ..write('startTime: $startTime, ')
+          ..write('endTime: $endTime, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -29486,6 +30272,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $QuoteClientSnapshotsTable(this);
   late final $QuoteEventSnapshotsTable quoteEventSnapshots =
       $QuoteEventSnapshotsTable(this);
+  late final $QuoteEventDayTimesTable quoteEventDayTimes =
+      $QuoteEventDayTimesTable(this);
   late final $QuoteCompanySnapshotsTable quoteCompanySnapshots =
       $QuoteCompanySnapshotsTable(this);
   late final $QuoteLineItemsTable quoteLineItems = $QuoteLineItemsTable(this);
@@ -29529,6 +30317,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $ContractEventSnapshotsTable contractEventSnapshots =
       $ContractEventSnapshotsTable(this);
+  late final $ContractEventDayTimesTable contractEventDayTimes =
+      $ContractEventDayTimesTable(this);
   late final $InvoiceItemsTable invoiceItems = $InvoiceItemsTable(this);
   late final $UserFeedbacksTable userFeedbacks = $UserFeedbacksTable(this);
   late final $AgendaQuickNotesTable agendaQuickNotes = $AgendaQuickNotesTable(
@@ -29937,6 +30727,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     quotes,
     quoteClientSnapshots,
     quoteEventSnapshots,
+    quoteEventDayTimes,
     quoteCompanySnapshots,
     quoteLineItems,
     quoteLinePackageComponents,
@@ -29962,6 +30753,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     contracts,
     contractClauses,
     contractEventSnapshots,
+    contractEventDayTimes,
     invoiceItems,
     userFeedbacks,
     agendaQuickNotes,
@@ -30072,6 +30864,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('quote_event_snapshots', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'quotes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('quote_event_day_times', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -30274,6 +31073,24 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       ),
       result: [
         TableUpdate('contract_event_snapshots', kind: UpdateKind.update),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'contracts',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('contract_event_day_times', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'contracts',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('contract_event_day_times', kind: UpdateKind.update),
       ],
     ),
     WritePropagation(
@@ -32645,6 +33462,30 @@ final class $$QuotesTableReferences
   }
 
   static MultiTypedResultKey<
+    $QuoteEventDayTimesTable,
+    List<QuoteEventDayTimeRow>
+  >
+  _quoteEventDayTimesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.quoteEventDayTimes,
+        aliasName: 'quotes__id__quote_event_day_times__quote_id',
+      );
+
+  $$QuoteEventDayTimesTableProcessedTableManager get quoteEventDayTimesRefs {
+    final manager = $$QuoteEventDayTimesTableTableManager(
+      $_db,
+      $_db.quoteEventDayTimes,
+    ).filter((f) => f.quoteId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _quoteEventDayTimesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
     $QuoteCompanySnapshotsTable,
     List<QuoteCompanySnapshotRow>
   >
@@ -33007,6 +33848,31 @@ class $$QuotesTableFilterComposer
           }) => $$QuoteEventSnapshotsTableFilterComposer(
             $db: $db,
             $table: $db.quoteEventSnapshots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> quoteEventDayTimesRefs(
+    Expression<bool> Function($$QuoteEventDayTimesTableFilterComposer f) f,
+  ) {
+    final $$QuoteEventDayTimesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.quoteEventDayTimes,
+      getReferencedColumn: (t) => t.quoteId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuoteEventDayTimesTableFilterComposer(
+            $db: $db,
+            $table: $db.quoteEventDayTimes,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -33520,6 +34386,32 @@ class $$QuotesTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> quoteEventDayTimesRefs<T extends Object>(
+    Expression<T> Function($$QuoteEventDayTimesTableAnnotationComposer a) f,
+  ) {
+    final $$QuoteEventDayTimesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.quoteEventDayTimes,
+          getReferencedColumn: (t) => t.quoteId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$QuoteEventDayTimesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.quoteEventDayTimes,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
   Expression<T> quoteCompanySnapshotsRefs<T extends Object>(
     Expression<T> Function($$QuoteCompanySnapshotsTableAnnotationComposer a) f,
   ) {
@@ -33816,6 +34708,7 @@ class $$QuotesTableTableManager
           PrefetchHooks Function({
             bool quoteClientSnapshotsRefs,
             bool quoteEventSnapshotsRefs,
+            bool quoteEventDayTimesRefs,
             bool quoteCompanySnapshotsRefs,
             bool quoteLineItemsRefs,
             bool quoteStatusHistoryRefs,
@@ -33930,6 +34823,7 @@ class $$QuotesTableTableManager
               ({
                 quoteClientSnapshotsRefs = false,
                 quoteEventSnapshotsRefs = false,
+                quoteEventDayTimesRefs = false,
                 quoteCompanySnapshotsRefs = false,
                 quoteLineItemsRefs = false,
                 quoteStatusHistoryRefs = false,
@@ -33947,6 +34841,7 @@ class $$QuotesTableTableManager
                   explicitlyWatchedTables: [
                     if (quoteClientSnapshotsRefs) db.quoteClientSnapshots,
                     if (quoteEventSnapshotsRefs) db.quoteEventSnapshots,
+                    if (quoteEventDayTimesRefs) db.quoteEventDayTimes,
                     if (quoteCompanySnapshotsRefs) db.quoteCompanySnapshots,
                     if (quoteLineItemsRefs) db.quoteLineItems,
                     if (quoteStatusHistoryRefs) db.quoteStatusHistory,
@@ -33998,6 +34893,27 @@ class $$QuotesTableTableManager
                                 table,
                                 p0,
                               ).quoteEventSnapshotsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.quoteId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (quoteEventDayTimesRefs)
+                        await $_getPrefetchedData<
+                          QuoteRow,
+                          $QuotesTable,
+                          QuoteEventDayTimeRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$QuotesTableReferences
+                              ._quoteEventDayTimesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$QuotesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).quoteEventDayTimesRefs,
                           referencedItemsForCurrentItem:
                               (item, referencedItems) => referencedItems.where(
                                 (e) => e.quoteId == item.id,
@@ -34258,6 +35174,7 @@ typedef $$QuotesTableProcessedTableManager =
       PrefetchHooks Function({
         bool quoteClientSnapshotsRefs,
         bool quoteEventSnapshotsRefs,
+        bool quoteEventDayTimesRefs,
         bool quoteCompanySnapshotsRefs,
         bool quoteLineItemsRefs,
         bool quoteStatusHistoryRefs,
@@ -34727,6 +35644,7 @@ typedef $$QuoteEventSnapshotsTableCreateCompanionBuilder =
       Value<String?> addressSummary,
       Value<int?> guestCount,
       Value<String?> honoreeName,
+      Value<String?> dayTimesMode,
       Value<int> rowid,
     });
 typedef $$QuoteEventSnapshotsTableUpdateCompanionBuilder =
@@ -34742,6 +35660,7 @@ typedef $$QuoteEventSnapshotsTableUpdateCompanionBuilder =
       Value<String?> addressSummary,
       Value<int?> guestCount,
       Value<String?> honoreeName,
+      Value<String?> dayTimesMode,
       Value<int> rowid,
     });
 
@@ -34835,6 +35754,11 @@ class $$QuoteEventSnapshotsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get dayTimesMode => $composableBuilder(
+    column: $table.dayTimesMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$QuotesTableFilterComposer get quoteId {
     final $$QuotesTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -34918,6 +35842,11 @@ class $$QuoteEventSnapshotsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get dayTimesMode => $composableBuilder(
+    column: $table.dayTimesMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$QuotesTableOrderingComposer get quoteId {
     final $$QuotesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -34986,6 +35915,11 @@ class $$QuoteEventSnapshotsTableAnnotationComposer
 
   GeneratedColumn<String> get honoreeName => $composableBuilder(
     column: $table.honoreeName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dayTimesMode => $composableBuilder(
+    column: $table.dayTimesMode,
     builder: (column) => column,
   );
 
@@ -35060,6 +35994,7 @@ class $$QuoteEventSnapshotsTableTableManager
                 Value<String?> addressSummary = const Value.absent(),
                 Value<int?> guestCount = const Value.absent(),
                 Value<String?> honoreeName = const Value.absent(),
+                Value<String?> dayTimesMode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => QuoteEventSnapshotsCompanion(
                 quoteId: quoteId,
@@ -35073,6 +36008,7 @@ class $$QuoteEventSnapshotsTableTableManager
                 addressSummary: addressSummary,
                 guestCount: guestCount,
                 honoreeName: honoreeName,
+                dayTimesMode: dayTimesMode,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -35088,6 +36024,7 @@ class $$QuoteEventSnapshotsTableTableManager
                 Value<String?> addressSummary = const Value.absent(),
                 Value<int?> guestCount = const Value.absent(),
                 Value<String?> honoreeName = const Value.absent(),
+                Value<String?> dayTimesMode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => QuoteEventSnapshotsCompanion.insert(
                 quoteId: quoteId,
@@ -35101,6 +36038,7 @@ class $$QuoteEventSnapshotsTableTableManager
                 addressSummary: addressSummary,
                 guestCount: guestCount,
                 honoreeName: honoreeName,
+                dayTimesMode: dayTimesMode,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -35170,6 +36108,320 @@ typedef $$QuoteEventSnapshotsTableProcessedTableManager =
       $$QuoteEventSnapshotsTableUpdateCompanionBuilder,
       (QuoteEventSnapshotRow, $$QuoteEventSnapshotsTableReferences),
       QuoteEventSnapshotRow,
+      PrefetchHooks Function({bool quoteId})
+    >;
+typedef $$QuoteEventDayTimesTableCreateCompanionBuilder =
+    QuoteEventDayTimesCompanion Function({
+      required String quoteId,
+      required String dayDate,
+      Value<String?> startTime,
+      Value<String?> endTime,
+      Value<int> rowid,
+    });
+typedef $$QuoteEventDayTimesTableUpdateCompanionBuilder =
+    QuoteEventDayTimesCompanion Function({
+      Value<String> quoteId,
+      Value<String> dayDate,
+      Value<String?> startTime,
+      Value<String?> endTime,
+      Value<int> rowid,
+    });
+
+final class $$QuoteEventDayTimesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $QuoteEventDayTimesTable,
+          QuoteEventDayTimeRow
+        > {
+  $$QuoteEventDayTimesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $QuotesTable _quoteIdTable(_$AppDatabase db) =>
+      db.quotes.createAlias('quote_event_day_times__quote_id__quotes__id');
+
+  $$QuotesTableProcessedTableManager get quoteId {
+    final $_column = $_itemColumn<String>('quote_id')!;
+
+    final manager = $$QuotesTableTableManager(
+      $_db,
+      $_db.quotes,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_quoteIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$QuoteEventDayTimesTableFilterComposer
+    extends Composer<_$AppDatabase, $QuoteEventDayTimesTable> {
+  $$QuoteEventDayTimesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get dayDate => $composableBuilder(
+    column: $table.dayDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startTime => $composableBuilder(
+    column: $table.startTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endTime => $composableBuilder(
+    column: $table.endTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$QuotesTableFilterComposer get quoteId {
+    final $$QuotesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.quoteId,
+      referencedTable: $db.quotes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuotesTableFilterComposer(
+            $db: $db,
+            $table: $db.quotes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$QuoteEventDayTimesTableOrderingComposer
+    extends Composer<_$AppDatabase, $QuoteEventDayTimesTable> {
+  $$QuoteEventDayTimesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get dayDate => $composableBuilder(
+    column: $table.dayDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startTime => $composableBuilder(
+    column: $table.startTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endTime => $composableBuilder(
+    column: $table.endTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$QuotesTableOrderingComposer get quoteId {
+    final $$QuotesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.quoteId,
+      referencedTable: $db.quotes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuotesTableOrderingComposer(
+            $db: $db,
+            $table: $db.quotes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$QuoteEventDayTimesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $QuoteEventDayTimesTable> {
+  $$QuoteEventDayTimesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get dayDate =>
+      $composableBuilder(column: $table.dayDate, builder: (column) => column);
+
+  GeneratedColumn<String> get startTime =>
+      $composableBuilder(column: $table.startTime, builder: (column) => column);
+
+  GeneratedColumn<String> get endTime =>
+      $composableBuilder(column: $table.endTime, builder: (column) => column);
+
+  $$QuotesTableAnnotationComposer get quoteId {
+    final $$QuotesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.quoteId,
+      referencedTable: $db.quotes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuotesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.quotes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$QuoteEventDayTimesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $QuoteEventDayTimesTable,
+          QuoteEventDayTimeRow,
+          $$QuoteEventDayTimesTableFilterComposer,
+          $$QuoteEventDayTimesTableOrderingComposer,
+          $$QuoteEventDayTimesTableAnnotationComposer,
+          $$QuoteEventDayTimesTableCreateCompanionBuilder,
+          $$QuoteEventDayTimesTableUpdateCompanionBuilder,
+          (QuoteEventDayTimeRow, $$QuoteEventDayTimesTableReferences),
+          QuoteEventDayTimeRow,
+          PrefetchHooks Function({bool quoteId})
+        > {
+  $$QuoteEventDayTimesTableTableManager(
+    _$AppDatabase db,
+    $QuoteEventDayTimesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuoteEventDayTimesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuoteEventDayTimesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QuoteEventDayTimesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> quoteId = const Value.absent(),
+                Value<String> dayDate = const Value.absent(),
+                Value<String?> startTime = const Value.absent(),
+                Value<String?> endTime = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuoteEventDayTimesCompanion(
+                quoteId: quoteId,
+                dayDate: dayDate,
+                startTime: startTime,
+                endTime: endTime,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String quoteId,
+                required String dayDate,
+                Value<String?> startTime = const Value.absent(),
+                Value<String?> endTime = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuoteEventDayTimesCompanion.insert(
+                quoteId: quoteId,
+                dayDate: dayDate,
+                startTime: startTime,
+                endTime: endTime,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$QuoteEventDayTimesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({quoteId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (quoteId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.quoteId,
+                                referencedTable:
+                                    $$QuoteEventDayTimesTableReferences
+                                        ._quoteIdTable(db),
+                                referencedColumn:
+                                    $$QuoteEventDayTimesTableReferences
+                                        ._quoteIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$QuoteEventDayTimesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $QuoteEventDayTimesTable,
+      QuoteEventDayTimeRow,
+      $$QuoteEventDayTimesTableFilterComposer,
+      $$QuoteEventDayTimesTableOrderingComposer,
+      $$QuoteEventDayTimesTableAnnotationComposer,
+      $$QuoteEventDayTimesTableCreateCompanionBuilder,
+      $$QuoteEventDayTimesTableUpdateCompanionBuilder,
+      (QuoteEventDayTimeRow, $$QuoteEventDayTimesTableReferences),
+      QuoteEventDayTimeRow,
       PrefetchHooks Function({bool quoteId})
     >;
 typedef $$QuoteCompanySnapshotsTableCreateCompanionBuilder =
@@ -47052,6 +48304,31 @@ final class $$ContractsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<
+    $ContractEventDayTimesTable,
+    List<ContractEventDayTimeRow>
+  >
+  _contractEventDayTimesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.contractEventDayTimes,
+        aliasName: 'contracts__id__contract_event_day_times__contract_id',
+      );
+
+  $$ContractEventDayTimesTableProcessedTableManager
+  get contractEventDayTimesRefs {
+    final manager = $$ContractEventDayTimesTableTableManager(
+      $_db,
+      $_db.contractEventDayTimes,
+    ).filter((f) => f.contractId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _contractEventDayTimesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ContractsTableFilterComposer
@@ -47206,6 +48483,32 @@ class $$ContractsTableFilterComposer
               }) => $$ContractEventSnapshotsTableFilterComposer(
                 $db: $db,
                 $table: $db.contractEventSnapshots,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> contractEventDayTimesRefs(
+    Expression<bool> Function($$ContractEventDayTimesTableFilterComposer f) f,
+  ) {
+    final $$ContractEventDayTimesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.contractEventDayTimes,
+          getReferencedColumn: (t) => t.contractId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ContractEventDayTimesTableFilterComposer(
+                $db: $db,
+                $table: $db.contractEventDayTimes,
                 $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
                 joinBuilder: joinBuilder,
                 $removeJoinBuilderFromRootComposer:
@@ -47470,6 +48773,32 @@ class $$ContractsTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> contractEventDayTimesRefs<T extends Object>(
+    Expression<T> Function($$ContractEventDayTimesTableAnnotationComposer a) f,
+  ) {
+    final $$ContractEventDayTimesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.contractEventDayTimes,
+          getReferencedColumn: (t) => t.contractId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ContractEventDayTimesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.contractEventDayTimes,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$ContractsTableTableManager
@@ -47490,6 +48819,7 @@ class $$ContractsTableTableManager
             bool templateId,
             bool contractClausesRefs,
             bool contractEventSnapshotsRefs,
+            bool contractEventDayTimesRefs,
           })
         > {
   $$ContractsTableTableManager(_$AppDatabase db, $ContractsTable table)
@@ -47581,12 +48911,14 @@ class $$ContractsTableTableManager
                 templateId = false,
                 contractClausesRefs = false,
                 contractEventSnapshotsRefs = false,
+                contractEventDayTimesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (contractClausesRefs) db.contractClauses,
                     if (contractEventSnapshotsRefs) db.contractEventSnapshots,
+                    if (contractEventDayTimesRefs) db.contractEventDayTimes,
                   ],
                   addJoins:
                       <
@@ -47677,6 +49009,27 @@ class $$ContractsTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (contractEventDayTimesRefs)
+                        await $_getPrefetchedData<
+                          ContractRow,
+                          $ContractsTable,
+                          ContractEventDayTimeRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ContractsTableReferences
+                              ._contractEventDayTimesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ContractsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).contractEventDayTimesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.contractId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -47702,6 +49055,7 @@ typedef $$ContractsTableProcessedTableManager =
         bool templateId,
         bool contractClausesRefs,
         bool contractEventSnapshotsRefs,
+        bool contractEventDayTimesRefs,
       })
     >;
 typedef $$ContractClausesTableCreateCompanionBuilder =
@@ -48219,6 +49573,7 @@ typedef $$ContractEventSnapshotsTableCreateCompanionBuilder =
       Value<String?> addressSummary,
       Value<int?> guestCount,
       Value<String?> honoreeName,
+      Value<String?> dayTimesMode,
       required int frozenAt,
       Value<int> rowid,
     });
@@ -48235,6 +49590,7 @@ typedef $$ContractEventSnapshotsTableUpdateCompanionBuilder =
       Value<String?> addressSummary,
       Value<int?> guestCount,
       Value<String?> honoreeName,
+      Value<String?> dayTimesMode,
       Value<int> frozenAt,
       Value<int> rowid,
     });
@@ -48329,6 +49685,11 @@ class $$ContractEventSnapshotsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get dayTimesMode => $composableBuilder(
+    column: $table.dayTimesMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get frozenAt => $composableBuilder(
     column: $table.frozenAt,
     builder: (column) => ColumnFilters(column),
@@ -48417,6 +49778,11 @@ class $$ContractEventSnapshotsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get dayTimesMode => $composableBuilder(
+    column: $table.dayTimesMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get frozenAt => $composableBuilder(
     column: $table.frozenAt,
     builder: (column) => ColumnOrderings(column),
@@ -48490,6 +49856,11 @@ class $$ContractEventSnapshotsTableAnnotationComposer
 
   GeneratedColumn<String> get honoreeName => $composableBuilder(
     column: $table.honoreeName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dayTimesMode => $composableBuilder(
+    column: $table.dayTimesMode,
     builder: (column) => column,
   );
 
@@ -48570,6 +49941,7 @@ class $$ContractEventSnapshotsTableTableManager
                 Value<String?> addressSummary = const Value.absent(),
                 Value<int?> guestCount = const Value.absent(),
                 Value<String?> honoreeName = const Value.absent(),
+                Value<String?> dayTimesMode = const Value.absent(),
                 Value<int> frozenAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ContractEventSnapshotsCompanion(
@@ -48584,6 +49956,7 @@ class $$ContractEventSnapshotsTableTableManager
                 addressSummary: addressSummary,
                 guestCount: guestCount,
                 honoreeName: honoreeName,
+                dayTimesMode: dayTimesMode,
                 frozenAt: frozenAt,
                 rowid: rowid,
               ),
@@ -48600,6 +49973,7 @@ class $$ContractEventSnapshotsTableTableManager
                 Value<String?> addressSummary = const Value.absent(),
                 Value<int?> guestCount = const Value.absent(),
                 Value<String?> honoreeName = const Value.absent(),
+                Value<String?> dayTimesMode = const Value.absent(),
                 required int frozenAt,
                 Value<int> rowid = const Value.absent(),
               }) => ContractEventSnapshotsCompanion.insert(
@@ -48614,6 +49988,7 @@ class $$ContractEventSnapshotsTableTableManager
                 addressSummary: addressSummary,
                 guestCount: guestCount,
                 honoreeName: honoreeName,
+                dayTimesMode: dayTimesMode,
                 frozenAt: frozenAt,
                 rowid: rowid,
               ),
@@ -48684,6 +50059,326 @@ typedef $$ContractEventSnapshotsTableProcessedTableManager =
       $$ContractEventSnapshotsTableUpdateCompanionBuilder,
       (ContractEventSnapshotRow, $$ContractEventSnapshotsTableReferences),
       ContractEventSnapshotRow,
+      PrefetchHooks Function({bool contractId})
+    >;
+typedef $$ContractEventDayTimesTableCreateCompanionBuilder =
+    ContractEventDayTimesCompanion Function({
+      required String contractId,
+      required String dayDate,
+      Value<String?> startTime,
+      Value<String?> endTime,
+      Value<int> rowid,
+    });
+typedef $$ContractEventDayTimesTableUpdateCompanionBuilder =
+    ContractEventDayTimesCompanion Function({
+      Value<String> contractId,
+      Value<String> dayDate,
+      Value<String?> startTime,
+      Value<String?> endTime,
+      Value<int> rowid,
+    });
+
+final class $$ContractEventDayTimesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $ContractEventDayTimesTable,
+          ContractEventDayTimeRow
+        > {
+  $$ContractEventDayTimesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ContractsTable _contractIdTable(_$AppDatabase db) => db.contracts
+      .createAlias('contract_event_day_times__contract_id__contracts__id');
+
+  $$ContractsTableProcessedTableManager get contractId {
+    final $_column = $_itemColumn<String>('contract_id')!;
+
+    final manager = $$ContractsTableTableManager(
+      $_db,
+      $_db.contracts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_contractIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ContractEventDayTimesTableFilterComposer
+    extends Composer<_$AppDatabase, $ContractEventDayTimesTable> {
+  $$ContractEventDayTimesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get dayDate => $composableBuilder(
+    column: $table.dayDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startTime => $composableBuilder(
+    column: $table.startTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endTime => $composableBuilder(
+    column: $table.endTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ContractsTableFilterComposer get contractId {
+    final $$ContractsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contractId,
+      referencedTable: $db.contracts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContractsTableFilterComposer(
+            $db: $db,
+            $table: $db.contracts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ContractEventDayTimesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ContractEventDayTimesTable> {
+  $$ContractEventDayTimesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get dayDate => $composableBuilder(
+    column: $table.dayDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startTime => $composableBuilder(
+    column: $table.startTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endTime => $composableBuilder(
+    column: $table.endTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ContractsTableOrderingComposer get contractId {
+    final $$ContractsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contractId,
+      referencedTable: $db.contracts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContractsTableOrderingComposer(
+            $db: $db,
+            $table: $db.contracts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ContractEventDayTimesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ContractEventDayTimesTable> {
+  $$ContractEventDayTimesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get dayDate =>
+      $composableBuilder(column: $table.dayDate, builder: (column) => column);
+
+  GeneratedColumn<String> get startTime =>
+      $composableBuilder(column: $table.startTime, builder: (column) => column);
+
+  GeneratedColumn<String> get endTime =>
+      $composableBuilder(column: $table.endTime, builder: (column) => column);
+
+  $$ContractsTableAnnotationComposer get contractId {
+    final $$ContractsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contractId,
+      referencedTable: $db.contracts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContractsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contracts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ContractEventDayTimesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ContractEventDayTimesTable,
+          ContractEventDayTimeRow,
+          $$ContractEventDayTimesTableFilterComposer,
+          $$ContractEventDayTimesTableOrderingComposer,
+          $$ContractEventDayTimesTableAnnotationComposer,
+          $$ContractEventDayTimesTableCreateCompanionBuilder,
+          $$ContractEventDayTimesTableUpdateCompanionBuilder,
+          (ContractEventDayTimeRow, $$ContractEventDayTimesTableReferences),
+          ContractEventDayTimeRow,
+          PrefetchHooks Function({bool contractId})
+        > {
+  $$ContractEventDayTimesTableTableManager(
+    _$AppDatabase db,
+    $ContractEventDayTimesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ContractEventDayTimesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ContractEventDayTimesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ContractEventDayTimesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> contractId = const Value.absent(),
+                Value<String> dayDate = const Value.absent(),
+                Value<String?> startTime = const Value.absent(),
+                Value<String?> endTime = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ContractEventDayTimesCompanion(
+                contractId: contractId,
+                dayDate: dayDate,
+                startTime: startTime,
+                endTime: endTime,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String contractId,
+                required String dayDate,
+                Value<String?> startTime = const Value.absent(),
+                Value<String?> endTime = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ContractEventDayTimesCompanion.insert(
+                contractId: contractId,
+                dayDate: dayDate,
+                startTime: startTime,
+                endTime: endTime,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$ContractEventDayTimesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({contractId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (contractId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.contractId,
+                                referencedTable:
+                                    $$ContractEventDayTimesTableReferences
+                                        ._contractIdTable(db),
+                                referencedColumn:
+                                    $$ContractEventDayTimesTableReferences
+                                        ._contractIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ContractEventDayTimesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ContractEventDayTimesTable,
+      ContractEventDayTimeRow,
+      $$ContractEventDayTimesTableFilterComposer,
+      $$ContractEventDayTimesTableOrderingComposer,
+      $$ContractEventDayTimesTableAnnotationComposer,
+      $$ContractEventDayTimesTableCreateCompanionBuilder,
+      $$ContractEventDayTimesTableUpdateCompanionBuilder,
+      (ContractEventDayTimeRow, $$ContractEventDayTimesTableReferences),
+      ContractEventDayTimeRow,
       PrefetchHooks Function({bool contractId})
     >;
 typedef $$InvoiceItemsTableCreateCompanionBuilder =
@@ -55185,6 +56880,8 @@ class $AppDatabaseManager {
       $$QuoteClientSnapshotsTableTableManager(_db, _db.quoteClientSnapshots);
   $$QuoteEventSnapshotsTableTableManager get quoteEventSnapshots =>
       $$QuoteEventSnapshotsTableTableManager(_db, _db.quoteEventSnapshots);
+  $$QuoteEventDayTimesTableTableManager get quoteEventDayTimes =>
+      $$QuoteEventDayTimesTableTableManager(_db, _db.quoteEventDayTimes);
   $$QuoteCompanySnapshotsTableTableManager get quoteCompanySnapshots =>
       $$QuoteCompanySnapshotsTableTableManager(_db, _db.quoteCompanySnapshots);
   $$QuoteLineItemsTableTableManager get quoteLineItems =>
@@ -55245,6 +56942,8 @@ class $AppDatabaseManager {
         _db,
         _db.contractEventSnapshots,
       );
+  $$ContractEventDayTimesTableTableManager get contractEventDayTimes =>
+      $$ContractEventDayTimesTableTableManager(_db, _db.contractEventDayTimes);
   $$InvoiceItemsTableTableManager get invoiceItems =>
       $$InvoiceItemsTableTableManager(_db, _db.invoiceItems);
   $$UserFeedbacksTableTableManager get userFeedbacks =>
@@ -55328,6 +57027,8 @@ mixin _$QuotesDaoMixin on DatabaseAccessor<AppDatabase> {
       attachedDatabase.quoteClientSnapshots;
   $QuoteEventSnapshotsTable get quoteEventSnapshots =>
       attachedDatabase.quoteEventSnapshots;
+  $QuoteEventDayTimesTable get quoteEventDayTimes =>
+      attachedDatabase.quoteEventDayTimes;
   $QuoteCompanySnapshotsTable get quoteCompanySnapshots =>
       attachedDatabase.quoteCompanySnapshots;
   $QuoteLineItemsTable get quoteLineItems => attachedDatabase.quoteLineItems;
@@ -55356,6 +57057,11 @@ class QuotesDaoManager {
       $$QuoteEventSnapshotsTableTableManager(
         _db.attachedDatabase,
         _db.quoteEventSnapshots,
+      );
+  $$QuoteEventDayTimesTableTableManager get quoteEventDayTimes =>
+      $$QuoteEventDayTimesTableTableManager(
+        _db.attachedDatabase,
+        _db.quoteEventDayTimes,
       );
   $$QuoteCompanySnapshotsTableTableManager get quoteCompanySnapshots =>
       $$QuoteCompanySnapshotsTableTableManager(
@@ -55747,6 +57453,8 @@ mixin _$ContractEventSnapshotsDaoMixin on DatabaseAccessor<AppDatabase> {
   $ContractsTable get contracts => attachedDatabase.contracts;
   $ContractEventSnapshotsTable get contractEventSnapshots =>
       attachedDatabase.contractEventSnapshots;
+  $ContractEventDayTimesTable get contractEventDayTimes =>
+      attachedDatabase.contractEventDayTimes;
   ContractEventSnapshotsDaoManager get managers =>
       ContractEventSnapshotsDaoManager(this);
 }
@@ -55767,6 +57475,11 @@ class ContractEventSnapshotsDaoManager {
       $$ContractEventSnapshotsTableTableManager(
         _db.attachedDatabase,
         _db.contractEventSnapshots,
+      );
+  $$ContractEventDayTimesTableTableManager get contractEventDayTimes =>
+      $$ContractEventDayTimesTableTableManager(
+        _db.attachedDatabase,
+        _db.contractEventDayTimes,
       );
 }
 

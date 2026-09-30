@@ -5,6 +5,7 @@ part of '../app_database.dart';
     Quotes,
     QuoteClientSnapshots,
     QuoteEventSnapshots,
+    QuoteEventDayTimes,
     QuoteCompanySnapshots,
     QuoteLineItems,
     QuoteLinePackageComponents,
@@ -48,6 +49,26 @@ class QuotesDao extends DatabaseAccessor<AppDatabase> with _$QuotesDaoMixin {
     return (select(
       quoteEventSnapshots,
     )..where((row) => row.quoteId.equals(quoteId))).getSingleOrNull();
+  }
+
+  /// Todos os horários por dia de todos os orçamentos, ordenados por orçamento
+  /// e por dia. Usado pelo carregamento em lote (`listAll`), que depois agrupa
+  /// por `quoteId` — mesma estratégia das demais coleções filhas.
+  Future<List<QuoteEventDayTimeRow>> getAllEventDayTimesOrdered() {
+    return (select(quoteEventDayTimes)..orderBy([
+          (row) => OrderingTerm.asc(row.quoteId),
+          (row) => OrderingTerm.asc(row.dayDate),
+        ]))
+        .get();
+  }
+
+  /// Horários por dia de um orçamento, em ordem cronológica (`day_date` é ISO,
+  /// portanto ordenável lexicograficamente).
+  Future<List<QuoteEventDayTimeRow>> getEventDayTimesByQuoteId(String quoteId) {
+    return (select(quoteEventDayTimes)
+          ..where((row) => row.quoteId.equals(quoteId))
+          ..orderBy([(row) => OrderingTerm.asc(row.dayDate)]))
+        .get();
   }
 
   Future<List<QuoteCompanySnapshotRow>> getAllCompanySnapshots() {
@@ -143,6 +164,7 @@ class QuotesDao extends DatabaseAccessor<AppDatabase> with _$QuotesDaoMixin {
     required List<QuoteLinePackageComponentsCompanion> packageComponents,
     required List<QuoteStatusHistoryCompanion> statusHistory,
     List<QuoteRevisionChangesCompanion> revisionChanges = const [],
+    List<QuoteEventDayTimesCompanion> eventDayTimes = const [],
   }) {
     return transaction(() async {
       final number = await _reserveNextNumber(year);
@@ -150,6 +172,9 @@ class QuotesDao extends DatabaseAccessor<AppDatabase> with _$QuotesDaoMixin {
       await into(quotes).insert(quote.copyWith(number: Value(number)));
       await into(quoteClientSnapshots).insert(clientSnapshot);
       await into(quoteEventSnapshots).insert(eventSnapshot);
+      for (final dayTime in eventDayTimes) {
+        await into(quoteEventDayTimes).insert(dayTime);
+      }
       if (companySnapshot != null) {
         await into(quoteCompanySnapshots).insert(companySnapshot);
       }
@@ -183,6 +208,7 @@ class QuotesDao extends DatabaseAccessor<AppDatabase> with _$QuotesDaoMixin {
     required List<QuoteLinePackageComponentsCompanion> packageComponents,
     required List<QuoteStatusHistoryCompanion> statusHistory,
     List<QuoteRevisionChangesCompanion> revisionChanges = const [],
+    List<QuoteEventDayTimesCompanion> eventDayTimes = const [],
   }) {
     return transaction(() async {
       final updated = await update(quotes).replace(quote);
@@ -192,6 +218,16 @@ class QuotesDao extends DatabaseAccessor<AppDatabase> with _$QuotesDaoMixin {
 
       await into(quoteClientSnapshots).insertOnConflictUpdate(clientSnapshot);
       await into(quoteEventSnapshots).insertOnConflictUpdate(eventSnapshot);
+
+      // Coleção filha efêmera: substituída por inteiro, como as demais. Sem o
+      // delete, um dia que deixou de ter horário próprio sobreviveria à edição.
+      await (delete(
+        quoteEventDayTimes,
+      )..where((row) => row.quoteId.equals(quoteId))).go();
+      for (final dayTime in eventDayTimes) {
+        await into(quoteEventDayTimes).insert(dayTime);
+      }
+
       if (companySnapshot != null) {
         await into(
           quoteCompanySnapshots,

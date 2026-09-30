@@ -195,8 +195,42 @@ class QuoteEventSnapshots extends Table {
   /// com NULL.
   TextColumn get honoreeName => text().nullable()();
 
+  /// Forma temporal do evento ao longo dos dias que ele abrange (v36).
+  /// Nullable: `NULL` = intervalo contínuo de ponta a ponta, o estado de todo
+  /// orçamento anterior à v36. Veja `EventDayTimesMode.storageName`.
+  TextColumn get dayTimesMode => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {quoteId};
+}
+
+/// Horário próprio de UM dia de um evento multi-dia (v36).
+///
+/// Tabela filha de [QuoteEventSnapshots]: só tem linhas quando o evento está em
+/// `EventDayTimesMode.perDay` e o dia tem horário diferente do global. Dias sem
+/// linha usam `start_time`/`end_time` do snapshot como padrão — é isso que faz
+/// "o mesmo horário em todos os dias" custar ZERO linhas num congresso longo.
+///
+/// A chave primária é composta `(quote_id, day_date)`: dois horários para o
+/// mesmo dia são impossíveis por construção, não por validação de aplicação.
+@DataClassName('QuoteEventDayTimeRow')
+class QuoteEventDayTimes extends Table {
+  TextColumn get quoteId =>
+      text().references(Quotes, #id, onDelete: KeyAction.cascade)();
+
+  /// Dia civil coberto, em ISO (`YYYY-MM-DD`), via `CivilDateConverter`. O ISO
+  /// é ordenável lexicograficamente, então a data já é a ordem canônica de
+  /// exibição e nenhuma coluna de ordenação é necessária.
+  TextColumn get dayDate => text()();
+
+  /// `HH:mm`. `NULL` = herda o `start_time` global do evento.
+  TextColumn get startTime => text().nullable()();
+
+  /// `HH:mm`. `NULL` = herda o `end_time` global do evento.
+  TextColumn get endTime => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {quoteId, dayDate};
 }
 
 @DataClassName('QuoteCompanySnapshotRow')
@@ -1114,6 +1148,11 @@ class ContractEventSnapshots extends Table {
   /// Nome do homenageado congelado na criação do contrato.
   TextColumn get honoreeName => text().nullable()();
 
+  /// Forma temporal congelada do evento (v36). Nullable: `NULL` = intervalo
+  /// contínuo — o estado de toda fotografia tirada antes da v36, que permanece
+  /// intocada. Veja `EventDayTimesMode.storageName`.
+  TextColumn get dayTimesMode => text().nullable()();
+
   /// Quando esta fotografia foi tirada. No backfill da v33 usa o
   /// `generated_at` do contrato (fallback `created_at`) — nunca "agora",
   /// para não mentir sobre a data do congelamento.
@@ -1121,6 +1160,34 @@ class ContractEventSnapshots extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {contractId};
+}
+
+/// Horário próprio de UM dia na fotografia CONGELADA do evento (v36).
+///
+/// Espelho de [QuoteEventDayTimes] no lado do contrato: a fotografia é imutável
+/// e não pode depender do orçamento vivo para descrever o horário de cada dia.
+/// Mesma chave primária composta `(contract_id, day_date)` e mesma regra de
+/// herança do par global do snapshot.
+@DataClassName('ContractEventDayTimeRow')
+class ContractEventDayTimes extends Table {
+  TextColumn get contractId => text().references(
+    Contracts,
+    #id,
+    onDelete: KeyAction.cascade,
+    onUpdate: KeyAction.cascade,
+  )();
+
+  /// Dia civil coberto, em ISO (`YYYY-MM-DD`), via `CivilDateConverter`.
+  TextColumn get dayDate => text()();
+
+  /// `HH:mm`. `NULL` = herda o `start_time` congelado do evento.
+  TextColumn get startTime => text().nullable()();
+
+  /// `HH:mm`. `NULL` = herda o `end_time` congelado do evento.
+  TextColumn get endTime => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {contractId, dayDate};
 }
 
 /// LOTE OPERACIONAL (FASE 3B) — raiz do lote operacional.

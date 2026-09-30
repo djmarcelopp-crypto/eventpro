@@ -1,3 +1,6 @@
+import 'event_day_times_mode.dart';
+import 'quote_event_day_time.dart';
+
 class QuoteEventSnapshot {
   const QuoteEventSnapshot({
     this.name,
@@ -10,6 +13,8 @@ class QuoteEventSnapshot {
     this.addressSummary,
     this.guestCount,
     this.honoreeName,
+    this.dayTimesMode,
+    this.dayTimes = const [],
   });
 
   final String? name;
@@ -33,6 +38,73 @@ class QuoteEventSnapshot {
   /// Campo deliberadamente genérico: a seção continua sendo "Dados do Evento"
   /// e não fecha a porta para outros tipos de homenagem no futuro.
   final String? honoreeName;
+
+  /// Forma temporal do evento ao longo dos dias que ele abrange (v36).
+  ///
+  /// `null` = [EventDayTimesMode.continuous]: um único intervalo contínuo de
+  /// [startTime] a [endTime], de ponta a ponta da faixa. É o estado de todo
+  /// orçamento anterior à v36 e continua sendo o comportamento padrão.
+  final EventDayTimesMode? dayTimesMode;
+
+  /// Horários próprios de dias específicos (v36). Vazio por padrão.
+  ///
+  /// Só é consultada quando [dayTimesMode] é [EventDayTimesMode.perDay]. Um dia
+  /// ausente desta coleção usa [startTime]/[endTime] como padrão — por isso
+  /// "o mesmo horário em todos os dias" não precisa de nenhuma linha. Ver
+  /// [QuoteEventDayTime] para a regra de resolução campo a campo.
+  final List<QuoteEventDayTime> dayTimes;
+
+  /// `true` quando o evento tem horários definidos dia a dia.
+  bool get usesPerDayTimes => dayTimesMode == EventDayTimesMode.perDay;
+
+  /// Teto de dias que [coveredCivilDates] enumera.
+  ///
+  /// Existe para que um `endDate` corrompido — um ano digitado errado, um dado
+  /// importado torto — não transforme a enumeração num laço praticamente
+  /// infinito. É o mesmo tipo de defesa que o construtor do calendário já faz
+  /// ao indexar as ocupações.
+  static const maxCoveredCivilDates = 366;
+
+  /// Dias civis abrangidos pelo evento, de `date` a [endCivilDate], inclusive.
+  ///
+  /// Lista vazia quando não há data. Um evento de um dia devolve exatamente o
+  /// seu dia; um evento de 07 a 09/11 devolve três entradas. Limitada a
+  /// [maxCoveredCivilDates] entradas, sempre a partir do início — se a faixa for
+  /// absurda, os primeiros dias continuam corretos em vez de a leitura travar.
+  List<DateTime> coveredCivilDates({int maxDays = maxCoveredCivilDates}) {
+    final start = date;
+    final last = endCivilDate;
+    if (start == null || last == null) {
+      return const [];
+    }
+
+    final days = <DateTime>[];
+    var current = DateTime(start.year, start.month, start.day);
+    while (!current.isAfter(last) && days.length < maxDays) {
+      days.add(current);
+      // Incrementar o DIA (não somar 24h) mantém a aritmética civil: o
+      // construtor normaliza o overflow de mês e ano, e nenhum horário de
+      // verão entra na conta.
+      current = DateTime(current.year, current.month, current.day + 1);
+    }
+    return List.unmodifiable(days);
+  }
+
+  /// Horário próprio de [day], ou `null` quando o dia não tem linha.
+  ///
+  /// A comparação é CIVIL (ano/mês/dia), não por igualdade de `DateTime`: a
+  /// data vinda do banco e a data derivada da faixa podem carregar horas ou
+  /// `isUtc` diferentes e ainda assim serem o mesmo dia.
+  QuoteEventDayTime? dayTimeFor(DateTime day) {
+    for (final dayTime in dayTimes) {
+      if (dayTime.date.year == day.year &&
+          dayTime.date.month == day.month &&
+          dayTime.date.day == day.day) {
+        return dayTime;
+      }
+    }
+    return null;
+  }
 
   static const empty = QuoteEventSnapshot();
 
@@ -97,6 +169,8 @@ class QuoteEventSnapshot {
     String? addressSummary,
     int? guestCount,
     String? honoreeName,
+    EventDayTimesMode? dayTimesMode,
+    List<QuoteEventDayTime>? dayTimes,
     bool clearName = false,
     bool clearType = false,
     bool clearDate = false,
@@ -107,6 +181,8 @@ class QuoteEventSnapshot {
     bool clearAddressSummary = false,
     bool clearGuestCount = false,
     bool clearHonoreeName = false,
+    bool clearDayTimesMode = false,
+    bool clearDayTimes = false,
   }) {
     return QuoteEventSnapshot(
       name: clearName ? null : (name ?? this.name),
@@ -123,6 +199,10 @@ class QuoteEventSnapshot {
       honoreeName: clearHonoreeName
           ? null
           : (honoreeName ?? this.honoreeName),
+      dayTimesMode: clearDayTimesMode
+          ? null
+          : (dayTimesMode ?? this.dayTimesMode),
+      dayTimes: clearDayTimes ? const [] : (dayTimes ?? this.dayTimes),
     );
   }
 }

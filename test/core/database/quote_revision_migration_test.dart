@@ -104,7 +104,7 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 35);
+        expect(upgraded.schemaVersion, 36);
 
         // As 3 colunas novas existem em quotes.
         final quoteColumns = await upgraded

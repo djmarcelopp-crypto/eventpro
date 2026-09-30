@@ -2,11 +2,13 @@ import 'package:drift/drift.dart';
 import 'package:eventpro/core/database/app_database.dart';
 import 'package:eventpro/core/database/converters/civil_date_converter.dart';
 import 'package:eventpro/core/database/converters/timestamp_converter.dart';
+import 'package:eventpro/features/quotes/models/event_day_times_mode.dart';
 import 'package:eventpro/features/quotes/models/quote.dart';
 import 'package:eventpro/features/quotes/models/quote_client_snapshot.dart';
 import 'package:eventpro/features/quotes/models/quote_client_type.dart';
 import 'package:eventpro/features/quotes/models/quote_company_capture_status.dart';
 import 'package:eventpro/features/quotes/models/quote_company_snapshot.dart';
+import 'package:eventpro/features/quotes/models/quote_event_day_time.dart';
 import 'package:eventpro/features/quotes/models/quote_event_snapshot.dart';
 import 'package:eventpro/features/quotes/models/quote_line_item.dart';
 import 'package:eventpro/features/quotes/models/quote_package_component_snapshot.dart';
@@ -29,13 +31,14 @@ abstract class QuoteMapper {
     packageComponentsByLineItemId,
     required List<QuoteStatusHistoryRow> statusHistory,
     List<QuoteRevisionChangeRow> revisionChanges = const [],
+    List<QuoteEventDayTimeRow> eventDayTimes = const [],
   }) {
     return Quote(
       id: quote.id,
       number: quote.number,
       status: _parseStatus(quote.status),
       clientSnapshot: _clientSnapshotToDomain(clientSnapshot),
-      eventSnapshot: _eventSnapshotToDomain(eventSnapshot),
+      eventSnapshot: _eventSnapshotToDomain(eventSnapshot, eventDayTimes),
       items: lineItems
           .map(
             (row) => _lineItemToDomain(
@@ -124,7 +127,29 @@ abstract class QuoteMapper {
       addressSummary: Value(snapshot.addressSummary),
       guestCount: Value(snapshot.guestCount),
       honoreeName: Value(snapshot.honoreeName),
+      dayTimesMode: Value(
+        EventDayTimesMode.toStorageName(snapshot.dayTimesMode),
+      ),
     );
+  }
+
+  /// Converte os horários por dia do evento em linhas da tabela filha.
+  ///
+  /// Ausência de linhas é o caso NORMAL, não um erro: em
+  /// [EventDayTimesMode.perDay] com o par global preenchido, "o mesmo horário em
+  /// todos os dias" é justamente a coleção vazia. Nenhuma linha sintética é
+  /// criada para materializar esse estado.
+  static List<QuoteEventDayTimesCompanion> toEventDayTimeCompanions(Quote quote) {
+    final dayTimes = quote.eventSnapshot.dayTimes;
+    return [
+      for (final dayTime in dayTimes)
+        QuoteEventDayTimesCompanion.insert(
+          quoteId: quote.id,
+          dayDate: CivilDateConverter.toIsoDate(dayTime.date)!,
+          startTime: Value(dayTime.startTime),
+          endTime: Value(dayTime.endTime),
+        ),
+    ];
   }
 
   static QuoteCompanySnapshotsCompanion? toCompanySnapshotCompanion(
@@ -345,7 +370,10 @@ abstract class QuoteMapper {
     );
   }
 
-  static QuoteEventSnapshot _eventSnapshotToDomain(QuoteEventSnapshotRow row) {
+  static QuoteEventSnapshot _eventSnapshotToDomain(
+    QuoteEventSnapshotRow row,
+    List<QuoteEventDayTimeRow> dayTimeRows,
+  ) {
     return QuoteEventSnapshot(
       name: row.name,
       type: row.type,
@@ -357,7 +385,35 @@ abstract class QuoteMapper {
       addressSummary: row.addressSummary,
       guestCount: row.guestCount,
       honoreeName: row.honoreeName,
+      dayTimesMode: EventDayTimesMode.fromStorageName(row.dayTimesMode),
+      dayTimes: _dayTimesToDomain(dayTimeRows),
     );
+  }
+
+  /// Linhas filhas -> domínio, em ordem cronológica.
+  ///
+  /// Um `day_date` corrompido é DESCARTADO em vez de derrubar a leitura do
+  /// orçamento inteiro: dado inconsistente não pode impedir a abertura do
+  /// registro — a mesma postura conservadora de
+  /// `QuoteEventSnapshot.endCivilDate`.
+  static List<QuoteEventDayTime> _dayTimesToDomain(
+    List<QuoteEventDayTimeRow> rows,
+  ) {
+    final result = <QuoteEventDayTime>[];
+    for (final row in rows) {
+      final date = CivilDateConverter.fromIsoDate(row.dayDate);
+      if (date == null) {
+        continue;
+      }
+      result.add(
+        QuoteEventDayTime(
+          date: date,
+          startTime: row.startTime,
+          endTime: row.endTime,
+        ),
+      );
+    }
+    return List.unmodifiable(result);
   }
 
   static QuoteCompanySnapshot _companySnapshotToDomain(

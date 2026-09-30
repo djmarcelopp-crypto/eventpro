@@ -391,12 +391,12 @@ void main() {
       final upgraded = AppDatabase.forTesting(dbFile);
       addTearDown(upgraded.close);
 
-      expect(upgraded.schemaVersion, 35);
+      expect(upgraded.schemaVersion, 36);
 
       final version = await upgraded
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.read<int>('user_version'), 35);
+      expect(version.read<int>('user_version'), 36);
 
       // Dados existentes preservados intactos.
       final quotes = await upgraded.select(upgraded.quotes).get();
@@ -463,7 +463,7 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 35);
+        expect(upgraded.schemaVersion, 36);
 
         final tables = await upgraded
             .customSelect(

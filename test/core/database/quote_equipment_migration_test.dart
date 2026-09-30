@@ -73,7 +73,7 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 35);
+        expect(upgraded.schemaVersion, 36);
 
         final quotes = await upgraded.select(upgraded.quotes).get();
         expect(quotes.single.id, 'quote-v5');

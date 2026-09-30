@@ -1,3 +1,7 @@
+import 'package:eventpro/features/quotes/models/event_day_times_mode.dart';
+
+import 'contract_event_day_time.dart';
+
 /// Fotografia congelada dos dados do evento no momento da criação de um
 /// contrato (1:1 com o contrato).
 ///
@@ -22,6 +26,8 @@ class ContractEventSnapshot {
     this.addressSummary,
     this.guestCount,
     this.honoreeName,
+    this.dayTimesMode,
+    this.dayTimes = const [],
     required this.frozenAt,
   });
 
@@ -48,6 +54,16 @@ class ContractEventSnapshot {
   /// Campo deliberadamente genérico: a estrutura continua sendo "Dados do
   /// Evento" e não fecha a porta para outros tipos de homenagem no futuro.
   final String? honoreeName;
+
+  /// Forma temporal congelada do evento (v36). `null` =
+  /// [EventDayTimesMode.continuous], o intervalo contínuo de ponta a ponta —
+  /// o estado de toda fotografia tirada antes da v36, que permanece intocada.
+  final EventDayTimesMode? dayTimesMode;
+
+  /// Horários por dia congelados junto com o contrato (v36). Vazio por padrão
+  /// e vazio em toda fotografia anterior à v36. Ver a regra de resolução campo
+  /// a campo em [ContractEventDayTime].
+  final List<ContractEventDayTime> dayTimes;
 
   /// Quando esta fotografia foi tirada. Para contratos anteriores à migração
   /// v33, equivale ao `generatedAt` (ou `createdAt`) do contrato.
@@ -78,6 +94,8 @@ class ContractEventSnapshot {
     String? addressSummary,
     int? guestCount,
     String? honoreeName,
+    EventDayTimesMode? dayTimesMode,
+    List<ContractEventDayTime>? dayTimes,
     DateTime? frozenAt,
     bool clearName = false,
     bool clearType = false,
@@ -89,6 +107,8 @@ class ContractEventSnapshot {
     bool clearAddressSummary = false,
     bool clearGuestCount = false,
     bool clearHonoreeName = false,
+    bool clearDayTimesMode = false,
+    bool clearDayTimes = false,
   }) {
     return ContractEventSnapshot(
       contractId: contractId ?? this.contractId,
@@ -106,6 +126,10 @@ class ContractEventSnapshot {
       honoreeName: clearHonoreeName
           ? null
           : (honoreeName ?? this.honoreeName),
+      dayTimesMode: clearDayTimesMode
+          ? null
+          : (dayTimesMode ?? this.dayTimesMode),
+      dayTimes: clearDayTimes ? const [] : (dayTimes ?? this.dayTimes),
       frozenAt: frozenAt ?? this.frozenAt,
     );
   }
@@ -125,7 +149,25 @@ class ContractEventSnapshot {
             other.addressSummary == addressSummary &&
             other.guestCount == guestCount &&
             other.honoreeName == honoreeName &&
+            other.dayTimesMode == dayTimesMode &&
+            _sameDayTimes(other.dayTimes, dayTimes) &&
             other.frozenAt == frozenAt;
+  }
+
+  /// Comparação de conteúdo: duas fotografias são iguais quando descrevem os
+  /// mesmos dias com os mesmos horários, na mesma ordem. Comparar identidade de
+  /// lista marcaria como diferentes duas fotografias idênticas vindas de
+  /// leituras distintas do banco.
+  static bool _sameDayTimes(
+    List<ContractEventDayTime> a,
+    List<ContractEventDayTime> b,
+  ) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   @override
@@ -142,5 +184,7 @@ class ContractEventSnapshot {
     guestCount,
     honoreeName,
     frozenAt,
+    dayTimesMode,
+    Object.hashAll(dayTimes),
   );
 }

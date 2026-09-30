@@ -141,9 +141,9 @@ void main() {
         final db = AppDatabase.forTesting(dbFile);
         addTearDown(db.close);
 
-        expect(db.schemaVersion, 35);
+        expect(db.schemaVersion, 36);
         final version = await db.customSelect('PRAGMA user_version').getSingle();
-        expect(version.read<int>('user_version'), 35);
+        expect(version.read<int>('user_version'), 36);
 
         expect(
           await columnNames(db, 'operational_lots'),
@@ -206,7 +206,7 @@ void main() {
       final version = await second
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.read<int>('user_version'), 35);
+      expect(version.read<int>('user_version'), 36);
     });
 
     test(
@@ -221,7 +221,7 @@ void main() {
         // Sem a guarda, `addColumn` sobre tabela inexistente falharia com
         // "no such table" e abortaria o `onUpgrade`, travando TODO acesso ao
         // banco no bootstrap — exatamente a regressão exposta no CP-1.
-        expect(db.schemaVersion, 35);
+        expect(db.schemaVersion, 36);
 
         final integrity = await db
             .customSelect('PRAGMA integrity_check')

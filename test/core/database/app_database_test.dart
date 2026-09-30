@@ -71,7 +71,7 @@ void main() {
     });
 
     test('schemaVersion matches the current schema', () {
-      expect(database.schemaVersion, 35);
+      expect(database.schemaVersion, 36);
     });
 
     test('foreign key enforcement is enabled by beforeOpen', () async {

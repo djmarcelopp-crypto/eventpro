@@ -53,6 +53,7 @@ part 'daos/invoice_number_sequences_dao.dart';
     Quotes,
     QuoteClientSnapshots,
     QuoteEventSnapshots,
+    QuoteEventDayTimes,
     QuoteCompanySnapshots,
     QuoteLineItems,
     QuoteLinePackageComponents,
@@ -77,6 +78,7 @@ part 'daos/invoice_number_sequences_dao.dart';
     ContractClauseLibrary,
     ContractClauses,
     ContractEventSnapshots,
+    ContractEventDayTimes,
     Invoices,
     InvoiceItems,
     UserFeedbacks,
@@ -143,7 +145,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 35;
+  int get schemaVersion => 36;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -192,6 +194,22 @@ class AppDatabase extends _$AppDatabase {
         ).get();
         if (existing.isEmpty) {
           await migrator.createIndex(index);
+        }
+      }
+
+      // Salvaguarda idempotente genérica para TABELAS: cria SOMENTE se ainda
+      // não existir. Mesmo cenário já tratado por `ensureColumn`/`ensureIndex` —
+      // bancos com `user_version` ATRASADO que já receberam artefatos de versões
+      // superiores. Um `createTable` cego falharia com "table ... already
+      // exists", abortando o `onUpgrade`, fazendo o `beforeOpen` lançar e, com
+      // isso, TODO acesso ao banco falhar.
+      Future<void> ensureTable(TableInfo table) async {
+        final existing = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+          variables: [Variable<String>(table.actualTableName)],
+        ).get();
+        if (existing.isEmpty) {
+          await migrator.createTable(table);
         }
       }
 
@@ -806,6 +824,72 @@ class AppDatabase extends _$AppDatabase {
         ).get();
         if (hasOperationalLots.isNotEmpty) {
           await ensureColumn(operationalLots, operationalLots.eventEndDate);
+        }
+      }
+
+      // HORÁRIOS POR DIA EM EVENTO MULTI-DIA (v36) — estritamente ADITIVO e SEM
+      // backfill:
+      // 1. `quote_event_snapshots.day_times_mode` (nullable) — discriminador
+      //    contínuo x por dia;
+      // 2. `contract_event_snapshots.day_times_mode` (nullable) — o mesmo na
+      //    fotografia congelada;
+      // 3. tabela `quote_event_day_times` — horário próprio por dia;
+      // 4. tabela `contract_event_day_times` — idem, congelada.
+      //
+      // Por que SEM backfill: `day_times_mode` nasce NULL e NULL é *o* valor
+      // correto para todo registro existente — significa "intervalo contínuo",
+      // que é exatamente como todo orçamento e todo contrato já se comportam.
+      // As tabelas filhas nascem vazias, e vazio significa "cada dia usa o par
+      // global", de modo que nenhum evento ganha horário novo por acidente.
+      // A regra de horário é interpretação derivada da ausência de valor, não
+      // um dado que precise ser inventado. Nenhum UPDATE, DELETE ou
+      // reordenação é executado.
+      //
+      // `from <= 35 && to >= 36` cobre quem salta de versões anteriores direto
+      // para a v36.
+      if (from <= 35 && to >= 36) {
+        // Mesma salvaguarda das versões anteriores: `PRAGMA table_info` sobre
+        // tabela inexistente retorna vazio e o `addColumn` seguinte falharia
+        // com "no such table", abortando o `onUpgrade`.
+        final hasQuoteEventSnapshots = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'quote_event_snapshots'",
+        ).get();
+        if (hasQuoteEventSnapshots.isNotEmpty) {
+          await ensureColumn(
+            quoteEventSnapshots,
+            quoteEventSnapshots.dayTimesMode,
+          );
+        }
+
+        final hasContractEventSnapshots = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'contract_event_snapshots'",
+        ).get();
+        if (hasContractEventSnapshots.isNotEmpty) {
+          await ensureColumn(
+            contractEventSnapshots,
+            contractEventSnapshots.dayTimesMode,
+          );
+        }
+
+        // As tabelas filhas referenciam `quotes`/`contracts`: só são criadas
+        // quando a tabela-pai existe, para não deixar uma filha órfã num banco
+        // que (por qualquer motivo) não tenha a raiz.
+        final hasQuotes = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'quotes'",
+        ).get();
+        if (hasQuotes.isNotEmpty) {
+          await ensureTable(quoteEventDayTimes);
+        }
+
+        final hasContracts = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'contracts'",
+        ).get();
+        if (hasContracts.isNotEmpty) {
+          await ensureTable(contractEventDayTimes);
         }
       }
     },

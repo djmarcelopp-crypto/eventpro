@@ -17,13 +17,18 @@ class DriftContractEventSnapshotRepository
       contractId,
     );
     if (row == null) return null;
-    return ContractEventSnapshotMapper.toDomain(row);
+    final dayTimes = await _database.contractEventSnapshotsDao
+        .getDayTimesByContractId(contractId);
+    return ContractEventSnapshotMapper.toDomain(row, dayTimeRows: dayTimes);
   }
 
   @override
   Future<void> insert(ContractEventSnapshot snapshot) async {
     await _database.contractEventSnapshotsDao.insertRow(
       ContractEventSnapshotMapper.toInsertCompanion(snapshot),
+    );
+    await _database.contractEventSnapshotsDao.insertDayTimeRows(
+      ContractEventSnapshotMapper.toDayTimeCompanions(snapshot),
     );
   }
 }

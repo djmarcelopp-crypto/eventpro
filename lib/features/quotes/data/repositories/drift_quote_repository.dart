@@ -22,6 +22,8 @@ class DriftQuoteRepository implements QuoteRepository {
         .getAllStatusHistoryOrdered();
     final revisionChanges = await _database.quotesDao
         .getAllRevisionChangesOrdered();
+    final eventDayTimes = await _database.quotesDao
+        .getAllEventDayTimesOrdered();
 
     final clientByQuoteId = {
       for (final row in clientSnapshots) row.quoteId: row,
@@ -52,6 +54,11 @@ class DriftQuoteRepository implements QuoteRepository {
       revisionChangesByQuoteId.putIfAbsent(row.quoteId, () => []).add(row);
     }
 
+    final eventDayTimesByQuoteId = <String, List<QuoteEventDayTimeRow>>{};
+    for (final row in eventDayTimes) {
+      eventDayTimesByQuoteId.putIfAbsent(row.quoteId, () => []).add(row);
+    }
+
     return quoteRows
         .map(
           (quoteRow) => QuoteMapper.toDomain(
@@ -63,6 +70,7 @@ class DriftQuoteRepository implements QuoteRepository {
             packageComponentsByLineItemId: componentsByLineItemId,
             statusHistory: historyByQuoteId[quoteRow.id] ?? const [],
             revisionChanges: revisionChangesByQuoteId[quoteRow.id] ?? const [],
+            eventDayTimes: eventDayTimesByQuoteId[quoteRow.id] ?? const [],
           ),
         )
         .toList(growable: false);
@@ -92,6 +100,9 @@ class DriftQuoteRepository implements QuoteRepository {
     );
     final revisionChanges = await _database.quotesDao
         .getRevisionChangesByQuoteId(id);
+    final eventDayTimes = await _database.quotesDao.getEventDayTimesByQuoteId(
+      id,
+    );
 
     final componentsByLineItemId =
         <String, List<QuoteLinePackageComponentRow>>{};
@@ -108,6 +119,7 @@ class DriftQuoteRepository implements QuoteRepository {
       packageComponentsByLineItemId: componentsByLineItemId,
       statusHistory: statusHistory,
       revisionChanges: revisionChanges,
+      eventDayTimes: eventDayTimes,
     );
   }
 
@@ -128,6 +140,7 @@ class DriftQuoteRepository implements QuoteRepository {
       ),
       statusHistory: QuoteMapper.toStatusHistoryCompanions(quote),
       revisionChanges: QuoteMapper.toRevisionChangeCompanions(quote),
+      eventDayTimes: QuoteMapper.toEventDayTimeCompanions(quote),
     );
 
     return quote.copyWith(number: number);
@@ -150,6 +163,7 @@ class DriftQuoteRepository implements QuoteRepository {
       ),
       statusHistory: QuoteMapper.toStatusHistoryCompanions(quote),
       revisionChanges: QuoteMapper.toRevisionChangeCompanions(quote),
+      eventDayTimes: QuoteMapper.toEventDayTimeCompanions(quote),
     );
 
     if (!updated) {

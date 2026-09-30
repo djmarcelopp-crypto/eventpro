@@ -46,6 +46,24 @@ void main() {
 
   Finder fieldOf(String key) => find.byKey(Key(key));
 
+  /// Remonta o harness com OUTRA faixa de dias, preservando o State — é o que a
+  /// tela faz quando a data final do evento muda. O `initialDraft` é ignorado
+  /// de propósito na remontagem: o rascunho vivo é o do State, e é justamente
+  /// ele que estes testes querem observar atravessando a troca de faixa.
+  Future<void> repumpWithDays(
+    WidgetTester tester,
+    List<DateTime> days, {
+    String defaultStart = '09:00',
+    String defaultEnd = '18:00',
+  }) {
+    return pumpEditor(
+      tester,
+      days: days,
+      defaultStart: defaultStart,
+      defaultEnd: defaultEnd,
+    );
+  }
+
   String? textOf(WidgetTester tester, String key) {
     return tester
         .widget<TextFormField>(
@@ -323,6 +341,128 @@ void main() {
         '09:00',
       );
       expect(find.text('próprio'), findsOneWidget);
+    });
+  });
+
+  group('mudança de faixa — dias entram e saem', () {
+    // A faixa do evento muda embaixo do editor: o operador estica ou encolhe a
+    // data final enquanto a programação por dia está na tela. O risco aqui é
+    // silencioso — um controller reaproveitado mostrando horário velho, ou um
+    // ajuste apagado por um dia que apenas saiu de vista.
+    testWidgets('encolher a faixa esconde a linha e PRESERVA o ajuste', (
+      tester,
+    ) async {
+      await pumpEditor(
+        tester,
+        days: threeDays,
+        draft: const QuoteEventDayTimesDraft(
+          choice: QuoteEventDayTimesChoice.perDay,
+        ).setStartTime(day9, '07:00'),
+      );
+
+      expect(fieldOf('quote_event_day_row_${_key(day9)}'), findsOneWidget);
+      expect(textOf(tester, 'quote_event_day_start_${_key(day9)}'), '07:00');
+
+      // A data final recuou para o dia 8.
+      await repumpWithDays(tester, [day7, day8]);
+
+      expect(fieldOf('quote_event_day_row_${_key(day9)}'), findsNothing);
+      expect(
+        harnessKey.currentState!.draft.overrideFor(day9)?.startTime,
+        '07:00',
+        reason:
+            'o dia saiu da faixa, mas o ajuste não pode ser destruído — é o '
+            'mesmo motivo pelo qual encolher e reexpandir é reversível',
+      );
+    });
+
+    testWidgets('o dia ajustado volta com o horário PRÓPRIO, não com o padrão', (
+      tester,
+    ) async {
+      await pumpEditor(
+        tester,
+        days: threeDays,
+        draft: const QuoteEventDayTimesDraft(
+          choice: QuoteEventDayTimesChoice.perDay,
+        ).setStartTime(day9, '07:00'),
+        defaultStart: '09:00',
+      );
+
+      // Sai da faixa, o padrão global muda, e o dia volta.
+      await repumpWithDays(tester, [day7, day8], defaultStart: '08:00');
+      await repumpWithDays(tester, threeDays, defaultStart: '08:00');
+
+      expect(
+        textOf(tester, 'quote_event_day_start_${_key(day9)}'),
+        '07:00',
+        reason:
+            'o ajuste do dia vence o padrão novo, mesmo tendo ficado fora da '
+            'tela enquanto o padrão mudou',
+      );
+      expect(find.text('próprio'), findsOneWidget);
+      expect(
+        textOf(tester, 'quote_event_day_start_${_key(day7)}'),
+        '08:00',
+        reason: 'os dias sem ajuste acompanham o padrão vigente',
+      );
+    });
+
+    testWidgets('o dia SEM ajuste volta já com o padrão NOVO (sem texto velho)', (
+      tester,
+    ) async {
+      await pumpEditor(
+        tester,
+        days: threeDays,
+        draft: const QuoteEventDayTimesDraft(
+          choice: QuoteEventDayTimesChoice.perDay,
+        ),
+        defaultStart: '09:00',
+      );
+
+      // O dia 9 existe na tela herdando 09:00, sai da faixa...
+      expect(textOf(tester, 'quote_event_day_start_${_key(day9)}'), '09:00');
+      await repumpWithDays(tester, [day7, day8], defaultStart: '08:00');
+
+      // ...o padrão muda, e ele volta a ser exibido.
+      await repumpWithDays(tester, threeDays, defaultStart: '08:00');
+
+      expect(
+        textOf(tester, 'quote_event_day_start_${_key(day9)}'),
+        '08:00',
+        reason:
+            'os campos são sincronizados com o valor EFETIVO do dia a cada '
+            'reconstrução; um controller reaproveitado não pode fixar o texto '
+            'antigo',
+      );
+      expect(find.text('próprio'), findsNothing);
+      expect(find.text('padrão'), findsNWidgets(3));
+    });
+
+    testWidgets('encolher para um dia só esconde o editor inteiro', (
+      tester,
+    ) async {
+      await pumpEditor(
+        tester,
+        days: threeDays,
+        draft: const QuoteEventDayTimesDraft(
+          choice: QuoteEventDayTimesChoice.perDay,
+        ).setStartTime(day8, '10:00'),
+      );
+
+      await repumpWithDays(tester, [day7]);
+
+      expect(
+        fieldOf('quote_event_day_times_mode'),
+        findsNothing,
+        reason:
+            'com um dia só não há escolha: por dia e contínuo coincidem, e o '
+            'próprio modelo normaliza para o legado ao gravar',
+      );
+      expect(
+        harnessKey.currentState!.draft.overrideFor(day8)?.startTime,
+        '10:00',
+        reason: 'e o ajuste continua guardado, pronto para uma faixa nova',
+      );
     });
   });
 

@@ -14,6 +14,12 @@ abstract class QuoteEventFieldNames {
 
   static const startTime = 'startTime';
   static const endTime = 'endTime';
+
+  /// Horários por dia (v36). Campo temporal como os dois acima: um dia com
+  /// horário próprio muda a agenda tanto quanto mudar o horário global. Fora da
+  /// allowlist de revisão pelo mesmo motivo.
+  static const dayTimes = 'dayTimes';
+
   static const venueName = 'venueName';
   static const addressSummary = 'addressSummary';
   static const guestCount = 'guestCount';
@@ -48,11 +54,18 @@ abstract class QuoteEventRevisionPolicy {
   /// Data e horário não são dado cadastral: mexem em disponibilidade de agenda,
   /// equipe, equipamentos e veículos. Ficam fora desta exceção até que exista
   /// uma regra própria para eles.
+  ///
+  /// [QuoteEventFieldNames.dayTimes] entra na lista porque um dia com horário
+  /// próprio é a MESMA coisa que mudar o horário do evento — só que por dia.
+  /// Sem ele aqui, uma diferença nesse campo cairia na rede de segurança do
+  /// serviço de revisão e seria reportada como bloqueio COMERCIAL, que é uma
+  /// mensagem errada para um dado temporal.
   static const blockedTemporalFields = <String>{
     QuoteEventFieldNames.date,
     QuoteEventFieldNames.endDate,
     QuoteEventFieldNames.startTime,
     QuoteEventFieldNames.endTime,
+    QuoteEventFieldNames.dayTimes,
   };
 
   static bool canRevise(String fieldName) =>
@@ -70,6 +83,7 @@ abstract class QuoteEventRevisionPolicy {
       QuoteEventFieldNames.endDate => 'Data final do evento',
       QuoteEventFieldNames.startTime => 'Horário de início',
       QuoteEventFieldNames.endTime => 'Horário de término',
+      QuoteEventFieldNames.dayTimes => 'Horários por dia',
       QuoteEventFieldNames.venueName => 'Local do evento',
       QuoteEventFieldNames.addressSummary => 'Endereço do evento',
       QuoteEventFieldNames.guestCount => 'Número de convidados',

@@ -29,6 +29,7 @@ import 'utils/quote_form_initializer.dart';
 import 'utils/quote_line_draft_saver.dart';
 import 'utils/quote_date_formatter.dart';
 import 'utils/quote_draft_id_generator.dart';
+import 'utils/quote_event_day_times_draft.dart';
 import 'utils/quote_event_revision_service.dart';
 import 'utils/quote_form_validators.dart';
 import 'utils/quote_money.dart';
@@ -37,6 +38,7 @@ import 'utils/quote_money_display.dart';
 import 'utils/quote_time_formatter.dart';
 import 'widgets/quote_catalog_item_selector.dart';
 import 'widgets/quote_client_selector.dart';
+import 'widgets/quote_event_day_times_editor.dart';
 import 'widgets/quote_event_section.dart';
 import 'widgets/quote_financial_summary.dart';
 import 'widgets/quote_line_editor.dart';
@@ -91,6 +93,10 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
 
   /// Data final do evento (v34). `null` = evento de um único dia.
   DateTime? _eventEndDate;
+
+  /// Forma temporal do evento ao longo dos dias (v36). Contínuo por padrão —
+  /// o estado de todo orçamento anterior à v36.
+  QuoteEventDayTimesDraft _dayTimesDraft = QuoteEventDayTimesDraft.continuous;
 
   TimeOfDayValue? _startTime;
   TimeOfDayValue? _endTime;
@@ -258,8 +264,9 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
     _validUntil = values.validUntil;
     _eventDate = values.eventDate;
     _eventEndDate = values.eventEndDate;
-    _startTime = _parseTime(values.eventStartTimeText);
-    _endTime = _parseTime(values.eventEndTimeText);
+    _dayTimesDraft = values.eventDayTimesDraft;
+    _startTime = QuoteTimeFormatter.parse(values.eventStartTimeText);
+    _endTime = QuoteTimeFormatter.parse(values.eventEndTimeText);
 
     _eventNameController.text = values.eventName;
     _eventTypeController.text = values.eventType;
@@ -312,26 +319,6 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
       _validUntilError = null;
       _saveError = null;
     });
-  }
-
-  TimeOfDayValue? _parseTime(String text) {
-    final trimmed = text.trim();
-    if (trimmed.isEmpty) {
-      return null;
-    }
-
-    final parts = trimmed.split(':');
-    if (parts.length != 2) {
-      return null;
-    }
-
-    final hour = int.tryParse(parts[0]);
-    final minute = int.tryParse(parts[1]);
-    if (hour == null || minute == null) {
-      return null;
-    }
-
-    return TimeOfDayValue(hour: hour, minute: minute);
   }
 
   CatalogItem? _findCatalogItem(String id) {
@@ -953,11 +940,29 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
     }
   }
 
+  /// Dias civis abrangidos pelo evento, na ordem.
+  ///
+  /// Sai de um snapshot descartável — sem modo e sem linhas — para reaproveitar
+  /// a MESMA enumeração do modelo (`coveredCivilDates`) em vez de repetir aqui a
+  /// aritmética de datas. É também o que evita a circularidade: o snapshot que
+  /// interessa à tela ainda não existe quando os dias precisam ser conhecidos.
+  List<DateTime> get _coveredEventDays => QuoteEventSnapshot(
+    date: _eventDate,
+    endDate: _normalizedEventEndDate(),
+  ).coveredCivilDates();
+
   QuoteEventSnapshot _buildEventSnapshot() {
     final guestCountText = _guestCountController.text.trim();
     final guestCount = guestCountText.isEmpty
         ? null
         : int.tryParse(guestCountText);
+
+    // A forma temporal é normalizada aqui: evento de um dia grava contínuo e
+    // nenhuma linha, e o modo por dia só sai quando há mais de um dia — o que
+    // mantém todo registro anterior à v36 exatamente como estava.
+    final dayTimesValues = _dayTimesDraft.toSnapshotValues(
+      coveredDays: _coveredEventDays,
+    );
 
     return QuoteEventSnapshot(
       name: _optionalText(_eventNameController.text),
@@ -969,6 +974,8 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
       endDate: _normalizedEventEndDate(),
       startTime: QuoteTimeFormatter.formatOptional(_startTime),
       endTime: QuoteTimeFormatter.formatOptional(_endTime),
+      dayTimesMode: dayTimesValues.mode,
+      dayTimes: dayTimesValues.dayTimes,
       venueName: _optionalText(_eventVenueController.text),
       addressSummary: _optionalText(_eventAddressController.text),
       guestCount: guestCount,
@@ -1006,6 +1013,13 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
       clearStartTime: frozen.startTime == null,
       endTime: frozen.endTime,
       clearEndTime: frozen.endTime == null,
+      // Horários por dia também são temporais: a tela não os oferece em revisão,
+      // e o snapshot é congelado de novo aqui para que nem um erro de UI consiga
+      // alterar agenda, equipe ou equipamentos por essa via.
+      dayTimesMode: frozen.dayTimesMode,
+      clearDayTimesMode: frozen.dayTimesMode == null,
+      dayTimes: frozen.dayTimes,
+      clearDayTimes: frozen.dayTimes.isEmpty,
     );
   }
 
@@ -1194,6 +1208,19 @@ class _NewQuoteScreenState extends ConsumerState<NewQuoteScreen> {
                             });
                             _markDirty();
                           },
+                          dayTimesSection: QuoteEventDayTimesEditor(
+                            days: _coveredEventDays,
+                            draft: _dayTimesDraft,
+                            defaultStartText: _eventStartTimeController.text,
+                            defaultEndText: _eventEndTimeController.text,
+                            enabled: !_isRevisionMode,
+                            onDraftChanged: (draft) {
+                              setState(() {
+                                _dayTimesDraft = draft;
+                              });
+                              _markDirty();
+                            },
+                          ),
                           revisionMode: _isRevisionMode,
                         ),
                         const SizedBox(height: _fieldSpacing),

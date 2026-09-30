@@ -31,6 +31,7 @@ class QuoteEventSection extends StatelessWidget {
     required this.onPickEndTime,
     required this.onClearEndTime,
     required this.onGuestCountChanged,
+    this.dayTimesSection,
     this.revisionMode = false,
   });
 
@@ -67,6 +68,12 @@ class QuoteEventSection extends StatelessWidget {
   final VoidCallback onPickEndTime;
   final VoidCallback onClearEndTime;
   final ValueChanged<String> onGuestCountChanged;
+
+  /// Editor da forma temporal dos dias (v36). `null` em evento de um dia — e
+  /// nesse caso nada é renderizado, porque o contínuo e o por-dia produzem o
+  /// mesmo intervalo. Recebido como widget pronto para que esta seção continue
+  /// sendo só layout, sem carregar o estado da edição por dia.
+  final Widget? dayTimesSection;
 
   /// Modo revisão de orçamento aprovado: campos cadastrais do evento continuam
   /// editáveis, mas data e horário ficam travados (regra do CP-D1 — alterar
@@ -196,6 +203,10 @@ class QuoteEventSection extends StatelessWidget {
               ),
             ],
           ),
+          if (dayTimesSection != null) ...[
+            const SizedBox(height: 16),
+            dayTimesSection!,
+          ],
           const SizedBox(height: 16),
           AppTextField(
             key: const Key('quote_event_venue_field'),

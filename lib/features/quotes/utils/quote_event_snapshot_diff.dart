@@ -1,3 +1,4 @@
+import '../models/quote_event_day_time.dart';
 import '../models/quote_event_snapshot.dart';
 import 'quote_event_revision_policy.dart';
 
@@ -58,6 +59,10 @@ abstract class QuoteEventSnapshotDiff {
         _text(current.endTime),
         _text(proposed.endTime),
       ),
+      QuoteEventFieldNames.dayTimes: (
+        _dayTimes(current.dayTimes),
+        _dayTimes(proposed.dayTimes),
+      ),
       QuoteEventFieldNames.venueName: (
         _text(current.venueName),
         _text(proposed.venueName),
@@ -103,5 +108,27 @@ abstract class QuoteEventSnapshotDiff {
     final month = value.month.toString().padLeft(2, '0');
     final day = value.day.toString().padLeft(2, '0');
     return '${value.year}-$month-$day';
+  }
+
+  /// Serializa os horários por dia numa linha estável: `dia início-fim`,
+  /// separados por `;`, ordenados por dia.
+  ///
+  /// A ordenação é o que torna a comparação insensível à ordem de gravação — o
+  /// mesmo conjunto de dias nunca gera diff por ter sido lido em ordem
+  /// diferente. `--:--` representa um campo herdado, e lista vazia vira `null`
+  /// para que "sem linhas" e "continuo" comparem iguais.
+  static String? _dayTimes(List<QuoteEventDayTime> dayTimes) {
+    if (dayTimes.isEmpty) return null;
+
+    final entries = [...dayTimes]
+      ..sort((a, b) => _date(a.date)!.compareTo(_date(b.date)!));
+
+    return entries
+        .map(
+          (dayTime) =>
+              '${_date(dayTime.date)} ${dayTime.startTime ?? '--:--'}'
+              '-${dayTime.endTime ?? '--:--'}',
+        )
+        .join(';');
   }
 }

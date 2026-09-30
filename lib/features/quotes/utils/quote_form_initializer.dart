@@ -2,6 +2,7 @@ import '../../catalog/models/catalog_item.dart';
 import '../models/quote.dart';
 import '../models/quote_line_draft.dart';
 import '../models/quote_line_item.dart';
+import 'quote_event_day_times_draft.dart';
 import 'quote_money_display.dart';
 import 'quote_quantity_parser.dart';
 
@@ -25,6 +26,7 @@ class QuoteFormInitializerValues {
     this.validUntil,
     this.eventDate,
     this.eventEndDate,
+    this.eventDayTimesDraft = QuoteEventDayTimesDraft.continuous,
   });
 
   final String? selectedClientId;
@@ -38,6 +40,10 @@ class QuoteFormInitializerValues {
 
   /// Data final do evento (v34). `null` = evento de um único dia.
   final DateTime? eventEndDate;
+
+  /// Estado de edição dos horários por dia (v36). Contínuo — sem modo e sem
+  /// linhas — para todo orçamento anterior à v36 e para o evento de um dia.
+  final QuoteEventDayTimesDraft eventDayTimesDraft;
 
   final String eventStartTimeText;
   final String eventEndTimeText;
@@ -73,6 +79,7 @@ abstract class QuoteFormInitializer {
       eventType: event.type ?? '',
       eventDate: event.date,
       eventEndDate: event.endDate,
+      eventDayTimesDraft: QuoteEventDayTimesDraft.fromSnapshot(event),
       eventStartTimeText: event.startTime ?? '',
       eventEndTimeText: event.endTime ?? '',
       eventVenueName: event.venueName ?? '',

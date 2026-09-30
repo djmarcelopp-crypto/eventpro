@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:eventpro/features/quotes/models/event_day_times_mode.dart';
 import 'package:eventpro/features/quotes/models/quote.dart';
+import 'package:eventpro/features/quotes/models/quote_event_day_time.dart';
 import 'package:eventpro/features/quotes/models/quote_event_snapshot.dart';
 import 'package:eventpro/features/quotes/models/quote_revision_change.dart';
 import 'package:eventpro/features/quotes/models/quote_status.dart';
@@ -274,6 +276,44 @@ void main() {
       expect(result.status, QuoteEventRevisionStatus.blocked);
       expect(result.blockers.single.fieldName, 'endDate');
       expect(result.blockers.single.reason, QuoteEventRevisionBlockerReason.temporal);
+    });
+
+    test('adicionar horário próprio a um dia é recusado como TEMPORAL', () {
+      // CP-3.3: um dia com horário próprio muda a agenda tanto quanto mudar o
+      // horário global. O que este teste protege é o MOTIVO: sem classificar o
+      // campo, a rede de segurança o recusaria como comercial e a tela diria
+      // "dados comerciais bloqueados" — mensagem errada para dado de agenda.
+      final current = approvedQuote(
+        event: QuoteEventSnapshot(
+          date: DateTime(2026, 11, 7),
+          endDate: DateTime(2026, 11, 8),
+        ),
+      );
+
+      final result = service.revise(
+        current: current,
+        proposed: current.copyWith(
+          eventSnapshot: current.eventSnapshot.copyWith(
+            dayTimesMode: EventDayTimesMode.perDay,
+            dayTimes: [
+              QuoteEventDayTime(
+                date: DateTime(2026, 11, 8),
+                startTime: '10:00',
+                endTime: '16:00',
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(result.status, QuoteEventRevisionStatus.blocked);
+      expect(result.quote, isNull);
+      expect(result.changes, isEmpty);
+      expect(result.blockers.single.fieldName, 'dayTimes');
+      expect(
+        result.blockers.single.reason,
+        QuoteEventRevisionBlockerReason.temporal,
+      );
     });
 
     test('alterar horário de início e término é recusado', () {
@@ -605,6 +645,18 @@ void main() {
         expect(QuoteEventRevisionPolicy.isBlockedTemporal('startTime'), isTrue);
       expect(QuoteEventRevisionPolicy.isBlockedTemporal('endTime'), isTrue);
       expect(QuoteEventRevisionPolicy.isBlockedTemporal('guestCount'), isFalse);
+    });
+
+    test('horários por dia são TEMPORAIS, não comerciais', () {
+      // Um dia com horário próprio muda a agenda tanto quanto mudar o horário
+      // global. Classificá-lo como comercial (que é o que a rede de segurança
+      // faria com um campo não classificado) mostraria a mensagem errada.
+      expect(QuoteEventRevisionPolicy.canRevise('dayTimes'), isFalse);
+      expect(QuoteEventRevisionPolicy.isBlockedTemporal('dayTimes'), isTrue);
+      expect(
+        QuoteEventRevisionPolicy.labelFor('dayTimes'),
+        'Horários por dia',
+      );
     });
   });
 }

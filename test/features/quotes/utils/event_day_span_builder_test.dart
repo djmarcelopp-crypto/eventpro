@@ -438,4 +438,136 @@ void main() {
       expect(EventDaySpanBuilder.parseTime('12h30'), isNull);
     });
   });
+
+  // CP-3.5 — a porta por primitivos existe para o CONTRATO, cujo snapshot
+  // espelha os mesmos campos em outro modelo. Ela só é segura se desembocar
+  // exatamente no mesmo miolo: se as duas entradas divergirem, o orçamento e o
+  // contrato passam a contar histórias diferentes sobre o mesmo evento.
+  group('buildFrom — equivalência com build', () {
+    List<EventDaySpan> viaFrom(QuoteEventSnapshot event) {
+      return EventDaySpanBuilder.buildFrom(
+        date: event.date,
+        endDate: event.endDate,
+        startTime: event.startTime,
+        endTime: event.endTime,
+        perDay: event.dayTimesMode == EventDayTimesMode.perDay,
+        dayTimes: [
+          for (final dayTime in event.dayTimes)
+            (
+              date: dayTime.date,
+              startTime: dayTime.startTime,
+              endTime: dayTime.endTime,
+            ),
+        ],
+      );
+    }
+
+    void expectSameAsBuild(QuoteEventSnapshot event) {
+      expect(viaFrom(event), EventDaySpanBuilder.build(event));
+    }
+
+    test('contínuo de um dia', () {
+      expectSameAsBuild(
+        QuoteEventSnapshot(
+          date: DateTime(2026, 11, 7),
+          startTime: '19:00',
+          endTime: '23:00',
+        ),
+      );
+    });
+
+    test('contínuo multi-dia que vira a noite — a regressão do CP-3', () {
+      expectSameAsBuild(
+        QuoteEventSnapshot(
+          date: DateTime(2026, 11, 7),
+          endDate: DateTime(2026, 11, 8),
+          startTime: '18:00',
+          endTime: '02:00',
+        ),
+      );
+    });
+
+    test('por dia sem nenhum ajuste', () {
+      expectSameAsBuild(
+        QuoteEventSnapshot(
+          date: DateTime(2026, 11, 7),
+          endDate: DateTime(2026, 11, 9),
+          startTime: '09:00',
+          endTime: '18:00',
+          dayTimesMode: EventDayTimesMode.perDay,
+        ),
+      );
+    });
+
+    test('por dia com ajustes, herança parcial e virada da meia-noite', () {
+      expectSameAsBuild(
+        QuoteEventSnapshot(
+          date: DateTime(2026, 11, 7),
+          endDate: DateTime(2026, 11, 9),
+          startTime: '22:00',
+          endTime: '02:00',
+          dayTimesMode: EventDayTimesMode.perDay,
+          dayTimes: [
+            QuoteEventDayTime(date: DateTime(2026, 11, 8), startTime: '10:00'),
+            QuoteEventDayTime(
+              date: DateTime(2026, 11, 9),
+              endTime: '23:00',
+            ),
+          ],
+        ),
+      );
+    });
+
+    test('linha fora da faixa é ignorada pelas duas entradas', () {
+      expectSameAsBuild(
+        QuoteEventSnapshot(
+          date: DateTime(2026, 11, 7),
+          endDate: DateTime(2026, 11, 8),
+          startTime: '09:00',
+          endTime: '18:00',
+          dayTimesMode: EventDayTimesMode.perDay,
+          dayTimes: [
+            QuoteEventDayTime(
+              date: DateTime(2026, 12, 25),
+              startTime: '10:00',
+            ),
+          ],
+        ),
+      );
+    });
+
+    test('sem data as duas devolvem vazio', () {
+      expectSameAsBuild(
+        QuoteEventSnapshot(
+          startTime: '09:00',
+          dayTimesMode: EventDayTimesMode.perDay,
+        ),
+      );
+    });
+
+    test('faixa invertida não enumera nem estoura', () {
+      expectSameAsBuild(
+        QuoteEventSnapshot(
+          date: DateTime(2026, 11, 9),
+          endDate: DateTime(2026, 11, 7),
+          startTime: '09:00',
+          endTime: '18:00',
+          dayTimesMode: EventDayTimesMode.perDay,
+        ),
+      );
+    });
+
+    test('coveredCivilDates por primitivos cobre a mesma faixa', () {
+      final days = EventDaySpanBuilder.coveredCivilDates(
+        date: DateTime(2026, 11, 7, 15),
+        endDate: DateTime(2026, 11, 9, 3),
+      );
+
+      expect(days, [
+        DateTime(2026, 11, 7),
+        DateTime(2026, 11, 8),
+        DateTime(2026, 11, 9),
+      ]);
+    });
+  });
 }

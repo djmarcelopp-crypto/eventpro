@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:eventpro/features/contracts/models/contract.dart';
 import 'package:eventpro/features/contracts/models/contract_clause.dart';
+import 'package:eventpro/features/contracts/models/contract_event_day_time.dart';
 import 'package:eventpro/features/contracts/models/contract_event_snapshot.dart';
 import 'package:eventpro/features/contracts/models/contract_status.dart';
 import 'package:eventpro/features/contracts/pdf/services/contract_pdf_generator_service.dart';
@@ -9,6 +10,7 @@ import 'package:eventpro/features/contracts/pdf/theme/contract_pdf_font_loader.d
 import 'package:eventpro/features/contracts/pdf/theme/contract_pdf_fonts.dart';
 import 'package:eventpro/features/contracts/pdf/utils/contract_pdf_placeholder_resolver.dart';
 import 'package:eventpro/features/contracts/pdf/models/contract_pdf_ready_data.dart';
+import 'package:eventpro/features/quotes/models/event_day_times_mode.dart';
 import 'package:eventpro/features/quotes/models/quote.dart';
 import 'package:eventpro/features/quotes/models/quote_client_snapshot.dart';
 import 'package:eventpro/features/quotes/models/quote_client_type.dart';
@@ -139,6 +141,10 @@ ContractEventSnapshot _buildSnapshot({
   String venueName = 'Espaço Garden',
   DateTime? eventDate,
   DateTime? eventEndDate,
+  String startTime = '18:00',
+  String endTime = '23:00',
+  EventDayTimesMode? dayTimesMode,
+  List<ContractEventDayTime> dayTimes = const [],
 }) {
   return ContractEventSnapshot(
     contractId: _contractId,
@@ -146,12 +152,14 @@ ContractEventSnapshot _buildSnapshot({
     type: 'Corporativo',
     date: eventDate ?? DateTime(2026, 9, 20),
     endDate: eventEndDate,
-    startTime: '18:00',
-    endTime: '23:00',
+    startTime: startTime,
+    endTime: endTime,
     venueName: venueName,
     addressSummary: 'Av. Central, 500 • Campo Grande - MS',
     guestCount: guestCount,
     honoreeName: honoreeName,
+    dayTimesMode: dayTimesMode,
+    dayTimes: dayTimes,
     frozenAt: DateTime(2026, 7, 14),
   );
 }
@@ -614,6 +622,129 @@ void main() {
         reason: 'o cabeçalho deve se repetir quando a tabela atravessa páginas',
       );
       expect(text, contains(_compact('ANIVERSARIANTE Maria')));
+    });
+  });
+
+  // CP-3.5 — o contrato é o documento ASSINADO. No modo por dia ele enumera
+  // TODOS os dias abrangidos, cada um com o horário efetivo: quem assina não
+  // deve precisar inferir herança campo a campo para saber a que horas o
+  // evento começa no terceiro dia.
+  group('CP-3.5 — horários por dia no PDF do contrato', () {
+    Future<String> generateText(ContractEventSnapshot snapshot) async {
+      final generator = _buildGenerator(
+        quote: _buildQuote(),
+        eventSnapshotRepository: FakeContractEventSnapshotRepository(
+          initialSnapshots: [snapshot],
+        ),
+        clauses: _buildClauses(
+          content: 'Evento em {{data_evento}} no {{local_evento}}.',
+        ),
+      );
+
+      final result = await generator.generate(_buildContract());
+      expect(result.isSuccess, isTrue);
+      return _compact(extractPdfText(result.bytes!));
+    }
+
+    test('enumera TODOS os dias abrangidos, cada um com o seu horário', () async {
+      final text = await generateText(
+        _buildSnapshot(
+          eventDate: DateTime(2026, 11, 7),
+          eventEndDate: DateTime(2026, 11, 9),
+          startTime: '09:00',
+          endTime: '18:00',
+          dayTimesMode: EventDayTimesMode.perDay,
+          dayTimes: [
+            ContractEventDayTime(
+              date: DateTime(2026, 11, 8),
+              startTime: '10:00',
+              endTime: '16:00',
+            ),
+          ],
+        ),
+      );
+
+      // Três dias abrangidos, três linhas — inclusive o dia do MEIO, que é o
+      // que o par global sozinho não descreve.
+      expect(text, contains(_compact('07/11 · 09:00 – 18:00')));
+      expect(text, contains(_compact('08/11 · 10:00 – 16:00')));
+      expect(text, contains(_compact('09/11 · 09:00 – 18:00')));
+    });
+
+    test('o dia sem ajuste herda o global CAMPO A CAMPO', () async {
+      final text = await generateText(
+        _buildSnapshot(
+          eventDate: DateTime(2026, 11, 7),
+          eventEndDate: DateTime(2026, 11, 8),
+          startTime: '09:00',
+          endTime: '18:00',
+          dayTimesMode: EventDayTimesMode.perDay,
+          dayTimes: [
+            ContractEventDayTime(
+              date: DateTime(2026, 11, 8),
+              startTime: '10:00',
+            ),
+          ],
+        ),
+      );
+
+      expect(text, contains(_compact('08/11 · 10:00 – 18:00')));
+      expect(text, contains(_compact('07/11 · 09:00 – 18:00')));
+    });
+
+    test('o rótulo HORÁRIO aparece UMA vez, não em cada linha', () async {
+      final text = await generateText(
+        _buildSnapshot(
+          eventDate: DateTime(2026, 11, 7),
+          eventEndDate: DateTime(2026, 11, 9),
+          startTime: '09:00',
+          endTime: '18:00',
+          dayTimesMode: EventDayTimesMode.perDay,
+        ),
+      );
+
+      expect(
+        _countOf(text, 'HORÁRIO'),
+        1,
+        reason:
+            'as linhas seguintes são continuação da mesma informação; repetir '
+            'o rótulo poluiria a tabela',
+      );
+    });
+
+    test('a virada da meia-noite continua sendo UMA noite por dia', () async {
+      final text = await generateText(
+        _buildSnapshot(
+          eventDate: DateTime(2026, 11, 7),
+          eventEndDate: DateTime(2026, 11, 8),
+          startTime: '22:00',
+          endTime: '02:00',
+          dayTimesMode: EventDayTimesMode.perDay,
+        ),
+      );
+
+      // Cada dia tem a SUA noite: 22:00 → 02:00 do dia seguinte, e não um
+      // intervalo que varre os dois dias.
+      expect(text, contains(_compact('07/11 · 22:00 – 02:00')));
+      expect(text, contains(_compact('08/11 · 22:00 – 02:00')));
+    });
+
+    test('o contínuo permanece com a linha única de sempre', () async {
+      final text = await generateText(
+        _buildSnapshot(
+          eventDate: DateTime(2026, 11, 7),
+          eventEndDate: DateTime(2026, 11, 9),
+          startTime: '18:00',
+          endTime: '23:00',
+        ),
+      );
+
+      expect(text, contains(_compact('18:00 às 23:00')));
+      expect(
+        text,
+        isNot(contains(_compact('07/11 · 18:00'))),
+        reason: 'sem modo por dia, nenhum dia é enumerado — legado intacto',
+      );
     });
   });
 }

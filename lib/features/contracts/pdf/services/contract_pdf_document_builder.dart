@@ -5,6 +5,9 @@ import 'package:barcode/barcode.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../../quotes/models/event_day_times_mode.dart';
+import '../../../quotes/utils/event_day_span_builder.dart';
+import '../../../quotes/utils/quote_date_formatter.dart';
 import '../models/contract_pdf_ready_data.dart';
 import '../theme/contract_pdf_fonts.dart';
 import '../theme/contract_pdf_theme.dart';
@@ -347,6 +350,58 @@ class ContractPdfDocumentBuilder {
     );
   }
 
+  /// Linhas de horário do evento, uma por dia.
+  ///
+  /// No caminho contínuo é a linha única de sempre — nenhum contrato anterior
+  /// muda. No modo por dia, TODOS os dias abrangidos são enumerados, cada um
+  /// com o horário EFETIVO daquele dia: o ajuste próprio quando existe e, no
+  /// que faltar, o par global. O contrato vai ser assinado, então o leitor não
+  /// deve precisar inferir herança campo a campo.
+  ///
+  /// O fatiamento vem do [EventDaySpanBuilder] — o mesmo ponto único que a
+  /// Agenda e os cálculos de disponibilidade usam. Reimplementar a herança aqui
+  /// faria o contrato e a agenda contarem histórias diferentes sobre o mesmo
+  /// evento, que é justamente o que o CP-3 unificou.
+  List<String> _eventTimeRows(ContractPdfEventData event) {
+    if (event.dayTimesMode != EventDayTimesMode.perDay) {
+      final legacy = [
+        if (event.startTime != null && event.startTime!.isNotEmpty)
+          event.startTime,
+        if (event.endTime != null && event.endTime!.isNotEmpty)
+          'às ${event.endTime}',
+      ].join(' ');
+      return legacy.isEmpty ? const [] : [legacy];
+    }
+
+    final spans = EventDaySpanBuilder.buildFrom(
+      date: event.date,
+      endDate: event.endDate,
+      startTime: event.startTime,
+      endTime: event.endTime,
+      perDay: true,
+      dayTimes: [
+        for (final dayTime in event.dayTimes)
+          (
+            date: dayTime.date,
+            startTime: dayTime.startTime,
+            endTime: dayTime.endTime,
+          ),
+      ],
+    );
+
+    return [
+      for (final span in spans)
+        '${QuoteDateFormatter.formatShort(span.start)} · '
+            '${_hhmm(span.start)} – ${_hhmm(span.end)}',
+    ];
+  }
+
+  static String _hhmm(DateTime dateTime) {
+    final hour = dateTime.hour.toString().padLeft(2, '0');
+    final minute = dateTime.minute.toString().padLeft(2, '0');
+    return '$hour:$minute';
+  }
+
   pw.Widget _eventRow(String label, String value) {
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 3),
@@ -498,12 +553,7 @@ class ContractPdfDocumentBuilder {
   List<pw.Widget> _firstPageBlocks() {
     final event = data.event;
     final eventDate = ContractPdfFormatter.dateRange(event.date, event.endDate);
-    final eventTime = [
-      if (event.startTime != null && event.startTime!.isNotEmpty)
-        event.startTime,
-      if (event.endTime != null && event.endTime!.isNotEmpty)
-        'às ${event.endTime}',
-    ].join(' ');
+    final eventTimeRows = _eventTimeRows(event);
     final eventLocal = [
       if (event.venueName != null && event.venueName!.isNotEmpty)
         event.venueName,
@@ -586,7 +636,13 @@ class ContractPdfDocumentBuilder {
             if (event.type != null && event.type!.isNotEmpty)
               _eventRow('TIPO', event.type!),
             if (event.date != null) _eventRow('DATA', eventDate),
-            if (eventTime.isNotEmpty) _eventRow('HORÁRIO', eventTime),
+            // Um dia por linha. No modo por dia o contrato enumera TODOS os
+            // dias abrangidos — é o documento que vai ser assinado, e deixar o
+            // leitor inferir a herança campo a campo seria pedir demais. O
+            // rótulo aparece só na primeira linha: as seguintes são a
+            // continuação da mesma informação, não uma nova.
+            for (var i = 0; i < eventTimeRows.length; i++)
+              _eventRow(i == 0 ? 'HORÁRIO' : '', eventTimeRows[i]),
             if (eventLocal.isNotEmpty) _eventRow('LOCAL', eventLocal),
             if (event.guestCount != null)
               _eventRow('CONVIDADOS', '${event.guestCount}'),

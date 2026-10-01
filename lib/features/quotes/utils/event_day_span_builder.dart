@@ -1,3 +1,4 @@
+import '../../../core/utils/civil_day_range.dart';
 import '../models/event_day_times_mode.dart';
 import '../models/quote_event_snapshot.dart';
 
@@ -23,6 +24,20 @@ class EventDaySpan {
   @override
   String toString() => 'EventDaySpan($start -> $end)';
 }
+
+/// Ajuste de horário de UM dia, reduzido ao que a regra de fatiamento precisa.
+///
+/// Existe para que a MESMA regra atenda o orçamento e o contrato sem que os
+/// dois modelos precisem compartilhar tipo: o contrato congela os mesmos campos
+/// ([QuoteEventSnapshot] → [ContractEventSnapshot]), e a leitura que os
+/// interpreta tem de continuar sendo uma só. Sem isso, o PDF do contrato
+/// reimplementaria a herança campo a campo — exatamente a duplicação que a
+/// auditoria do CP-3 mandou eliminar.
+typedef EventDayTimeOverride = ({
+  DateTime date,
+  String? startTime,
+  String? endTime,
+});
 
 /// Traduz um [QuoteEventSnapshot] em **intervalos concretos** de ocupação.
 ///
@@ -54,31 +69,98 @@ abstract class EventDaySpanBuilder {
   static const fallbackEndHour = 23;
   static const fallbackEndMinute = 59;
 
+  /// Teto de dias que a enumeração abrange.
+  ///
+  /// Existe para que um `endDate` corrompido — um ano digitado errado, um dado
+  /// importado torto — não transforme a enumeração num laço praticamente
+  /// infinito. É o mesmo tipo de defesa que o construtor do calendário já faz
+  /// ao indexar as ocupações.
+  static const maxCoveredCivilDates = CivilDayRange.maxDays;
+
   /// Intervalos do evento, em ordem cronológica. Lista **vazia** quando o
   /// snapshot não tem data — um evento sem data não ocupa nada.
   static List<EventDaySpan> build(QuoteEventSnapshot snapshot) {
-    if (snapshot.dayTimesMode == EventDayTimesMode.perDay) {
-      return _buildPerDay(snapshot);
+    return buildFrom(
+      date: snapshot.date,
+      endDate: snapshot.endDate,
+      startTime: snapshot.startTime,
+      endTime: snapshot.endTime,
+      perDay: snapshot.dayTimesMode == EventDayTimesMode.perDay,
+      dayTimes: [
+        for (final dayTime in snapshot.dayTimes)
+          (
+            date: dayTime.date,
+            startTime: dayTime.startTime,
+            endTime: dayTime.endTime,
+          ),
+      ],
+    );
+  }
+
+  /// Mesma regra de [build], a partir dos campos crus.
+  ///
+  /// É a porta de entrada de quem tem os dados congelados em outro modelo — o
+  /// contrato, por exemplo, cujo snapshot espelha estes mesmos campos. O
+  /// resultado tem de ser idêntico ao de [build] para dados iguais: as duas
+  /// entradas desembocam no mesmo miolo.
+  static List<EventDaySpan> buildFrom({
+    required DateTime? date,
+    required DateTime? endDate,
+    required String? startTime,
+    required String? endTime,
+    required bool perDay,
+    List<EventDayTimeOverride> dayTimes = const [],
+  }) {
+    if (perDay) {
+      return _buildPerDay(
+        date: date,
+        endDate: endDate,
+        startTime: startTime,
+        endTime: endTime,
+        dayTimes: dayTimes,
+      );
     }
-    return _buildContinuous(snapshot);
+    return _buildContinuous(
+      date: date,
+      endDate: endDate,
+      startTime: startTime,
+      endTime: endTime,
+    );
+  }
+
+  /// Dias civis abrangidos pelo evento, de `date` à data civil final, inclusive.
+  ///
+  /// Lista vazia quando não há data. Delega a aritmética a [CivilDayRange] — a
+  /// mesma que o modelo do orçamento usa —, para que orçamento, contrato e
+  /// agenda não possam divergir sobre quais dias o evento abrange.
+  static List<DateTime> coveredCivilDates({
+    required DateTime? date,
+    required DateTime? endDate,
+    int maxDays = maxCoveredCivilDates,
+  }) {
+    return CivilDayRange.between(start: date, end: endDate, maxDays: maxDays);
   }
 
   /// Caminho do legado: um único intervalo, exatamente como antes da v36.
-  static List<EventDaySpan> _buildContinuous(QuoteEventSnapshot snapshot) {
-    final date = snapshot.date;
+  static List<EventDaySpan> _buildContinuous({
+    required DateTime? date,
+    required DateTime? endDate,
+    required String? startTime,
+    required String? endTime,
+  }) {
     if (date == null) {
       return const [];
     }
 
     final start = _applyTime(
       date,
-      snapshot.startTime,
+      startTime,
       fallbackHour: fallbackStartHour,
       fallbackMinute: fallbackStartMinute,
     );
     final end = _applyTime(
-      snapshot.endCivilDate ?? date,
-      snapshot.endTime,
+      CivilDayRange.endCivilDate(start: date, end: endDate) ?? date,
+      endTime,
       fallbackHour: fallbackEndHour,
       fallbackMinute: fallbackEndMinute,
     );
@@ -88,21 +170,27 @@ abstract class EventDaySpanBuilder {
     ]);
   }
 
-  static List<EventDaySpan> _buildPerDay(QuoteEventSnapshot snapshot) {
+  static List<EventDaySpan> _buildPerDay({
+    required DateTime? date,
+    required DateTime? endDate,
+    required String? startTime,
+    required String? endTime,
+    required List<EventDayTimeOverride> dayTimes,
+  }) {
     final spans = <EventDaySpan>[];
-    for (final day in snapshot.coveredCivilDates()) {
-      final dayTime = snapshot.dayTimeFor(day);
+    for (final day in coveredCivilDates(date: date, endDate: endDate)) {
+      final dayTime = _dayTimeFor(dayTimes, day);
       final start = _applyTime(
         day,
         // Herança POR CAMPO: um dia pode trocar só o início e manter o término
         // global, ou vice-versa.
-        dayTime?.startTime ?? snapshot.startTime,
+        dayTime?.startTime ?? startTime,
         fallbackHour: fallbackStartHour,
         fallbackMinute: fallbackStartMinute,
       );
       final end = _applyTime(
         day,
-        dayTime?.endTime ?? snapshot.endTime,
+        dayTime?.endTime ?? endTime,
         fallbackHour: fallbackEndHour,
         fallbackMinute: fallbackEndMinute,
       );
@@ -111,6 +199,25 @@ abstract class EventDaySpanBuilder {
       );
     }
     return List.unmodifiable(spans);
+  }
+
+  /// Horário próprio de [day], ou `null` quando o dia não tem linha.
+  ///
+  /// A comparação é CIVIL (ano/mês/dia), não por igualdade de `DateTime`: a
+  /// data vinda do banco e a data derivada da faixa podem carregar horas ou
+  /// `isUtc` diferentes e ainda assim serem o mesmo dia.
+  static EventDayTimeOverride? _dayTimeFor(
+    List<EventDayTimeOverride> dayTimes,
+    DateTime day,
+  ) {
+    for (final dayTime in dayTimes) {
+      if (dayTime.date.year == day.year &&
+          dayTime.date.month == day.month &&
+          dayTime.date.day == day.day) {
+        return dayTime;
+      }
+    }
+    return null;
   }
 
   /// Término que não é posterior ao início pertence ao dia seguinte.

@@ -1,3 +1,4 @@
+import '../../../core/utils/civil_day_range.dart';
 import 'event_day_times_mode.dart';
 import 'quote_event_day_time.dart';
 
@@ -63,31 +64,15 @@ class QuoteEventSnapshot {
   /// importado torto — não transforme a enumeração num laço praticamente
   /// infinito. É o mesmo tipo de defesa que o construtor do calendário já faz
   /// ao indexar as ocupações.
-  static const maxCoveredCivilDates = 366;
+  static const maxCoveredCivilDates = CivilDayRange.maxDays;
 
   /// Dias civis abrangidos pelo evento, de `date` a [endCivilDate], inclusive.
   ///
-  /// Lista vazia quando não há data. Um evento de um dia devolve exatamente o
-  /// seu dia; um evento de 07 a 09/11 devolve três entradas. Limitada a
-  /// [maxCoveredCivilDates] entradas, sempre a partir do início — se a faixa for
-  /// absurda, os primeiros dias continuam corretos em vez de a leitura travar.
+  /// Limitada a [maxCoveredCivilDates] entradas, sempre a partir do início. A
+  /// aritmética em si vive em [CivilDayRange], para que o modelo do contrato e
+  /// o fatiamento de disponibilidade não possam divergir deste aqui.
   List<DateTime> coveredCivilDates({int maxDays = maxCoveredCivilDates}) {
-    final start = date;
-    final last = endCivilDate;
-    if (start == null || last == null) {
-      return const [];
-    }
-
-    final days = <DateTime>[];
-    var current = DateTime(start.year, start.month, start.day);
-    while (!current.isAfter(last) && days.length < maxDays) {
-      days.add(current);
-      // Incrementar o DIA (não somar 24h) mantém a aritmética civil: o
-      // construtor normaliza o overflow de mês e ano, e nenhum horário de
-      // verão entra na conta.
-      current = DateTime(current.year, current.month, current.day + 1);
-    }
-    return List.unmodifiable(days);
+    return CivilDayRange.between(start: date, end: endDate, maxDays: maxDays);
   }
 
   /// Horário próprio de [day], ou `null` quando o dia não tem linha.
@@ -143,20 +128,10 @@ class QuoteEventSnapshot {
   /// * caso contrário -> devolve a data final, normalizada para meia-noite
   ///   civil (a hora vem do `endTime`, não daqui);
   /// * [date] nulo -> `null`, pois sem data inicial não há evento.
-  DateTime? get endCivilDate {
-    final start = date;
-    if (start == null) {
-      return null;
-    }
-    final end = endDate;
-    if (end == null) {
-      return DateTime(start.year, start.month, start.day);
-    }
-
-    final startDay = DateTime(start.year, start.month, start.day);
-    final endDay = DateTime(end.year, end.month, end.day);
-    return endDay.isBefore(startDay) ? startDay : endDay;
-  }
+  DateTime? get endCivilDate => CivilDayRange.endCivilDate(
+    start: date,
+    end: endDate,
+  );
 
   QuoteEventSnapshot copyWith({
     String? name,

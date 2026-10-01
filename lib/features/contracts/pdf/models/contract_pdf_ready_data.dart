@@ -1,5 +1,9 @@
 import 'dart:typed_data';
 
+import 'package:eventpro/features/quotes/models/event_day_times_mode.dart';
+
+import '../../models/contract_event_day_time.dart';
+
 /// Dados reais prontos para a geração do PDF do contrato.
 ///
 /// Todas as informações vêm do OPPERAI (contrato + orçamento + snapshots +
@@ -84,6 +88,8 @@ class ContractPdfEventData {
     this.addressSummary,
     this.guestCount,
     this.honoreeName,
+    this.dayTimesMode,
+    this.dayTimes = const [],
   });
 
   final String? name;
@@ -105,6 +111,13 @@ class ContractPdfEventData {
   /// Campo genérico: a seção continua sendo "DOS DADOS DO EVENTO". Quando
   /// nulo ou vazio nenhuma linha é impressa.
   final String? honoreeName;
+
+  /// Forma temporal congelada do evento (v36). `null` = contínuo — o estado de
+  /// toda fotografia tirada antes da v36.
+  final EventDayTimesMode? dayTimesMode;
+
+  /// Horários por dia congelados junto com o contrato (v36).
+  final List<ContractEventDayTime> dayTimes;
 }
 
 class ContractPdfServiceItem {

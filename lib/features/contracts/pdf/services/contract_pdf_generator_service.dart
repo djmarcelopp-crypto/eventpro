@@ -326,6 +326,8 @@ class ContractPdfGeneratorService {
       addressSummary: snapshot.addressSummary,
       guestCount: snapshot.guestCount,
       honoreeName: snapshot.honoreeName,
+      dayTimesMode: snapshot.dayTimesMode,
+      dayTimes: snapshot.dayTimes,
     );
   }
 

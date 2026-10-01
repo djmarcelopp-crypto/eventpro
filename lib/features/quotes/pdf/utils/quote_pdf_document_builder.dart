@@ -6,6 +6,7 @@ import '../../models/quote_event_snapshot.dart';
 import '../../models/quote_line_item.dart';
 import '../../models/quote_pix_key_type.dart';
 import '../../models/quote_status.dart';
+import '../../utils/quote_detail_presenter.dart';
 import '../models/quote_pdf_acceptance_section.dart';
 import '../models/quote_pdf_client_section.dart';
 import '../models/quote_pdf_company_section.dart';
@@ -140,6 +141,12 @@ abstract class QuotePdfDocumentBuilder {
   static QuotePdfEventSection? _buildEventSection(
     QuoteEventSnapshot eventSnapshot,
   ) {
+    // O rótulo compacto da ocupação só existe no modo por dia; no contínuo ele
+    // é `null` e o intervalo de sempre assume o lugar — o PDF histórico fica
+    // idêntico.
+    final occupancyLabel = QuoteDetailPresenter.eventOccupancyLabel(
+      eventSnapshot,
+    );
     final section = QuotePdfEventSection(
       name: QuotePdfFormatter.optionalText(eventSnapshot.name),
       type: QuotePdfFormatter.optionalText(eventSnapshot.type),
@@ -151,10 +158,22 @@ abstract class QuotePdfDocumentBuilder {
               eventSnapshot.date!,
               eventSnapshot.endDate,
             ),
-      timeLabel: QuotePdfFormatter.formatEventTimeRange(
-        startTime: eventSnapshot.startTime,
-        endTime: eventSnapshot.endTime,
-      ),
+      timeLabel:
+          occupancyLabel ??
+          QuotePdfFormatter.formatEventTimeRange(
+            startTime: eventSnapshot.startTime,
+            endTime: eventSnapshot.endTime,
+          ),
+      // As horas em si, na MESMA linguagem do detalhe do orçamento. Vazio no
+      // contínuo, onde o `timeLabel` acima já é o intervalo completo.
+      timeDetailLines: occupancyLabel == null
+          ? const []
+          : [
+              for (final item in QuoteDetailPresenter.eventTimeItems(
+                eventSnapshot,
+              ))
+                '${item.label}: ${item.value}',
+            ],
       venueName: QuotePdfFormatter.optionalText(eventSnapshot.venueName),
       address: QuotePdfFormatter.optionalText(eventSnapshot.addressSummary),
       guestCountLabel: eventSnapshot.guestCount?.toString(),

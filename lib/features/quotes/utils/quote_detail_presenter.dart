@@ -328,54 +328,77 @@ abstract class QuoteDetailPresenter {
     return items;
   }
 
+  /// Rótulo COMPACTO da ocupação do evento — a forma de uma linha que cabe num
+  /// resumo. `null` quando o par contínuo de horários já diz tudo sozinho (o
+  /// caminho de todo orçamento anterior à v36 e do evento de um dia).
+  ///
+  /// Existe porque o detalhe em tela e o PDF do orçamento precisam dizer a
+  /// MESMA coisa sobre o mesmo evento. Deixar cada um montar o seu texto seria
+  /// a maneira mais fácil de os dois divergirem — e o PDF é o que o cliente
+  /// recebe.
+  static String? eventOccupancyLabel(QuoteEventSnapshot event) {
+    if (!event.usesPerDayTimes) {
+      return null;
+    }
+    // Um congresso das 09:00 às 18:00 em CADA dia não é um bloco contínuo de
+    // 09:00 do primeiro dia às 18:00 do último: sem esta distinção, o texto
+    // mentiria sobre a ocupação.
+    return _overriddenDayTimes(event).isEmpty
+        ? 'Mesmo horário em todos os dias'
+        : 'Horário por dia';
+  }
+
+  /// Linhas de HORÁRIO do evento, já na linguagem do detalhe.
+  ///
+  /// No modo por dia são o padrão global e, abaixo, apenas os dias com horário
+  /// PRÓPRIO — o dia que segue o padrão não vira linha, para que quinze dias
+  /// iguais não se transformem em quinze repetições. No caminho contínuo é
+  /// exatamente o par inicial/final de sempre.
+  static List<QuoteDetailItem> eventTimeItems(QuoteEventSnapshot event) {
+    if (!event.usesPerDayTimes) {
+      final items = <QuoteDetailItem>[];
+      _addIfPresent(items, 'Horário inicial', event.startTime);
+      _addIfPresent(items, 'Horário final', event.endTime);
+      return items;
+    }
+
+    final items = <QuoteDetailItem>[];
+    final standardHours = _hoursLabel(event.startTime, event.endTime);
+    if (standardHours != null) {
+      items.add(QuoteDetailItem(label: 'Horário padrão', value: standardHours));
+    }
+    for (final dayTime in _overriddenDayTimes(event)) {
+      // O que o dia mostra é o valor EFETIVO dele: o ajuste quando existe,
+      // campo a campo, e o padrão no que faltar — a mesma regra de herança do
+      // motor, para que a leitura e a agenda contem a mesma história.
+      final hours = _hoursLabel(
+        dayTime.startTime ?? event.startTime,
+        dayTime.endTime ?? event.endTime,
+      );
+      if (hours == null) {
+        continue;
+      }
+      items.add(
+        QuoteDetailItem(
+          label: 'Horário em ${QuoteDateFormatter.formatShort(dayTime.date)}',
+          value: hours,
+        ),
+      );
+    }
+    return items;
+  }
+
   static List<QuoteDetailItem> eventItems(QuoteEventSnapshot event) {
     final items = <QuoteDetailItem>[];
 
     _addIfPresent(items, 'Tipo', event.type);
-    // O modo por dia (v36) não descreve o MESMO evento que o par global sozinho:
-    // um congresso das 09:00 às 18:00 em cada dia NÃO é um bloco contínuo de
-    // 09:00 do primeiro dia às 18:00 do último. Ler o par global sem essa
-    // distinção faria o detalhe mentir sobre a ocupação — e é por isso que o
-    // caminho por dia tem apresentação própria, em vez de reusar os dois
-    // rótulos do contínuo.
-    if (event.usesPerDayTimes) {
-      final overriddenDays = _overriddenDayTimes(event);
+    final occupancyLabel = eventOccupancyLabel(event);
+    if (occupancyLabel != null) {
       items.add(
-        QuoteDetailItem(
-          label: 'Ocupação dos dias',
-          value: overriddenDays.isEmpty
-              ? 'Mesmo horário em todos os dias'
-              : 'Horário por dia',
-        ),
+        QuoteDetailItem(label: 'Ocupação dos dias', value: occupancyLabel),
       );
-      final standardHours = _hoursLabel(event.startTime, event.endTime);
-      if (standardHours != null) {
-        items.add(
-          QuoteDetailItem(label: 'Horário padrão', value: standardHours),
-        );
-      }
-      for (final dayTime in overriddenDays) {
-        // O que o dia mostra é o valor EFETIVO dele: o ajuste quando existe,
-        // campo a campo, e o padrão no que faltar — a mesma regra de herança do
-        // motor, para que a leitura e a agenda contem a mesma história.
-        final hours = _hoursLabel(
-          dayTime.startTime ?? event.startTime,
-          dayTime.endTime ?? event.endTime,
-        );
-        if (hours == null) {
-          continue;
-        }
-        items.add(
-          QuoteDetailItem(
-            label: 'Horário em ${QuoteDateFormatter.formatShort(dayTime.date)}',
-            value: hours,
-          ),
-        );
-      }
-    } else {
-      _addIfPresent(items, 'Horário inicial', event.startTime);
-      _addIfPresent(items, 'Horário final', event.endTime);
     }
+    items.addAll(eventTimeItems(event));
     _addIfPresent(items, 'Endereço', event.addressSummary);
     if (event.guestCount != null) {
       items.add(

@@ -1,12 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:eventpro/features/quotes/models/event_day_times_mode.dart';
 import 'package:eventpro/features/quotes/models/quote.dart';
 import 'package:eventpro/features/quotes/models/quote_company_capture_status.dart';
 import 'package:eventpro/features/quotes/models/quote_company_snapshot.dart';
+import 'package:eventpro/features/quotes/models/quote_event_day_time.dart';
 import 'package:eventpro/features/quotes/models/quote_event_snapshot.dart';
 import 'package:eventpro/features/quotes/models/quote_pix_key_type.dart';
 import 'package:eventpro/features/quotes/models/quote_status.dart';
+import 'package:eventpro/features/quotes/pdf/models/quote_pdf_event_section.dart';
 import 'package:eventpro/features/quotes/pdf/utils/quote_pdf_document_builder.dart';
 import 'package:eventpro/features/quotes/pdf/utils/quote_pdf_eligibility.dart';
+import 'package:eventpro/features/quotes/utils/quote_detail_presenter.dart';
 
 import '../quotes_test_helpers.dart';
 
@@ -208,6 +212,143 @@ void main() {
 
       expect(data.proposalNotes, contains('São Paulo'));
       expect(data.event!.name, 'Ação beneficente');
+    });
+  });
+
+  // CP-3.5 — o PDF do orçamento é o que o cliente RECEBE. A linguagem tem de
+  // ser a MESMA do detalhe do orçamento; se as duas divergirem, o cliente e a
+  // operação leem coisas diferentes sobre o mesmo evento.
+  group('QuotePdfDocumentBuilder — horários por dia (v36)', () {
+    Quote perDayQuote({
+      EventDayTimesMode? mode,
+      List<QuoteEventDayTime> dayTimes = const [],
+    }) {
+      return sampleQuoteDraft(
+        id: 'quote-per-day',
+        status: QuoteStatus.sent,
+        companySnapshot: sampleCompanySnapshot(),
+      ).copyWith(
+        number: 'ORC-2026-0001',
+        eventSnapshot: QuoteEventSnapshot(
+          name: 'Congresso',
+          type: 'Corporativo',
+          date: DateTime(2026, 11, 7),
+          endDate: DateTime(2026, 11, 9),
+          startTime: '09:00',
+          endTime: '18:00',
+          dayTimesMode: mode,
+          dayTimes: dayTimes,
+        ),
+      );
+    }
+
+    QuotePdfEventSection eventOf(Quote quote) {
+      final result = QuotePdfDocumentBuilder.build(quote);
+      expect(result, isA<QuotePdfBuildSuccess>());
+      return (result as QuotePdfBuildSuccess).data.event!;
+    }
+
+    test('contínuo: rótulo de intervalo e nenhuma linha extra', () {
+      final event = eventOf(perDayQuote());
+
+      expect(event.timeLabel, '09:00 – 18:00');
+      expect(
+        event.timeDetailLines,
+        isEmpty,
+        reason:
+            'no contínuo o próprio intervalo já diz tudo; uma segunda linha '
+            'seria repetição',
+      );
+    });
+
+    test('mesmo horário em todos os dias: dí-lo, e traz o padrão', () {
+      final event = eventOf(
+        perDayQuote(mode: EventDayTimesMode.perDay),
+      );
+
+      expect(event.timeLabel, 'Mesmo horário em todos os dias');
+      expect(event.timeDetailLines, ['Horário padrão: 09:00 – 18:00']);
+    });
+
+    test('horário por dia: padrão e SÓ os dias com horário próprio', () {
+      final event = eventOf(
+        perDayQuote(
+          mode: EventDayTimesMode.perDay,
+          dayTimes: [
+            QuoteEventDayTime(
+              date: DateTime(2026, 11, 8),
+              startTime: '10:00',
+              endTime: '16:00',
+            ),
+          ],
+        ),
+      );
+
+      expect(event.timeLabel, 'Horário por dia');
+      expect(event.timeDetailLines, [
+        'Horário padrão: 09:00 – 18:00',
+        'Horário em 08/11: 10:00 – 16:00',
+      ]);
+      expect(
+        event.timeDetailLines.where((line) => line.contains('07/11')),
+        isEmpty,
+        reason:
+            'quinze dias iguais não podem virar quinze linhas — só o que '
+            'difere merece linha própria',
+      );
+    });
+
+    test('a linha do dia herda o global CAMPO A CAMPO', () {
+      final event = eventOf(
+        perDayQuote(
+          mode: EventDayTimesMode.perDay,
+          dayTimes: [
+            QuoteEventDayTime(
+              date: DateTime(2026, 11, 8),
+              startTime: '10:00',
+            ),
+          ],
+        ),
+      );
+
+      expect(
+        event.timeDetailLines,
+        contains('Horário em 08/11: 10:00 – 18:00'),
+        reason: 'o término não foi ajustado, então o dia herda o global',
+      );
+    });
+
+    test('as linhas do PDF são as do DETALHE — fonte única', () {
+      final quote = perDayQuote(
+        mode: EventDayTimesMode.perDay,
+        dayTimes: [
+          QuoteEventDayTime(
+            date: DateTime(2026, 11, 8),
+            startTime: '10:00',
+            endTime: '16:00',
+          ),
+        ],
+      );
+      final event = eventOf(quote);
+
+      final fromDetail = [
+        for (final item in QuoteDetailPresenter.eventTimeItems(
+          quote.eventSnapshot,
+        ))
+          '${item.label}: ${item.value}',
+      ];
+
+      expect(event.timeDetailLines, fromDetail);
+      expect(
+        event.timeLabel,
+        QuoteDetailPresenter.eventOccupancyLabel(quote.eventSnapshot),
+      );
+    });
+
+    test('a data do evento continua em faixa no modo por dia', () {
+      final event = eventOf(perDayQuote(mode: EventDayTimesMode.perDay));
+
+      expect(event.dateLabel, '7 de novembro de 2026 a 9 de novembro de 2026');
     });
   });
 }

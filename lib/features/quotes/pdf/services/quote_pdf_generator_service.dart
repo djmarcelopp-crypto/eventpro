@@ -1103,7 +1103,9 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
     final finish = theme.finish;
 
     if (finish.isExecutive) {
-      final (location, dateLine) = _executiveLocationDate(event);
+      final (location, dateLine, timeDetailLines) = _executiveLocationDate(
+        event,
+      );
       return pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
@@ -1181,7 +1183,23 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
                         pw.SizedBox(height: 3),
                         pw.Text(
                           dateLine,
-                          style: theme.body.copyWith(color: finish.textPrimary),
+                          style: theme.body.copyWith(
+                            color: finish.textPrimary,
+                          ),
+                          textAlign: pw.TextAlign.right,
+                        ),
+                      ],
+                      // Horário por dia: as horas entram abaixo da linha de
+                      // data, alinhadas à direita como o resto do painel. São
+                      // poucas linhas por construção — só os dias com horário
+                      // próprio, nunca os quinze dias abrangidos.
+                      for (final detailLine in timeDetailLines) ...[
+                        pw.SizedBox(height: 2),
+                        pw.Text(
+                          detailLine,
+                          style: theme.body.copyWith(
+                            color: finish.textPrimary,
+                          ),
                           textAlign: pw.TextAlign.right,
                         ),
                       ],
@@ -1232,13 +1250,16 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
       event.address,
     ]);
 
-    return [?summary, ?location];
+    return [?summary, ...event.timeDetailLines, ?location];
   }
 
-  /// Executive "LOCAL & DATA" panel content: location on the first line and
-  /// date/time on the second. The event name is intentionally excluded — it is
-  /// already the section title above, so it is not repeated here.
-  (String, String?) _executiveLocationDate(QuotePdfEventSection? event) {
+  /// Executive "LOCAL & DATA" panel content: location on the first line, then
+  /// the date/time line and, no evento por dia, as linhas de horário. The event
+  /// name is intentionally excluded — it is already the section title above, so
+  /// it is not repeated here.
+  (String, String?, List<String>) _executiveLocationDate(
+    QuotePdfEventSection? event,
+  ) {
     final location = QuotePdfFormatter.joinInlineParts([
       event?.venueName,
       event?.address,
@@ -1248,7 +1269,7 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
       event?.timeLabel,
     ]);
 
-    return (location ?? '—', dateLine);
+    return (location ?? '—', dateLine, event?.timeDetailLines ?? const []);
   }
 
   pw.Widget _infoBlock({

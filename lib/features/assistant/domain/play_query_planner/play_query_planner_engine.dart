@@ -483,6 +483,12 @@ class PlayQueryPlanner {
   /// (the adapter already supports `eq` and `in`). "vencido" is intentionally
   /// left unfiltered: it is a validity concern the model resolves from the
   /// allowlisted `validUntilIso` facts.
+  ///
+  /// The vocabulary here mirrors [AssistantReadStatusLexicon] — the same
+  /// mapping the deterministic read planner already applies. Without the
+  /// terminal branches a question like "quais orçamentos foram recusados?"
+  /// produced **no** filter and answered with the whole quote list, including
+  /// approved ones.
   static List<AssistantReadFilter> _quoteStatusFilters(String folded) {
     if (folded.contains('aprovado')) {
       return const [
@@ -506,6 +512,30 @@ class PlayQueryPlanner {
           operator: 'in',
           value: 'draft,sent',
         ),
+      ];
+    }
+    if (folded.contains('aberto')) {
+      return const [
+        AssistantReadFilter(
+          field: 'status',
+          operator: 'in',
+          value: 'draft,sent',
+        ),
+      ];
+    }
+    if (folded.contains('recusad')) {
+      return const [
+        AssistantReadFilter(field: 'status', operator: 'eq', value: 'rejected'),
+      ];
+    }
+    if (folded.contains('cancelad')) {
+      return const [
+        AssistantReadFilter(field: 'status', operator: 'eq', value: 'cancelled'),
+      ];
+    }
+    if (folded.contains('rascunho')) {
+      return const [
+        AssistantReadFilter(field: 'status', operator: 'eq', value: 'draft'),
       ];
     }
     return const [];
@@ -761,6 +791,12 @@ class PlayQueryPlanner {
         AssistantReadFilter(field: 'status', operator: 'eq', value: 'planned'),
       ];
     }
+    // "inativo" contains "ativo": the plural/singular terminal wording must be
+    // matched before the generic active branch, otherwise "lotes inativos"
+    // answered with the *active* lots — the opposite of what was asked.
+    if (folded.contains('inativ')) {
+      return _operationalLotInactiveFilters;
+    }
     if (folded.contains('ativ')) {
       return const [
         AssistantReadFilter(
@@ -772,6 +808,18 @@ class PlayQueryPlanner {
     }
     return const [];
   }
+
+  /// Complement of the operational-lot active set, taken from the ERP's own
+  /// `OperationalLotStatus` definition: terminal statuses are exactly the ones
+  /// `isLocked` reports. Used for "lotes inativos" — a lot has no `inactive`
+  /// status, so "não ativo" can only mean finalized or cancelled.
+  static const List<AssistantReadFilter> _operationalLotInactiveFilters = [
+    AssistantReadFilter(
+      field: 'status',
+      operator: 'in',
+      value: 'finalized,cancelled',
+    ),
+  ];
 
   /// CP-5 — vehicle read step. Read-only: the step can only carry filters, and
   /// no vehicle write step exists anywhere in this planner.
@@ -791,8 +839,11 @@ class PlayQueryPlanner {
   /// CP-5 — maps natural status wording to the vehicle `status` filter.
   ///
   /// Order matters: `inativo` contains `ativo`, so `inativ` is matched before
-  /// the generic available branch. Statuses are `available`, `maintenance`,
-  /// `unavailable`, `inactive`.
+  /// the generic available branch. Plural forms are matched explicitly because
+  /// `disponiveis` does **not** contain `disponivel` — without the plural the
+  /// question "quais veículos estão disponíveis?" produced no filter at all and
+  /// answered with the whole fleet, maintenance included. Statuses are
+  /// `available`, `maintenance`, `unavailable`, `inactive`.
   static List<AssistantReadFilter> _vehicleStatusFilters(String folded) {
     if (folded.contains('manutencao')) {
       return const [
@@ -803,7 +854,7 @@ class PlayQueryPlanner {
         ),
       ];
     }
-    if (folded.contains('indisponivel')) {
+    if (folded.contains('indisponivel') || folded.contains('indisponiveis')) {
       return const [
         AssistantReadFilter(
           field: 'status',
@@ -817,7 +868,9 @@ class PlayQueryPlanner {
         AssistantReadFilter(field: 'status', operator: 'eq', value: 'inactive'),
       ];
     }
-    if (folded.contains('disponivel') || folded.contains('livre')) {
+    if (folded.contains('disponivel') ||
+        folded.contains('disponiveis') ||
+        folded.contains('livre')) {
       return const [
         AssistantReadFilter(field: 'status', operator: 'eq', value: 'available'),
       ];

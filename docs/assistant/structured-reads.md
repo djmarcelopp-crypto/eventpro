@@ -99,6 +99,38 @@ Status desconhecido nunca amplia a busca em silêncio: vira `warning` em
 `AssistantReadMetadata`. O status chega ao planner já como **nome canônico do
 enum**, sem passar pelo léxico de status centrado em orçamento.
 
+### CP-6 — vocabulário de status consistente em planos compostos
+
+O planner C3 é capaz de compor vários passos num único plano (`agenda` →
+`quote` → `client` → `equipment` → `contract` → `operationalLot` → `vehicle`,
+na ordem de `priority`). Numa pergunta composta — *"quais contratos e orçamentos
+estão recusados?"* — cada passo precisa interpretar a **mesma** palavra de
+status, senão um módulo filtra e o outro devolve a lista inteira.
+
+Regras que passaram a valer (todas verificadas em teste):
+
+- **Plural de disponibilidade.** `disponiveis` não contém `disponivel`, então o
+  plural é casado explicitamente na frota — sem isso *"quais veículos estão
+  disponíveis?"* produzia um passo **sem filtro** e a resposta listava a frota
+  inteira, manutenção incluída.
+- **`inativo` contém `ativo`.** O ramo terminal é casado antes do genérico, em
+  todos os módulos. Em lotes — que não têm status `inactive` — *"lotes
+  inativos"* retorna exatamente o complemento do conjunto ativo
+  (`finalized,cancelled`), isto é, o que o próprio domínio chama de `isLocked`.
+- **Terminais de orçamento.** `recusados` → `rejected`, `cancelados` →
+  `cancelled`, `rascunho` → `draft` e `em aberto` → `draft,sent` passaram a
+  aplicar filtro. Antes, *"quais orçamentos foram recusados?"* devolvia a lista
+  completa, incluindo aprovados.
+- **Nenhum valor de domínio atravessa módulos.** Um plano composto nunca injeta
+  em contratos o status `rejected`, que só existe em orçamentos: o passo de
+  contrato fica sem filtro inventado em vez de receber um valor de outro
+  domínio.
+
+Fora de escopo (exige definição de produto): *"orçamentos ativos"*. O domínio de
+orçamento não define "ativo" (não há `QuoteStatus.isActive`, ao contrário de
+`ContractStatus`), então o termo permanece sem filtro e nenhum critério foi
+inventado.
+
 Allowlist de atributos expostos:
 
 - Lote: `number` (público), `status`, `statusLabel`, `eventName`, `clientName`,

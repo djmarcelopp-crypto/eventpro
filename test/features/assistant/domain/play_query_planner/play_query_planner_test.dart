@@ -877,5 +877,152 @@ void main() {
         }
       });
     });
+
+    group('CP-6 vocabulário de status consistente entre módulos', () {
+      List<AssistantReadFilter> filtersFor(PlayModule module, String text) {
+        final plan = planner.plan(input(text: text, capabilities: caps));
+        final step = plan.steps.where((s) => s.module == module).firstOrNull;
+        return step?.filters ?? const [];
+      }
+
+      test('43. "recusados"/"cancelados"/"rascunho" filtram orçamentos '
+          'em vez de devolver a lista inteira', () {
+        expect(
+          filtersFor(PlayModule.quote, 'Quais orçamentos foram recusados?'),
+          contains(
+            const AssistantReadFilter(
+              field: 'status',
+              operator: 'eq',
+              value: 'rejected',
+            ),
+          ),
+        );
+        expect(
+          filtersFor(PlayModule.quote, 'Me mostra os orçamentos cancelados'),
+          contains(
+            const AssistantReadFilter(
+              field: 'status',
+              operator: 'eq',
+              value: 'cancelled',
+            ),
+          ),
+        );
+        expect(
+          filtersFor(PlayModule.quote, 'Orçamentos em rascunho'),
+          contains(
+            const AssistantReadFilter(
+              field: 'status',
+              operator: 'eq',
+              value: 'draft',
+            ),
+          ),
+        );
+      });
+
+      test('44. "em aberto" usa o mesmo par do léxico (draft,sent)', () {
+        expect(
+          filtersFor(PlayModule.quote, 'Quantos orçamentos estão em aberto?'),
+          contains(
+            const AssistantReadFilter(
+              field: 'status',
+              operator: 'in',
+              value: 'draft,sent',
+            ),
+          ),
+        );
+      });
+
+      test('45. plural de disponibilidade não passa batido na frota', () {
+        // "disponiveis" não contém "disponivel": sem o plural explícito o passo
+        // saía sem filtro e a resposta trazia a frota inteira, manutenção junto.
+        expect(
+          filtersFor(PlayModule.vehicle, 'Quais veículos estão disponíveis?'),
+          contains(
+            const AssistantReadFilter(
+              field: 'status',
+              operator: 'eq',
+              value: 'available',
+            ),
+          ),
+        );
+        expect(
+          filtersFor(PlayModule.vehicle, 'Quais veículos estão indisponíveis?'),
+          contains(
+            const AssistantReadFilter(
+              field: 'status',
+              operator: 'eq',
+              value: 'unavailable',
+            ),
+          ),
+        );
+      });
+
+      test('46. "lotes inativos" não devolve os lotes ativos', () {
+        final filters = filtersFor(
+          PlayModule.operationalLot,
+          'Quais lotes estão inativos?',
+        );
+        final active = filtersFor(
+          PlayModule.operationalLot,
+          'Quais lotes estão ativos?',
+        );
+
+        expect(
+          filters,
+          contains(
+            const AssistantReadFilter(
+              field: 'status',
+              operator: 'in',
+              value: 'finalized,cancelled',
+            ),
+          ),
+        );
+        expect(filters, isNot(equals(active)));
+        expect(
+          active,
+          contains(
+            const AssistantReadFilter(
+              field: 'status',
+              operator: 'in',
+              value: 'planned,preparing,ready,inOperation,returning,review',
+            ),
+          ),
+        );
+      });
+
+      test('47. um plano composto filtra cada módulo com o mesmo vocabulário',
+          () {
+        final plan = planner.plan(
+          input(
+            text: 'Quais contratos e orçamentos estão recusados?',
+            capabilities: caps,
+          ),
+        );
+
+        final quote = plan.steps
+            .firstWhere((s) => s.module == PlayModule.quote)
+            .filters;
+        final contract = plan.steps
+            .firstWhere((s) => s.module == PlayModule.contract)
+            .filters;
+
+        expect(
+          quote,
+          contains(
+            const AssistantReadFilter(
+              field: 'status',
+              operator: 'eq',
+              value: 'rejected',
+            ),
+          ),
+        );
+        // Contratos não têm status `rejected`; o passo de contrato permanece
+        // sem filtro inventado em vez de receber um valor de outro domínio.
+        expect(
+          contract.where((f) => f.value.contains('rejected')),
+          isEmpty,
+        );
+      });
+    });
   });
 }

@@ -4,6 +4,92 @@ Registro da task ativa. Tasks concluídas permanecem documentadas em `docs/tasks
 
 ---
 
+## CP-6 — DJ PRO AI: raciocínio multi-módulo (planos compostos)
+
+**Branch:** `recovery/eventpro-congelado-aprovado`
+
+**Status:** **AUDITADO** — parte segura implementada e validada ✅; consolidação
+com valores **bloqueada por decisão de produto** ⛔ (ver "Bloqueio").
+
+**Objetivo do checkpoint:** o planner C3 compõe planos com vários módulos e a
+síntese consolida o resultado. Exemplo-alvo do roadmap: *"quanto vou faturar com
+os eventos do mês que vem?"* → `agenda`(janela) → `orçamento`/`contrato` por
+evento → valores → consolidado.
+
+### Auditoria — o que já existe
+
+- O planner **já compõe** planos multi-módulo. `LocalPlayQueryPlannerExecutor`
+  executa os passos em sequência e indexa os resultados por módulo
+  (`agenda` → `quote` → `client` → `equipment` → `contract` → `operationalLot` →
+  `vehicle`), ordem que coincide exatamente com `priority` (1..5). O teste
+  "executa plano multi-módulo (agenda + quote) sem expor ids" já cobre o
+  caminho; `dependsOn` (`quote` depende de `agenda` quando há janela + evento) é
+  metadado de ordenação, e a ordem real já o respeita.
+- **Bloco de execução:** o `quote` já é parametrizado por status e o `contract`
+  também; os módulos de CP-5 idem.
+
+### Auditoria — defeitos encontrados e corrigidos
+
+O vocabulário de status **não era consistente entre módulos dentro do mesmo
+plano composto**. Evidência: matriz de status × 5 módulos (`quote`, `contract`,
+`equipment`, `operationalLot`, `vehicle`) rodada como teste descartável.
+
+- **Orçamentos sem terminais.** `recusados`, `cancelados`, `rascunho` e
+  `em aberto` não geravam filtro. *"Quais orçamentos foram recusados?"*
+  respondia com **a lista inteira**, aprovados incluídos. Agora
+  `recusados` → `rejected`, `cancelados` → `cancelled`, `rascunho` → `draft` e
+  `em aberto` → `draft,sent` (mesmo par que `AssistantReadStatusLexicon` já
+  aplicava no planner determinístico).
+- **Plural de disponibilidade na frota.** `disponiveis` **não** contém
+  `disponivel`; o passo saía **sem filtro** e *"quais veículos estão
+  disponíveis?"* listava a frota inteira, manutenção incluída. Plural casado
+  explicitamente (`disponiveis`, `indisponiveis`), igual ao que o módulo de
+  estoque já fazia desde C5.11.
+- **`inativo` contém `ativo` (lotes).** *"Quais lotes estão inativos?"* caía no
+  ramo genérico e devolvia **os lotes ativos** — o oposto do pedido. O ramo
+  terminal passou a ser casado antes, retornando o complemento do conjunto
+  ativo (`finalized,cancelled`), isto é, exatamente o que o domínio chama de
+  `isLocked`.
+- **Contratos seguem sem filtro para valor de outro domínio.** Um plano
+  composto nunca injeta `rejected` (status de orçamento) no passo de contrato.
+
+**Arquivos alterados:**
+
+| Arquivo | Alteração |
+|---|---|
+| `lib/features/assistant/domain/play_query_planner/play_query_planner_engine.dart` | `_quoteStatusFilters` completado; plural em `_vehicleStatusFilters`; `inativ` antes de `ativ` em `_operationalLotStatusFilters`. |
+| `test/features/assistant/domain/play_query_planner/play_query_planner_test.dart` | Grupo **CP-6** (testes 43–47) cobrindo os quatro defeitos e a integridade do plano composto. |
+| `docs/assistant/structured-reads.md` | Seção "CP-6 — vocabulário de status consistente em planos compostos". |
+
+**Verificação:** `flutter analyze` sem issues nos arquivos tocados; planner 47/47
+verde; `test/features/assistant` + `test/features/operations` +
+`test/features/logistics` **3256 testes passando**. Nenhuma alteração de schema,
+`tools`, capabilities, DAOs ou providers.
+
+**Escopo excluído:** consolidação financeira (ver Bloqueio), proativas (CP-7),
+escrita/edição (CP-8), homologação (CP-9).
+
+### Bloqueio — decisão de produto necessária ⛔
+
+O exemplo-alvo do CP-6 (*"quanto vou faturar…"*) **não pode ser implementado
+sem definição do Product Owner**, por dois motivos independentes:
+
+1. **Módulos dependentes não conectados.** `financialEntry` (CP-3) e `invoice`
+   (metade de faturamento do CP-4) seguem em `PlayToolRegistry.pendingTopics` —
+   não há adapter de leitura. O financeiro foi explicitamente marcado como
+   **dado sensível**, e o roadmap previa aprovação antes de conectar.
+2. **A regra de negócio não existe no código.** "Faturamento previsto" pode ser
+   a soma de orçamentos aprovados, de contratos assinados ou de notas emitidas —
+   três números diferentes. Nenhuma dessas definições está homologada hoje, e
+   escolher uma é decisão de produto, não de engenharia. Consequência direta:
+   nenhum valor consolidado foi inventado.
+
+**Pergunta objetiva ao Product Owner:** qual definição de "faturamento previsto"
+deve ser consolidada (orçamentos aprovados × contratos assinados × notas
+emitidas), e o financeiro entra no escopo de leitura do DJ PRO AI neste ciclo?
+
+---
+
 ## CP-2 — DJ PRO AI: conversa social e turnos casuais ("fim do beco sem saída")
 
 **Branch:** `recovery/eventpro-congelado-aprovado`

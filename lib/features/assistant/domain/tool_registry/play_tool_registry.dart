@@ -217,6 +217,53 @@ class PlayToolRegistry {
       },
       description: 'Equipamentos por status, manutenção ou nome.',
     ),
+    // CP-4 — Contratos, somente LEITURA. Não há tool de escrita: o assistente
+    // não cria, edita, aprova, cancela nem altera contrato. As palavras-chave
+    // são as mesmas que antes viviam em `pendingTopics`, para que a pergunta que
+    // recebia "ainda não está conectado" passe a ser respondida com dado real.
+    PlayToolDefinition(
+      id: 'contract.searchContracts',
+      wireName: 'search_contracts',
+      module: PlayModule.contract,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredContractRead,
+      abilityPhrase: 'consultar seus contratos',
+      keywords: [
+        'contrato',
+        'contratos',
+        'meus contratos',
+        'status do contrato',
+        'vigencia',
+        'vigência',
+        'assinado',
+        'assinatura do contrato',
+      ],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'status': {'type': 'string'},
+          'numberContains': {'type': 'string'},
+        },
+      },
+      description: 'Contratos por status, número ou orçamento de origem.',
+    ),
+    PlayToolDefinition(
+      id: 'contract.getContract',
+      wireName: 'get_contract',
+      module: PlayModule.contract,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredContractRead,
+      abilityPhrase: 'abrir um contrato pelo número',
+      keywords: ['ctr-', 'contrato numero', 'contrato número'],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'publicNumber': {'type': 'string', 'pattern': 'CTR-[0-9-]+'},
+        },
+        'required': ['publicNumber'],
+      },
+      description: 'Resumo estruturado de um contrato pelo número.',
+    ),
   ];
 
   /// Modules the product will cover but that are **not** connected yet.
@@ -248,14 +295,6 @@ class PlayToolRegistry {
       'balanço',
       'quanto entrou',
       'quanto saiu',
-    ],
-    PlayModule.contract: [
-      'contrato',
-      'contratos',
-      'vigencia',
-      'vigência',
-      'assinado',
-      'assinatura do contrato',
     ],
     PlayModule.invoice: [
       'nota fiscal',

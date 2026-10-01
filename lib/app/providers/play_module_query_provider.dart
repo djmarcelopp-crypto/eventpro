@@ -13,6 +13,9 @@ import 'package:eventpro/features/assistant/services/local_assistant_read_gatewa
 import 'package:eventpro/features/clients/assistant/client_assistant_read_adapter.dart';
 import 'package:eventpro/features/clients/providers/client_repository_provider.dart';
 import 'package:eventpro/features/clients/utils/client_query_service.dart';
+import 'package:eventpro/features/contracts/assistant/contract_assistant_read_adapter.dart';
+import 'package:eventpro/features/contracts/providers/contract_repository_provider.dart';
+import 'package:eventpro/features/contracts/utils/contract_query_service.dart';
 import 'package:eventpro/features/equipment/assistant/equipment_assistant_read_adapter.dart';
 import 'package:eventpro/features/equipment/providers/equipment_availability_service_provider.dart';
 import 'package:eventpro/features/equipment/providers/equipment_category_repository_provider.dart';
@@ -51,6 +54,18 @@ final playModuleQueryPortProvider = Provider<PlayModuleQueryPort>((ref) {
           categoryRepository: ref.watch(equipmentCategoryRepositoryProvider),
           availabilityService: ref.watch(equipmentAvailabilityServiceProvider),
         ),
+      ),
+      // CP-4 — read-only Contratos. The originating quote is surfaced to the
+      // assistant by its public number; the internal quoteId never leaves the
+      // adapter. No write adapter exists for contracts, by design.
+      AssistantReadModules.contract: ContractAssistantReadAdapter(
+        ContractQueryService(ref.watch(contractRepositoryProvider)),
+        quoteNumberResolver: (quoteId) async {
+          final quote = await ref
+              .watch(quoteRepositoryProvider)
+              .findById(quoteId);
+          return quote?.number;
+        },
       ),
     },
   );

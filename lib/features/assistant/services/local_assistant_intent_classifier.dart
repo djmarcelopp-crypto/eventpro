@@ -122,6 +122,20 @@ class LocalAssistantIntentClassifier implements AssistantIntentClassifier {
       return List.unmodifiable(intents);
     }
 
+    // CP-4 — Contratos READ vs WRITE. A request to create, edit, approve,
+    // cancel or sign a contract must never become a read here. It also has no
+    // write intent to fall back on (CP-4 ships no contract mutation), so such a
+    // turn simply stays conversational.
+    if (_isContractRead(folded)) {
+      add(
+        AssistantIntentType.contractRead,
+        0.9,
+        evidences: const ['consulta de contrato'],
+      );
+      intents.sort((a, b) => b.confidence.score.compareTo(a.confidence.score));
+      return List.unmodifiable(intents);
+    }
+
     // C5.11 — equipment READ vs WRITE. Write requests ("coloca o QSC em
     // manutenção") and commercial drafting phrases ("festa com equipamentos
     // de som") must never become reads. Reads are only recognized from
@@ -329,6 +343,86 @@ class LocalAssistantIntentClassifier implements AssistantIntentClassifier {
       start = idx + 4;
     }
   }
+
+  /// CP-4 — deterministic contract read detection. READ-ONLY by construction:
+  /// write/destructive wording never becomes a read, and because this codebase
+  /// has no contract write intent, such a turn stays conversational rather than
+  /// mutating anything.
+  static bool _isContractRead(String folded) {
+    if (!_mentionsContract(folded)) return false;
+    if (_isExplicitContractWrite(folded)) return false;
+    return _hasContractReadCue(folded);
+  }
+
+  static bool _mentionsContract(String folded) =>
+      _hasAny(folded, const ['contrato', 'contratos', 'ctr-']);
+
+  /// Question/status vocabulary that marks a contract **read**.
+  static bool _hasContractReadCue(String folded) => _hasAny(folded, const [
+    'como esta',
+    'como estao',
+    'qual',
+    'quais',
+    'quantos',
+    'quantas',
+    'status',
+    'situacao',
+    'resumo',
+    'detalhe',
+    'detalhes',
+    'me mostra',
+    'mostrar',
+    'listar',
+    'liste',
+    'meus contratos',
+    'todos os contratos',
+    'tem contrato',
+    'existe contrato',
+    'esta assinado',
+    'estao assinados',
+    'foi assinado',
+    'assinado',
+    'vigencia',
+    'vence',
+    'vencimento',
+    'expira',
+    'quando',
+  ]);
+
+  /// Create/approve/cancel/edit wording. Deliberately excludes the substring
+  /// `assina`, which also occurs inside the read word `assinado` — signing is
+  /// covered by `assinar` instead, which shares no prefix with it.
+  static bool _isExplicitContractWrite(String folded) => _hasAny(folded, const [
+    'criar',
+    'cria ',
+    'crie',
+    'gerar',
+    'gera ',
+    'gere',
+    'geracao de contrato',
+    'emitir',
+    'emite',
+    'aprovar',
+    'aprova ',
+    'aprove',
+    'cancelar',
+    'cancela ',
+    'cancele',
+    'editar',
+    'edita ',
+    'edite',
+    'alterar',
+    'altera ',
+    'altere',
+    'excluir',
+    'exclui',
+    'deletar',
+    'deleta',
+    'assinar',
+    'novo contrato',
+    'fazer o contrato',
+    'faz o contrato',
+  ]);
 
   /// C5.11 — deterministic equipment read detection. Write requests and
   /// commercial drafting phrases never become reads.

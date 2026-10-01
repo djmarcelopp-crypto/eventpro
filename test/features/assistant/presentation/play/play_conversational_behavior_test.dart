@@ -553,7 +553,8 @@ void main() {
 
       expect(reply, contains('DJ PRO AI'));
       expect(reply, contains('consultar sua agenda'));
-      expect(reply.toLowerCase(), isNot(contains('contratos')));
+      // CP-4: Contratos passou a ser um módulo conectado.
+      expect(reply.toLowerCase(), contains('contratos'));
       expect(reply.toLowerCase(), isNot(contains('financeiro')));
     });
 
@@ -563,7 +564,7 @@ void main() {
       final reply = await h.say('o que você sabe fazer?');
 
       expect(reply, contains('consultar sua agenda'));
-      expect(reply.toLowerCase(), isNot(contains('contratos')));
+      expect(reply.toLowerCase(), contains('contratos'));
       expect(reply.toLowerCase(), isNot(contains('financeiro')));
     });
 
@@ -576,7 +577,7 @@ void main() {
 
         expect(reply, contains('DJ PRO AI'));
         expect(reply, contains('consultar sua agenda'));
-        expect(reply.toLowerCase(), isNot(contains('contratos')));
+        expect(reply.toLowerCase(), contains('contratos'));
       },
     );
 

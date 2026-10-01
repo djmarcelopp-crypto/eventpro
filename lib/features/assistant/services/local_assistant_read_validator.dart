@@ -11,6 +11,9 @@ class LocalAssistantReadValidator implements AssistantReadValidator {
       AssistantReadModules.client,
       AssistantReadModules.agenda,
       AssistantReadModules.equipment,
+      // CP-4 — Contratos. Read-only: adding the module here only allows the
+      // query through; no contract mutation path consumes this validator.
+      AssistantReadModules.contract,
     },
   });
 

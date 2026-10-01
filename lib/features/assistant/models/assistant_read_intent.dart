@@ -68,3 +68,27 @@ final class ReadQuoteByCustomerIntent extends AssistantReadIntent {
   @override
   String get kind => 'readQuoteByCustomer';
 }
+
+/// CP-4 — contracts, optionally constrained by a status token.
+///
+/// Read-only: there is no write intent for contracts anywhere in this file.
+final class ReadContractsIntent extends AssistantReadIntent {
+  const ReadContractsIntent({this.statusToken, this.limit});
+
+  /// Lexical token (e.g. `assinado`, `rascunho`) — resolved by the planner.
+  final String? statusToken;
+  final int? limit;
+
+  @override
+  String get kind => 'readContracts';
+}
+
+/// CP-4 — lookup by contract number (full `CTR-…` or numeric fragment).
+final class ReadContractByNumberIntent extends AssistantReadIntent {
+  const ReadContractByNumberIntent(this.number);
+
+  final String number;
+
+  @override
+  String get kind => 'readContractByNumber';
+}

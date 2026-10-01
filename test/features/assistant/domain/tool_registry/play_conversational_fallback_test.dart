@@ -67,6 +67,7 @@ void main() {
       expect(text, contains('seus orçamentos'));
       expect(text, contains('seus clientes'));
       expect(text, contains('seu estoque'));
+      expect(text, contains('seus contratos'));
     });
 
     test('a frase acompanha as capabilities: desligado não é prometido', () {
@@ -141,8 +142,17 @@ void main() {
       expect(text, contains('consultar'));
     });
 
-    test('contratos, faturamento, operações e logística também', () {
-      expect(say('como está o contrato do Rancho?'), contains('Contratos'));
+    test('CP-4 contrato deixou de ser "não conectado"', () {
+      final text = say('como está o contrato do Rancho?');
+
+      // Contratos agora é um módulo conectado de verdade: o DJ diz que
+      // consegue verificar, e nunca mais afirma que está desconectado.
+      expect(text, contains('seus contratos'));
+      expect(text, isNot(contains('ainda não está conectado')));
+      expect(text, isNot(contains('Ainda não tenho essa informação')));
+    });
+
+    test('faturamento, operações e logística seguem pendentes', () {
       expect(say('emitiu a nota fiscal?'), contains('Faturamento'));
       expect(say('como está o lote de montagem?'), contains('Operações'));
       expect(
@@ -278,9 +288,9 @@ void main() {
 
     test('módulo ainda não conectado nunca é anunciado como consultável', () {
       // Palavras que só apareceriam se um módulo pendente fosse prometido.
+      // CP-4: "contratos" saiu desta lista — o módulo está conectado de verdade.
       const proibidas = [
         'financeiro',
-        'contratos',
         'faturamento',
         'operações',
         'logística',
@@ -307,6 +317,7 @@ void main() {
         PlayModule.quote,
         PlayModule.client,
         PlayModule.equipment,
+        PlayModule.contract,
       };
       for (final tool in PlayToolRegistry.tools) {
         expect(

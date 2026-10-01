@@ -14,6 +14,17 @@ abstract final class AssistantReadStatusLexicon {
     'recusado': 'rejected',
     'cancelled': 'cancelled',
     'cancelado': 'cancelled',
+    // CP-4 — Contratos. Token names are the canonical [ContractStatus] names.
+    // Additive only: these never collide with a quote status, and a quote
+    // adapter that does not know them simply ignores the filter.
+    'generated': 'generated',
+    'gerado': 'generated',
+    'signed': 'signed',
+    'assinado': 'signed',
+    'assinada': 'signed',
+    'expired': 'expired',
+    'expirado': 'expired',
+    'expirada': 'expired',
   };
 
   /// Multi-status aliases (e.g. open quotes).

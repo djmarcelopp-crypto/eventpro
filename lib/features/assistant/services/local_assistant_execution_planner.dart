@@ -100,6 +100,7 @@ class LocalAssistantExecutionPlanner implements AssistantExecutionPlanner {
       AssistantIntentType.readQuote ||
       AssistantIntentType.quoteStatusRead ||
       AssistantIntentType.equipmentRead ||
+      AssistantIntentType.contractRead ||
       AssistantIntentType.consultativeCommercialContext ||
       AssistantIntentType.consultativeMultimodalAnalysis ||
       AssistantIntentType.unknown => const [],

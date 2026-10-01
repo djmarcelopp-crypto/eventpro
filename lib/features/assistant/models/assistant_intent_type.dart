@@ -20,6 +20,12 @@ enum AssistantIntentType {
   /// this intent.
   equipmentRead,
 
+  /// CP-4 — structured contract read (status / vigência / assinatura /
+  /// listing). Read-only by construction: no contract write intent exists in
+  /// this enum, so a request to create, edit, approve, cancel or sign a
+  /// contract can never become an ERP mutation.
+  contractRead,
+
   checkSchedule,
   checkAvailability,
   searchClient,

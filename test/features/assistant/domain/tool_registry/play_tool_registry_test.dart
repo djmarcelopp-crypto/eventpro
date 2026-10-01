@@ -28,7 +28,6 @@ void main() {
       final modules = PlayToolRegistry.tools.map((t) => t.module).toSet();
 
       expect(modules, isNot(contains(PlayModule.financialEntry)));
-      expect(modules, isNot(contains(PlayModule.contract)));
       expect(modules, isNot(contains(PlayModule.invoice)));
       expect(modules, isNot(contains(PlayModule.operationalLot)));
       expect(modules, isNot(contains(PlayModule.vehicle)));
@@ -37,6 +36,26 @@ void main() {
       expect(
         registry.matchPendingTopic('como está meu financeiro?'),
         PlayModule.financialEntry,
+      );
+    });
+
+    test('CP-4 declara Contratos e o retira dos pendentes', () {
+      final modules = PlayToolRegistry.tools.map((t) => t.module).toSet();
+      final ids = PlayToolRegistry.tools.map((t) => t.id).toSet();
+
+      // Agora conectado: existe tool de leitura real por trás.
+      expect(modules, contains(PlayModule.contract));
+      expect(ids, contains('contract.searchContracts'));
+      expect(ids, contains('contract.getContract'));
+
+      // Um módulo vive de um lado só: conectado ou pendente.
+      expect(
+        PlayToolRegistry.pendingTopics.containsKey(PlayModule.contract),
+        isFalse,
+      );
+      expect(
+        registry.matchPendingTopic('como está o contrato do Rancho?'),
+        isNull,
       );
     });
 
@@ -130,8 +149,8 @@ void main() {
 
       expect(
         sentence,
-        'consultar sua agenda, seus orçamentos, seus clientes e '
-        'seu estoque',
+        'consultar sua agenda, seus orçamentos, seus clientes, seu estoque '
+        'e seus contratos',
       );
       // Uma vez por módulo, mesmo havendo duas tools de agenda.
       expect('agenda'.allMatches(sentence).length, 1);

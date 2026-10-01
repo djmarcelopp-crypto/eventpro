@@ -285,6 +285,45 @@ Identidade visual: papel off-white, grafite, dourado discreto, tipografia editor
 | Dashboard | Atalho do módulo + cards (rascunho / enviados / assinados / expirados) |
 | Router | `/contracts`, `/contracts/templates`, `/contracts/clauses`, `/contracts/templates/new`, `/contracts/templates/:id`, `/contracts/:id`, `/contracts/:id/edit`, `/contracts/:id/pdf`, `/quotes/:id/contracts` |
 | Bootstrap | Seed idempotente da Biblioteca (16 cláusulas) e dos Modelos (6) no `appBootstrapProvider` |
+| DJ PRO AI (PLAY) | Consulta **somente leitura** por número público `CTR-AAAA-NNNN`, listagem por status e abertura do detalhe via link de evidência. Nunca cria, edita, aprova, cancela ou altera contrato. |
+
+---
+
+## Integração com o DJ PRO AI (CP-4) — somente leitura
+
+O assistente consulta contratos reais e abre o resumo/detalhes, mas **não** os
+cria, edita, aprova, cancela ou altera. Não existe intenção, capability, tool
+nem porta de escrita de contrato: a ausência é estrutural, não uma checagem em
+tempo de execução que alguém possa esquecer de fazer.
+
+| Peça | Papel |
+|------|-------|
+| `ContractQueryService` | Leitura pura sobre `ContractRepository` (`listAll` / `findById` / `listByQuoteId`). Nunca chama `insert`/`update`/`delete` e nunca toca o DAO. Varredura com teto explícito (`maxScan = 500`). |
+| `ContractAssistantReadAdapter` | Traduz a `AssistantReadQuery` genérica para o módulo `contract`. |
+| `ContractsPlayContractSummaryAdapter` | Implementa `PlayContractSummaryPort` — resumo por número público. |
+| `PlayQueryPlanner` | Roteia linguagem natural de contrato (`contrato`, `contratos`, `vigência`, `ctr-`) para um passo de leitura `PlayModule.contract`. |
+| `AssistantIntentType.contractRead` | Intenção determinística de leitura. Não existe a contraparte de escrita. |
+
+### Allowlist de atributos
+
+Chegam ao assistente apenas: número público (`contractNumber`), `status`, as
+datas (`createdAt`, `updatedAt`, `generatedAt`, `sentAt`, `signedAt`,
+`expiresAt`) e o **número público** do orçamento de origem (`quoteNumber`).
+
+Nunca saem: `contract.id`, `quoteId`, `filePath`, `templateId`, `notes` — nem o
+objeto `Contract`, nem `ContractEventSnapshot`.
+
+### Número público
+
+`CTR-AAAA-NNNN`, exatamente a gramática emitida por
+`ContractService._nextContractNumber`. Sem número canônico, a consulta é
+recusada **antes** de tocar o ERP — e um `ORC-` nunca é aceito como contrato.
+
+### Invariantes preservados
+
+- `ContractEventSnapshot` e `QuoteEventSnapshot` intactos — o CP-4 não passa por eles.
+- Imutabilidade do snapshot após a criação do contrato intacta.
+- Escrita de contrato continua exclusiva da UI do módulo, com os bloqueios atuais.
 
 ---
 

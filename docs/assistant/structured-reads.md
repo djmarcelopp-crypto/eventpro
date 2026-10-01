@@ -38,16 +38,35 @@ Não existem helpers `findById` / `findByStatus` nos contratos — o **adapter**
 
 ## Gateway e adapter
 
-- `AssistantReadGateway` / `LocalAssistantReadGateway`
-- `QuoteAssistantReadAdapter` (módulo quotes) — único adapter AI-008
-- `QuoteQueryService` — usa `findById` / `listAll` do repositório; aplica filtros, sort e página
+- `AssistantReadGateway` / `LocalAssistantReadGateway` — despacha por `module`
+- Adapters, um por módulo, todos implementando `AssistantReadAdapter`:
+  - `QuoteAssistantReadAdapter` (`quote`)
+  - `ClientAssistantReadAdapter` (`client`)
+  - `AgendaAssistantReadAdapter` (`agenda`)
+  - `EquipmentAssistantReadAdapter` (`equipment`) — C5.11
+  - `ContractAssistantReadAdapter` (`contract`) — CP-4, somente leitura
+- `*QueryService` por módulo — usa apenas os métodos de **leitura** do repositório; aplica filtros, sort e página
 
-O assistente **não** importa DAO. O adapter depende apenas dos contratos do assistente + serviço do módulo quotes.
+O assistente **não** importa DAO. O adapter depende apenas dos contratos do assistente + serviço do módulo.
+
+`LocalAssistantReadValidator.supportedModules` é o allowlist de módulos aceitos; `LocalAssistantReadCoordinator` é quem traduz o `module` para a capability exigida.
 
 ## Capacidades
 
 - `canPlanStructuredQuoteRead` / `canExecuteStructuredQuoteRead` (default `false`)
-- Perfil de teste: `AssistantCapabilities.localStructuredQuoteRead()`
+- `canExecuteStructuredClientRead`, `canExecuteStructuredAgendaRead`, `canExecuteStructuredEquipmentRead`, `canExecuteStructuredContractRead` (default `false`)
+- Perfis de teste: `AssistantCapabilities.localStructuredQuoteRead()`, `AssistantCapabilities.localStructuredContractRead()`
+- Produção liga tudo em `AssistantCapabilities.localPlayUi()`
+
+### CP-4 — Contratos (somente leitura)
+
+`canExecuteStructuredContractRead` é a **única** flag de contrato. Não existe
+contraparte de escrita: o assistente não cria, edita, aprova, cancela nem altera
+contrato, então não há flag que alguém possa ligar por engano.
+
+Allowlist de atributos expostos: `number` (público), `status`, datas e
+`quoteNumber` (número **público** do orçamento de origem). Nunca saem
+`contract.id`, `quoteId`, `filePath`, `templateId` nem `notes`.
 
 ## Metadata
 
@@ -55,11 +74,11 @@ O assistente **não** importa DAO. O adapter depende apenas dos contratos do ass
 
 ## Limitações atuais
 
-- Somente módulo `quote`.
 - Sem `findByNumber` / `findByStatus` no repositório → `listAll` + filtro in-memory, com `maxScan` (500) e paginação obrigatória.
 - Varredura completa do repositório pode carregar mais linhas do que a página retornada (documentado; sem migração).
-- Clientes, eventos, financeiro e escrita **fora de escopo**.
+- Financeiro, faturamento, operações, logística e equipe **fora de escopo**.
+- Contratos: leitura apenas. Escrita continua exclusiva da UI do módulo.
 
 ## Futura expansão
 
-Novos adapters (`client`, `event`, …) implementam `AssistantReadAdapter` e registram-se no gateway, sem alterar os contratos genéricos.
+Novos adapters (`financial`, `invoice`, …) implementam `AssistantReadAdapter`, entram em `LocalAssistantReadValidator.supportedModules` e registram-se no gateway, sem alterar os contratos genéricos.

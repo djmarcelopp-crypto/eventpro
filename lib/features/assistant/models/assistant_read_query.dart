@@ -113,6 +113,7 @@ abstract final class AssistantReadModules {
   static const client = 'client';
   static const agenda = 'agenda';
   static const equipment = 'equipment';
+  static const contract = 'contract';
 }
 
 /// Capability name required to execute structured module reads.
@@ -121,4 +122,5 @@ abstract final class AssistantReadCapabilities {
   static const structuredClientRead = 'structuredClientRead';
   static const structuredAgendaRead = 'structuredAgendaRead';
   static const structuredEquipmentRead = 'structuredEquipmentRead';
+  static const structuredContractRead = 'structuredContractRead';
 }

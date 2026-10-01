@@ -561,5 +561,115 @@ void main() {
         },
       );
     });
+
+    group('CP-4 planejamento de Contratos (somente leitura)', () {
+      test('27. pergunta sobre contratos planeja um único passo contract', () {
+        final plan = planner.plan(
+          input(
+            text: 'Como estão meus contratos?',
+            intent: 'contractRead',
+            capabilities: caps,
+          ),
+        );
+
+        expect(plan.kind, PlayQueryPlannerKind.query);
+        expect(plan.steps, hasLength(1));
+        expect(plan.steps.single.module, PlayModule.contract);
+        expect(
+          plan.steps.single.sorting,
+          contains(
+            const AssistantReadSort(field: 'createdAt', ascending: false),
+          ),
+        );
+      });
+
+      test('28. "assinados" agrega filtro status eq signed', () {
+        final plan = planner.plan(
+          input(
+            text: 'Quais contratos estão assinados?',
+            intent: 'contractRead',
+            capabilities: caps,
+          ),
+        );
+
+        expect(
+          plan.steps.single.filters,
+          contains(
+            const AssistantReadFilter(
+              field: 'status',
+              operator: 'eq',
+              value: 'signed',
+            ),
+          ),
+        );
+      });
+
+      test('29. "ativos" agrega status in generated,sent,signed', () {
+        final plan = planner.plan(
+          input(
+            text: 'Tenho quantos contratos ativos?',
+            intent: 'contractRead',
+            capabilities: caps,
+          ),
+        );
+
+        expect(
+          plan.steps.single.filters,
+          contains(
+            const AssistantReadFilter(
+              field: 'status',
+              operator: 'in',
+              value: 'generated,sent,signed',
+            ),
+          ),
+        );
+      });
+
+      test('30. o número CTR- sozinho já roteia para contratos', () {
+        final plan = planner.plan(
+          input(
+            text: 'Me mostra o CTR-2026-0001',
+            capabilities: caps,
+          ),
+        );
+
+        expect(plan.kind, PlayQueryPlannerKind.query);
+        expect(plan.steps.single.module, PlayModule.contract);
+      });
+
+      test('31. capability desabilitada não fabrica passo nem promete', () {
+        final disabledCaps = caps.copyWith(
+          canExecuteStructuredContractRead: false,
+        );
+        final plan = planner.plan(
+          input(
+            text: 'Como estão meus contratos?',
+            intent: 'contractRead',
+            capabilities: disabledCaps,
+          ),
+        );
+
+        expect(plan.kind, PlayQueryPlannerKind.unsupported);
+        expect(plan.steps, isEmpty);
+        expect(
+          plan.disabledCapabilities,
+          contains(AssistantReadCapabilities.structuredContractRead),
+        );
+        expect(plan.candidateModules, contains(PlayModule.contract.name));
+      });
+
+      test('32. o plano de contrato é somente leitura', () {
+        final plan = planner.plan(
+          input(
+            text: 'Como estão meus contratos?',
+            intent: 'contractRead',
+            capabilities: caps,
+          ),
+        );
+
+        expect(plan.toDeterministicMap()['altersErp'], isFalse);
+        expect(plan.toDeterministicMap()['executesActions'], isFalse);
+      });
+    });
   });
 }

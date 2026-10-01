@@ -68,6 +68,31 @@ class LocalAssistantReadPlanner implements AssistantReadPlanner {
         filters: _statusFilters(statusToken),
         limit: _clampLimit(limit ?? AssistantReadPagination.defaultLimit),
       ),
+      // CP-4 — Contratos. Same planner, different module + capability. The
+      // filters reuse `_statusFilters`; the contract adapter is the one that
+      // decides which tokens it recognises.
+      ReadContractsIntent(:final statusToken, :final limit) => _query(
+        id: id,
+        requestId: requestId,
+        filters: _statusFilters(statusToken),
+        limit: _clampLimit(limit ?? AssistantReadPagination.defaultLimit),
+        module: AssistantReadModules.contract,
+        capability: AssistantReadCapabilities.structuredContractRead,
+      ),
+      ReadContractByNumberIntent(:final number) => _query(
+        id: id,
+        requestId: requestId,
+        filters: [
+          AssistantReadFilter(
+            field: 'number',
+            operator: number.toUpperCase().contains('CTR-') ? 'eq' : 'contains',
+            value: number,
+          ),
+        ],
+        limit: 5,
+        module: AssistantReadModules.contract,
+        capability: AssistantReadCapabilities.structuredContractRead,
+      ),
     };
   }
 
@@ -76,17 +101,18 @@ class LocalAssistantReadPlanner implements AssistantReadPlanner {
     required String requestId,
     required List<AssistantReadFilter> filters,
     required int limit,
+    String module = AssistantReadModules.quote,
+    String capability = AssistantReadCapabilities.structuredQuoteRead,
+    String sortField = 'createdAt',
   }) {
     return AssistantReadQuery(
       id: id,
       requestId: requestId,
-      module: AssistantReadModules.quote,
+      module: module,
       filters: filters,
-      sorting: const [AssistantReadSort(field: 'createdAt', ascending: false)],
+      sorting: [AssistantReadSort(field: sortField, ascending: false)],
       pagination: AssistantReadPagination(offset: 0, limit: _clampLimit(limit)),
-      requiredCapabilities: const {
-        AssistantReadCapabilities.structuredQuoteRead,
-      },
+      requiredCapabilities: {capability},
     );
   }
 

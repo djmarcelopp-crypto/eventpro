@@ -117,6 +117,8 @@ class LocalAssistantReadCoordinator {
         return capabilities.canExecuteStructuredAgendaRead;
       case AssistantReadModules.equipment:
         return capabilities.canExecuteStructuredEquipmentRead;
+      case AssistantReadModules.contract:
+        return capabilities.canExecuteStructuredContractRead;
       default:
         return false;
     }

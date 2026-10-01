@@ -81,6 +81,7 @@ class LocalAssistantWriteIntentFactory {
       case AssistantIntentType.readQuote:
       case AssistantIntentType.quoteStatusRead:
       case AssistantIntentType.equipmentRead:
+      case AssistantIntentType.contractRead:
       case AssistantIntentType.consultativeCommercialContext:
       case AssistantIntentType.consultativeMultimodalAnalysis:
       case AssistantIntentType.unknown:

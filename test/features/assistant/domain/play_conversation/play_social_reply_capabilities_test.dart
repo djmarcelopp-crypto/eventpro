@@ -30,8 +30,8 @@ void main() {
       expect(text, contains('seus orçamentos'));
       expect(text, contains('seus clientes'));
       expect(text, contains('seu estoque'));
+      expect(text, contains('seus contratos'));
       // Nada de prometer o que ainda não está conectado.
-      expect(text.toLowerCase(), isNot(contains('contratos')));
       expect(text.toLowerCase(), isNot(contains('financeiro')));
       expect(text.toLowerCase(), isNot(contains('operações')));
     });
@@ -41,7 +41,7 @@ void main() {
 
       expect(text, contains('OPPERAI'));
       expect(text, contains('consultar sua agenda'));
-      expect(text.toLowerCase(), isNot(contains('contratos')));
+      expect(text, contains('seus contratos'));
       expect(text.toLowerCase(), isNot(contains('financeiro')));
     });
 

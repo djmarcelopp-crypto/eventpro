@@ -456,5 +456,80 @@ void main() {
         }
       });
     });
+
+    group('CP-4 classificação leitura × escrita de Contratos', () {
+      List<AssistantIntentType> typesFor(String text) => classifier
+          .classify(
+            request: req(text),
+            parseResult: const AssistantParseResult(entities: []),
+          )
+          .map((i) => i.type)
+          .toList();
+
+      test('leitura — pergunta sobre contrato vira contractRead', () {
+        for (final text in [
+          'Como está o contrato do Rancho?',
+          'Qual o status do contrato CTR-2026-0001?',
+          'Meus contratos',
+          'Quantos contratos eu tenho?',
+          'O contrato já foi assinado?',
+          'Quando vence o contrato do Rancho?',
+          'Me mostra o contrato CTR-2026-0001',
+        ]) {
+          expect(
+            typesFor(text).first,
+            AssistantIntentType.contractRead,
+            reason: text,
+          );
+        }
+      });
+
+      test('CP-4 escrita/destrutivo nunca vira contractRead', () {
+        for (final text in [
+          'Gera o contrato do Rancho.',
+          'Cria um contrato novo.',
+          'Cancela o contrato do Rancho.',
+          'Aprova o contrato do Rancho.',
+          'Assinar o contrato agora.',
+          'Edita o contrato do Rancho.',
+          'Excluir o contrato do Rancho.',
+        ]) {
+          expect(
+            typesFor(text),
+            isNot(contains(AssistantIntentType.contractRead)),
+            reason: text,
+          );
+        }
+      });
+
+      test('CP-4 leitura de contrato não vira intenção de escrita', () {
+        for (final text in [
+          'Como está o contrato do Rancho?',
+          'Qual o status do contrato CTR-2026-0001?',
+        ]) {
+          final types = typesFor(text);
+          expect(types, isNot(contains(AssistantIntentType.createEvent)));
+          expect(types, isNot(contains(AssistantIntentType.createQuote)));
+          expect(types, isNot(contains(AssistantIntentType.updateEvent)));
+          expect(types, contains(AssistantIntentType.contractRead));
+        }
+      });
+
+      test('perguntas de outros módulos não viram contractRead', () {
+        for (final text in [
+          'Bom dia.',
+          'Como está minha agenda no sábado?',
+          'Tenho evento amanhã?',
+          'Quais equipamentos estão disponíveis?',
+          'Tenho algum orçamento aberto?',
+        ]) {
+          expect(
+            typesFor(text),
+            isNot(contains(AssistantIntentType.contractRead)),
+            reason: text,
+          );
+        }
+      });
+    });
   });
 }

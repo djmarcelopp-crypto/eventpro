@@ -97,6 +97,18 @@ class PlayQueryPlanner {
     'estoque',
   ];
 
+  /// CP-4 — contract module keywords. These are the same tokens that used to
+  /// live in `PlayToolRegistry.pendingTopics[PlayModule.contract]`, so the turn
+  /// that used to be answered with "ainda não está conectado" now resolves to a
+  /// real read. `ctr-` catches the canonical public number.
+  static const List<String> _contractKeywords = [
+    'contrato',
+    'contratos',
+    'vigencia',
+    'vigência',
+    'ctr-',
+  ];
+
   static const List<String> _writeIntents = [
     'createevent',
     'createquote',
@@ -146,6 +158,8 @@ class PlayQueryPlanner {
     final mentionsQuote = _hasAny(text, _quoteKeywords);
     final mentionsEquipment = _hasAny(text, _equipmentKeywords);
     final equipmentWanted = intent == 'equipmentread' || mentionsEquipment;
+    final mentionsContract = _hasAny(text, _contractKeywords);
+    final contractWanted = intent == 'contractread' || mentionsContract;
 
     /// Agenda/quote steps derived purely from "event + window" are suppressed
     /// when the turn is about inventory equipment (C5.11), so
@@ -254,6 +268,23 @@ class PlayQueryPlanner {
         steps.add(_equipmentStep(text: text, searchTerm: equipmentSearch));
       } else {
         disabled.add(AssistantReadCapabilities.structuredEquipmentRead);
+      }
+    }
+
+    // CP-4 — Contracts, read-only. Only a read step can ever be produced here;
+    // there is no contract write capability to reach for.
+    if (contractWanted) {
+      candidates.add(PlayModule.contract.name);
+      if (caps.canExecuteStructuredContractRead) {
+        steps.add(
+          _contractStep(
+            statusFilters: _contractStatusFilters(
+              AssistantTextNormalizer.fold(text),
+            ),
+          ),
+        );
+      } else {
+        disabled.add(AssistantReadCapabilities.structuredContractRead);
       }
     }
 
@@ -453,7 +484,7 @@ class PlayQueryPlanner {
       pagination: const AssistantReadPagination(),
       reason:
           'Consulta de equipamentos do estoque'
-          '${_equipmentFilterReason(filters)}.',
+          '${_filterReason(filters)}.',
     );
   }
 
@@ -507,13 +538,79 @@ class PlayQueryPlanner {
     return const [];
   }
 
-  static String _equipmentFilterReason(List<AssistantReadFilter> filters) {
+  static String _filterReason(List<AssistantReadFilter> filters) {
     if (filters.isEmpty) return ' (listagem)';
     final parts = [
       for (final filter in filters)
         '${filter.field} ${filter.operator} ${filter.value}',
     ];
     return ' (${parts.join(', ')})';
+  }
+
+  /// CP-4 — contract read step. Read-only: the step can only carry filters, and
+  /// no contract write step exists anywhere in this planner.
+  static PlayQueryPlanStep _contractStep({
+    List<AssistantReadFilter> statusFilters = const [],
+  }) {
+    return PlayQueryPlanStep(
+      module: PlayModule.contract,
+      priority: 5,
+      filters: statusFilters,
+      sorting: const [AssistantReadSort(field: 'createdAt', ascending: false)],
+      pagination: const AssistantReadPagination(),
+      reason: 'Consulta de contratos${_filterReason(statusFilters)}.',
+    );
+  }
+
+  /// CP-4 — maps natural status wording to the contract `status` filter.
+  ///
+  /// Order matters: "inativo" contains "ativo", and "vencido" is a plain-language
+  /// synonym for the `expired` status, so both are matched before the generic
+  /// active branch. Contract statuses are `draft`, `generated`, `sent`,
+  /// `signed`, `cancelled`, `expired`.
+  static List<AssistantReadFilter> _contractStatusFilters(String folded) {
+    if (folded.contains('cancelad')) {
+      return const [
+        AssistantReadFilter(field: 'status', operator: 'eq', value: 'cancelled'),
+      ];
+    }
+    if (folded.contains('expirad') ||
+        folded.contains('vencid') ||
+        folded.contains('inativ')) {
+      return const [
+        AssistantReadFilter(field: 'status', operator: 'eq', value: 'expired'),
+      ];
+    }
+    if (folded.contains('assinad')) {
+      return const [
+        AssistantReadFilter(field: 'status', operator: 'eq', value: 'signed'),
+      ];
+    }
+    if (folded.contains('rascunho')) {
+      return const [
+        AssistantReadFilter(field: 'status', operator: 'eq', value: 'draft'),
+      ];
+    }
+    if (folded.contains('enviad')) {
+      return const [
+        AssistantReadFilter(field: 'status', operator: 'eq', value: 'sent'),
+      ];
+    }
+    if (folded.contains('gerad')) {
+      return const [
+        AssistantReadFilter(field: 'status', operator: 'eq', value: 'generated'),
+      ];
+    }
+    if (folded.contains('ativ')) {
+      return const [
+        AssistantReadFilter(
+          field: 'status',
+          operator: 'in',
+          value: 'generated,sent,signed',
+        ),
+      ];
+    }
+    return const [];
   }
 
   static PlayQueryPlan _unsupported({

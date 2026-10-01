@@ -43,6 +43,7 @@ class AssistantCapabilities {
     this.canExecuteStructuredClientRead = false,
     this.canExecuteStructuredAgendaRead = false,
     this.canExecuteStructuredEquipmentRead = false,
+    this.canExecuteStructuredContractRead = false,
     this.canExecuteQuoteInsights = false,
     this.canExecuteSmartActions = false,
     this.canExecuteSafeConfirmation = false,
@@ -153,6 +154,14 @@ class AssistantCapabilities {
   final bool canExecuteStructuredClientRead;
   final bool canExecuteStructuredAgendaRead;
   final bool canExecuteStructuredEquipmentRead;
+
+  /// CP-4 — read-only structured Contratos reads.
+  ///
+  /// Gates the contract read adapter, the planner step and the contract summary
+  /// port. There is deliberately no write counterpart: the assistant never
+  /// creates, edits, approves, cancels or alters a contract, so no flag exists
+  /// to turn such an action on.
+  final bool canExecuteStructuredContractRead;
   final bool canExecuteQuoteInsights;
   final bool canExecuteSmartActions;
   final bool canExecuteSafeConfirmation;
@@ -403,6 +412,13 @@ class AssistantCapabilities {
         canExecuteStructuredQuoteRead: true,
       );
 
+  /// CP-4 — structured ERP contract reads only. No writes exist to enable.
+  factory AssistantCapabilities.localStructuredContractRead() =>
+      const AssistantCapabilities(
+        integrationMode: AssistantIntegrationMode.erp,
+        canExecuteStructuredContractRead: true,
+      );
+
   /// Quote insights (AI-011) + structured reads for conversational compat.
   factory AssistantCapabilities.localQuoteInsights() =>
       const AssistantCapabilities(
@@ -580,6 +596,7 @@ class AssistantCapabilities {
     canExecuteStructuredClientRead: true,
     canExecuteStructuredAgendaRead: true,
     canExecuteStructuredEquipmentRead: true,
+    canExecuteStructuredContractRead: true,
     canOperationalIntelligence: enableCognitivePanels,
     canOperationalRecommendations: enableCognitivePanels,
     canOperationalInsights: enableCognitivePanels,
@@ -759,6 +776,7 @@ class AssistantCapabilities {
       canExecuteStructuredClientRead ||
       canExecuteStructuredAgendaRead ||
       canExecuteStructuredEquipmentRead ||
+      canExecuteStructuredContractRead ||
       canExecuteQuoteInsights ||
       canExecuteSmartActions ||
       canExecuteSafeConfirmation ||
@@ -803,6 +821,7 @@ class AssistantCapabilities {
     bool? canExecuteStructuredClientRead,
     bool? canExecuteStructuredAgendaRead,
     bool? canExecuteStructuredEquipmentRead,
+    bool? canExecuteStructuredContractRead,
     bool? canExecuteQuoteInsights,
     bool? canExecuteSmartActions,
     bool? canExecuteSafeConfirmation,
@@ -926,6 +945,9 @@ class AssistantCapabilities {
       canExecuteStructuredEquipmentRead:
           canExecuteStructuredEquipmentRead ??
           this.canExecuteStructuredEquipmentRead,
+      canExecuteStructuredContractRead:
+          canExecuteStructuredContractRead ??
+          this.canExecuteStructuredContractRead,
       canExecuteQuoteInsights:
           canExecuteQuoteInsights ?? this.canExecuteQuoteInsights,
       canExecuteSmartActions:
@@ -1096,6 +1118,8 @@ class AssistantCapabilities {
                 canExecuteStructuredAgendaRead &&
             other.canExecuteStructuredEquipmentRead ==
                 canExecuteStructuredEquipmentRead &&
+            other.canExecuteStructuredContractRead ==
+                canExecuteStructuredContractRead &&
             other.canExecuteQuoteInsights == canExecuteQuoteInsights &&
             other.canExecuteSmartActions == canExecuteSmartActions &&
             other.canExecuteSafeConfirmation == canExecuteSafeConfirmation &&
@@ -1215,6 +1239,7 @@ class AssistantCapabilities {
     canExecuteStructuredClientRead,
     canExecuteStructuredAgendaRead,
     canExecuteStructuredEquipmentRead,
+    canExecuteStructuredContractRead,
     canExecuteQuoteInsights,
     canExecuteSmartActions,
     canExecuteSafeConfirmation,

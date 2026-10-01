@@ -93,6 +93,50 @@ class LocalAssistantReadPlanner implements AssistantReadPlanner {
         module: AssistantReadModules.contract,
         capability: AssistantReadCapabilities.structuredContractRead,
       ),
+      // CP-5 — Operações (lotes). Same planner, different module + capability.
+      // Status arrives as a canonical enum name (see [ReadOperationalLotsIntent]).
+      ReadOperationalLotsIntent(:final statusName, :final limit) => _query(
+        id: id,
+        requestId: requestId,
+        filters: _canonicalStatusFilters(statusName),
+        limit: _clampLimit(limit ?? AssistantReadPagination.defaultLimit),
+        module: AssistantReadModules.operationalLot,
+        capability: AssistantReadCapabilities.structuredOperationalLotRead,
+      ),
+      ReadOperationalLotByNumberIntent(:final number) => _query(
+        id: id,
+        requestId: requestId,
+        filters: [
+          AssistantReadFilter(
+            field: 'number',
+            operator: number.toUpperCase().contains('LOT-') ? 'eq' : 'contains',
+            value: number,
+          ),
+        ],
+        limit: 5,
+        module: AssistantReadModules.operationalLot,
+        capability: AssistantReadCapabilities.structuredOperationalLotRead,
+      ),
+      // CP-5 — Logística (frota).
+      ReadVehiclesIntent(:final statusName, :final limit) => _query(
+        id: id,
+        requestId: requestId,
+        filters: _canonicalStatusFilters(statusName),
+        limit: _clampLimit(limit ?? AssistantReadPagination.defaultLimit),
+        module: AssistantReadModules.vehicle,
+        capability: AssistantReadCapabilities.structuredVehicleRead,
+      ),
+      ReadVehicleByPlateIntent(:final plate) => _query(
+        id: id,
+        requestId: requestId,
+        filters: [
+          AssistantReadFilter(field: 'plate', operator: 'contains', value: plate),
+        ],
+        limit: 5,
+        module: AssistantReadModules.vehicle,
+        capability: AssistantReadCapabilities.structuredVehicleRead,
+        sortField: 'plate',
+      ),
     };
   }
 
@@ -135,6 +179,17 @@ class LocalAssistantReadPlanner implements AssistantReadPlanner {
         operator: 'in',
         value: statuses.join(','),
       ),
+    ];
+  }
+
+  /// CP-5 — canonical (already-resolved) status filter.
+  ///
+  /// The lot/vehicle intents carry the enum name directly, so this never
+  /// consults the shared quote-centric lexicon.
+  static List<AssistantReadFilter> _canonicalStatusFilters(String? statusName) {
+    if (statusName == null || statusName.trim().isEmpty) return const [];
+    return [
+      AssistantReadFilter(field: 'status', operator: 'eq', value: statusName.trim()),
     ];
   }
 

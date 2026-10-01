@@ -671,5 +671,211 @@ void main() {
         expect(plan.toDeterministicMap()['executesActions'], isFalse);
       });
     });
+
+    group('CP-5 planejamento de Operações e Logística (somente leitura)', () {
+      test('33. pergunta sobre lotes planeja um passo operationalLot', () {
+        final plan = planner.plan(
+          input(
+            text: 'Como estão meus lotes operacionais?',
+            intent: 'operationalLotRead',
+            capabilities: caps,
+          ),
+        );
+
+        expect(plan.kind, PlayQueryPlannerKind.query);
+        expect(plan.steps, hasLength(1));
+        expect(plan.steps.single.module, PlayModule.operationalLot);
+        expect(
+          plan.steps.single.sorting,
+          contains(
+            const AssistantReadSort(field: 'createdAt', ascending: false),
+          ),
+        );
+      });
+
+      test('34. "em preparação" agrega filtro status eq preparing', () {
+        final plan = planner.plan(
+          input(
+            text: 'Quais lotes estão em preparação?',
+            intent: 'operationalLotRead',
+            capabilities: caps,
+          ),
+        );
+
+        expect(
+          plan.steps.single.filters,
+          contains(
+            const AssistantReadFilter(
+              field: 'status',
+              operator: 'eq',
+              value: 'preparing',
+            ),
+          ),
+        );
+      });
+
+      test('35. "cancelados" agrega filtro terminal e não o genérico ativo', () {
+        final plan = planner.plan(
+          input(
+            text: 'Me mostra os lotes cancelados',
+            intent: 'operationalLotRead',
+            capabilities: caps,
+          ),
+        );
+
+        expect(
+          plan.steps.single.filters,
+          contains(
+            const AssistantReadFilter(
+              field: 'status',
+              operator: 'eq',
+              value: 'cancelled',
+            ),
+          ),
+        );
+      });
+
+      test('36. o número LOT- sozinho já roteia para operações', () {
+        final plan = planner.plan(
+          input(text: 'Me mostra o LOT-2026-0001', capabilities: caps),
+        );
+
+        expect(plan.kind, PlayQueryPlannerKind.query);
+        expect(plan.steps.single.module, PlayModule.operationalLot);
+      });
+
+      test('37. pergunta sobre frota planeja um passo vehicle', () {
+        final plan = planner.plan(
+          input(
+            text: 'Como está minha frota?',
+            intent: 'vehicleRead',
+            capabilities: caps,
+          ),
+        );
+
+        expect(plan.kind, PlayQueryPlannerKind.query);
+        expect(plan.steps, hasLength(1));
+        expect(plan.steps.single.module, PlayModule.vehicle);
+        expect(
+          plan.steps.single.sorting,
+          contains(const AssistantReadSort(field: 'plate', ascending: true)),
+        );
+      });
+
+      test('38. "em manutenção" agrega filtro status eq maintenance', () {
+        final plan = planner.plan(
+          input(
+            text: 'Quais veículos estão em manutenção?',
+            intent: 'vehicleRead',
+            capabilities: caps,
+          ),
+        );
+
+        expect(
+          plan.steps.single.filters,
+          contains(
+            const AssistantReadFilter(
+              field: 'status',
+              operator: 'eq',
+              value: 'maintenance',
+            ),
+          ),
+        );
+      });
+
+      test('39. "inativos" não é confundido com disponível', () {
+        final plan = planner.plan(
+          input(
+            text: 'Quais veículos estão inativos?',
+            intent: 'vehicleRead',
+            capabilities: caps,
+          ),
+        );
+
+        expect(
+          plan.steps.single.filters,
+          contains(
+            const AssistantReadFilter(
+              field: 'status',
+              operator: 'eq',
+              value: 'inactive',
+            ),
+          ),
+        );
+      });
+
+      test('40. "placa de som" não planeja passo de frota', () {
+        final plan = planner.plan(
+          input(text: 'Tem placa de som disponível?', capabilities: caps),
+        );
+
+        expect(
+          plan.steps.map((s) => s.module),
+          isNot(contains(PlayModule.vehicle)),
+        );
+      });
+
+      test('41. capability desabilitada não fabrica passo nem promete', () {
+        final disabledCaps = caps.copyWith(
+          canExecuteStructuredOperationalLotRead: false,
+          canExecuteStructuredVehicleRead: false,
+        );
+        final lots = planner.plan(
+          input(
+            text: 'Como estão meus lotes operacionais?',
+            intent: 'operationalLotRead',
+            capabilities: disabledCaps,
+          ),
+        );
+        final fleet = planner.plan(
+          input(
+            text: 'Como está minha frota?',
+            intent: 'vehicleRead',
+            capabilities: disabledCaps,
+          ),
+        );
+
+        expect(lots.kind, PlayQueryPlannerKind.unsupported);
+        expect(lots.steps, isEmpty);
+        expect(
+          lots.disabledCapabilities,
+          contains(AssistantReadCapabilities.structuredOperationalLotRead),
+        );
+        expect(
+          lots.candidateModules,
+          contains(PlayModule.operationalLot.name),
+        );
+
+        expect(fleet.kind, PlayQueryPlannerKind.unsupported);
+        expect(fleet.steps, isEmpty);
+        expect(
+          fleet.disabledCapabilities,
+          contains(AssistantReadCapabilities.structuredVehicleRead),
+        );
+        expect(fleet.candidateModules, contains(PlayModule.vehicle.name));
+      });
+
+      test('42. os planos de operações e logística são somente leitura', () {
+        for (final plan in [
+          planner.plan(
+            input(
+              text: 'Como estão meus lotes operacionais?',
+              intent: 'operationalLotRead',
+              capabilities: caps,
+            ),
+          ),
+          planner.plan(
+            input(
+              text: 'Como está minha frota?',
+              intent: 'vehicleRead',
+              capabilities: caps,
+            ),
+          ),
+        ]) {
+          expect(plan.toDeterministicMap()['altersErp'], isFalse);
+          expect(plan.toDeterministicMap()['executesActions'], isFalse);
+        }
+      });
+    });
   });
 }

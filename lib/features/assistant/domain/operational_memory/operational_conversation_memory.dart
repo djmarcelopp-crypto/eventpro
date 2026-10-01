@@ -442,7 +442,14 @@ class LocalOperationalConversationMemory {
       return PlayModule.catalog;
     }
     if (t.contains('equipe')) return PlayModule.team;
-    if (t.contains('veículo') || t.contains('veiculo')) {
+    if (t.contains('lote') || t.contains('operação') || t.contains('operacao')) {
+      return PlayModule.operationalLot;
+    }
+    if (t.contains('veículo') ||
+        t.contains('veiculo') ||
+        t.contains('frota') ||
+        t.contains('logística') ||
+        t.contains('logistica')) {
       return PlayModule.vehicle;
     }
     return null;

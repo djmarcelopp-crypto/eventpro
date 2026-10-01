@@ -24,6 +24,13 @@ import 'package:eventpro/features/equipment/utils/equipment_query_service.dart';
 import 'package:eventpro/features/quotes/assistant/quote_assistant_read_adapter.dart';
 import 'package:eventpro/features/quotes/providers/quote_repository_provider.dart';
 import 'package:eventpro/features/quotes/utils/quote_query_service.dart';
+import 'package:eventpro/features/logistics/assistant/vehicle_assistant_read_adapter.dart';
+import 'package:eventpro/features/logistics/providers/vehicle_repository_provider.dart';
+import 'package:eventpro/features/logistics/providers/vehicle_type_repository_provider.dart';
+import 'package:eventpro/features/logistics/utils/vehicle_query_service.dart';
+import 'package:eventpro/features/operations/assistant/operational_lot_assistant_read_adapter.dart';
+import 'package:eventpro/features/operations/providers/operational_lot_repository_provider.dart';
+import 'package:eventpro/features/operations/utils/operational_lot_query_service.dart';
 
 /// App composition root for PLAY multi-module structured reads.
 ///
@@ -66,6 +73,21 @@ final playModuleQueryPortProvider = Provider<PlayModuleQueryPort>((ref) {
               .findById(quoteId);
           return quote?.number;
         },
+      ),
+      // CP-5 — read-only Operações (lotes). The originating quote is not
+      // exposed: it is used as an internal filter only. No write adapter
+      // exists for lots, by design.
+      AssistantReadModules.operationalLot: OperationalLotAssistantReadAdapter(
+        OperationalLotQueryService(ref.watch(operationalLotRepositoryProvider)),
+      ),
+      // CP-5 — read-only Logística (frota). Vehicle-type names are resolved for
+      // display; the raw vehicleTypeId never leaves the adapter. No write
+      // adapter exists for vehicles, by design.
+      AssistantReadModules.vehicle: VehicleAssistantReadAdapter(
+        VehicleQueryService(
+          vehicleRepository: ref.watch(vehicleRepositoryProvider),
+          typeRepository: ref.watch(vehicleTypeRepositoryProvider),
+        ),
       ),
     },
   );

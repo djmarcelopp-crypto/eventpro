@@ -31,9 +31,12 @@ void main() {
       expect(text, contains('seus clientes'));
       expect(text, contains('seu estoque'));
       expect(text, contains('seus contratos'));
+      expect(text, contains('suas operações'));
+      expect(text, contains('sua logística'));
       // Nada de prometer o que ainda não está conectado.
       expect(text.toLowerCase(), isNot(contains('financeiro')));
-      expect(text.toLowerCase(), isNot(contains('operações')));
+      expect(text.toLowerCase(), isNot(contains('faturamento')));
+      expect(text.toLowerCase(), isNot(contains('equipe')));
     });
 
     test('capacidade lista só módulo conectado', () {

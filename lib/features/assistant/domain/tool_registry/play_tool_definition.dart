@@ -24,6 +24,8 @@ enum PlayToolCapability {
   structuredClientRead,
   structuredEquipmentRead,
   structuredContractRead,
+  structuredOperationalLotRead,
+  structuredVehicleRead,
   createEvent;
 
   /// Whether [capabilities] currently allows this tool.
@@ -38,6 +40,10 @@ enum PlayToolCapability {
       capabilities.canExecuteStructuredEquipmentRead,
     PlayToolCapability.structuredContractRead =>
       capabilities.canExecuteStructuredContractRead,
+    PlayToolCapability.structuredOperationalLotRead =>
+      capabilities.canExecuteStructuredOperationalLotRead,
+    PlayToolCapability.structuredVehicleRead =>
+      capabilities.canExecuteStructuredVehicleRead,
     PlayToolCapability.createEvent => capabilities.canExecuteCreateEvent,
   };
 }

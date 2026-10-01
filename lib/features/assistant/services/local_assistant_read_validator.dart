@@ -14,6 +14,10 @@ class LocalAssistantReadValidator implements AssistantReadValidator {
       // CP-4 — Contratos. Read-only: adding the module here only allows the
       // query through; no contract mutation path consumes this validator.
       AssistantReadModules.contract,
+      // CP-5 — Operações e Logística. Same reasoning: the validator only lets
+      // the query through, and no lot/vehicle mutation path exists.
+      AssistantReadModules.operationalLot,
+      AssistantReadModules.vehicle,
     },
   });
 

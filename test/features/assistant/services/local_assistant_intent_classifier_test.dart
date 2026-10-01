@@ -531,5 +531,139 @@ void main() {
         }
       });
     });
+
+    group('CP-5 classificação leitura × escrita de Operações e Logística', () {
+      List<AssistantIntentType> typesFor(String text) => classifier
+          .classify(
+            request: req(text),
+            parseResult: const AssistantParseResult(entities: []),
+          )
+          .map((i) => i.type)
+          .toList();
+
+      test('CP-5 leitura — pergunta sobre lotes vira operationalLotRead', () {
+        for (final text in [
+          'Quais lotes estão em preparação?',
+          'Como está o lote do Rancho?',
+          'Qual o status do lote LOT-2026-0001?',
+          'Me mostra os lotes finalizados',
+          'Quantos lotes eu tenho?',
+          'Tem algum lote em conferência de retorno?',
+        ]) {
+          expect(
+            typesFor(text).first,
+            AssistantIntentType.operationalLotRead,
+            reason: text,
+          );
+        }
+      });
+
+      test('CP-5 escrita de lote nunca vira operationalLotRead', () {
+        for (final text in [
+          'Criar um lote para o Rancho.',
+          'Avançar o lote para preparação.',
+          'Registrar a saída do lote.',
+          'Finalizar o lote.',
+          'Cancelar o lote.',
+          'Excluir o lote.',
+          'Mover para conferência de retorno.',
+        ]) {
+          expect(
+            typesFor(text),
+            isNot(contains(AssistantIntentType.operationalLotRead)),
+            reason: text,
+          );
+        }
+      });
+
+      test('CP-5 leitura — pergunta sobre frota vira vehicleRead', () {
+        for (final text in [
+          'Quais veículos estão disponíveis?',
+          'Minha frota está disponível?',
+          'Como está minha frota?',
+          'Me mostra os veículos em manutenção',
+          'Quantos veículos eu tenho?',
+          'Qual a capacidade do caminhão?',
+          'Me mostra o veículo de placa ABC-1234',
+        ]) {
+          expect(
+            typesFor(text).first,
+            AssistantIntentType.vehicleRead,
+            reason: text,
+          );
+        }
+      });
+
+      test('CP-5 escrita de frota nunca vira vehicleRead', () {
+        for (final text in [
+          'Cadastrar um veículo novo.',
+          'Colocar o caminhão em manutenção.',
+          'Mudar o status da van.',
+          'Vincular o veículo ao orçamento.',
+          'Editar a frota.',
+          'Excluir o caminhão.',
+          'Tirar o veículo da manutenção.',
+        ]) {
+          expect(
+            typesFor(text),
+            isNot(contains(AssistantIntentType.vehicleRead)),
+            reason: text,
+          );
+        }
+      });
+
+      test('CP-5 disponibilidade de frota não é lida como estoque', () {
+        for (final text in [
+          'Quais veículos estão disponíveis?',
+          'Minha frota está disponível?',
+        ]) {
+          expect(
+            typesFor(text),
+            isNot(contains(AssistantIntentType.equipmentRead)),
+            reason: text,
+          );
+        }
+      });
+
+      test('CP-5 "placa de som" não é frota', () {
+        expect(
+          typesFor('Tem placa de som disponível?'),
+          isNot(contains(AssistantIntentType.vehicleRead)),
+        );
+      });
+
+      test('CP-5 leitura de lote/frota não vira intenção de escrita', () {
+        for (final text in [
+          'Quais lotes estão em preparação?',
+          'Como está minha frota?',
+        ]) {
+          final types = typesFor(text);
+          expect(types, isNot(contains(AssistantIntentType.createEvent)));
+          expect(types, isNot(contains(AssistantIntentType.createQuote)));
+          expect(types, isNot(contains(AssistantIntentType.updateEvent)));
+        }
+      });
+
+      test('CP-5 perguntas de outros módulos não viram lote nem frota', () {
+        for (final text in [
+          'Bom dia.',
+          'Como está minha agenda no sábado?',
+          'Quais equipamentos estão disponíveis?',
+          'Como está o contrato do Rancho?',
+          'Tenho algum orçamento aberto?',
+        ]) {
+          expect(
+            typesFor(text),
+            isNot(contains(AssistantIntentType.operationalLotRead)),
+            reason: text,
+          );
+          expect(
+            typesFor(text),
+            isNot(contains(AssistantIntentType.vehicleRead)),
+            reason: text,
+          );
+        }
+      });
+    });
   });
 }

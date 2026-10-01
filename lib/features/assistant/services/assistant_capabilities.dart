@@ -44,6 +44,8 @@ class AssistantCapabilities {
     this.canExecuteStructuredAgendaRead = false,
     this.canExecuteStructuredEquipmentRead = false,
     this.canExecuteStructuredContractRead = false,
+    this.canExecuteStructuredOperationalLotRead = false,
+    this.canExecuteStructuredVehicleRead = false,
     this.canExecuteQuoteInsights = false,
     this.canExecuteSmartActions = false,
     this.canExecuteSafeConfirmation = false,
@@ -162,6 +164,21 @@ class AssistantCapabilities {
   /// creates, edits, approves, cancels or alters a contract, so no flag exists
   /// to turn such an action on.
   final bool canExecuteStructuredContractRead;
+
+  /// CP-5 — read-only structured Operações (lotes operacionais) reads.
+  ///
+  /// Gates the operational-lot read adapter and the planner step. There is
+  /// deliberately no write counterpart: the assistant never creates a lot,
+  /// advances its operational status, registers a movement nor closes a
+  /// checklist from the conversation.
+  final bool canExecuteStructuredOperationalLotRead;
+
+  /// CP-5 — read-only structured Logística (frota) reads.
+  ///
+  /// Gates the vehicle read adapter and the planner step. There is deliberately
+  /// no write counterpart: the assistant never registers a vehicle, changes its
+  /// status nor assigns it to a quote.
+  final bool canExecuteStructuredVehicleRead;
   final bool canExecuteQuoteInsights;
   final bool canExecuteSmartActions;
   final bool canExecuteSafeConfirmation;
@@ -419,6 +436,20 @@ class AssistantCapabilities {
         canExecuteStructuredContractRead: true,
       );
 
+  /// CP-5 — structured ERP Operações (lotes) reads only. No writes exist.
+  factory AssistantCapabilities.localStructuredOperationalLotRead() =>
+      const AssistantCapabilities(
+        integrationMode: AssistantIntegrationMode.erp,
+        canExecuteStructuredOperationalLotRead: true,
+      );
+
+  /// CP-5 — structured ERP Logística (frota) reads only. No writes exist.
+  factory AssistantCapabilities.localStructuredVehicleRead() =>
+      const AssistantCapabilities(
+        integrationMode: AssistantIntegrationMode.erp,
+        canExecuteStructuredVehicleRead: true,
+      );
+
   /// Quote insights (AI-011) + structured reads for conversational compat.
   factory AssistantCapabilities.localQuoteInsights() =>
       const AssistantCapabilities(
@@ -597,6 +628,8 @@ class AssistantCapabilities {
     canExecuteStructuredAgendaRead: true,
     canExecuteStructuredEquipmentRead: true,
     canExecuteStructuredContractRead: true,
+    canExecuteStructuredOperationalLotRead: true,
+    canExecuteStructuredVehicleRead: true,
     canOperationalIntelligence: enableCognitivePanels,
     canOperationalRecommendations: enableCognitivePanels,
     canOperationalInsights: enableCognitivePanels,
@@ -777,6 +810,8 @@ class AssistantCapabilities {
       canExecuteStructuredAgendaRead ||
       canExecuteStructuredEquipmentRead ||
       canExecuteStructuredContractRead ||
+      canExecuteStructuredOperationalLotRead ||
+      canExecuteStructuredVehicleRead ||
       canExecuteQuoteInsights ||
       canExecuteSmartActions ||
       canExecuteSafeConfirmation ||
@@ -822,6 +857,8 @@ class AssistantCapabilities {
     bool? canExecuteStructuredAgendaRead,
     bool? canExecuteStructuredEquipmentRead,
     bool? canExecuteStructuredContractRead,
+    bool? canExecuteStructuredOperationalLotRead,
+    bool? canExecuteStructuredVehicleRead,
     bool? canExecuteQuoteInsights,
     bool? canExecuteSmartActions,
     bool? canExecuteSafeConfirmation,
@@ -948,6 +985,12 @@ class AssistantCapabilities {
       canExecuteStructuredContractRead:
           canExecuteStructuredContractRead ??
           this.canExecuteStructuredContractRead,
+      canExecuteStructuredOperationalLotRead:
+          canExecuteStructuredOperationalLotRead ??
+          this.canExecuteStructuredOperationalLotRead,
+      canExecuteStructuredVehicleRead:
+          canExecuteStructuredVehicleRead ??
+          this.canExecuteStructuredVehicleRead,
       canExecuteQuoteInsights:
           canExecuteQuoteInsights ?? this.canExecuteQuoteInsights,
       canExecuteSmartActions:
@@ -1120,6 +1163,10 @@ class AssistantCapabilities {
                 canExecuteStructuredEquipmentRead &&
             other.canExecuteStructuredContractRead ==
                 canExecuteStructuredContractRead &&
+            other.canExecuteStructuredOperationalLotRead ==
+                canExecuteStructuredOperationalLotRead &&
+            other.canExecuteStructuredVehicleRead ==
+                canExecuteStructuredVehicleRead &&
             other.canExecuteQuoteInsights == canExecuteQuoteInsights &&
             other.canExecuteSmartActions == canExecuteSmartActions &&
             other.canExecuteSafeConfirmation == canExecuteSafeConfirmation &&
@@ -1240,6 +1287,8 @@ class AssistantCapabilities {
     canExecuteStructuredAgendaRead,
     canExecuteStructuredEquipmentRead,
     canExecuteStructuredContractRead,
+    canExecuteStructuredOperationalLotRead,
+    canExecuteStructuredVehicleRead,
     canExecuteQuoteInsights,
     canExecuteSmartActions,
     canExecuteSafeConfirmation,

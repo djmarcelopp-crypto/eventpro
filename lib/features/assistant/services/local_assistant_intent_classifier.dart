@@ -150,6 +150,31 @@ class LocalAssistantIntentClassifier implements AssistantIntentClassifier {
       return List.unmodifiable(intents);
     }
 
+    // CP-5 — Operações (lotes) READ vs WRITE. "Criar o lote", "avançar para
+    // preparação", "registrar a saída" must never become reads, and because no
+    // lot write intent exists, such a turn stays conversational.
+    if (_isOperationalLotRead(folded)) {
+      add(
+        AssistantIntentType.operationalLotRead,
+        0.9,
+        evidences: const ['consulta de operações'],
+      );
+      intents.sort((a, b) => b.confidence.score.compareTo(a.confidence.score));
+      return List.unmodifiable(intents);
+    }
+
+    // CP-5 — Logística (frota) READ vs WRITE. "Cadastrar um veículo", "colocar
+    // em manutenção" must never become reads.
+    if (_isVehicleRead(folded)) {
+      add(
+        AssistantIntentType.vehicleRead,
+        0.9,
+        evidences: const ['consulta de logística'],
+      );
+      intents.sort((a, b) => b.confidence.score.compareTo(a.confidence.score));
+      return List.unmodifiable(intents);
+    }
+
     if (_hasAny(folded, const [
       'disponivel',
       'disponibilidade',
@@ -424,6 +449,239 @@ class LocalAssistantIntentClassifier implements AssistantIntentClassifier {
     'faz o contrato',
   ]);
 
+  /// CP-5 — deterministic operational-lot read detection. READ-ONLY by
+  /// construction: write/execution wording ("criar o lote", "avançar para
+  /// preparação", "registrar a saída") never becomes a read, and because this
+  /// codebase has no lot write intent, such a turn stays conversational rather
+  /// than mutating anything.
+  static bool _isOperationalLotRead(String folded) {
+    if (!_mentionsOperationalLot(folded)) return false;
+    if (_isExplicitOperationalLotWrite(folded)) return false;
+    return _hasOperationalLotReadCue(folded);
+  }
+
+  static bool _mentionsOperationalLot(String folded) =>
+      _hasAny(folded, const ['lote', 'lotes', 'operacao', 'lot-']);
+
+  /// Question/status vocabulary that marks an operational-lot **read**.
+  static bool _hasOperationalLotReadCue(String folded) => _hasAny(folded, const [
+    'como esta',
+    'como estao',
+    'qual',
+    'quais',
+    'quantos',
+    'quantas',
+    'status',
+    'situacao',
+    'resumo',
+    'detalhe',
+    'detalhes',
+    'me mostra',
+    'mostrar',
+    'listar',
+    'liste',
+    'meus lotes',
+    'todos os lotes',
+    'tem lote',
+    'existe lote',
+    'em preparacao',
+    'em retorno',
+    'conferencia',
+    'planejado',
+    'planejados',
+    'pronto',
+    'prontos',
+    'finalizado',
+    'finalizados',
+    'cancelado',
+    'cancelados',
+  ]);
+
+  /// Lot execution/destructive wording. Deliberately avoids substrings that
+  /// also occur inside the read cues above: `finaliza`/`encerra`/`cancela` are
+  /// listed with a trailing space (or in an inflected form that is not a
+  /// prefix of `finalizado`/`cancelado`) so a read like "lotes finalizados"
+  /// never matches the write guard.
+  static bool _isExplicitOperationalLotWrite(String folded) =>
+      _hasAny(folded, const [
+        'criar',
+        'cria ',
+        'crie',
+        'gerar',
+        'gera ',
+        'gere',
+        'novo lote',
+        'fazer um lote',
+        'faz um lote',
+        'montar o lote',
+        'monta o lote',
+        'cancelar',
+        'cancela ',
+        'cancele',
+        'editar',
+        'edita ',
+        'edite',
+        'alterar',
+        'altera ',
+        'altere',
+        'excluir',
+        'exclui',
+        'deletar',
+        'deleta',
+        'avancar',
+        'avanca ',
+        'avance',
+        'colocar',
+        'coloca ',
+        'coloque',
+        'registrar',
+        'registra ',
+        'registre',
+        'finalizar',
+        'finaliza ',
+        'finalize',
+        'encerrar',
+        'encerra ',
+        'encerre',
+        'mover para',
+        'concluir checklist',
+        'marcar o checklist',
+      ]);
+
+  /// CP-5 — deterministic fleet read detection. READ-ONLY by construction: a
+  /// request to register a vehicle or change its status never becomes a read,
+  /// and no vehicle write intent exists to fall back on.
+  ///
+  /// `transporte`/`frete`/`logistica` are weak anchors — a person says them
+  /// about an event's transport, not about the fleet. They only count when no
+  /// agenda/client/event distractor is present. `veiculo`/`frota`/`caminhao` and
+  /// a plate in the `ABC-1234` shape are strong enough on their own.
+  static bool _isVehicleRead(String folded) {
+    final strong =
+        _hasAny(folded, const ['veiculo', 'frota', 'caminhao']) ||
+        _hasPlateToken(folded);
+    final weak = _hasAny(folded, const ['transporte', 'frete', 'logistica']);
+    if (!strong && !weak) return false;
+    if (_isExplicitVehicleWrite(folded)) return false;
+    if (!_hasVehicleReadCue(folded)) return false;
+    if (!strong && _hasDomainDistractor(folded)) return false;
+    return true;
+  }
+
+  /// A plate-shaped token (`ABC-1234` / `ABC1234`) is fleet evidence only when
+  /// the phrase actually says "placa": public numbers like `CTR-2026-0001` and
+  /// `LOT-2026-0001` share the same shape and belong to other modules. The bare
+  /// word "placa" is not an anchor either — in this ERP it also names an audio
+  /// panel ("placa de som").
+  static bool _hasPlateToken(String folded) =>
+      folded.contains('placa') &&
+      RegExp(r'\b[a-z]{3}-?\d{4}\b').hasMatch(folded);
+
+  /// Question/status vocabulary that marks a fleet **read**.
+  static bool _hasVehicleReadCue(String folded) => _hasAny(folded, const [
+    'como esta',
+    'como estao',
+    'qual',
+    'quais',
+    'quantos',
+    'quantas',
+    'status',
+    'situacao',
+    'resumo',
+    'detalhe',
+    'detalhes',
+    'me mostra',
+    'mostrar',
+    'listar',
+    'liste',
+    'minha frota',
+    'meus veiculos',
+    'todos os veiculos',
+    'tem veiculo',
+    'existe veiculo',
+    'esta disponivel',
+    'estao disponiveis',
+    'esta em manutencao',
+    'estao em manutencao',
+    'esta indisponivel',
+    'estao indisponiveis',
+    'disponivel',
+    'disponiveis',
+    'manutencao',
+    'indisponivel',
+    'indisponiveis',
+    'inativo',
+    'inativos',
+    'capacidade',
+  ]);
+
+  /// Fleet execution/destructive wording.
+  static bool _isExplicitVehicleWrite(String folded) {
+    if (_hasAny(folded, const [
+      'cadastrar',
+      'cadastra ',
+      'cadastre',
+      'criar',
+      'cria ',
+      'crie',
+      'novo veiculo',
+      'adicionar veiculo',
+      'adiciona um veiculo',
+      'editar',
+      'edita ',
+      'edite',
+      'alterar',
+      'altera ',
+      'altere',
+      'excluir',
+      'exclui',
+      'deletar',
+      'deleta',
+      'colocar em manutencao',
+      'coloca em manutencao',
+      'coloque em manutencao',
+      'mudar o status',
+      'muda o status',
+      'mude o status',
+      'atribuir',
+      'atribui ',
+      'vincular',
+      'vincula ',
+      'vincule',
+      'designar',
+      'designa ',
+    ])) {
+      return true;
+    }
+    // "colocar o caminhão em manutenção" — the mutating verb and the target
+    // state may be separated by the vehicle itself, so a plain phrase list is
+    // not enough. A bare status question ("quais veículos estão em manutenção?")
+    // carries none of these verbs and stays a read.
+    if (folded.contains('manutencao') &&
+        _hasAny(folded, const [
+          'colocar',
+          'coloca ',
+          'coloque',
+          'colocando',
+          'manda',
+          'mande',
+          'mandar',
+          'deixa',
+          'deixe',
+          'deixar',
+          'poe',
+          'retira',
+          'retirar',
+          'tira',
+          'tirar',
+          'libera',
+          'liberar',
+        ])) {
+      return true;
+    }
+    return false;
+  }
+
   /// C5.11 — deterministic equipment read detection. Write requests and
   /// commercial drafting phrases never become reads.
   static bool _isEquipmentRead(String folded) {
@@ -449,10 +707,27 @@ class LocalAssistantIntentClassifier implements AssistantIntentClassifier {
       'esta parada',
     ])) {
       if (_hasDomainDistractor(folded)) return false;
+      // "Quais veículos estão disponíveis?" is a fleet read, not a stock read:
+      // the bare availability cue belongs to the inventory only when the phrase
+      // does not name the fleet.
+      if (_mentionsVehicleDomain(folded)) return false;
       return true;
     }
     return false;
   }
+
+  /// Unambiguous fleet vocabulary — anchors that never describe an inventory
+  /// item the way "placa" (audio panel) or "transporte" (event logistics) can.
+  static bool _mentionsVehicleDomain(String folded) => _hasAny(folded, const [
+    'veiculo',
+    'veiculos',
+    'frota',
+    'caminhao',
+    'caminhoes',
+    'carreta',
+    'carretas',
+    'onibus',
+  ]);
 
   static bool _hasEquipmentReadCue(String folded) => _hasAny(folded, const [
     'tem equipamento',

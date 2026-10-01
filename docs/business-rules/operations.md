@@ -228,3 +228,39 @@ Regras de UI que refletem o domínio:
 - "Cancelar lote" exige **confirmação** (operação irreversível).
 - Saída com itens não conferidos → **aviso** com confirmação, mas **não** bloqueio
   (o domínio permite; a UI apenas informa).
+
+---
+
+## 12. Integração com o DJ PRO AI (CP-5) — somente leitura
+
+O assistente consulta lotes reais por linguagem natural, mas **não** os cria, não avança
+status, não registra movimentação, não faz check-in/out nem fecha checklist. Não existe
+intenção, capability, tool nem porta de escrita de lote: a ausência é estrutural, não uma
+checagem em tempo de execução que alguém possa esquecer de fazer.
+
+| Peça | Papel |
+|------|-------|
+| `OperationalLotQueryService` | Leitura pura sobre `OperationalLotRepository` (`listAll` / `findById` / `findByNumber` / `listByQuoteId`). Nunca chama `insert`/`update`/`delete`/`createLot` e nunca toca o DAO. Varredura com teto explícito (`maxScan = 500`). |
+| `OperationalLotAssistantReadAdapter` | Traduz a `AssistantReadQuery` genérica para o módulo `operationalLot`. |
+| `PlayQueryPlanner` | Roteia linguagem natural de operações (`lote`, `lotes`, `operação`, `LOT-`) para um passo de leitura `PlayModule.operationalLot`. |
+| `AssistantIntentType.operationalLotRead` | Intenção determinística de leitura. Não existe a contraparte de escrita. |
+
+Filtros aceitos: `number` (`eq` quando o número público `LOT-AAAA-NNNN` aparece; `contains`
+para fragmento), `status` (`eq`/`in` com os nomes canônicos do ciclo operacional) e
+`quoteId` (`eq`, uso interno — nunca ecoado na resposta).
+
+Status desconhecido não amplia a busca em silêncio: vira `warning` na metadata da leitura.
+
+### Allowlist de atributos
+
+Chegam ao assistente apenas: `number` (público), `status`, `statusLabel`, `eventName`,
+`clientName`, `eventDate`, `eventEndDate` e `venueName`.
+
+Nunca saem: `quoteId`, `responsibleTeamMemberId` e `notes` — a origem comercial e a
+conversa interna da operação não são expostas ao modelo.
+
+### Falas de escrita permanecem conversacionais
+
+Frases como "criar um lote", "avançar para preparação", "registrar a saída", "finalizar o
+lote" e "excluir o lote" **nunca** viram leitura e não têm para onde mutar: caem no
+comportamento conversacional padrão do PLAY, sem tocar o ERP.

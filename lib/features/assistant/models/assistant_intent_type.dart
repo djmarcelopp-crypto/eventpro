@@ -20,6 +20,20 @@ enum AssistantIntentType {
   /// this intent.
   equipmentRead,
 
+  /// CP-5 — structured operational-lot read (status / number / listing).
+  ///
+  /// Read-only by construction: no lot write intent exists in this enum, so a
+  /// request to create a lot, advance its status or register a movement can
+  /// never become an ERP mutation from the conversation.
+  operationalLotRead,
+
+  /// CP-5 — structured fleet read (plate / status / transport listing).
+  ///
+  /// Read-only by construction: no vehicle write intent exists in this enum, so
+  /// a request to register a vehicle or change its status can never become an
+  /// ERP mutation from the conversation.
+  vehicleRead,
+
   /// CP-4 — structured contract read (status / vigência / assinatura /
   /// listing). Read-only by construction: no contract write intent exists in
   /// this enum, so a request to create, edit, approve, cancel or sign a

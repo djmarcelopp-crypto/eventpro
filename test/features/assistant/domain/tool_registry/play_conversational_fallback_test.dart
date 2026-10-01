@@ -152,13 +152,20 @@ void main() {
       expect(text, isNot(contains('Ainda não tenho essa informação')));
     });
 
-    test('faturamento, operações e logística seguem pendentes', () {
+    test('faturamento segue pendente', () {
       expect(say('emitiu a nota fiscal?'), contains('Faturamento'));
-      expect(say('como está o lote de montagem?'), contains('Operações'));
-      expect(
-        say('qual veículo vai fazer o transporte?'),
-        contains('Logística'),
-      );
+    });
+
+    test('CP-5 operações e logística deixaram de ser "não conectado"', () {
+      final lot = say('como está o lote de montagem?');
+      expect(lot, contains('suas operações'));
+      expect(lot, isNot(contains('ainda não está conectado')));
+      expect(lot, isNot(contains('Ainda não tenho essa informação')));
+
+      final fleet = say('qual veículo vai fazer o transporte?');
+      expect(fleet, contains('sua logística'));
+      expect(fleet, isNot(contains('ainda não está conectado')));
+      expect(fleet, isNot(contains('Ainda não tenho essa informação')));
     });
 
     test('a equipe é declarada como não conectada', () {
@@ -289,12 +296,13 @@ void main() {
     test('módulo ainda não conectado nunca é anunciado como consultável', () {
       // Palavras que só apareceriam se um módulo pendente fosse prometido.
       // CP-4: "contratos" saiu desta lista — o módulo está conectado de verdade.
+      // CP-5: "operações" e "logística" também saíram, pelo mesmo motivo.
       const proibidas = [
         'financeiro',
         'faturamento',
-        'operações',
-        'logística',
         'nota fiscal',
+        'equipe',
+        'catálogo',
       ];
       configs.forEach((nome, c) {
         final anunciado = registry.readAbilitiesSentence(c).toLowerCase();
@@ -318,6 +326,8 @@ void main() {
         PlayModule.client,
         PlayModule.equipment,
         PlayModule.contract,
+        PlayModule.operationalLot,
+        PlayModule.vehicle,
       };
       for (final tool in PlayToolRegistry.tools) {
         expect(

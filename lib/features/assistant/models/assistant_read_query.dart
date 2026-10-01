@@ -114,6 +114,12 @@ abstract final class AssistantReadModules {
   static const agenda = 'agenda';
   static const equipment = 'equipment';
   static const contract = 'contract';
+
+  /// CP-5 — Operações (lotes operacionais). Read-only.
+  static const operationalLot = 'operationalLot';
+
+  /// CP-5 — Logística (frota). Read-only.
+  static const vehicle = 'vehicle';
 }
 
 /// Capability name required to execute structured module reads.
@@ -123,4 +129,6 @@ abstract final class AssistantReadCapabilities {
   static const structuredAgendaRead = 'structuredAgendaRead';
   static const structuredEquipmentRead = 'structuredEquipmentRead';
   static const structuredContractRead = 'structuredContractRead';
+  static const structuredOperationalLotRead = 'structuredOperationalLotRead';
+  static const structuredVehicleRead = 'structuredVehicleRead';
 }

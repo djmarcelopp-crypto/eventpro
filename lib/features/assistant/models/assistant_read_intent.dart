@@ -92,3 +92,61 @@ final class ReadContractByNumberIntent extends AssistantReadIntent {
   @override
   String get kind => 'readContractByNumber';
 }
+
+/// CP-5 — operational lots, optionally constrained by status.
+///
+/// [statusName] is the canonical [OperationalLotStatus] name (`preparing`,
+/// `finalized`, …), already resolved by the caller. The shared status lexicon
+/// is deliberately **not** extended for lots: it is quote-centric and
+/// `_extractStatusToken` matches any key as a substring, so adding tokens there
+/// would silently change quote reads. Canonical names keep the two read paths
+/// independent.
+///
+/// Read-only: there is no write intent for operational lots anywhere in this
+/// file.
+final class ReadOperationalLotsIntent extends AssistantReadIntent {
+  const ReadOperationalLotsIntent({this.statusName, this.limit});
+
+  final String? statusName;
+  final int? limit;
+
+  @override
+  String get kind => 'readOperationalLots';
+}
+
+/// CP-5 — lookup by lot number (full `LOT-…` or numeric fragment).
+final class ReadOperationalLotByNumberIntent extends AssistantReadIntent {
+  const ReadOperationalLotByNumberIntent(this.number);
+
+  final String number;
+
+  @override
+  String get kind => 'readOperationalLotByNumber';
+}
+
+/// CP-5 — fleet vehicles, optionally constrained by status.
+///
+/// [statusName] is the canonical [VehicleStatus] name (`available`,
+/// `maintenance`, …) — see [ReadOperationalLotsIntent] for why the shared
+/// lexicon is not extended here.
+///
+/// Read-only: there is no write intent for vehicles anywhere in this file.
+final class ReadVehiclesIntent extends AssistantReadIntent {
+  const ReadVehiclesIntent({this.statusName, this.limit});
+
+  final String? statusName;
+  final int? limit;
+
+  @override
+  String get kind => 'readVehicles';
+}
+
+/// CP-5 — lookup by plate (full or partial).
+final class ReadVehicleByPlateIntent extends AssistantReadIntent {
+  const ReadVehicleByPlateIntent(this.plate);
+
+  final String plate;
+
+  @override
+  String get kind => 'readVehicleByPlate';
+}

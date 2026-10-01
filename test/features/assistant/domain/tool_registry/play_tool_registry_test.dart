@@ -22,6 +22,11 @@ void main() {
       expect(ids, contains('quote.getQuote'));
       expect(ids, contains('client.searchClient'));
       expect(ids, contains('equipment.queryInventory'));
+      expect(ids, contains('contract.searchContracts'));
+      expect(ids, contains('operations.searchLots'));
+      expect(ids, contains('operations.getLot'));
+      expect(ids, contains('logistics.searchVehicles'));
+      expect(ids, contains('logistics.getVehicle'));
     });
 
     test('não declara ferramenta de módulo ainda não conectado', () {
@@ -29,8 +34,8 @@ void main() {
 
       expect(modules, isNot(contains(PlayModule.financialEntry)));
       expect(modules, isNot(contains(PlayModule.invoice)));
-      expect(modules, isNot(contains(PlayModule.operationalLot)));
-      expect(modules, isNot(contains(PlayModule.vehicle)));
+      expect(modules, isNot(contains(PlayModule.team)));
+      expect(modules, isNot(contains(PlayModule.catalog)));
       // ...mas o produto sabe que existem, para poder dizer que não estão
       // conectados em vez de fingir que o dado não existe.
       expect(
@@ -57,6 +62,42 @@ void main() {
         registry.matchPendingTopic('como está o contrato do Rancho?'),
         isNull,
       );
+    });
+
+    test('CP-5 declara Operações e Logística e as retira dos pendentes', () {
+      final modules = PlayToolRegistry.tools.map((t) => t.module).toSet();
+      final ids = PlayToolRegistry.tools.map((t) => t.id).toSet();
+
+      // Agora conectados: existem tools de leitura real por trás.
+      expect(modules, contains(PlayModule.operationalLot));
+      expect(modules, contains(PlayModule.vehicle));
+      expect(ids, contains('operations.searchLots'));
+      expect(ids, contains('operations.getLot'));
+      expect(ids, contains('logistics.searchVehicles'));
+      expect(ids, contains('logistics.getVehicle'));
+
+      // Um módulo vive de um lado só: conectado ou pendente.
+      expect(
+        PlayToolRegistry.pendingTopics.containsKey(PlayModule.operationalLot),
+        isFalse,
+      );
+      expect(
+        PlayToolRegistry.pendingTopics.containsKey(PlayModule.vehicle),
+        isFalse,
+      );
+      expect(registry.matchPendingTopic('como está o lote de montagem?'), isNull);
+      expect(
+        registry.matchPendingTopic('qual veículo vai fazer o transporte?'),
+        isNull,
+      );
+
+      // Somente leitura: nenhuma tool de escrita foi criada para esses módulos.
+      for (final tool in PlayToolRegistry.tools.where(
+        (t) => t.module == PlayModule.operationalLot ||
+            t.module == PlayModule.vehicle,
+      )) {
+        expect(tool.kind.isWrite, isFalse, reason: '${tool.id} não pode escrever');
+      }
     });
 
     test('ids são únicos e o wireName é snake_case estável', () {
@@ -149,8 +190,8 @@ void main() {
 
       expect(
         sentence,
-        'consultar sua agenda, seus orçamentos, seus clientes, seu estoque '
-        'e seus contratos',
+        'consultar sua agenda, seus orçamentos, seus clientes, seu estoque, '
+        'seus contratos, suas operações e sua logística',
       );
       // Uma vez por módulo, mesmo havendo duas tools de agenda.
       expect('agenda'.allMatches(sentence).length, 1);

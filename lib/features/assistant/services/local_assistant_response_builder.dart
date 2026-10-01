@@ -190,6 +190,8 @@ class LocalAssistantResponseBuilder implements AssistantResponseBuilder {
       AssistantIntentType.quoteStatusRead => 'consulta de orçamentos',
       AssistantIntentType.equipmentRead => 'consulta de estoque',
       AssistantIntentType.contractRead => 'consulta de contratos',
+      AssistantIntentType.operationalLotRead => 'consulta de operações',
+      AssistantIntentType.vehicleRead => 'consulta de logística',
       AssistantIntentType.checkSchedule => 'consulta de agenda',
       AssistantIntentType.checkAvailability => 'consulta de disponibilidade',
       AssistantIntentType.searchClient => 'busca de cliente',

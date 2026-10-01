@@ -264,6 +264,101 @@ class PlayToolRegistry {
       },
       description: 'Resumo estruturado de um contrato pelo número.',
     ),
+    // CP-5 — Operações (lotes), somente LEITURA. Não há tool de escrita: o
+    // assistente não cria lote, não avança status, não registra movimentação e
+    // não fecha checklist. As palavras-chave são as mesmas que antes viviam em
+    // `pendingTopics`, para que a pergunta que recebia "ainda não está
+    // conectado" passe a ser respondida com dado real.
+    PlayToolDefinition(
+      id: 'operations.searchLots',
+      wireName: 'search_lots',
+      module: PlayModule.operationalLot,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredOperationalLotRead,
+      abilityPhrase: 'consultar suas operações',
+      keywords: [
+        'lote',
+        'lotes',
+        'operacao',
+        'operação',
+        'operacoes',
+        'operações',
+        'montagem do lote',
+        'status do lote',
+      ],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'status': {'type': 'string'},
+          'numberContains': {'type': 'string'},
+        },
+      },
+      description: 'Lotes operacionais por status, número ou orçamento.',
+    ),
+    PlayToolDefinition(
+      id: 'operations.getLot',
+      wireName: 'get_lot',
+      module: PlayModule.operationalLot,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredOperationalLotRead,
+      abilityPhrase: 'abrir um lote pelo número',
+      keywords: ['lot-', 'lote numero', 'lote número'],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'publicNumber': {'type': 'string', 'pattern': 'LOT-[0-9-]+'},
+        },
+        'required': ['publicNumber'],
+      },
+      description: 'Resumo estruturado de um lote operacional pelo número.',
+    ),
+    // CP-5 — Logística (frota), somente LEITURA. Não há tool de escrita: o
+    // assistente não cadastra veículo, não muda status e não vincula veículo a
+    // orçamento.
+    PlayToolDefinition(
+      id: 'logistics.searchVehicles',
+      wireName: 'search_vehicles',
+      module: PlayModule.vehicle,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredVehicleRead,
+      abilityPhrase: 'consultar sua logística',
+      keywords: [
+        'veiculo',
+        'veículo',
+        'veiculos',
+        'veículos',
+        'transporte',
+        'logistica',
+        'logística',
+        'frete',
+        'caminhao',
+        'caminhão',
+        'frota',
+      ],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'status': {'type': 'string'},
+          'plateContains': {'type': 'string'},
+        },
+      },
+      description: 'Veículos da frota por status, placa ou descrição.',
+    ),
+    PlayToolDefinition(
+      id: 'logistics.getVehicle',
+      wireName: 'get_vehicle',
+      module: PlayModule.vehicle,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredVehicleRead,
+      abilityPhrase: 'abrir um veículo pela placa',
+      keywords: ['placa', 'veiculo com a placa', 'veículo com a placa'],
+      parameters: {
+        'type': 'object',
+        'properties': {'plate': {'type': 'string'}},
+        'required': ['plate'],
+      },
+      description: 'Resumo estruturado de um veículo pela placa.',
+    ),
   ];
 
   /// Modules the product will cover but that are **not** connected yet.
@@ -306,29 +401,6 @@ class PlayToolRegistry {
       'nfs-e',
       'cobranca',
       'cobrança',
-    ],
-    PlayModule.operationalLot: [
-      'lote',
-      'lotes',
-      'operacao',
-      'operação',
-      'operacoes',
-      'operações',
-      'checkpoint',
-      'montagem do lote',
-      'status do lote',
-    ],
-    PlayModule.vehicle: [
-      'veiculo',
-      'veículo',
-      'veiculos',
-      'veículos',
-      'transporte',
-      'logistica',
-      'logística',
-      'frete',
-      'caminhao',
-      'caminhão',
     ],
     PlayModule.team: ['equipe', 'time', 'equipes', 'quem vai trabalhar'],
     PlayModule.catalog: ['catalogo', 'catálogo', 'item de catalogo'],

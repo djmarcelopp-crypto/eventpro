@@ -105,3 +105,42 @@ Ignorados no cálculo: `cancelled`, `rejected`, orçamentos sem período resolv�
 ## Fora de escopo
 
 GPS, rotas, mapas, telemetria, abastecimento, manutenção preventiva, check-in/out, baixa automática de estoque, confirmação de motorista, bootstrap do módulo, UI dedicada de conflitos.
+
+---
+
+## Integração com o DJ PRO AI (CP-5) — somente leitura
+
+O assistente consulta a frota por linguagem natural, mas **não** cadastra veículo, não
+altera status, não coloca em manutenção, não vincula veículo a orçamento nem exclui nada.
+Não existe intenção, capability, tool nem porta de escrita de veículo: a ausência é
+estrutural, não uma checagem em tempo de execução que alguém possa esquecer de fazer.
+
+| Peça | Papel |
+|------|-------|
+| `VehicleQueryService` | Leitura pura sobre `VehicleRepository` (`listAll` / `findById`) e `VehicleTypeRepository` (apenas para resolver o nome do tipo). Nunca chama `insert`/`update`/`delete`. Varredura com teto explícito (`maxScan = 500`). |
+| `VehicleAssistantReadAdapter` | Traduz a `AssistantReadQuery` genérica para o módulo `vehicle`. |
+| `PlayQueryPlanner` | Roteia linguagem natural de frota (`veículo`, `veículos`, `frota`, `transporte`, `frete`, `caminhão`, `logística`, além de placa com a forma `ABC-1234`) para um passo de leitura `PlayModule.vehicle`. |
+| `AssistantIntentType.vehicleRead` | Intenção determinística de leitura. Não existe a contraparte de escrita. |
+
+Filtros aceitos: `status` (`eq`/`in`: `available`, `maintenance`, `unavailable`, `inactive`)
+e `plate` (ou o alias `name`) com `contains`, buscando sobre placa **e** descrição.
+
+Status desconhecido não amplia a busca em silêncio: vira `warning` na metadata da leitura.
+
+### Allowlist de atributos
+
+Chegam ao assistente apenas: `plate`, `type` (nome do tipo), `status`,
+`payloadCapacityKg` e `volumeCapacityM3`.
+
+Nunca saem: `vehicleTypeId` (id interno) nem `observations` (observação administrativa).
+
+### Notas de roteamento
+
+- `placa` sozinho **não** ancora a frota: nesta ERP a palavra também nomeia painel de áudio
+  ("placa de som"). Só uma placa com a forma `ABC-1234`/`ABC1234` ancora, e sempre que a
+  frase diz "placa".
+- Disponibilidade de frota ("quais veículos estão disponíveis?") é lida como **logística**,
+  não como estoque.
+- A leitura da frota **ignora janela de datas**: um período informado gera o aviso "Janela
+  de datas ignorada para o módulo Logística" e a resposta traz a frota pelo status
+  operacional. Disponibilidade temporal continua no fluxo de agenda/disponibilidade.

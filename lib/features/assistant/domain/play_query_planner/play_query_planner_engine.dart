@@ -109,6 +109,48 @@ class PlayQueryPlanner {
     'ctr-',
   ];
 
+  /// CP-5 — operations (operational lots) module keywords. Same tokens that used
+  /// to live in `PlayToolRegistry.pendingTopics[PlayModule.operationalLot]`, so
+  /// the turn answered with "ainda não está conectado" now resolves to a real
+  /// read. `lot-` catches the canonical public number.
+  static const List<String> _operationalLotKeywords = [
+    'lote',
+    'lotes',
+    'operacao',
+    'operação',
+    'operacoes',
+    'operações',
+    'lot-',
+  ];
+
+  /// CP-5 — logistics (fleet) module keywords. Same tokens that used to live in
+  /// `PlayToolRegistry.pendingTopics[PlayModule.vehicle]`.
+  ///
+  /// The bare word "placa" is deliberately absent: in this ERP it also names an
+  /// audio panel ("placa de som"), so a plate only anchors the fleet when it
+  /// has the plate shape (`ABC-1234` / `ABC1234`).
+  static const List<String> _vehicleKeywords = [
+    'veiculo',
+    'veículo',
+    'veiculos',
+    'veículos',
+    'frota',
+    'transporte',
+    'frete',
+    'caminhao',
+    'caminhão',
+    'logistica',
+    'logística',
+  ];
+
+  static final RegExp _plateTokenPattern = RegExp(r'\b[a-z]{3}-?\d{4}\b');
+
+  /// A plate-shaped token only anchors the fleet when the phrase says "placa":
+  /// public numbers such as `CTR-2026-0001` and `LOT-2026-0001` share the same
+  /// shape and belong to other modules.
+  static bool _hasPlateToken(String text) =>
+      text.contains('placa') && _plateTokenPattern.hasMatch(text);
+
   static const List<String> _writeIntents = [
     'createevent',
     'createquote',
@@ -160,6 +202,12 @@ class PlayQueryPlanner {
     final equipmentWanted = intent == 'equipmentread' || mentionsEquipment;
     final mentionsContract = _hasAny(text, _contractKeywords);
     final contractWanted = intent == 'contractread' || mentionsContract;
+    final mentionsOperationalLot = _hasAny(text, _operationalLotKeywords);
+    final operationalLotWanted =
+        intent == 'operationallotread' || mentionsOperationalLot;
+    final mentionsVehicle =
+        _hasAny(text, _vehicleKeywords) || _hasPlateToken(text);
+    final vehicleWanted = intent == 'vehicleread' || mentionsVehicle;
 
     /// Agenda/quote steps derived purely from "event + window" are suppressed
     /// when the turn is about inventory equipment (C5.11), so
@@ -285,6 +333,40 @@ class PlayQueryPlanner {
         );
       } else {
         disabled.add(AssistantReadCapabilities.structuredContractRead);
+      }
+    }
+
+    // CP-5 — Operações (lotes), read-only. Only a read step can ever be
+    // produced here; there is no lot write capability to reach for.
+    if (operationalLotWanted) {
+      candidates.add(PlayModule.operationalLot.name);
+      if (caps.canExecuteStructuredOperationalLotRead) {
+        steps.add(
+          _operationalLotStep(
+            statusFilters: _operationalLotStatusFilters(
+              AssistantTextNormalizer.fold(text),
+            ),
+          ),
+        );
+      } else {
+        disabled.add(AssistantReadCapabilities.structuredOperationalLotRead);
+      }
+    }
+
+    // CP-5 — Logística (frota), read-only. Only a read step can ever be
+    // produced here; there is no vehicle write capability to reach for.
+    if (vehicleWanted) {
+      candidates.add(PlayModule.vehicle.name);
+      if (caps.canExecuteStructuredVehicleRead) {
+        steps.add(
+          _vehicleStep(
+            statusFilters: _vehicleStatusFilters(
+              AssistantTextNormalizer.fold(text),
+            ),
+          ),
+        );
+      } else {
+        disabled.add(AssistantReadCapabilities.structuredVehicleRead);
       }
     }
 
@@ -608,6 +690,141 @@ class PlayQueryPlanner {
           operator: 'in',
           value: 'generated,sent,signed',
         ),
+      ];
+    }
+    return const [];
+  }
+
+  /// CP-5 — operational-lot read step. Read-only: the step can only carry
+  /// filters, and no lot write step exists anywhere in this planner.
+  static PlayQueryPlanStep _operationalLotStep({
+    List<AssistantReadFilter> statusFilters = const [],
+  }) {
+    return PlayQueryPlanStep(
+      module: PlayModule.operationalLot,
+      priority: 5,
+      filters: statusFilters,
+      sorting: const [AssistantReadSort(field: 'createdAt', ascending: false)],
+      pagination: const AssistantReadPagination(),
+      reason: 'Consulta de lotes operacionais${_filterReason(statusFilters)}.',
+    );
+  }
+
+  /// CP-5 — maps natural status wording to the operational-lot `status` filter.
+  ///
+  /// Order matters: `cancelado`/`finalizado` are terminal and are matched before
+  /// the generic "em operação" branch, and `planejado` before the broad active
+  /// branch. Statuses are `planned`, `preparing`, `ready`, `inOperation`,
+  /// `returning`, `review`, `finalized`, `cancelled`.
+  static List<AssistantReadFilter> _operationalLotStatusFilters(String folded) {
+    if (folded.contains('cancelad')) {
+      return const [
+        AssistantReadFilter(field: 'status', operator: 'eq', value: 'cancelled'),
+      ];
+    }
+    if (folded.contains('finaliz') || folded.contains('encerrad')) {
+      return const [
+        AssistantReadFilter(field: 'status', operator: 'eq', value: 'finalized'),
+      ];
+    }
+    if (folded.contains('conferencia') || folded.contains('revisao')) {
+      return const [
+        AssistantReadFilter(field: 'status', operator: 'eq', value: 'review'),
+      ];
+    }
+    if (folded.contains('retorno')) {
+      return const [
+        AssistantReadFilter(field: 'status', operator: 'eq', value: 'returning'),
+      ];
+    }
+    if (folded.contains('em operacao')) {
+      return const [
+        AssistantReadFilter(
+          field: 'status',
+          operator: 'eq',
+          value: 'inOperation',
+        ),
+      ];
+    }
+    if (folded.contains('pronto')) {
+      return const [
+        AssistantReadFilter(field: 'status', operator: 'eq', value: 'ready'),
+      ];
+    }
+    if (folded.contains('preparac') || folded.contains('preparand')) {
+      return const [
+        AssistantReadFilter(field: 'status', operator: 'eq', value: 'preparing'),
+      ];
+    }
+    if (folded.contains('planejad')) {
+      return const [
+        AssistantReadFilter(field: 'status', operator: 'eq', value: 'planned'),
+      ];
+    }
+    if (folded.contains('ativ')) {
+      return const [
+        AssistantReadFilter(
+          field: 'status',
+          operator: 'in',
+          value: 'planned,preparing,ready,inOperation,returning,review',
+        ),
+      ];
+    }
+    return const [];
+  }
+
+  /// CP-5 — vehicle read step. Read-only: the step can only carry filters, and
+  /// no vehicle write step exists anywhere in this planner.
+  static PlayQueryPlanStep _vehicleStep({
+    List<AssistantReadFilter> statusFilters = const [],
+  }) {
+    return PlayQueryPlanStep(
+      module: PlayModule.vehicle,
+      priority: 5,
+      filters: statusFilters,
+      sorting: const [AssistantReadSort(field: 'plate', ascending: true)],
+      pagination: const AssistantReadPagination(),
+      reason: 'Consulta de veículos da frota${_filterReason(statusFilters)}.',
+    );
+  }
+
+  /// CP-5 — maps natural status wording to the vehicle `status` filter.
+  ///
+  /// Order matters: `inativo` contains `ativo`, so `inativ` is matched before
+  /// the generic available branch. Statuses are `available`, `maintenance`,
+  /// `unavailable`, `inactive`.
+  static List<AssistantReadFilter> _vehicleStatusFilters(String folded) {
+    if (folded.contains('manutencao')) {
+      return const [
+        AssistantReadFilter(
+          field: 'status',
+          operator: 'eq',
+          value: 'maintenance',
+        ),
+      ];
+    }
+    if (folded.contains('indisponivel')) {
+      return const [
+        AssistantReadFilter(
+          field: 'status',
+          operator: 'eq',
+          value: 'unavailable',
+        ),
+      ];
+    }
+    if (folded.contains('inativ')) {
+      return const [
+        AssistantReadFilter(field: 'status', operator: 'eq', value: 'inactive'),
+      ];
+    }
+    if (folded.contains('disponivel') || folded.contains('livre')) {
+      return const [
+        AssistantReadFilter(field: 'status', operator: 'eq', value: 'available'),
+      ];
+    }
+    if (folded.contains('ativ')) {
+      return const [
+        AssistantReadFilter(field: 'status', operator: 'eq', value: 'available'),
       ];
     }
     return const [];

@@ -23,6 +23,7 @@ import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart'
 import '../../domain/play_local_photo/play_local_photo.dart';
 import '../../domain/play_local_speech/play_local_speech.dart';
 import '../../domain/play_quote_summary/play_quote_summary.dart';
+import '../../domain/play_revenue_forecast/play_revenue_forecast.dart';
 import '../../domain/play_module_query/play_module_query.dart';
 import '../../services/play_local_photo_ingest_service.dart';
 import '../../services/play_model_orchestrator.dart';
@@ -3694,6 +3695,7 @@ class PlayWorkspacePanel extends StatefulWidget {
     required this.capabilities,
     this.controller,
     this.quoteSummaryPort,
+    this.revenueForecastPort,
     this.moduleQueryPort,
     this.agendaTools,
     this.agendaActions,
@@ -3710,6 +3712,7 @@ class PlayWorkspacePanel extends StatefulWidget {
   final AssistantCapabilities capabilities;
   final PlayConversationController? controller;
   final PlayQuoteSummaryPort? quoteSummaryPort;
+  final PlayRevenueForecastPort? revenueForecastPort;
   final PlayModuleQueryPort? moduleQueryPort;
   final PlayAgendaToolPort? agendaTools;
 
@@ -3765,6 +3768,7 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
         PlayConversationController(
           capabilities: widget.capabilities,
           quoteSummaryPort: widget.quoteSummaryPort,
+          revenueForecastPort: widget.revenueForecastPort,
           moduleQueryPort: widget.moduleQueryPort,
           agendaTools: widget.agendaTools,
           agendaActions: widget.agendaActions,

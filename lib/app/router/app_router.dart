@@ -71,6 +71,7 @@ import '../providers/play_local_speech_provider.dart';
 import '../providers/play_model_context_provider.dart';
 import '../providers/play_module_query_provider.dart';
 import '../providers/play_quote_summary_provider.dart';
+import '../providers/play_revenue_forecast_provider.dart';
 
 abstract class AppRoutes {
   static const splash = '/';
@@ -232,6 +233,9 @@ abstract class AppRouter {
                     canExecuteCreateEvent: true,
                   ),
                   quoteSummaryPort: quoteSummaryPort,
+                  revenueForecastPort: ref.watch(
+                    playRevenueForecastPortProvider,
+                  ),
                   moduleQueryPort: ref.watch(playModuleQueryPortProvider),
                   agendaTools: ref.watch(playAgendaToolsProvider),
                   agendaActions: ref.watch(playAgendaActionPortProvider),

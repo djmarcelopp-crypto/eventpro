@@ -131,6 +131,56 @@ orçamento não define "ativo" (não há `QuoteStatus.isActive`, ao contrário d
 `ContractStatus`), então o termo permanece sem filtro e nenhum critério foi
 inventado.
 
+### CP-6 — "faturamento previsto": consolidação determinística
+
+**Definição (decisão de produto):** faturamento previsto é a **soma dos
+contratos ASSINADOS** vinculados aos eventos do período consultado.
+
+- Orçamentos aprovados **não** entram (ficam para um futuro indicador
+  "pipeline comercial").
+- Notas/invoices emitidas **não** entram (são documentação já emitida).
+- **Financeiro permanece fora do escopo de leitura** neste ciclo:
+  `financialEntry` e `invoice` seguem em `pendingTopics` e nenhum adapter de
+  leitura existe para eles.
+
+Como a resposta é um **número**, ela não passa pelo modelo: um LLM reescrevendo o
+valor só poderia borrá-lo. O turno é resolvido deterministicamente no pipeline
+(como uma mutação de Agenda), antes do planner, do modelo, da síntese e dos
+copilotos.
+
+**Fluxo:**
+
+| Camada | Arquivo |
+|---|---|
+| Detecção determinística (o que é e o que não é previsão) | `assistant/domain/play_revenue_forecast/play_revenue_forecast_resolver.dart` |
+| Porta read-only (assistant) | `.../play_revenue_forecast_port.dart` + `_result` + `_projection` + `_contract` |
+| Fraseado PT-BR determinístico | `.../play_revenue_forecast_phraser.dart` |
+| Consolidação (módulo Contratos) | `contracts/utils/contract_revenue_forecast_service.dart` |
+| Adapter (módulo Contratos) | `contracts/assistant/contracts_play_revenue_forecast_adapter.dart` |
+| Composição | `app/providers/play_revenue_forecast_provider.dart` → router → `PlayPage` → `PlayWorkspacePanel` → controller → `PlayLocalPipeline` |
+
+**Reuso:** o serviço usa o `ContractQueryService` existente para a listagem de
+assinados (mesma varredura limitada e paginação) e acrescenta só o *join* que a
+conversa precisa: `ContractEventSnapshot.date`/`endDate` (coloca o evento no
+tempo) e `Quote.totalCents` (valor do orçamento de origem — o contrato não tem
+campo monetário próprio, então nada é inventado).
+
+**Regras de honestidade (testadas):**
+
+- Evento multi-dia conta quando **qualquer** dia cai no período.
+- Contrato assinado **sem snapshot** ou **sem orçamento localizável** não é
+  somado em silêncio: vira `unpricedContractCount` e a resposta diz que o total
+  é parcial.
+- Varredura que atinge o limite torna o total um **piso**, e a resposta diz isso.
+- Falha de leitura **nunca** vira "R$ 0,00": é admitida como falha.
+- Sem período resolvido, o assistente **pergunta** — nunca soma uma janela
+  inventada.
+- Wording de invoice/financeiro (`nota fiscal`, `NF`, `faturei`, `faturamento do
+  mês`, `a receber`, `fluxo de caixa`) não é capturado: segue fora de escopo.
+
+**Fora de escopo neste checkpoint:** financeiro e faturamento (CP-3 e a metade
+`invoice` do CP-4), proativas (CP-7), escrita/edição (CP-8).
+
 Allowlist de atributos expostos:
 
 - Lote: `number` (público), `status`, `statusLabel`, `eventName`, `clientName`,

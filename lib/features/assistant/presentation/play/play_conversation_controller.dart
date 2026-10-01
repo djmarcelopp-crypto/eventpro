@@ -11,6 +11,7 @@ import '../../domain/play_consented_request_envelope/play_consented_request_enve
 import '../../domain/play_authorized_local_model_execution/play_authorized_local_model_execution.dart';
 import '../../domain/play_model_output_integrity/play_model_output_integrity.dart';
 import '../../domain/play_quote_summary/play_quote_summary.dart';
+import '../../domain/play_revenue_forecast/play_revenue_forecast.dart';
 import '../../domain/play_agenda_tools/play_agenda_tools.dart';
 import '../../domain/play_agenda_actions/play_agenda_actions.dart';
 import '../../domain/play_module_query/play_module_query.dart';
@@ -32,6 +33,7 @@ class PlayConversationController extends ChangeNotifier {
     required AssistantCapabilities capabilities,
     PlayLocalPipeline? pipeline,
     PlayQuoteSummaryPort? quoteSummaryPort,
+    PlayRevenueForecastPort? revenueForecastPort,
     PlayModuleQueryPort? moduleQueryPort,
     PlayAgendaToolPort? agendaTools,
     PlayAgendaActionPort? agendaActions,
@@ -72,6 +74,7 @@ class PlayConversationController extends ChangeNotifier {
         PlayLocalPipeline(
           capabilities: capabilities,
           quoteSummaryPort: quoteSummaryPort,
+          revenueForecastPort: revenueForecastPort,
           moduleQueryPort: moduleQueryPort,
           agendaTools: agendaTools,
           agendaActions: agendaActions,

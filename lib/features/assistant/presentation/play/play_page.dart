@@ -9,6 +9,7 @@ import '../../domain/play_module_query/play_module_query.dart';
 import '../../domain/play_local_photo/play_local_photo.dart';
 import '../../domain/play_local_speech/play_local_speech.dart';
 import '../../domain/play_quote_summary/play_quote_summary.dart';
+import '../../domain/play_revenue_forecast/play_revenue_forecast.dart';
 import '../../services/assistant_capabilities.dart';
 import '../../services/play_local_photo_ingest_service.dart';
 import '../../services/play_model_orchestrator.dart';
@@ -31,6 +32,7 @@ class PlayPage extends StatefulWidget {
     super.key,
     this.capabilities,
     this.quoteSummaryPort,
+    this.revenueForecastPort,
     this.moduleQueryPort,
     this.agendaTools,
     this.agendaActions,
@@ -48,6 +50,10 @@ class PlayPage extends StatefulWidget {
 
   /// Optional ERP quote-summary port (production injects via router).
   final PlayQuoteSummaryPort? quoteSummaryPort;
+
+  /// CP-6 — optional "faturamento previsto" port (production injects via
+  /// router). Read-only: sums signed contracts by event date.
+  final PlayRevenueForecastPort? revenueForecastPort;
 
   /// Optional C2 multi-module query port (production injects via router).
   final PlayModuleQueryPort? moduleQueryPort;
@@ -112,6 +118,7 @@ class _PlayPageState extends State<PlayPage> {
       body: PlayWorkspacePanel(
         capabilities: caps,
         quoteSummaryPort: widget.quoteSummaryPort,
+        revenueForecastPort: widget.revenueForecastPort,
         moduleQueryPort: widget.moduleQueryPort,
         agendaTools: widget.agendaTools,
         agendaActions: widget.agendaActions,

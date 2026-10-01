@@ -20,6 +20,7 @@ import '../../domain/executive_timeline/executive_timeline.dart';
 import '../../domain/play_orchestrator/play_orchestrator.dart';
 import '../../domain/lifecycle/lifecycle.dart';
 import '../../domain/play_quote_summary/play_quote_summary.dart';
+import '../../domain/play_revenue_forecast/play_revenue_forecast.dart';
 import '../../domain/play_date_resolution/play_date_resolution.dart';
 import '../../domain/play_model_context/play_model_context.dart';
 import '../../domain/play_model_context/play_model_conversation_turn.dart';
@@ -68,6 +69,7 @@ class PlayLocalPipeline {
   PlayLocalPipeline({
     required AssistantCapabilities capabilities,
     this._quoteSummaryPort,
+    this._revenueForecastPort,
     LocalAssistantIntentClassifier? classifier,
     LocalMockToolExecutor? toolExecutor,
     LocalCommercialFacade? commercialFacade,
@@ -246,6 +248,7 @@ class PlayLocalPipeline {
 
   final AssistantCapabilities _capabilities;
   final PlayQuoteSummaryPort? _quoteSummaryPort;
+  final PlayRevenueForecastPort? _revenueForecastPort;
   final LocalAssistantIntentClassifier _classifier;
   final LocalMockToolExecutor _tools;
   final LocalCommercialFacade _commercial;
@@ -679,6 +682,30 @@ class PlayLocalPipeline {
       final interval = period.onDay(anchorFrom);
       fields['periodFrom'] = interval.start.toIso8601String();
       fields['periodTo'] = interval.end.toIso8601String();
+    }
+
+    // CP-6 — "faturamento previsto" is a DETERMINISTIC consolidation, not a
+    // read the model paraphrases: the number the owner asked for is the sum of
+    // the signed contracts' values by event date, and a model rewriting it could
+    // only blur it. The turn is therefore answered here, before the planner, the
+    // model, the synthesis and the copilots — the same way an Agenda mutation is
+    // settled before any read routing.
+    //
+    // The port is only consulted when the composition root wired it; without it
+    // the turn keeps whatever the assistant answered before (the "not connected
+    // yet" note), which is the honest fallback.
+    final forecastRequest = const PlayRevenueForecastResolver().resolve(
+      effectiveText,
+      dateResolution: dateResolutionObj,
+    );
+    if (forecastRequest != null && _revenueForecastPort != null) {
+      final forecast = await _answerRevenueForecast(
+        request: forecastRequest,
+        intentType: primary.type,
+        correlationId: correlationId,
+        userText: rawText,
+      );
+      if (forecast != null) return forecast;
     }
 
     // AI Orchestrator C3 — deterministic query planner.
@@ -1492,6 +1519,44 @@ class PlayLocalPipeline {
       operationalMemory: operationalMemoryVm,
       altersErp: altersErp,
       executes: executes,
+    );
+  }
+
+  /// CP-6 — deterministic "faturamento previsto" answer.
+  ///
+  /// Read-only. When the phrase carries no period, no window is invented: the
+  /// assistant asks for it. When the ERP read fails, the failure is admitted —
+  /// it never becomes a reassuring "R$ 0,00".
+  Future<PlayPipelineResult?> _answerRevenueForecast({
+    required PlayRevenueForecastRequest request,
+    required AssistantIntentType intentType,
+    required String correlationId,
+    required String userText,
+  }) async {
+    final port = _revenueForecastPort;
+    if (port == null) return null;
+
+    late final PlayRevenueForecastResult result;
+    try {
+      if (!request.hasPeriod) {
+        result = const PlayRevenueForecastMissingPeriod();
+      } else {
+        result = await port.forecastSignedContracts(
+          periodFrom: request.periodFrom!,
+          periodTo: request.periodTo!,
+          capabilities: _capabilities,
+        );
+      }
+    } catch (_) {
+      result = const PlayRevenueForecastInternalFallback();
+    }
+
+    return _earlyReply(
+      replyText: PlayRevenueForecastPhraser.phrase(result),
+      intentType: intentType,
+      toolId: '',
+      correlationId: correlationId,
+      userText: userText,
     );
   }
 

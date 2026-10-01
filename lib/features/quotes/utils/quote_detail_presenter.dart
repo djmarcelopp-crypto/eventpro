@@ -4,6 +4,7 @@ import '../models/quote_client_snapshot.dart';
 import '../models/quote_client_type.dart';
 import '../models/quote_company_capture_status.dart';
 import '../models/quote_company_snapshot.dart';
+import '../models/quote_event_day_time.dart';
 import '../models/quote_event_snapshot.dart';
 import '../models/quote_line_item.dart';
 import '../models/quote_status.dart';
@@ -331,8 +332,50 @@ abstract class QuoteDetailPresenter {
     final items = <QuoteDetailItem>[];
 
     _addIfPresent(items, 'Tipo', event.type);
-    _addIfPresent(items, 'Horário inicial', event.startTime);
-    _addIfPresent(items, 'Horário final', event.endTime);
+    // O modo por dia (v36) não descreve o MESMO evento que o par global sozinho:
+    // um congresso das 09:00 às 18:00 em cada dia NÃO é um bloco contínuo de
+    // 09:00 do primeiro dia às 18:00 do último. Ler o par global sem essa
+    // distinção faria o detalhe mentir sobre a ocupação — e é por isso que o
+    // caminho por dia tem apresentação própria, em vez de reusar os dois
+    // rótulos do contínuo.
+    if (event.usesPerDayTimes) {
+      final overriddenDays = _overriddenDayTimes(event);
+      items.add(
+        QuoteDetailItem(
+          label: 'Ocupação dos dias',
+          value: overriddenDays.isEmpty
+              ? 'Mesmo horário em todos os dias'
+              : 'Horário por dia',
+        ),
+      );
+      final standardHours = _hoursLabel(event.startTime, event.endTime);
+      if (standardHours != null) {
+        items.add(
+          QuoteDetailItem(label: 'Horário padrão', value: standardHours),
+        );
+      }
+      for (final dayTime in overriddenDays) {
+        // O que o dia mostra é o valor EFETIVO dele: o ajuste quando existe,
+        // campo a campo, e o padrão no que faltar — a mesma regra de herança do
+        // motor, para que a leitura e a agenda contem a mesma história.
+        final hours = _hoursLabel(
+          dayTime.startTime ?? event.startTime,
+          dayTime.endTime ?? event.endTime,
+        );
+        if (hours == null) {
+          continue;
+        }
+        items.add(
+          QuoteDetailItem(
+            label: 'Horário em ${QuoteDateFormatter.formatShort(dayTime.date)}',
+            value: hours,
+          ),
+        );
+      }
+    } else {
+      _addIfPresent(items, 'Horário inicial', event.startTime);
+      _addIfPresent(items, 'Horário final', event.endTime);
+    }
     _addIfPresent(items, 'Endereço', event.addressSummary);
     if (event.guestCount != null) {
       items.add(
@@ -344,6 +387,43 @@ abstract class QuoteDetailPresenter {
     }
 
     return items;
+  }
+
+  /// Dias com horário PRÓPRIO, na ordem da faixa do evento.
+  ///
+  /// A varredura é pelos dias abrangidos, e não pela lista de linhas, porque o
+  /// motor de disponibilidade faz o mesmo: uma linha fora da faixa não ocupa
+  /// agenda, e mostrá-la aqui sugeriria um compromisso que não existe.
+  static List<QuoteEventDayTime> _overriddenDayTimes(QuoteEventSnapshot event) {
+    return event
+        .coveredCivilDates()
+        .map(event.dayTimeFor)
+        .whereType<QuoteEventDayTime>()
+        .toList(growable: false);
+  }
+
+  /// `HH:mm – HH:mm`, degradando para o lado que existir.
+  ///
+  /// Um dia pode ter só o início ajustado, e o evento pode não ter o término
+  /// global preenchido — caso em que mostrar um traço vazio seria pior do que
+  /// dizer apenas o que se sabe. Sem nenhum dos dois, devolve `null` e a linha
+  /// não é criada.
+  static String? _hoursLabel(String? start, String? end) {
+    final trimmedStart = start?.trim();
+    final trimmedEnd = end?.trim();
+    final hasStart = trimmedStart != null && trimmedStart.isNotEmpty;
+    final hasEnd = trimmedEnd != null && trimmedEnd.isNotEmpty;
+
+    if (hasStart && hasEnd) {
+      return '$trimmedStart – $trimmedEnd';
+    }
+    if (hasStart) {
+      return 'A partir de $trimmedStart';
+    }
+    if (hasEnd) {
+      return 'Até $trimmedEnd';
+    }
+    return null;
   }
 
   static List<QuoteDetailItem> financialItems(Quote quote) {

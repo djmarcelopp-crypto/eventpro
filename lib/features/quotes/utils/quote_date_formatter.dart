@@ -45,6 +45,16 @@ abstract class QuoteDateFormatter {
     return DateTime(date.year, date.month, date.day);
   }
 
+  /// `DD/MM` — forma CURTA, para rótulo de linha onde o ano já está no contexto
+  /// (cabeçalho do orçamento, faixa do evento). Um congresso de 15 dias viraria
+  /// ruído se cada linha repetisse o ano.
+  static String formatShort(DateTime date) {
+    final normalized = DateTime(date.year, date.month, date.day);
+    final day = normalized.day.toString().padLeft(2, '0');
+    final month = normalized.month.toString().padLeft(2, '0');
+    return '$day/$month';
+  }
+
   /// Chave civil estável (`YYYY-MM-DD`) de [date].
   ///
   /// É a identidade de um dia para quem precisa **indexá-lo** — uma ocupação da

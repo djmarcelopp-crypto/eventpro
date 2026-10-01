@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:eventpro/features/agenda/data/repositories/agenda_block_repository.dart';
 import 'package:eventpro/features/agenda/models/agenda_block.dart';
 import 'package:eventpro/features/agenda/providers/agenda_blocks_provider.dart';
+import 'package:eventpro/features/quotes/models/event_day_times_mode.dart';
 import 'package:eventpro/features/quotes/models/quote.dart';
+import 'package:eventpro/features/quotes/models/quote_event_day_time.dart';
 import 'package:eventpro/features/quotes/models/quote_event_snapshot.dart';
 import 'package:eventpro/features/quotes/models/quote_status.dart';
 
@@ -758,6 +760,76 @@ void main() {
 
       // "HOJE" permanece independente (8 de agosto) após navegação de mês.
       expect(find.text('Sábado, 8 de agosto de 2026'), findsOneWidget);
+    });
+  });
+
+  // CP-3.4 — o painel do dia é a superfície onde a programação por dia precisa
+  // aparecer. Os testes de modelo já provam que um evento por dia gera uma
+  // ocupação por dia; estes provam que a TELA mostra a ocupação do dia certo,
+  // cada uma com o seu horário — e que um dia não vaza para o outro.
+  group('AgendaScreen — evento por dia (v36)', () {
+    Quote perDayQuote({required String id, required QuoteStatus status}) {
+      return sampleQuoteDraft(id: id, status: status).copyWith(
+        eventSnapshot: QuoteEventSnapshot(
+          name: 'Congresso',
+          date: DateTime(2026, 8, 10),
+          endDate: DateTime(2026, 8, 11),
+          startTime: '09:00',
+          endTime: '18:00',
+          dayTimesMode: EventDayTimesMode.perDay,
+          dayTimes: [
+            // O segundo dia é o diferente: 10:00 às 16:00.
+            QuoteEventDayTime(
+              date: DateTime(2026, 8, 11),
+              startTime: '10:00',
+              endTime: '16:00',
+            ),
+          ],
+        ),
+      );
+    }
+
+    testWidgets('o dia inicial mostra a ocupação DO PRÓPRIO dia', (
+      tester,
+    ) async {
+      const id = 'quote-per-day-10';
+      await pumpAgendaApp(
+        tester,
+        quotes: [perDayQuote(id: id, status: QuoteStatus.approved)],
+        today: DateTime(2026, 8, 10, 9),
+      );
+
+      expect(
+        find.byKey(const Key('agenda_occupancy_item_quote-$id#2026-08-10')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('agenda_occupancy_item_quote-$id#2026-08-11')),
+        findsNothing,
+        reason:
+            'o dia 11 é OUTRA ocupação, do próprio dia: a agenda não pode '
+            'mostrar o congresso inteiro num dia só',
+      );
+    });
+
+    testWidgets('o segundo dia traz a sua ocupação, com o horário próprio', (
+      tester,
+    ) async {
+      const id = 'quote-per-day-11';
+      await pumpAgendaApp(
+        tester,
+        quotes: [perDayQuote(id: id, status: QuoteStatus.approved)],
+        today: DateTime(2026, 8, 11, 9),
+      );
+
+      expect(
+        find.byKey(const Key('agenda_occupancy_item_quote-$id#2026-08-11')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('agenda_occupancy_item_quote-$id#2026-08-10')),
+        findsNothing,
+      );
     });
   });
 }

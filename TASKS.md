@@ -8,8 +8,12 @@ Registro da task ativa. Tasks concluídas permanecem documentadas em `docs/tasks
 
 **Branch:** `recovery/eventpro-congelado-aprovado`
 
-**Status:** **IMPLEMENTADO e VALIDADO ✅ — aguardando aprovação de commit** —
-01/10/2026.
+**Status:** **IMPLEMENTADO, REVISADO e COMMITADO ✅ — sem push** — 01/10/2026.
+
+Commits locais: `79a6927` (consolidação) e `d795f42` (correções da revisão do
+Product Owner). A revisão do `79a6927` levantou 9 pontos; os 3 de risco real
+foram corrigidos e estão detalhados em "Revisão do CP-6" abaixo. Aguardando
+aprovação do Product Owner para push.
 
 **Objetivo do checkpoint:** o planner C3 compõe planos com vários módulos e a
 síntese consolida o resultado. Exemplo-alvo do roadmap: *"quanto vou faturar com
@@ -121,6 +125,48 @@ conectados** (`pendingTopics`); proativas (CP-7); escrita/edição (CP-8);
 homologação (CP-9). Nenhuma alteração de schema, `schemaVersion`, DAOs,
 migrations, regras de negócio de Contrato/Orçamento/Financeiro ou segundo
 pipeline.
+
+---
+
+## CP-P — DJ PRO AI: extração estrutural do pipeline (PlayLocalPipeline)
+
+**Branch:** `recovery/eventpro-congelado-aprovado`
+
+**Status:** **COMPLETO E VALIDADO ✅** — 28/09/2026. *(Trilha executada e
+commitada naquela data, mas não registrada aqui até 01/10/2026.)*
+
+**Objetivo:** reduzir `PlayLocalPipeline` extraindo responsabilidades coesas para
+unidades testáveis isoladamente, **sem mudança de comportamento**. Cada extração
+tem uma suíte própria e é fechada por testes de **equivalência pela ponta**, que
+rodam o `PlayLocalPipeline` real e afirmam que as respostas continuam as mesmas.
+
+| Checkpoint | Entrega | Commit | Testes |
+|---|---|---|---|
+| CP-P1 | `PlayTurnState` — estado do turno (contadores, janela, follow-up) | `a39c14b` | 8 |
+| CP-P2 | `PlayTurnGateway` — normalização, classificação e gates de segurança | `c984e6c` | 16 |
+| CP-P3 | `PlayToolSelector` + `PlayFieldExtractor` | `0cb7442` | 19 + 20 |
+| CP-P4 | `PlayReplySelector` — precedência da fala (absorve o CP-2) | `433df3e` | 21 |
+
+**Total:** 4 commits, +2203 / −705 linhas, **84 testes**.
+
+**CP-P4 — precedência da fala.** A cadeia CP-2
+(`modelo → social → síntese → casual → estruturado`) saiu do pipeline levando
+junto os auxiliares que ela consome: o cálculo do `socialReply`, a resposta
+casual (`_composeCasualReply`), o contexto de posicionamento
+(`_positioningContext`, `_relativeWindowLabel`) e o reconhecimento de cortesia
+(`_isCourtesyReply`, `_greetingFor`). A suíte cobre a ordem da cadeia, a
+**preguiça** dela (o composer estruturado só roda quando a cadeia chega nele,
+via callback) e a voz conversacional em si.
+
+**Ficou deliberadamente no pipeline** — não faz parte da decisão de precedência:
+
+- `_composeReply` — o composer estruturado legado, alcançado **lazily** pelo
+  callback `composeStructured`;
+- `_executionIsClear` e `_hasOperationalContextSignal` — lidos durante o
+  roteamento e o registro do turno, não durante a escolha da resposta.
+
+**Escopo excluído:** nenhuma funcionalidade nova, nenhuma alteração de
+comportamento, schema, regras de negócio ou capabilities. É refatoração pura.
 
 ---
 

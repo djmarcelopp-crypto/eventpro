@@ -78,7 +78,12 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
           _sectionTitle('Etapas do evento', theme),
           _buildTimelineSection(theme),
           pw.SizedBox(height: QuotePdfTheme.sectionSpacing),
-          _buildGuaranteesSection(data, theme),
+          // Inseparable: a quebra de página não pode separar o título
+          // "Garantias" dos cards. Sem isto, nos estilos claros (Básico,
+          // Timbrado e Executive) o título caía no rodapé de uma página e os
+          // cards iam para a seguinte, deixando a seção com cara de vazia.
+          // Mesmo tratamento já dado a Pagamento, Observações e Aceite.
+          pw.Inseparable(child: _buildGuaranteesSection(data, theme)),
           pw.SizedBox(height: QuotePdfTheme.sectionSpacing),
           _buildDifferentiatorsSection(data, theme),
           if (data.payment != null) ...[

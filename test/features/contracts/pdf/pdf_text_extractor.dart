@@ -13,7 +13,15 @@ import 'dart:typed_data';
 ///  3. descomprime os streams de conteúdo e decodifica os glifos.
 ///
 /// Uso exclusivo em testes de integração do PDF do contrato.
-String extractPdfText(Uint8List bytes) {
+String extractPdfText(Uint8List bytes) => extractPdfPagesText(bytes).join('\n');
+
+/// Igual a [extractPdfText], mas devolve o texto de CADA página separadamente,
+/// na ordem dos objetos de página do arquivo.
+///
+/// Existe para provar invariantes de paginação: uma seção cujo título está numa
+/// página e cujos cards estão na seguinte aparece partida aqui, enquanto
+/// [extractPdfText] (que concatena tudo) não distinguiria os dois casos.
+List<String> extractPdfPagesText(Uint8List bytes) {
   // latin1.decode preserva 1 caractere por byte, então os índices de string
   // correspondem aos índices de bytes.
   final s = latin1.decode(bytes, allowInvalid: true);
@@ -47,7 +55,7 @@ String extractPdfText(Uint8List bytes) {
     toUnicodeMap[entry.value] = _parseCmap(body);
   }
 
-  final output = StringBuffer();
+  final pages = <String>[];
   for (final entry in objects.entries) {
     final body = s.substring(entry.value.start, entry.value.end);
     if (!RegExp(r'/Type\s*/Page(?!s)').hasMatch(body)) continue;
@@ -70,18 +78,20 @@ String extractPdfText(Uint8List bytes) {
       contentObjects.add(int.parse(r.group(1)!));
     }
 
+    final pageOutput = StringBuffer();
     for (final contentObject in contentObjects) {
       final range = objects[contentObject];
       if (range == null) continue;
       final decoded = _decompressStream(s.substring(range.start, range.end));
       if (decoded == null) continue;
-      output.write(
+      pageOutput.write(
         _decodeContent(decoded, pageFonts, fontToUnicode, toUnicodeMap),
       );
-      output.write('\n');
+      pageOutput.write('\n');
     }
+    pages.add(pageOutput.toString());
   }
-  return output.toString();
+  return pages;
 }
 
 class _Range {

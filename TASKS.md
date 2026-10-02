@@ -4,6 +4,79 @@ Registro da task ativa. Tasks concluídas permanecem documentadas em `docs/tasks
 
 ---
 
+## BUG #01 + BUG #02 — Garantias do Orçamento: preservação e paginação no PDF
+
+**Branch:** `recovery/eventpro-congelado-aprovado`
+
+**Status:** **HOMOLOGADO MANUALMENTE ✅ — sem push** — 02/10/2026.
+
+Este é o **checkpoint funcional homologado atual**: o Beta `0.3.8+3` foi
+instalado e testado manualmente em uso real no Mac pelo Product Owner, com
+resultado **APROVADO**.
+
+| Item | Valor |
+|------|-------|
+| Beta homologado | `0.3.8+3` (`CFBundleShortVersionString 0.3.8` / `CFBundleVersion 3`) |
+| HEAD | `bfb146b` |
+| BUG #01 — Garantias preservadas | `b54896b` (correção) + `e7383c8` (persistência real) — **HOMOLOGADO** ✅ |
+| BUG #02 — Paginação das Garantias no PDF | `bffb70a` — **HOMOLOGADO** ✅ |
+| Suíte | **6141 passing / 7 skipped / 0 failures** |
+| `flutter analyze` | **0 erro** (181 warnings/infos, todos pré-existentes) |
+| `schemaVersion` | **36** (inalterado — nenhuma migration) |
+| Artefato | `~/Desktop/OPPERAI-Beta-0.3.8+3/` (`eventpro.app` + zip + `VERSAO.txt`) |
+| Push | **não realizado** — branch sem upstream configurado |
+
+### BUG #01 — Garantias do orçamento preservadas
+
+As garantias do orçamento não apareciam no preview/PDF quando o campo estava
+vazio, e o texto digitado não era preservado ao salvar. Causa raiz: o campo
+`guarantees` (v34) era **descartado nas duas reconstruções do orçamento** — na
+criação do rascunho (`QuoteDraftCreationService`) e ao salvar a edição
+(`QuotesNotifier.updateQuote`); além disso a visualização só mostrava a seção
+quando havia texto próprio, ignorando o fallback de cards padrão que o PDF já
+aplicava.
+
+Correção em `b54896b`: repassa `guarantees` nos dois pontos de reconstrução e
+extrai a lista padrão e a precedência (**o texto do orçamento substitui o padrão;
+nunca soma a ele**) para `QuoteGuarantees`, fonte única lida pelo PDF e pela
+visualização. PDF sem mudança visual (mesmos cards, mesma ordem). Cobertura de
+persistência real (SQLite via Drift, incluindo o fallback dos 5 itens padrão) em
+`e7383c8`.
+
+> No BUG #02 essa fonte **não foi alterada** — `QuoteGuarantees` permaneceu
+> intacto.
+
+### BUG #02 — Paginação das Garantias no PDF
+
+A seção "Garantias" podia ser **partida pela quebra de página**. Nos estilos
+claros (Básico, Timbrado e Executive) o título "Garantias" cabia no rodapé de uma
+página e os 5 cards iam para a seguinte, deixando a seção com cara de vazia; no
+Premium isso não ocorria porque o hero já empurrava a seção inteira para a página
+seguinte — por isso só ele parecia correto.
+
+A causa não era dado, nem regra de negócio, nem contraste: o card é um
+`Container > Column[título, wrap de cards]`, que o `MultiPage` pode dividir.
+Correção em `bffb70a`: a seção passa a ser envolta em `pw.Inseparable`, o mesmo
+tratamento já dado a Pagamento, Observações e Aceite. Nenhuma regra de garantias
+mudou — mesmos textos, ícones, cores e layout por estilo.
+
+O limite de "40+ linhas de garantias" que ainda derruba a geração do PDF foi
+**verificado como pré-existente** (mesma exceção antes e depois da correção) e
+ficou registrado como **BUG #03 potencial — não corrigido**.
+
+### Validação manual (Product Owner)
+
+- Orçamento de referência: **ORÇAMENTO 008 / ORC-2026-0008**, no estado de dados
+  real.
+- Estilos verificados: **Básico, Premium, Timbrado e Executive**.
+- Preview e PDF final verificados.
+- Fluxo de abrir / editar / gerar PDF validado.
+- Resultado: **APROVADO** ✅.
+
+Fora de escopo e **não iniciados**: CP-7, CP-8 e BUG #03.
+
+---
+
 ## CP-6 — DJ PRO AI: raciocínio multi-módulo (planos compostos + faturamento previsto)
 
 **Branch:** `recovery/eventpro-congelado-aprovado`
@@ -147,7 +220,11 @@ rodam o `PlayLocalPipeline` real e afirmam que as respostas continuam as mesmas.
 | CP-P3 | `PlayToolSelector` + `PlayFieldExtractor` | `0cb7442` | 19 + 20 |
 | CP-P4 | `PlayReplySelector` — precedência da fala (absorve o CP-2) | `433df3e` | 21 |
 
-**Total:** 4 commits, +2203 / −705 linhas, **84 testes**.
+**Total:** 4 commits, **+2193 / −695 linhas líquidas** (`a39c14b^` → `433df3e`,
+11 arquivos), **84 testes**. O churn bruto somando os quatro commits é
++2203 / −705; a diferença de 10/10 é reescrita interna do
+`play_local_pipeline.dart` (linha adicionada num checkpoint e removida em
+outro), não trabalho entregue.
 
 **CP-P4 — precedência da fala.** A cadeia CP-2
 (`modelo → social → síntese → casual → estruturado`) saiu do pipeline levando

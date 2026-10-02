@@ -183,14 +183,42 @@ DJ Marcelo PP Festas e Eventos
 
 **TASK-032 implementada.** Documento final: `docs/tasks/TASK-032.md`. Regras: `docs/business-rules/billing.md`. Commits aguardam aprovação do PO/CTO.
 
+### BUG #01 + BUG #02 — Garantias do Orçamento (homologado no Beta 0.3.8+3)
+
+| Checkpoint | Commit | Status |
+|------------|--------|--------|
+| BUG #01 — Garantias do orçamento preservadas | `b54896b` (correção) + `e7383c8` (persistência real) | ✅ Homologado |
+| BUG #02 — Paginação das Garantias no PDF (4 estilos) | `bffb70a` | ✅ Homologado |
+
+**Checkpoint funcional homologado atual: Beta `0.3.8+3` (HEAD `bfb146b`)**, instalado
+e testado manualmente em uso real no Mac pelo Product Owner — **APROVADO**.
+
+- Orçamento de referência: **ORÇAMENTO 008 / ORC-2026-0008**; estilos Básico,
+  Premium, Timbrado e Executive verificados, em preview e PDF final.
+- BUG #01: o campo `guarantees` (v34) era descartado nas duas reconstruções do
+  orçamento (criação do rascunho e ao salvar a edição), e a visualização ignorava
+  o fallback de cards padrão. A correção repassa o campo nos dois pontos e extrai
+  a lista padrão e a precedência (o texto do orçamento substitui o padrão) para
+  `QuoteGuarantees`, fonte única lida pelo PDF e pela visualização, com cobertura
+  de persistência real em SQLite/Drift.
+- BUG #02: a seção "Garantias" podia ser partida pela quebra de página — nos
+  estilos claros o título ficava no rodapé de uma página e os cards iam para a
+  seguinte. A seção passou a ser envolta em `pw.Inseparable` (mesmo tratamento de
+  Pagamento, Observações e Aceite). Nenhuma regra de garantias mudou.
+- Artefato: `~/Desktop/OPPERAI-Beta-0.3.8+3/` (`eventpro.app` + zip + `VERSAO.txt`).
+- Suíte **6141 passing / 7 skipped / 0 failures** · `flutter analyze` **0 erro** ·
+  `schemaVersion` **36** (inalterado).
+- **BUG #03 potencial** (40+ linhas de garantias ainda derrubam a geração do PDF —
+  comportamento pré-existente à correção): **registrado, não corrigido**.
+
 ### Branch e commit atuais
 
 | Campo | Valor |
 |-------|-------|
 | Branch | `recovery/eventpro-congelado-aprovado` |
-| Último commit | `dc053c6` — `feat(agenda): consolida Agenda Pro MASTER aprovada pelo PO` |
-| Alterações locais | Fase MASTER de Contratos (biblioteca, modelos, editor, pré-visualização, PDF Premium v17–v19) implementada e verificada — documentação do Review Pack final pendente de commit |
-| Próximo checkpoint | Aguardando validação do Review Pack final do módulo Contratos e definição da próxima task pelo Product Owner |
+| Último commit | `bfb146b` — `chore(release): incrementar build para 0.3.8+3 no Beta do BUG #02` |
+| Alterações locais | Apenas documentação (`PROJECT.md` / `TASKS.md`) — nenhuma alteração de código. CP-5 (Operações/Logística), CP-6 (multi-módulo + faturamento previsto), a trilha CP-P e os BUG #01/#02 foram commitados localmente — **sem push** |
+| Próximo checkpoint | **Beta `0.3.8+3` homologado manualmente pelo Product Owner** — checkpoint funcional homologado atual. Fase de desenvolvimento encerrada: **CP-7, CP-8 e BUG #03 não iniciados**, aguardando definição do Product Owner |
 
 ---
 

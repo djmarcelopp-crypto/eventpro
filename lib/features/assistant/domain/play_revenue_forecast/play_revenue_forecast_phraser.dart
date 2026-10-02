@@ -18,6 +18,17 @@ abstract final class PlayRevenueForecastPhraser {
         periodFrom,
         periodTo,
       ),
+      PlayRevenueForecastIncomplete(
+        :final periodFrom,
+        :final periodTo,
+        :final unpricedInPeriodCount,
+        :final undatedContractCount,
+      ) => _incomplete(
+        periodFrom: periodFrom,
+        periodTo: periodTo,
+        unpricedInPeriodCount: unpricedInPeriodCount,
+        undatedContractCount: undatedContractCount,
+      ),
       PlayRevenueForecastMissingPeriod() => _missingPeriod(),
       PlayRevenueForecastInvalidPeriod() => _invalidPeriod(),
       PlayRevenueForecastCapabilityDisabled() => _capabilityDisabled(),
@@ -64,6 +75,35 @@ abstract final class PlayRevenueForecastPhraser {
         'segurança. Me diz de novo — por exemplo, "de novembro a dezembro".';
   }
 
+  /// The read worked; the data does not close a total. Names exactly what
+  /// blocked the number, and never invites a retry that cannot help.
+  static String _incomplete({
+    required DateTime periodFrom,
+    required DateTime periodTo,
+    required int unpricedInPeriodCount,
+    required int undatedContractCount,
+  }) {
+    final window = _window(periodFrom, periodTo);
+    final blockers = <String>[];
+    if (unpricedInPeriodCount > 0) {
+      final plural = unpricedInPeriodCount == 1 ? '' : 's';
+      blockers.add(
+        '$unpricedInPeriodCount contrato$plural assinado$plural com evento no '
+        'período e sem valor localizado',
+      );
+    }
+    if (undatedContractCount > 0) {
+      final plural = undatedContractCount == 1 ? '' : 's';
+      blockers.add(
+        '$undatedContractCount contrato$plural assinado$plural sem data de '
+        'evento, que eu não consigo situar no período',
+      );
+    }
+    return 'Ainda não consigo fechar o faturamento previsto $window: '
+        '${blockers.join(' e ')}. Com isso o total sairia incompleto, e um '
+        'número incompleto não ajuda.';
+  }
+
   static String _capabilityDisabled() {
     return 'Não consigo consultar seus contratos neste momento.';
   }
@@ -89,12 +129,20 @@ abstract final class PlayRevenueForecastPhraser {
   /// Honesty about a total that is not exact. Never dressed up as a full figure.
   static List<String> _caveats(PlayRevenueForecastProjection projection) {
     final caveats = <String>[];
-    if (projection.unpricedContractCount > 0) {
-      final count = projection.unpricedContractCount;
-      final plural = count == 1 ? '' : 's';
+    final unpriced = projection.unpricedInPeriodCount;
+    if (unpriced > 0) {
+      final plural = unpriced == 1 ? '' : 's';
       caveats.add(
-        'Ficou fora da soma $count contrato$plural assinado$plural do período '
-        'sem valor localizado.',
+        '${unpriced == 1 ? 'Ficou' : 'Ficaram'} fora da soma $unpriced '
+        'contrato$plural assinado$plural do período sem valor localizado.',
+      );
+    }
+    final undated = projection.undatedContractCount;
+    if (undated > 0) {
+      final plural = undated == 1 ? '' : 's';
+      caveats.add(
+        'Ficaram de fora também $undated contrato$plural assinado$plural sem '
+        'data de evento.',
       );
     }
     if (projection.scanCapped) {

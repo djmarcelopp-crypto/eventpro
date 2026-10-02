@@ -164,5 +164,48 @@ void main() {
 
       expect(result.replyText, isNot(contains('Faturamento previsto')));
     });
+
+    test('6. período sem assinados é R\$ 0,00 — não é falha de leitura',
+        () async {
+      final port = adapterWith(
+        contracts: [
+          contract(
+            id: 'c-dec',
+            quoteId: 'q-dec',
+            number: 'CTR-2026-0009',
+          ),
+        ],
+        snapshots: [snapshot('c-dec', DateTime(2026, 12, 9))],
+        quoteTotals: {'q-dec': 500000},
+      );
+
+      final result = await pipelineWith(
+        port,
+      ).process('Quanto vou faturar com os eventos do mês que vem?');
+
+      expect(result.replyText, contains('R\$ 0,00'));
+      expect(result.replyText.toLowerCase(), isNot(contains('não consegui')));
+    });
+
+    test('7. dado incompleto não vira zero nem pede retry', () async {
+      final port = adapterWith(
+        contracts: [
+          contract(
+            id: 'c1',
+            quoteId: 'q-missing',
+            number: 'CTR-2026-0001',
+          ),
+        ],
+        snapshots: [snapshot('c1', DateTime(2026, 11, 9))],
+      );
+
+      final result = await pipelineWith(
+        port,
+      ).process('Quanto vou faturar com os eventos do mês que vem?');
+
+      expect(result.replyText, isNot(contains('R\$ 0,00')));
+      expect(result.replyText.contains('sem valor localizado'), isTrue);
+      expect(result.replyText.toLowerCase(), isNot(contains('tenta de novo')));
+    });
   });
 }

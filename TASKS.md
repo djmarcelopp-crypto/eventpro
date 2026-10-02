@@ -83,7 +83,38 @@ pipeline antes do planner/modelo/síntese, como uma mutação de Agenda:
 | `.../play_query_planner_test.dart` | grupo CP-6 (43–47) |
 
 **Verificação:** `flutter analyze` sem issues nos arquivos tocados; assistant +
-contracts + quotes **3922 testes passando**; suíte completa verde.
+contracts + quotes **3922 testes passando**; suíte completa **6123 testes**.
+
+### Revisão do CP-6 — correções aplicadas (commit de revisão)
+
+Auditoria do `79a6927` encontrou 9 pontos; os três de risco real foram corrigidos
+sem alterar a definição de produto:
+
+1. **Falso negativo de leitura.** Sem nada somável, mas com algum assinado
+   não-precificável, a resposta era *"Não consegui consultar os contratos agora.
+   Tenta de novo"* — um retry impossível — quando a verdade podia ser `R$ 0,00`.
+   Causa: o código não distinguia *"não consegui ler o ERP"* (transitório) de
+   *"não consigo fechar um total"* (dado incompleto). Nova variante
+   `PlayRevenueForecastIncomplete` nomeia o que travou e não convida a retentar;
+   `InternalFallback` volta a significar **apenas** falha real de leitura.
+2. **Aviso de parcial fora da janela.** O contador subia **antes** do teste de
+   período, então um assinado antigo sem valor contaminava qualquer consulta
+   futura. Agora há dois contadores de semântica distinta
+   (`unpricedInPeriodCount` × `undatedContractCount`), ambos contados **depois**
+   da sobreposição.
+3. **Latência.** Cada assinado exige snapshot + orçamento: até ~1000 leituras
+   sequenciais por turno. O serviço passou a ler em **lotes concorrentes**
+   limitados (`readBatchSize = 25`), com a ordenação final ainda global e
+   determinística (teste com 60 contratos em 3 lotes).
+4. **Endurecimento.** O gate passou a ler `turnText` em vez de `effectiveText`:
+   o texto enriquecido pela *context memory* não pode transformar um follow-up
+   em pergunta de previsão.
+
+Não corrigidos, com justificativa registrada: `scanCapped` (rótulo "piso" é
+honesto — a varredura pode de fato ter perdido assinados), *"faturamento do
+mês"* continuar em `pendingTopics` (decisão de produto), deduplicação (já
+impedida por `duplicateActiveContract`), pós-processador e duplicação da
+gramática `CTR-` (cosméticos).
 
 **Escopo excluído:** Financeiro (CP-3) e Faturamento/invoice continuam **não
 conectados** (`pendingTopics`); proativas (CP-7); escrita/edição (CP-8);

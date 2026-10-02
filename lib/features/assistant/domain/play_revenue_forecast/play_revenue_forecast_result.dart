@@ -33,6 +33,32 @@ final class PlayRevenueForecastMissingPeriod extends PlayRevenueForecastResult {
   const PlayRevenueForecastMissingPeriod();
 }
 
+/// The read **worked**, but the data does not close a total: a signed contract
+/// inside the period has no resolvable value, or a signed contract has no event
+/// date to be placed in time.
+///
+/// Deliberately distinct from [PlayRevenueForecastInternalFallback]: there the
+/// read failed and retrying may help; here retrying changes nothing, and the
+/// honest answer is to say which contracts blocked the total — never "R$ 0,00",
+/// which would be an invented reassurance.
+final class PlayRevenueForecastIncomplete extends PlayRevenueForecastResult {
+  const PlayRevenueForecastIncomplete({
+    required this.periodFrom,
+    required this.periodTo,
+    this.unpricedInPeriodCount = 0,
+    this.undatedContractCount = 0,
+  });
+
+  final DateTime periodFrom;
+  final DateTime periodTo;
+
+  /// Signed contracts inside the period whose value could not be resolved.
+  final int unpricedInPeriodCount;
+
+  /// Signed contracts without an event date, which cannot be placed in time.
+  final int undatedContractCount;
+}
+
 /// The period itself is invalid (end before start).
 final class PlayRevenueForecastInvalidPeriod extends PlayRevenueForecastResult {
   const PlayRevenueForecastInvalidPeriod();

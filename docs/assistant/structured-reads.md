@@ -168,15 +168,17 @@ campo monetário próprio, então nada é inventado).
 **Regras de honestidade (testadas):**
 
 - Evento multi-dia conta quando **qualquer** dia cai no período.
-- Contrato assinado **sem snapshot** ou **sem orçamento localizável** não é
-  somado em silêncio: vira `unpricedContractCount` e a resposta diz que o total
-  é parcial.
+- **Três situações distintas, nunca confundidas:**
+  - *Falha de leitura* (`InternalFallback`) → admitida, "tenta de novo". Só aqui o retry ajuda.
+  - *Dado não fecha o total* (`Incomplete`) → a resposta **nomeia o que travou** e não convida a retentar: contrato do período sem valor localizado, e/ou contrato sem data de evento (que *pode* pertencer ao período).
+  - *Zero real* (`Empty`) → `R$ 0,00`, apenas quando nada ficou pendente.
+- Os dois contadores são **separados de propósito** (`unpricedInPeriodCount` × `undatedContractCount`) e só contam **depois** do teste de período: um contrato assinado antigo, sem valor, **não** contamina a janela consultada.
 - Varredura que atinge o limite torna o total um **piso**, e a resposta diz isso.
-- Falha de leitura **nunca** vira "R$ 0,00": é admitida como falha.
-- Sem período resolvido, o assistente **pergunta** — nunca soma uma janela
-  inventada.
-- Wording de invoice/financeiro (`nota fiscal`, `NF`, `faturei`, `faturamento do
-  mês`, `a receber`, `fluxo de caixa`) não é capturado: segue fora de escopo.
+- Sem período resolvido, o assistente **pergunta** — nunca soma uma janela inventada.
+- Wording de invoice/financeiro (`nota fiscal`, `NF`, `faturei`, `faturamento do mês`, `a receber`, `fluxo de caixa`) não é capturado: segue fora de escopo.
+- O gate lê o **texto do turno** (`turnText`), não o enriquecido pela *context memory*: um follow-up não vira pergunta de previsão por wording que o usuário não disse.
+
+**Leitura em lotes:** cada contrato assinado exige um snapshot e um orçamento. Em vez de ~N×2 leituras sequenciais, o serviço processa em lotes concorrentes limitados (`readBatchSize = 25`) — a ordenação final continua global e determinística, independente da ordem dos lotes.
 
 **Fora de escopo neste checkpoint:** financeiro e faturamento (CP-3 e a metade
 `invoice` do CP-4), proativas (CP-7), escrita/edição (CP-8).

@@ -18,6 +18,7 @@ PlayRevenueForecastContract _contract({
 PlayRevenueForecastProjection _projection({
   List<PlayRevenueForecastContract>? contracts,
   int unpriced = 0,
+  int undated = 0,
   bool scanCapped = false,
 }) {
   return PlayRevenueForecastProjection(
@@ -26,7 +27,8 @@ PlayRevenueForecastProjection _projection({
     contracts:
         contracts ??
         [_contract(day: 5, totalCents: 500000, publicNumber: 'CTR-2026-0001')],
-    unpricedContractCount: unpriced,
+    unpricedInPeriodCount: unpriced,
+    undatedContractCount: undated,
     scanCapped: scanCapped,
   );
 }
@@ -105,8 +107,36 @@ void main() {
         PlayRevenueForecastFound(_projection(unpriced: 2, scanCapped: true)),
       );
 
-      expect(text, contains('Ficou fora da soma 2 contratos'));
+      expect(text, contains('Ficaram fora da soma 2 contratos'));
       expect(text, contains('piso'));
+    });
+
+    test('6b. contrato sem data de evento tem ressalva própria', () {
+      final text = PlayRevenueForecastPhraser.phrase(
+        PlayRevenueForecastFound(_projection(undated: 1)),
+      );
+
+      expect(text, contains('sem data de evento'));
+      // Não pode ser confundido com o contrato do período sem valor.
+      expect(text, isNot(contains('do período sem valor localizado')));
+    });
+
+    test('6c. total não fechado nomeia o que travou, sem convidar a retentar',
+        () {
+      final text = PlayRevenueForecastPhraser.phrase(
+        PlayRevenueForecastIncomplete(
+          periodFrom: DateTime(2026, 11, 1),
+          periodTo: DateTime(2026, 11, 30),
+          unpricedInPeriodCount: 1,
+          undatedContractCount: 2,
+        ),
+      );
+
+      expect(text, isNot(contains('R\$ 0,00')));
+      expect(text, contains('1 contrato assinado com evento no período'));
+      expect(text, contains('2 contratos assinados sem data de evento'));
+      // Um total não fechado não é falha de leitura: não se pede retry.
+      expect(text.toLowerCase(), isNot(contains('tenta de novo')));
     });
 
     test('7. contrato sem número canônico não some da soma', () {

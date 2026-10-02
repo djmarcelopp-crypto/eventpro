@@ -694,8 +694,13 @@ class PlayLocalPipeline {
     // The port is only consulted when the composition root wired it; without it
     // the turn keeps whatever the assistant answered before (the "not connected
     // yet" note), which is the honest fallback.
+    // The phrase is read from the turn's own text, not from the
+    // context-memory-enriched one: enrichment carries previous turns forward,
+    // and a follow-up should not be turned into a forecast question by wording
+    // the user did not say this time. The period still comes from the resolved
+    // date layer.
     final forecastRequest = const PlayRevenueForecastResolver().resolve(
-      effectiveText,
+      turnText,
       dateResolution: dateResolutionObj,
     );
     if (forecastRequest != null && _revenueForecastPort != null) {

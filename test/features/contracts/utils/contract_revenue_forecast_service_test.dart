@@ -9,7 +9,6 @@ import '../../quotes/fakes/fake_quote_repository.dart';
 import '../../quotes/quotes_test_helpers.dart';
 import '../fakes/fake_contract_event_snapshot_repository.dart';
 import '../fakes/fake_contract_repository.dart';
-
 Contract _contract({
   required String id,
   required String quoteId,
@@ -100,7 +99,8 @@ void main() {
       expect(page.contracts, hasLength(1));
       expect(page.contracts.single.totalCents, 500000);
       expect(page.contracts.single.publicNumber, 'CTR-2026-0001');
-      expect(page.unpricedContractCount, 0);
+      expect(page.unpricedInPeriodCount, 0);
+      expect(page.undatedContractCount, 0);
     });
 
     test('2. orçamento aprovado NUNCA entra no faturamento previsto', () async {
@@ -167,7 +167,8 @@ void main() {
       );
 
       expect(page.contracts, isEmpty);
-      expect(page.unpricedContractCount, 0);
+      expect(page.unpricedInPeriodCount, 0);
+      expect(page.undatedContractCount, 0);
     });
 
     test('5. contrato assinado sem snapshot é reportado, não somado em silêncio',
@@ -187,7 +188,9 @@ void main() {
       );
 
       expect(page.contracts, hasLength(1));
-      expect(page.unpricedContractCount, 1);
+      // Sem data de evento: não se sabe se pertence ao período.
+      expect(page.undatedContractCount, 1);
+      expect(page.unpricedInPeriodCount, 0);
     });
 
     test('6. orçamento de origem ausente é reportado, não vira zero', () async {
@@ -205,7 +208,57 @@ void main() {
       );
 
       expect(page.contracts, isEmpty);
-      expect(page.unpricedContractCount, 1);
+      // Evento confirmado dentro do período, valor ausente: pertence à conta.
+      expect(page.unpricedInPeriodCount, 1);
+      expect(page.undatedContractCount, 0);
+    });
+
+    test('6b. contrato sem valor FORA do período não contamina a janela',
+        () async {
+      // Correção da revisão: antes, um assinado antigo sem valor incrementava o
+      // aviso de parcial em QUALQUER consulta, mesmo sem relação com o período.
+      final service = serviceWith(
+        contracts: [
+          _contract(id: 'c-old', quoteId: 'q-old', status: ContractStatus.signed),
+          _contract(id: 'c-ok', quoteId: 'q-ok', status: ContractStatus.signed),
+        ],
+        snapshots: [
+          _snapshot(contractId: 'c-old', date: DateTime(2024, 3, 3)),
+          _snapshot(contractId: 'c-ok', date: DateTime(2026, 11, 7)),
+        ],
+        quoteTotals: {'q-ok': 150000},
+      );
+
+      final page = await service.forecast(
+        from: DateTime(2026, 11, 1),
+        to: DateTime(2026, 11, 30),
+      );
+
+      expect(page.contracts, hasLength(1));
+      expect(page.unpricedInPeriodCount, 0);
+      expect(page.undatedContractCount, 0);
+    });
+
+    test('6c. contrato sem data também é distinguido de fora do período',
+        () async {
+      final service = serviceWith(
+        contracts: [
+          _contract(id: 'c-undated', quoteId: 'q1', status: ContractStatus.signed),
+          _contract(id: 'c-dec', quoteId: 'q2', status: ContractStatus.signed),
+        ],
+        snapshots: [_snapshot(contractId: 'c-dec', date: DateTime(2026, 12, 9))],
+        quoteTotals: {'q1': 100000, 'q2': 200000},
+      );
+
+      final page = await service.forecast(
+        from: DateTime(2026, 11, 1),
+        to: DateTime(2026, 11, 30),
+      );
+
+      expect(page.contracts, isEmpty);
+      // Sem data → reportado. Em dezembro → silêncio absoluto.
+      expect(page.undatedContractCount, 1);
+      expect(page.unpricedInPeriodCount, 0);
     });
 
     test('7. período invertido é inválido', () async {
@@ -252,6 +305,48 @@ void main() {
         page.contracts.map((c) => c.publicNumber),
         ['CTR-2026-0001', 'CTR-2026-0002'],
       );
+    });
+
+    test('8b. mais que um lote de leitura mantém a ordem e a soma', () async {
+      // readBatchSize = 25: 60 contratos forçam 3 lotes concorrentes. A ordem
+      // final precisa continuar sendo a do conjunto inteiro, não a dos lotes.
+      const total = 60;
+      final service = serviceWith(
+        contracts: [
+          for (var i = 1; i <= total; i++)
+            _contract(
+              id: 'c$i',
+              quoteId: 'q$i',
+              status: ContractStatus.signed,
+              number: 'CTR-2026-${i.toString().padLeft(4, '0')}',
+            ),
+        ],
+        snapshots: [
+          // Datas em ordem inversa à dos números e sempre dentro de novembro,
+          // para provar que a ordenação final é global (não a dos lotes).
+          for (var i = 1; i <= total; i++)
+            _snapshot(
+              contractId: 'c$i',
+              date: DateTime(2026, 11, ((i - 1) % 30) + 1),
+            ),
+        ],
+        quoteTotals: {for (var i = 1; i <= total; i++) 'q$i': 10000},
+      );
+
+      final page = await service.forecast(
+        from: DateTime(2026, 11, 1),
+        to: DateTime(2026, 11, 30),
+      );
+
+      expect(page.contracts, hasLength(total));
+      expect(page.contracts.first.eventDate, DateTime(2026, 11, 1));
+      expect(page.contracts.last.eventDate, DateTime(2026, 11, 30));
+      for (var i = 1; i < page.contracts.length; i++) {
+        expect(
+          page.contracts[i].eventDate.isBefore(page.contracts[i - 1].eventDate),
+          isFalse,
+        );
+      }
     });
 
     test('9. número não canônico não vira número inventado', () async {

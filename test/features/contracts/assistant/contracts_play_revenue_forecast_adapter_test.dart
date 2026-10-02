@@ -161,7 +161,8 @@ void main() {
       expect(result, isA<PlayRevenueForecastInvalidPeriod>());
     });
 
-    test('5. nada somável e algo não-precificável NÃO vira zero', () async {
+    test('5. nada somável com contrato do período sem valor NÃO vira zero',
+        () async {
       final harness = adapterWith(
         contracts: [_contract(id: 'c1', quoteId: 'q-missing')],
         snapshots: [_snapshot('c1', DateTime(2026, 11, 9))],
@@ -169,7 +170,47 @@ void main() {
 
       final result = await lookup(harness.adapter);
 
-      expect(result, isA<PlayRevenueForecastInternalFallback>());
+      // A leitura funcionou: não é falha, é dado que não fecha o total.
+      expect(result, isA<PlayRevenueForecastIncomplete>());
+      final incomplete = result as PlayRevenueForecastIncomplete;
+      expect(incomplete.unpricedInPeriodCount, 1);
+      expect(incomplete.undatedContractCount, 0);
+    });
+
+    test('5b. sem contratos no período e nada pendente é zero real', () async {
+      // Correção da revisão: um assinado ANTIGO sem valor, com evento FORA do
+      // período, não pode mais transformar um "R$ 0,00" legítimo em um falso
+      // "não consegui".
+      final harness = adapterWith(
+        contracts: [
+          _contract(id: 'c-old', quoteId: 'q-missing'),
+          _contract(id: 'c-dec', quoteId: 'q-dec'),
+        ],
+        snapshots: [
+          _snapshot('c-old', DateTime(2024, 3, 3)),
+          _snapshot('c-dec', DateTime(2026, 12, 9)),
+        ],
+        quoteTotals: {'q-dec': 100000},
+      );
+
+      final result = await lookup(harness.adapter);
+
+      expect(result, isA<PlayRevenueForecastEmpty>());
+    });
+
+    test('5c. contrato sem data de evento não é reportado como falha de leitura',
+        () async {
+      final harness = adapterWith(
+        contracts: [_contract(id: 'c-undated', quoteId: 'q1')],
+        quoteTotals: {'q1': 100000},
+      );
+
+      final result = await lookup(harness.adapter);
+
+      expect(result, isA<PlayRevenueForecastIncomplete>());
+      final incomplete = result as PlayRevenueForecastIncomplete;
+      expect(incomplete.undatedContractCount, 1);
+      expect(incomplete.unpricedInPeriodCount, 0);
     });
 
     test('6. falha do repositório é admitida, não virá zero', () async {

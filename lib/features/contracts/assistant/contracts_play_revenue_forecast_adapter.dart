@@ -34,29 +34,39 @@ class ContractsPlayRevenueForecastAdapter implements PlayRevenueForecastPort {
         return const PlayRevenueForecastInvalidPeriod();
       }
 
-      if (page.contracts.isEmpty) {
-        // A real zero, not a failure — but only when nothing was left unpriced:
-        // an empty list with unpriced contracts means "cannot tell", and saying
-        // "R$ 0,00" there would be an invented reassurance.
-        if (page.unpricedContractCount > 0) {
-          return const PlayRevenueForecastInternalFallback();
-        }
-        return PlayRevenueForecastEmpty(
-          periodFrom: periodFrom,
-          periodTo: periodTo,
+      if (page.contracts.isNotEmpty) {
+        return PlayRevenueForecastFound(
+          PlayRevenueForecastProjection(
+            periodFrom: periodFrom,
+            periodTo: periodTo,
+            contracts: page.contracts,
+            unpricedInPeriodCount: page.unpricedInPeriodCount,
+            undatedContractCount: page.undatedContractCount,
+            scanCapped: page.scanCapped,
+          ),
         );
       }
 
-      return PlayRevenueForecastFound(
-        PlayRevenueForecastProjection(
+      // Nothing was summed. A real zero can only be claimed when nothing was
+      // left unresolved: an undated signed contract might belong to this period,
+      // and a contract inside it with no resolvable value certainly does. In
+      // both cases "R$ 0,00" would be an invented reassurance — and the read did
+      // not fail, so it is not a retryable error either.
+      if (page.unpricedInPeriodCount > 0 || page.undatedContractCount > 0) {
+        return PlayRevenueForecastIncomplete(
           periodFrom: periodFrom,
           periodTo: periodTo,
-          contracts: page.contracts,
-          unpricedContractCount: page.unpricedContractCount,
-          scanCapped: page.scanCapped,
-        ),
+          unpricedInPeriodCount: page.unpricedInPeriodCount,
+          undatedContractCount: page.undatedContractCount,
+        );
+      }
+
+      return PlayRevenueForecastEmpty(
+        periodFrom: periodFrom,
+        periodTo: periodTo,
       );
     } catch (_) {
+      // Only a real read failure lands here. Retrying may help.
       return const PlayRevenueForecastInternalFallback();
     }
   }

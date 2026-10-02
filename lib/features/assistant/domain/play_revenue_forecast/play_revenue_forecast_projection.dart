@@ -15,7 +15,8 @@ class PlayRevenueForecastProjection {
     required DateTime periodFrom,
     required DateTime periodTo,
     required List<PlayRevenueForecastContract> contracts,
-    this.unpricedContractCount = 0,
+    this.unpricedInPeriodCount = 0,
+    this.undatedContractCount = 0,
     this.scanCapped = false,
   }) : periodFrom = _dateOnly(periodFrom),
        periodTo = _dateOnly(periodTo),
@@ -27,10 +28,18 @@ class PlayRevenueForecastProjection {
   /// The signed contracts with an event inside the period.
   final List<PlayRevenueForecastContract> contracts;
 
-  /// Signed contracts inside the period whose value could not be resolved
-  /// (missing quote, missing snapshot). Reported so a partial total is never
-  /// presented as if it were complete.
-  final int unpricedContractCount;
+  /// Signed contracts whose event **is inside the period** but whose value could
+  /// not be resolved (missing originating quote). They belong to the answer and
+  /// are missing from it, so the total is a floor until the value is found.
+  ///
+  /// Deliberately separate from [undatedContractCount]: this one is known to
+  /// belong to the period, the other one cannot be placed in time at all.
+  final int unpricedInPeriodCount;
+
+  /// Signed contracts with no frozen event date, so they cannot be placed in the
+  /// consulted period. They *may or may not* belong to it — which is exactly why
+  /// they are reported instead of silently ignored or silently included.
+  final int undatedContractCount;
 
   /// True when the underlying scan hit its cap. The total is then a floor, and
   /// the reply says so instead of implying an exact figure.
@@ -42,7 +51,10 @@ class PlayRevenueForecastProjection {
   int get totalCents =>
       contracts.fold<int>(0, (sum, contract) => sum + contract.totalCents);
 
-  bool get isIncomplete => scanCapped || unpricedContractCount > 0;
+  /// `true` when the total on screen is not the whole story, whatever the
+  /// reason: an unresolved value, an undated contract or a capped scan.
+  bool get isIncomplete =>
+      scanCapped || unpricedInPeriodCount > 0 || undatedContractCount > 0;
 
   static DateTime _dateOnly(DateTime value) =>
       DateTime(value.year, value.month, value.day);

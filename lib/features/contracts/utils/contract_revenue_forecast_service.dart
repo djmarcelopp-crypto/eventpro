@@ -24,7 +24,12 @@ import 'contract_query_service.dart';
 ///
 /// Never writes: it uses read methods only. A signed contract that cannot be
 /// placed in time or priced is **not** silently dropped from an exact total —
-/// it is reported as unpriced so the reply can say the number is partial.
+/// it is reported so the reply can name what blocked the number.
+///
+/// The two ways a contract can be unresolved are counted **separately** on
+/// purpose: one is known to belong to the period, the other cannot be placed in
+/// time at all. Collapsing them would let an unrelated undated contract turn a
+/// legitimate "R$ 0,00" into a fake failure.
 class ContractRevenueForecastService {
   ContractRevenueForecastService({
     required ContractQueryService contractQueryService,
@@ -33,6 +38,12 @@ class ContractRevenueForecastService {
   }) : _contracts = contractQueryService,
        _snapshots = snapshotRepository,
        _quotes = quoteRepository;
+
+  /// Signed contracts read concurrently per batch. Bounded so a large signed set
+  /// does not open hundreds of simultaneous reads, and batched so a turn does
+  /// not pay one round-trip per contract (each contract needs a snapshot read
+  /// plus a quote read).
+  static const int readBatchSize = 25;
 
   final ContractQueryService _contracts;
   final ContractEventSnapshotRepository _snapshots;
@@ -58,33 +69,32 @@ class ContractRevenueForecastService {
     );
 
     final contracts = <PlayRevenueForecastContract>[];
-    var unpriced = 0;
-    for (final contract in page.items) {
-      final eventWindow = await _eventWindow(contract);
-      if (eventWindow == null) {
-        // Signed, but no frozen event to place in time: counting it would mean
-        // guessing the window, so it is reported instead.
-        unpriced++;
-        continue;
-      }
-      if (eventWindow.end.isBefore(start) || eventWindow.start.isAfter(end)) {
-        continue;
-      }
-      final totalCents = await _quoteTotalCents(contract);
-      if (totalCents == null) {
-        unpriced++;
-        continue;
-      }
-      contracts.add(
-        PlayRevenueForecastContract(
-          eventDate: eventWindow.start,
-          totalCents: totalCents,
-          publicNumber: _canonicalNumber(contract.contractNumber),
-        ),
+    var unpricedInPeriod = 0;
+    var undated = 0;
+
+    for (var index = 0; index < page.items.length; index += readBatchSize) {
+      final batch = page.items.skip(index).take(readBatchSize).toList(
+        growable: false,
       );
+      final resolutions = await Future.wait(
+        batch.map((contract) => _resolve(contract, start: start, end: end)),
+      );
+      for (final resolution in resolutions) {
+        switch (resolution) {
+          case _PricedContract(:final contract):
+            contracts.add(contract);
+          case _UnpricedInPeriod():
+            unpricedInPeriod++;
+          case _UndatedContract():
+            undated++;
+          case _OutsidePeriod():
+            break;
+        }
+      }
     }
 
-    // Deterministic order: by event date, then by public number.
+    // Deterministic order: by event date, then by public number. The batches run
+    // concurrently for latency only — the answer never depends on their order.
     contracts.sort((a, b) {
       final byDate = a.eventDate.compareTo(b.eventDate);
       if (byDate != 0) return byDate;
@@ -93,8 +103,35 @@ class ContractRevenueForecastService {
 
     return ContractRevenueForecastPage(
       contracts: contracts,
-      unpricedContractCount: unpriced,
+      unpricedInPeriodCount: unpricedInPeriod,
+      undatedContractCount: undated,
       scanCapped: page.scanCapped,
+    );
+  }
+
+  /// Classifies one signed contract against the period.
+  ///
+  /// The order of the checks is the rule: a contract is only counted as
+  /// "unpriced in period" **after** it is known to be inside the period, so a
+  /// contract in another window can never add noise to this answer.
+  Future<_ContractResolution> _resolve(
+    Contract contract, {
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    final window = await _eventWindow(contract);
+    if (window == null) return const _UndatedContract();
+    if (window.end.isBefore(start) || window.start.isAfter(end)) {
+      return const _OutsidePeriod();
+    }
+    final totalCents = await _quoteTotalCents(contract);
+    if (totalCents == null) return const _UnpricedInPeriod();
+    return _PricedContract(
+      PlayRevenueForecastContract(
+        eventDate: window.start,
+        totalCents: totalCents,
+        publicNumber: _canonicalNumber(contract.contractNumber),
+      ),
     );
   }
 
@@ -133,22 +170,57 @@ class ContractRevenueForecastService {
       DateTime(value.year, value.month, value.day);
 }
 
+/// How one signed contract ended up relative to the consulted period.
+sealed class _ContractResolution {
+  const _ContractResolution();
+}
+
+/// Inside the period and priced — the only shape that reaches the sum.
+final class _PricedContract extends _ContractResolution {
+  const _PricedContract(this.contract);
+
+  final PlayRevenueForecastContract contract;
+}
+
+/// Inside the period, but the value could not be resolved.
+final class _UnpricedInPeriod extends _ContractResolution {
+  const _UnpricedInPeriod();
+}
+
+/// No event date at all: cannot be placed in the period.
+final class _UndatedContract extends _ContractResolution {
+  const _UndatedContract();
+}
+
+/// Real event, but in another window. Contributes nothing — not even a warning.
+final class _OutsidePeriod extends _ContractResolution {
+  const _OutsidePeriod();
+}
+
 /// Outcome of a revenue-forecast consolidation.
 class ContractRevenueForecastPage {
   const ContractRevenueForecastPage({
     required this.contracts,
-    required this.unpricedContractCount,
+    required this.unpricedInPeriodCount,
+    required this.undatedContractCount,
     required this.scanCapped,
   }) : invalidPeriod = false;
 
   const ContractRevenueForecastPage.invalidPeriod()
     : contracts = const [],
-      unpricedContractCount = 0,
+      unpricedInPeriodCount = 0,
+      undatedContractCount = 0,
       scanCapped = false,
       invalidPeriod = true;
 
   final List<PlayRevenueForecastContract> contracts;
-  final int unpricedContractCount;
+
+  /// Signed contracts inside the period whose value is unknown.
+  final int unpricedInPeriodCount;
+
+  /// Signed contracts with no event date at all.
+  final int undatedContractCount;
+
   final bool scanCapped;
 
   /// True only for the [ContractRevenueForecastPage.invalidPeriod] sentinel.

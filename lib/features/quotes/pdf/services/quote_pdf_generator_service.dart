@@ -4,6 +4,7 @@ import 'package:barcode/barcode.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../utils/quote_guarantees.dart';
 import '../models/quote_pdf_acceptance_section.dart';
 import '../models/quote_pdf_background_type.dart';
 import '../models/quote_pdf_document_data.dart';
@@ -1469,30 +1470,18 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
   pw.TextStyle _iconStyle(QuotePdfTheme theme, double size, PdfColor color) =>
       pw.TextStyle(fontSize: size, color: color);
 
-  /// Default marketing guarantees used when the quote has no custom text.
-  ///
-  /// Kept exactly as-is: it is the fallback that makes every PDF generated
-  /// before v34 (and every quote whose `guarantees` is null/empty) render
-  /// identically to before.
-  static const _defaultGuaranteeItems = <(String, String)>[
-    ('Equipe técnica', 'Profissionais treinados em cada operação.'),
-    ('Equipamentos reserva', 'Backup completo para garantir o evento.'),
-    ('Atendimento', 'Suporte dedicado ao longo do processo.'),
-    ('Segurança', 'Protocolos e prevenção de riscos.'),
-    ('Garantia de execução', 'Compromisso formal com a entrega.'),
-  ];
-
   /// Elegant guarantees section rendered as icon cards.
   ///
   /// When the quote carries its own guarantees text (v34), each non-empty line
-  /// becomes a check card. Otherwise [_defaultGuaranteeItems] is used, so the
-  /// section is never empty and pre-v34 PDFs stay identical.
+  /// becomes a check card. Otherwise the system defaults are used — both come
+  /// from [QuoteGuarantees], the single source of truth — so the section is
+  /// never empty and pre-v34 PDFs stay identical.
   pw.Widget _buildGuaranteesSection(
     QuotePdfDocumentData data,
     QuotePdfTheme theme,
   ) {
     final finish = theme.finish;
-    final items = _guaranteeItems(data.guarantees) ?? _defaultGuaranteeItems;
+    final items = QuoteGuarantees.effectiveItems(data.guarantees);
 
     return _buildPremiumCard(
       theme: theme,
@@ -1563,27 +1552,6 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
         ],
       ),
     );
-  }
-
-  /// Splits the quote's free-text guarantees into check items — one per
-  /// non-empty line, so what the user typed on the quote screen appears on the
-  /// PDF as the same list they wrote.
-  ///
-  /// Returns `null` when there is no usable text, which is the caller's signal
-  /// to fall back to [_defaultGuaranteeItems]. Lines carry no description and
-  /// their body is empty on purpose: the card omits it entirely.
-  List<(String, String)>? _guaranteeItems(String? raw) {
-    final text = raw?.trim();
-    if (text == null || text.isEmpty) {
-      return null;
-    }
-
-    final items = <(String, String)>[
-      for (final line in text.split('\n'))
-        if (line.trim().isNotEmpty) (line.trim(), ''),
-    ];
-
-    return items.isEmpty ? null : items;
   }
 
   /// Why choose us section.

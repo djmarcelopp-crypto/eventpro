@@ -12,6 +12,7 @@ import 'providers/quotes_provider.dart';
 import 'quote_list_feedback.dart';
 import 'state/quote_form_state.dart';
 import 'utils/quote_detail_presenter.dart';
+import 'utils/quote_guarantees.dart';
 import 'utils/quotes_navigation.dart';
 import 'widgets/quote_company_snapshot_missing_notice.dart';
 import 'widgets/quote_delete_action.dart';
@@ -256,7 +257,12 @@ class _QuoteDetailScreenState extends ConsumerState<QuoteDetailScreen> {
             resolvedQuote.companySnapshot!,
           );
     final internalNotes = resolvedQuote.internalNotes?.trim();
-    final guarantees = resolvedQuote.guarantees?.trim();
+    // Garantias efetivas: vêm da fonte única [QuoteGuarantees] — o texto do
+    // orçamento quando existe, senão os cards padrão do sistema, nunca os dois.
+    // É o mesmo critério do PDF, para a visualização refletir o documento.
+    final guaranteeItems = QuoteGuarantees.effectiveItems(
+      resolvedQuote.guarantees,
+    );
 
     return Scaffold(
       appBar: QuoteDetailPageHeader(
@@ -337,16 +343,20 @@ class _QuoteDetailScreenState extends ConsumerState<QuoteDetailScreen> {
                         ),
                       ),
                     ],
-                    if (guarantees != null && guarantees.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      QuoteDetailSection(
-                        key: const Key('quote_guarantees_section'),
-                        title: 'Garantias',
-                        items: [
-                          QuoteDetailItem(label: 'Cliente', value: guarantees),
-                        ],
-                      ),
-                    ],
+                    const SizedBox(height: 16),
+                    QuoteDetailSection(
+                      key: const Key('quote_guarantees_section'),
+                      title: 'Garantias',
+                      items: [
+                        for (final (title, body) in guaranteeItems)
+                          QuoteDetailItem(
+                            // O texto do orçamento é a própria garantia, sem
+                            // descrição; os cards do sistema têm título e corpo.
+                            label: body.isEmpty ? 'Garantia' : title,
+                            value: body.isEmpty ? title : body,
+                          ),
+                      ],
+                    ),
                     const SizedBox(height: 16),
                     QuotePdfActionsSection(quote: resolvedQuote),
                     const SizedBox(height: 16),

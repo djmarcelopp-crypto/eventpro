@@ -95,7 +95,7 @@ reimplementarem a regra, para que nunca discordem sobre o mesmo evento.
   `QuoteVehicle`, essa janela tem **precedência** sobre a faixa do evento — descreve o compromisso real do veículo.
 - **Lote operacional**: congela `eventEndDate` (v35) na criação, para que a equipe de operação não saia
   para a rua com a duração errada.
-- `guarantees` (v34): garantias apresentadas ao cliente no PDF, texto livre **por orçamento**. Quando nulo/vazio, o PDF mantém os cards padrão de garantias — nenhum PDF anterior à v34 muda. É conteúdo comercial: alterá-lo após a aprovação é recusado, como `notes` e `internalNotes`.
+- `guarantees` (v34): garantias apresentadas ao cliente no PDF, texto livre **por orçamento**. Quando nulo/vazio, o PDF e a visualização do orçamento mantêm os cards padrão de garantias — nenhum PDF anterior à v34 muda. A lista padrão e a precedência (**o texto do orçamento substitui o padrão; nunca soma a ele**) têm **fonte única** em `QuoteGuarantees`, lida pelo PDF e pela visualização. É conteúdo comercial: alterá-lo após a aprovação é recusado, como `notes` e `internalNotes`.
 
 ### Itens (`QuoteLineItem`)
 

@@ -8,6 +8,7 @@
 import 'package:eventpro/features/quotes/pdf/models/quote_pdf_document_data.dart';
 import 'package:eventpro/features/quotes/pdf/services/quote_pdf_generator_service.dart';
 import 'package:eventpro/features/quotes/pdf/theme/quote_pdf_fonts.dart';
+import 'package:eventpro/features/quotes/utils/quote_guarantees.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../contracts/pdf/pdf_text_extractor.dart';
@@ -70,17 +71,16 @@ void main() {
       final text = await renderText(buildSamplePdfDocumentData());
 
       expect(text, contains('Garantias'));
-      for (final expected in [
-        'Equipe técnica',
-        'Equipamentos reserva',
-        'Atendimento',
-        'Segurança',
-        'Garantia de execução',
-      ]) {
+      for (final (title, body) in QuoteGuarantees.defaultItems) {
         expect(
           text,
-          contains(_compact(expected)),
-          reason: 'a seção não pode ficar vazia: faltou "$expected"',
+          contains(_compact(title)),
+          reason: 'a seção não pode ficar vazia: faltou "$title"',
+        );
+        expect(
+          text,
+          contains(_compact(body)),
+          reason: 'faltou a descrição de "$title"',
         );
       }
     });
@@ -96,11 +96,13 @@ void main() {
       expect(text, contains('Garantias'));
       expect(text, contains(_compact('Equipe com 10 anos de estrada.')));
       expect(text, contains(_compact('Gerador reserva no local.')));
-      expect(
-        text,
-        isNot(contains(_compact('Equipamentos reserva'))),
-        reason: 'o texto do usuário tem precedência sobre o padrão',
-      );
+      for (final (title, body) in QuoteGuarantees.defaultItems) {
+        expect(
+          text,
+          isNot(contains(_compact(body))),
+          reason: 'o texto do usuário tem precedência: "$title" não aparece',
+        );
+      }
     });
 
     test('linhas vazias do texto do usuário são ignoradas', () async {

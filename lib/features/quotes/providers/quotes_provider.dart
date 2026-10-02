@@ -85,6 +85,9 @@ class QuotesNotifier extends Notifier<List<Quote>> {
       validUntil: quote.validUntil,
       notes: quote.notes,
       internalNotes: quote.internalNotes,
+      // Sem repassar as garantias, salvar a edição de um rascunho apagava o
+      // que o usuário digitou no campo "Garantias" (v34).
+      guarantees: quote.guarantees,
       companySnapshot: existing.companySnapshot,
       createdAt: existing.createdAt,
       updatedAt: _now(),

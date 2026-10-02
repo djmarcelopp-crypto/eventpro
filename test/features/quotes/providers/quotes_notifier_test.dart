@@ -169,6 +169,43 @@ void main() {
       expect(notifier.findById('quote-2')?.notes, isNull);
     });
 
+    test('addQuote preserva as garantias digitadas no rascunho', () async {
+      final notifier = container.read(quotesProvider.notifier);
+
+      await notifier.addQuote(
+        sampleQuoteDraft(
+          id: 'quote-guarantees',
+        ).copyWith(guarantees: 'Gerador reserva no local.'),
+      );
+
+      expect(
+        notifier.findById('quote-guarantees')!.guarantees,
+        'Gerador reserva no local.',
+        reason: 'as garantias não podem sumir ao criar o orçamento',
+      );
+    });
+
+    test('updateQuote preserva as garantias ao salvar a edição', () async {
+      final notifier = container.read(quotesProvider.notifier);
+      await notifier.addQuote(
+        sampleQuoteDraft(
+          id: 'quote-guarantees-edit',
+        ).copyWith(guarantees: 'Seguro incluso.'),
+      );
+
+      final existing = notifier.findById('quote-guarantees-edit')!;
+      final attempt = existing.copyWith(
+        guarantees: 'Gerador reserva no local.\nSeguro incluso.',
+      );
+
+      expect(await notifier.updateQuote(attempt), isTrue);
+      expect(
+        notifier.findById('quote-guarantees-edit')!.guarantees,
+        'Gerador reserva no local.\nSeguro incluso.',
+        reason: 'salvar a edição não pode apagar o campo Garantias',
+      );
+    });
+
     test('transitionStatus é a única forma de alterar status', () async {
       final notifier = container.read(quotesProvider.notifier);
       await notifier.addQuote(sampleQuoteDraft(id: 'quote-3'));

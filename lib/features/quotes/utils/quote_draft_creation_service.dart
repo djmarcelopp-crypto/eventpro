@@ -67,6 +67,9 @@ class QuoteDraftCreationService {
         validUntil: draft.validUntil,
         notes: draft.notes,
         internalNotes: draft.internalNotes,
+        // As garantias são conteúdo comercial do orçamento (v34): reconstruir
+        // o rascunho sem repassá-las apagava o que o usuário digitou.
+        guarantees: draft.guarantees,
         companySnapshot: draft.companySnapshot,
         createdAt: now,
         updatedAt: now,

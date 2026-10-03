@@ -114,5 +114,130 @@ void main() {
       expect(snapshot.alerts, isNotEmpty);
       expect(snapshot.recentActivities, isNotEmpty);
     });
+
+    test('conta bloqueios manuais, como a Agenda', () {
+      // Cenário real observado: o dia tinha 2 compromissos e AMBOS eram
+      // bloqueios manuais (nenhum orçamento com evento no dia). O card mostrava
+      // 0 enquanto a Agenda mostrava "2 compromisso(s) neste dia".
+      final snapshot = DashboardOperationsBuilder.build(
+        clock: () => now,
+        occupancy: [
+          AgendaOccupancy(
+            id: 'block-1',
+            kind: AgendaOccupancyKind.block,
+            title: 'Montagem de som — show',
+            start: DateTime(2026, 7, 17, 8),
+            end: DateTime(2026, 7, 17, 11),
+            sourceBlockId: 'b-1',
+          ),
+          AgendaOccupancy(
+            id: 'block-2',
+            kind: AgendaOccupancyKind.block,
+            title: 'FESTA DOLLAR',
+            start: DateTime(2026, 7, 17, 23),
+            end: DateTime(2026, 7, 18, 5),
+            sourceBlockId: 'b-2',
+          ),
+        ],
+        quotes: const [],
+        contracts: const [],
+        invoices: const [],
+        invoiceSummary: InvoiceListSummary.empty,
+        equipmentSummary: EquipmentListSummary.empty,
+        teamSummary: TeamListSummary.empty,
+        vehicleSummary: VehicleListSummary.empty,
+      );
+
+      expect(snapshot.eventsToday, hasLength(2));
+      expect(
+        snapshot.eventsToday.map((e) => e.title),
+        ['Montagem de som — show', 'FESTA DOLLAR'],
+      );
+      expect(snapshot.eventsThisWeek, hasLength(2));
+    });
+
+    test('usa sobreposição, não o início dentro do dia', () {
+      // O compromisso começou ontem à noite e termina hoje de manhã: a Agenda
+      // mostra nos DOIS dias. Antes, o dashboard só o contava no dia do início.
+      final snapshot = DashboardOperationsBuilder.build(
+        clock: () => now,
+        occupancy: [
+          AgendaOccupancy(
+            id: 'overnight',
+            kind: AgendaOccupancyKind.confirmed,
+            title: 'Casamento que vira a noite',
+            start: DateTime(2026, 7, 16, 22),
+            end: DateTime(2026, 7, 17, 3),
+            sourceQuoteId: 'q-1',
+          ),
+        ],
+        quotes: const [],
+        contracts: const [],
+        invoices: const [],
+        invoiceSummary: InvoiceListSummary.empty,
+        equipmentSummary: EquipmentListSummary.empty,
+        teamSummary: TeamListSummary.empty,
+        vehicleSummary: VehicleListSummary.empty,
+      );
+
+      expect(snapshot.eventsToday, hasLength(1));
+      expect(snapshot.eventsToday.single.title, 'Casamento que vira a noite');
+    });
+
+    test('o contador do dia coincide com o da Agenda', () {
+      // Invariante: para a mesma coleção e o mesmo dia, o KPI do dashboard e a
+      // leitura de dia da Agenda têm de dar o MESMO número. É o teste que
+      // impede os dois indicadores de divergirem de novo.
+      final occupancy = [
+        AgendaOccupancy(
+          id: 'block-1',
+          kind: AgendaOccupancyKind.block,
+          title: 'Montagem',
+          start: DateTime(2026, 7, 17, 8),
+          end: DateTime(2026, 7, 17, 11),
+          sourceBlockId: 'b-1',
+        ),
+        AgendaOccupancy(
+          id: 'quote-1',
+          kind: AgendaOccupancyKind.confirmed,
+          title: 'Casamento',
+          start: DateTime(2026, 7, 17, 18),
+          end: DateTime(2026, 7, 17, 23),
+          sourceQuoteId: 'q-1',
+        ),
+        AgendaOccupancy(
+          id: 'quote-2',
+          kind: AgendaOccupancyKind.proposal,
+          title: 'Aniversário',
+          start: DateTime(2026, 7, 20, 18),
+          end: DateTime(2026, 7, 20, 23),
+          sourceQuoteId: 'q-2',
+        ),
+      ];
+
+      final snapshot = DashboardOperationsBuilder.build(
+        clock: () => now,
+        occupancy: occupancy,
+        quotes: const [],
+        contracts: const [],
+        invoices: const [],
+        invoiceSummary: InvoiceListSummary.empty,
+        equipmentSummary: EquipmentListSummary.empty,
+        teamSummary: TeamListSummary.empty,
+        vehicleSummary: VehicleListSummary.empty,
+      );
+
+      // Mesma regra da Agenda (`_itemsForDay`): sobreposição com o dia.
+      final dayStart = DateTime(2026, 7, 17);
+      final dayEnd = dayStart.add(const Duration(days: 1));
+      final agendaCount = occupancy
+          .where(
+            (item) => item.start.isBefore(dayEnd) && item.end.isAfter(dayStart),
+          )
+          .length;
+
+      expect(snapshot.eventsToday, hasLength(agendaCount));
+      expect(snapshot.eventsToday, hasLength(2));
+    });
   });
 }

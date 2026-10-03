@@ -51,20 +51,22 @@ abstract class DashboardOperationsBuilder {
         )
         .toList(growable: false);
 
-    final eventsToday = eventOccupancies
-        .where(
-          (item) =>
-              !item.start.isBefore(todayStart) &&
-              item.start.isBefore(tomorrowStart),
-        )
-        .toList(growable: false);
+    // Compromissos do dia e da semana usam a MESMA regra da Agenda: qualquer
+    // ocupação que SOBREPONHA a janela — inclusive bloqueio manual. Antes o
+    // dashboard descartava os bloqueios e exigia que o início caísse dentro da
+    // janela, então mostrava 0 enquanto a Agenda mostrava compromissos: dois
+    // números para a mesma pergunta. Os demais indicadores não mudam.
+    final eventsToday = _occupanciesOverlapping(
+      occupancy,
+      todayStart,
+      tomorrowStart,
+    );
 
-    final eventsThisWeek = eventOccupancies
-        .where(
-          (item) =>
-              !item.start.isBefore(todayStart) && item.start.isBefore(weekEnd),
-        )
-        .toList(growable: false);
+    final eventsThisWeek = _occupanciesOverlapping(
+      occupancy,
+      todayStart,
+      weekEnd,
+    );
 
     final agendaNextDays =
         occupancy
@@ -117,7 +119,7 @@ abstract class DashboardOperationsBuilder {
       if (eventsToday.isNotEmpty)
         DashboardAlert(
           id: 'events-today',
-          message: '${eventsToday.length} evento(s) hoje',
+          message: '${eventsToday.length} compromisso(s) hoje',
           severity: DashboardAlertSeverity.info,
           route: AppRoutes.agenda,
         ),
@@ -223,5 +225,36 @@ abstract class DashboardOperationsBuilder {
           .take(recentLimit * 2)
           .toList(growable: false),
     );
+  }
+
+  /// Ocupações que **sobrepõem** `[windowStart, windowEnd)`, em ordem
+  /// cronológica.
+  ///
+  /// Espelha a leitura de dia da Agenda (`_itemsForDay`): o critério é
+  /// sobreposição, e não o início cair dentro da janela — é o que faz um
+  /// compromisso que virou a meia-noite ou que atravessa vários dias aparecer
+  /// em todos os dias que ocupa, igual à Agenda. O desempate por `id` mantém a
+  /// ordem estável quando dois compromissos começam no mesmo horário.
+  static List<AgendaOccupancy> _occupanciesOverlapping(
+    List<AgendaOccupancy> occupancy,
+    DateTime windowStart,
+    DateTime windowEnd,
+  ) {
+    final items =
+        occupancy
+            .where(
+              (item) =>
+                  item.start.isBefore(windowEnd) &&
+                  item.end.isAfter(windowStart),
+            )
+            .toList()
+          ..sort((a, b) {
+            final byStart = a.start.compareTo(b.start);
+            if (byStart != 0) {
+              return byStart;
+            }
+            return a.id.compareTo(b.id);
+          });
+    return List.unmodifiable(items);
   }
 }

@@ -223,7 +223,7 @@ class _OperationsBody extends StatelessWidget {
               width: kpiWidth,
               child: DashboardKpiCard(
                 key: const Key('dashboard_kpi_events_today'),
-                label: 'Eventos de hoje',
+                label: 'Compromissos de hoje',
                 value: '${snapshot.eventsToday.length}',
                 icon: Icons.today_outlined,
                 onTap: () => context.push(AppRoutes.agenda),
@@ -233,7 +233,7 @@ class _OperationsBody extends StatelessWidget {
               width: kpiWidth,
               child: DashboardKpiCard(
                 key: const Key('dashboard_kpi_events_week'),
-                label: 'Eventos da semana',
+                label: 'Compromissos da semana',
                 value: '${snapshot.eventsThisWeek.length}',
                 icon: Icons.date_range_outlined,
                 onTap: () => context.push(AppRoutes.agenda),

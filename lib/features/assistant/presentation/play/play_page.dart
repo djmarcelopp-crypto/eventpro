@@ -11,6 +11,7 @@ import '../../domain/play_local_speech/play_local_speech.dart';
 import '../../domain/play_quote_summary/play_quote_summary.dart';
 import '../../domain/play_revenue_forecast/play_revenue_forecast.dart';
 import '../../services/assistant_capabilities.dart';
+import '../../services/agent_core/agent_core_gateway.dart';
 import '../../services/play_local_photo_ingest_service.dart';
 import '../../services/play_model_orchestrator.dart';
 import 'play_widgets.dart';
@@ -36,6 +37,7 @@ class PlayPage extends StatefulWidget {
     this.moduleQueryPort,
     this.agendaTools,
     this.agendaActions,
+    this.agentCore,
     this.aiConsentDestination,
     this.modelOrchestrator,
     this.photoPicker,
@@ -61,6 +63,9 @@ class PlayPage extends StatefulWidget {
 
   /// CAMADA 2 — optional Agenda mutation port (production injects via router).
   final PlayAgendaActionPort? agendaActions;
+
+  /// FASE 1 — optional Agent Core bridge (production injects via router).
+  final AgentCoreConversation? agentCore;
 
   /// Optional AI consent destination (production injects localMock via router).
   final PlayAiConsentDestination? aiConsentDestination;
@@ -122,6 +127,7 @@ class _PlayPageState extends State<PlayPage> {
         moduleQueryPort: widget.moduleQueryPort,
         agendaTools: widget.agendaTools,
         agendaActions: widget.agendaActions,
+        agentCore: widget.agentCore,
         aiConsentDestination: widget.aiConsentDestination,
         modelOrchestrator: widget.modelOrchestrator,
         photoPicker: widget.photoPicker,

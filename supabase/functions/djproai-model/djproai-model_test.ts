@@ -213,3 +213,83 @@ Deno.test("método GET → 405", async () => {
   );
   assertEquals(res.status, 405);
 });
+
+// FASE 1 (Agent Core) — native tool calling is additive.
+Deno.test("tools: repassa tools/tool_choice e devolve toolCalls", async () => {
+  const toolRequest = new Request("https://x/fn", {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer secret-test",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      messages: [{ role: "user", content: "marca 11h" }],
+      tools: [
+        {
+          type: "function",
+          function: { name: "create_event", parameters: { type: "object" } },
+        },
+      ],
+      toolChoice: "auto",
+    }),
+  });
+
+  let seenTools: unknown;
+  let seenToolChoice: unknown;
+  const res = await handleRequest(toolRequest, makeEnv(), {
+    fetchImpl: async (_url, init) => {
+      const sentBody = JSON.parse(String(init?.body));
+      seenTools = sentBody.tools;
+      seenToolChoice = sentBody.tool_choice;
+      return new Response(
+        JSON.stringify({
+          id: "chatcmpl-tool",
+          model: "deepseek-chat",
+          choices: [
+            {
+              message: {
+                content: null,
+                tool_calls: [
+                  {
+                    id: "call_1",
+                    type: "function",
+                    function: {
+                      name: "create_event",
+                      arguments: "{\"title\":\"Buscar Isabella\"}",
+                    },
+                  },
+                ],
+              },
+              finish_reason: "tool_calls",
+            },
+          ],
+          usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    },
+  });
+
+  assertEquals(res.status, 200);
+  assertEquals(Array.isArray(seenTools), true);
+  assertEquals(seenToolChoice, "auto");
+  const body = await res.json();
+  assertEquals(body.toolCalls.length, 1);
+  assertEquals(body.toolCalls[0].function.name, "create_event");
+  assertEquals(body.finishReason, "tool_calls");
+});
+
+Deno.test("sem tools: payload preserva o contrato anterior", async () => {
+  let sentBody: Record<string, unknown> = {};
+  const res = await handleRequest(validPost(), makeEnv(), {
+    fetchImpl: async (_url, init) => {
+      sentBody = JSON.parse(String(init?.body));
+      return upstreamOk()();
+    },
+  });
+  assertEquals(res.status, 200);
+  assertEquals("tools" in sentBody, false);
+  assertEquals("tool_choice" in sentBody, false);
+  const body = await res.json();
+  assertEquals(body.toolCalls.length, 0);
+});

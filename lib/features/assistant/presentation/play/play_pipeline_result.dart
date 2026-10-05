@@ -58,6 +58,7 @@ class PlayPipelineResult {
     this.insights = const [],
     this.altersErp = false,
     this.executes = false,
+    this.agentCoreUsed = false,
   });
 
   final String replyText;
@@ -104,4 +105,8 @@ class PlayPipelineResult {
   final List<PlayInsightViewModel> insights;
   final bool altersErp;
   final bool executes;
+
+  /// FASE 2.1 — the turn was answered by the Agent Core (reasoning loop), not by
+  /// the legacy pipeline. A read mission or a confirmed write sets this.
+  final bool agentCoreUsed;
 }

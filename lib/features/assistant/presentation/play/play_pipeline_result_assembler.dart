@@ -131,6 +131,34 @@ class PlayPipelineResultAssembler {
     );
   }
 
+  /// FASE 2.1 — the result of a turn the Agent Core owned.
+  ///
+  /// A read mission owns the reply through the reasoning loop, so this reports
+  /// the intent/tool the agent decided and marks [agentCoreUsed]. The ERP flags
+  /// still obey the rule above: they are only true when a write really happened
+  /// and was verified.
+  PlayPipelineResult forAgentCoreTurn({
+    required String replyText,
+    required String correlationId,
+    required AssistantIntentType intentType,
+    required String toolId,
+    PlayOperationalMemoryDebugViewModel? operationalMemory,
+    bool altersErp = false,
+    bool executes = false,
+  }) {
+    return PlayPipelineResult(
+      replyText: replyText,
+      intentType: intentType,
+      toolId: toolId,
+      correlationId: correlationId,
+      confidenceLabel: translateConfidence(0.9),
+      operationalMemory: operationalMemory,
+      altersErp: altersErp,
+      executes: executes,
+      agentCoreUsed: true,
+    );
+  }
+
   /// The result of a short turn answered locally: no planner, no model, no ERP
   /// calls, and never a mutation.
   PlayPipelineResult forEarlyReply({

@@ -127,6 +127,10 @@ export async function handleRequest(
     temperature?: number;
     maxTokens?: number;
     jsonMode?: boolean;
+    // FASE 1 (Agent Core) — optional tool calling. Absent fields keep the
+    // request byte-identical to the previous text-only contract.
+    tools?: unknown[];
+    toolChoice?: unknown;
   };
   const messages = Array.isArray(record.messages) ? record.messages : [];
   if (messages.length === 0) {
@@ -137,6 +141,7 @@ export async function handleRequest(
     );
   }
 
+  const hasTools = Array.isArray(record.tools) && record.tools.length > 0;
   const payload = {
     model: record.model ?? "deepseek-chat",
     messages,
@@ -145,6 +150,11 @@ export async function handleRequest(
     ...(record.maxTokens != null ? { max_tokens: record.maxTokens } : {}),
     ...(record.jsonMode === true
       ? { response_format: { type: "json_object" } }
+      : {}),
+    // Additive: only present when the caller sent tools.
+    ...(hasTools ? { tools: record.tools } : {}),
+    ...(hasTools
+      ? { tool_choice: record.toolChoice ?? "auto" }
       : {}),
   };
 
@@ -177,7 +187,14 @@ export async function handleRequest(
       id?: string;
       model?: string;
       choices?: Array<{
-        message?: { content?: string };
+        message?: {
+          content?: string | null;
+          tool_calls?: Array<{
+            id?: string;
+            type?: string;
+            function?: { name?: string; arguments?: string };
+          }>;
+        };
         finish_reason?: string;
       }>;
       usage?: {
@@ -189,11 +206,24 @@ export async function handleRequest(
     const choice = result.choices?.[0];
     const usage = result.usage ?? {};
 
+    // FASE 1 — forward native tool calls unchanged (arguments stay a JSON
+    // string; the Dart decoder owns the parse). Empty when the model answered
+    // with text only, preserving the previous response shape.
+    const toolCalls = (choice?.message?.tool_calls ?? []).map((call) => ({
+      id: call.id ?? crypto.randomUUID(),
+      type: call.type ?? "function",
+      function: {
+        name: call.function?.name ?? "",
+        arguments: call.function?.arguments ?? "{}",
+      },
+    }));
+
     return json({
       id: result.id ?? crypto.randomUUID(),
       model: result.model ?? record.model ?? "deepseek-chat",
       content: choice?.message?.content ?? "",
       finishReason: choice?.finish_reason ?? "stop",
+      toolCalls,
       usage: {
         promptTokens: usage.prompt_tokens ?? 0,
         completionTokens: usage.completion_tokens ?? 0,

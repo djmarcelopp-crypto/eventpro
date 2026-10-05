@@ -65,6 +65,7 @@ import '../../features/visual_preview/visual_preview_screen.dart';
 import '../../features/visual_preview/visual_preview_detail_screen.dart';
 import '../../features/assistant/services/assistant_capabilities.dart';
 import '../providers/play_ai_consent_destination_provider.dart';
+import '../providers/agent_core_provider.dart';
 import '../providers/play_agenda_action_provider.dart';
 import '../providers/play_local_photo_provider.dart';
 import '../providers/play_local_speech_provider.dart';
@@ -239,6 +240,10 @@ abstract class AppRouter {
                   moduleQueryPort: ref.watch(playModuleQueryPortProvider),
                   agendaTools: ref.watch(playAgendaToolsProvider),
                   agendaActions: ref.watch(playAgendaActionPortProvider),
+                  // FASE 1 — Agent Core (tool calling + reasoning loop). Command
+                  // turns are answered by the agent; read turns keep the
+                  // existing pipeline while the migration rolls out.
+                  agentCore: ref.watch(agentCoreBridgeProvider),
                   aiConsentDestination: aiConsentDestination,
                   modelOrchestrator: ref.watch(playModelOrchestratorProvider),
                   photoPicker: ref.watch(playLocalPhotoPickerProvider),

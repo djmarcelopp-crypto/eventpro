@@ -33,6 +33,9 @@ class AssistantCapabilities {
     this.canPlanBusinessWorkflow = false,
     this.canExecuteCreateEvent = false,
     this.canExecuteCreateQuote = false,
+    this.canExecuteCreateClient = false,
+    this.canExecuteUpdateClient = false,
+    this.canExecuteUpdateEquipment = false,
     this.canExecuteScheduleRead = false,
     this.canExecuteAvailabilityRead = false,
     this.canExecuteClientSearch = false,
@@ -146,6 +149,13 @@ class AssistantCapabilities {
   // --- Execution (writes always false by default; reads opt-in) ---
   final bool canExecuteCreateEvent;
   final bool canExecuteCreateQuote;
+
+  /// FASE 3 — operational writes gated per operation. Default false: the
+  /// assistant never writes these modules unless a surface turns the switch on.
+  /// Every execution still requires confirmation and a read-back verification.
+  final bool canExecuteCreateClient;
+  final bool canExecuteUpdateClient;
+  final bool canExecuteUpdateEquipment;
   final bool canExecuteScheduleRead;
   final bool canExecuteAvailabilityRead;
   final bool canExecuteClientSearch;
@@ -799,6 +809,9 @@ class AssistantCapabilities {
   bool get anyExecutionEnabled =>
       canExecuteCreateEvent ||
       canExecuteCreateQuote ||
+      canExecuteCreateClient ||
+      canExecuteUpdateClient ||
+      canExecuteUpdateEquipment ||
       canExecuteScheduleRead ||
       canExecuteAvailabilityRead ||
       canExecuteClientSearch ||
@@ -821,7 +834,11 @@ class AssistantCapabilities {
       canExecuteBusinessWorkflow;
 
   bool get anyWriteExecutionEnabled =>
-      canExecuteCreateEvent || canExecuteCreateQuote;
+      canExecuteCreateEvent ||
+      canExecuteCreateQuote ||
+      canExecuteCreateClient ||
+      canExecuteUpdateClient ||
+      canExecuteUpdateEquipment;
 
   bool get claimsErpIntegration =>
       integrationMode == AssistantIntegrationMode.erp;
@@ -846,6 +863,9 @@ class AssistantCapabilities {
     bool? canPlanBusinessWorkflow,
     bool? canExecuteCreateEvent,
     bool? canExecuteCreateQuote,
+    bool? canExecuteCreateClient,
+    bool? canExecuteUpdateClient,
+    bool? canExecuteUpdateEquipment,
     bool? canExecuteScheduleRead,
     bool? canExecuteAvailabilityRead,
     bool? canExecuteClientSearch,
@@ -962,6 +982,12 @@ class AssistantCapabilities {
           canExecuteCreateEvent ?? this.canExecuteCreateEvent,
       canExecuteCreateQuote:
           canExecuteCreateQuote ?? this.canExecuteCreateQuote,
+      canExecuteCreateClient:
+          canExecuteCreateClient ?? this.canExecuteCreateClient,
+      canExecuteUpdateClient:
+          canExecuteUpdateClient ?? this.canExecuteUpdateClient,
+      canExecuteUpdateEquipment:
+          canExecuteUpdateEquipment ?? this.canExecuteUpdateEquipment,
       canExecuteScheduleRead:
           canExecuteScheduleRead ?? this.canExecuteScheduleRead,
       canExecuteAvailabilityRead:
@@ -1147,6 +1173,9 @@ class AssistantCapabilities {
             other.canPlanBusinessWorkflow == canPlanBusinessWorkflow &&
             other.canExecuteCreateEvent == canExecuteCreateEvent &&
             other.canExecuteCreateQuote == canExecuteCreateQuote &&
+            other.canExecuteCreateClient == canExecuteCreateClient &&
+            other.canExecuteUpdateClient == canExecuteUpdateClient &&
+            other.canExecuteUpdateEquipment == canExecuteUpdateEquipment &&
             other.canExecuteScheduleRead == canExecuteScheduleRead &&
             other.canExecuteAvailabilityRead == canExecuteAvailabilityRead &&
             other.canExecuteClientSearch == canExecuteClientSearch &&
@@ -1276,6 +1305,9 @@ class AssistantCapabilities {
     canPlanBusinessWorkflow,
     canExecuteCreateEvent,
     canExecuteCreateQuote,
+    canExecuteCreateClient,
+    canExecuteUpdateClient,
+    canExecuteUpdateEquipment,
     canExecuteScheduleRead,
     canExecuteAvailabilityRead,
     canExecuteClientSearch,

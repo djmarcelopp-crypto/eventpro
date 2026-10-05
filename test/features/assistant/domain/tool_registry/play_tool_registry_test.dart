@@ -115,12 +115,26 @@ void main() {
       }
     });
 
-    test('só createEvent é escrita; o resto é leitura', () {
+    test('as escritas são exatamente as operações declaradas (FASE 3)', () {
       final writes = PlayToolRegistry.tools
           .where((t) => t.kind.isWrite)
           .toList();
 
-      expect(writes.map((t) => t.id), ['agenda.createEvent']);
+      expect(writes.map((t) => t.id), [
+        'agenda.createEvent',
+        'client.createClient',
+        'client.updateClient',
+        'equipment.updateEquipment',
+      ]);
+      // Contratos, Operações e Logística continuam sem escrita.
+      for (final tool in PlayToolRegistry.tools.where(
+        (t) =>
+            t.module == PlayModule.contract ||
+            t.module == PlayModule.operationalLot ||
+            t.module == PlayModule.vehicle,
+      )) {
+        expect(tool.kind.isWrite, isFalse, reason: '${tool.id} não pode escrever');
+      }
     });
 
     test('todo read declara parâmetros serializáveis', () {

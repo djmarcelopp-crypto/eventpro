@@ -110,11 +110,91 @@ class PlayToolRegistry {
           'title': {'type': 'string'},
           'start': {'type': 'string', 'format': 'date-time'},
           'end': {'type': 'string', 'format': 'date-time'},
+          'location': {'type': 'string'},
           'notes': {'type': 'string'},
         },
-        'required': ['title', 'start', 'end'],
+        'required': ['title', 'start'],
       },
       description: 'Cria um compromisso após confirmação explícita.',
+    ),
+    // FASE 3 — escrita operacional multimódulo. Keywords vazias de propósito: a
+    // seleção determinística legada nunca deve capturar um turno de escrita;
+    // quem escolhe a ferramenta é o reasoner do Agent Core. Toda execução passa
+    // pelo Write Guard (confirmação) e por read-back antes de reportar sucesso.
+    PlayToolDefinition(
+      id: 'client.createClient',
+      wireName: 'create_client',
+      module: PlayModule.client,
+      kind: PlayToolKind.write,
+      capability: PlayToolCapability.createClient,
+      abilityPhrase: 'cadastrar um cliente',
+      keywords: [],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'name': {'type': 'string'},
+          'type': {'type': 'string', 'enum': ['individual', 'company']},
+          'phone': {'type': 'string'},
+          'whatsApp': {'type': 'string'},
+          'email': {'type': 'string'},
+          'document': {'type': 'string'},
+          'notes': {'type': 'string'},
+        },
+        'required': ['name'],
+      },
+      description:
+          'Cadastra um novo cliente. Executada somente após confirmação e '
+          'verificada por leitura de volta.',
+    ),
+    PlayToolDefinition(
+      id: 'client.updateClient',
+      wireName: 'update_client',
+      module: PlayModule.client,
+      kind: PlayToolKind.write,
+      capability: PlayToolCapability.updateClient,
+      abilityPhrase: 'atualizar os dados de um cliente',
+      keywords: [],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'clientId': {'type': 'string'},
+          'clientNameContains': {'type': 'string'},
+          'name': {'type': 'string'},
+          'phone': {'type': 'string'},
+          'whatsApp': {'type': 'string'},
+          'email': {'type': 'string'},
+          'notes': {'type': 'string'},
+        },
+      },
+      description:
+          'Atualiza telefone, WhatsApp, e-mail ou nome de um cliente '
+          'existente, localizado por id ou pelo nome. Executada somente após '
+          'confirmação e verificada por leitura de volta.',
+    ),
+    PlayToolDefinition(
+      id: 'equipment.updateEquipment',
+      wireName: 'update_equipment',
+      module: PlayModule.equipment,
+      kind: PlayToolKind.write,
+      capability: PlayToolCapability.updateEquipment,
+      abilityPhrase: 'atualizar um equipamento do estoque',
+      keywords: [],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'equipmentId': {'type': 'string'},
+          'equipmentNameContains': {'type': 'string'},
+          'status': {
+            'type': 'string',
+            'enum': ['available', 'reserved', 'maintenance', 'inactive'],
+          },
+          'totalQuantity': {'type': 'integer'},
+        },
+      },
+      description:
+          'Atualiza o status operacional e/ou a quantidade total de um item do '
+          'estoque, localizado por id ou nome. Executada somente após '
+          'confirmação e verificada por leitura de volta.',
     ),
     PlayToolDefinition(
       id: 'quote.searchQuotes',
@@ -162,6 +242,33 @@ class PlayToolRegistry {
         'required': ['publicNumber'],
       },
       description: 'Resumo estruturado de um orçamento pelo número público.',
+    ),
+    // FASE 2 — missão cross-module. Keyword vazia de propósito: a seleção
+    // determinística legada não deve capturar estes turnos; quem escolhe a
+    // ferramenta é o reasoner do Agent Core.
+    PlayToolDefinition(
+      id: 'quote.findQuote',
+      wireName: 'find_quote',
+      module: PlayModule.quote,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredQuoteRead,
+      abilityPhrase: 'localizar um orçamento por cliente, evento ou data',
+      keywords: [],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'clientContains': {'type': 'string'},
+          'eventContains': {'type': 'string'},
+          'quoteNumber': {'type': 'string'},
+          'status': {'type': 'string'},
+          'dateFrom': {'type': 'string', 'format': 'date'},
+          'dateTo': {'type': 'string', 'format': 'date'},
+        },
+      },
+      description:
+          'Localiza orçamentos por cliente, nome do evento, número público, '
+          'status ou data do evento. Devolve o número público usado pelas '
+          'outras ferramentas de missão.',
     ),
     PlayToolDefinition(
       id: 'client.searchClient',
@@ -217,6 +324,50 @@ class PlayToolRegistry {
       },
       description: 'Equipamentos por status, manutenção ou nome.',
     ),
+    // FASE 2 — missão cross-module (Estoque). Keyword vazia: a seleção
+    // determinística legada não deve capturar estes turnos.
+    PlayToolDefinition(
+      id: 'equipment.listQuoteEquipment',
+      wireName: 'list_quote_equipment',
+      module: PlayModule.equipment,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredEquipmentRead,
+      abilityPhrase: 'ver os equipamentos previstos em um orçamento',
+      keywords: [],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'quoteNumber': {'type': 'string'},
+          'quoteId': {'type': 'string'},
+        },
+      },
+      description:
+          'Lista a demanda de equipamentos (quantidades previstas) de um '
+          'orçamento, pelo número público ou id.',
+    ),
+    PlayToolDefinition(
+      id: 'equipment.checkAvailability',
+      wireName: 'check_equipment_availability',
+      module: PlayModule.equipment,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredEquipmentRead,
+      abilityPhrase: 'verificar a disponibilidade real do estoque',
+      keywords: [],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'equipmentNames': {
+            'type': 'string',
+            'description':
+                'Nomes separados por vírgula; vazio = todo o estoque.',
+          },
+        },
+      },
+      description:
+          'Disponibilidade calculada (estoque próprio x demanda de orçamentos '
+          'que se sobrepõem). Devolve por item total, reservado, disponível e '
+          'nível, além da lista de itens sem saldo.',
+    ),
     // CP-4 — Contratos, somente LEITURA. Não há tool de escrita: o assistente
     // não cria, edita, aprova, cancela nem altera contrato. As palavras-chave
     // são as mesmas que antes viviam em `pendingTopics`, para que a pergunta que
@@ -263,6 +414,30 @@ class PlayToolRegistry {
         'required': ['publicNumber'],
       },
       description: 'Resumo estruturado de um contrato pelo número.',
+    ),
+    // FASE 2 — missão cross-module (Contratos). Keyword vazia.
+    PlayToolDefinition(
+      id: 'contract.forQuote',
+      wireName: 'check_event_contract',
+      module: PlayModule.contract,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredContractRead,
+      abilityPhrase: 'ver o contrato vinculado ao evento',
+      keywords: [],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'quoteNumber': {'type': 'string'},
+          'quoteId': {'type': 'string'},
+          'clientContains': {'type': 'string'},
+          'eventContains': {'type': 'string'},
+          'dateFrom': {'type': 'string', 'format': 'date'},
+          'dateTo': {'type': 'string', 'format': 'date'},
+        },
+      },
+      description:
+          'Localiza o contrato vinculado a um evento, por número do orçamento '
+          'ou por cliente/evento/data. Devolve número, status e assinatura.',
     ),
     // CP-5 — Operações (lotes), somente LEITURA. Não há tool de escrita: o
     // assistente não cria lote, não avança status, não registra movimentação e
@@ -354,7 +529,9 @@ class PlayToolRegistry {
       keywords: ['placa', 'veiculo com a placa', 'veículo com a placa'],
       parameters: {
         'type': 'object',
-        'properties': {'plate': {'type': 'string'}},
+        'properties': {
+          'plate': {'type': 'string'},
+        },
         'required': ['plate'],
       },
       description: 'Resumo estruturado de um veículo pela placa.',

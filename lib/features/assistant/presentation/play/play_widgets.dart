@@ -26,6 +26,7 @@ import '../../domain/play_quote_summary/play_quote_summary.dart';
 import '../../domain/play_revenue_forecast/play_revenue_forecast.dart';
 import '../../domain/play_module_query/play_module_query.dart';
 import '../../services/play_local_photo_ingest_service.dart';
+import '../../services/agent_core/agent_core_gateway.dart';
 import '../../services/play_model_orchestrator.dart';
 import 'play_evidence_route_resolver.dart';
 import '../../services/assistant_capabilities.dart';
@@ -3699,6 +3700,7 @@ class PlayWorkspacePanel extends StatefulWidget {
     this.moduleQueryPort,
     this.agendaTools,
     this.agendaActions,
+    this.agentCore,
     this.aiConsentDestination,
     this.modelOrchestrator,
     this.photoPicker,
@@ -3718,6 +3720,10 @@ class PlayWorkspacePanel extends StatefulWidget {
 
   /// CAMADA 2 — optional Agenda mutation port. Null keeps the panel read-only.
   final PlayAgendaActionPort? agendaActions;
+
+  /// FASE 1 — optional Agent Core bridge. Null keeps the legacy pipeline.
+  final AgentCoreConversation? agentCore;
+
   final PlayAiConsentDestination? aiConsentDestination;
   final PlayModelOrchestrator? modelOrchestrator;
   final PlayLocalPhotoPickerPort? photoPicker;
@@ -3772,6 +3778,7 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
           moduleQueryPort: widget.moduleQueryPort,
           agendaTools: widget.agendaTools,
           agendaActions: widget.agendaActions,
+          agentCore: widget.agentCore,
           aiConsentDestination: widget.aiConsentDestination,
           modelOrchestrator: widget.modelOrchestrator,
           photoPicker: widget.photoPicker,

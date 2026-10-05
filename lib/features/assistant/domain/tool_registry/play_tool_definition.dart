@@ -26,7 +26,12 @@ enum PlayToolCapability {
   structuredContractRead,
   structuredOperationalLotRead,
   structuredVehicleRead,
-  createEvent;
+  createEvent,
+  // FASE 3 — operational writes (never enabled by default; each requires its
+  // own capability switch, and every execution is confirmed + read back).
+  createClient,
+  updateClient,
+  updateEquipment;
 
   /// Whether [capabilities] currently allows this tool.
   bool isEnabled(AssistantCapabilities capabilities) => switch (this) {
@@ -45,6 +50,10 @@ enum PlayToolCapability {
     PlayToolCapability.structuredVehicleRead =>
       capabilities.canExecuteStructuredVehicleRead,
     PlayToolCapability.createEvent => capabilities.canExecuteCreateEvent,
+    PlayToolCapability.createClient => capabilities.canExecuteCreateClient,
+    PlayToolCapability.updateClient => capabilities.canExecuteUpdateClient,
+    PlayToolCapability.updateEquipment =>
+      capabilities.canExecuteUpdateEquipment,
   };
 }
 

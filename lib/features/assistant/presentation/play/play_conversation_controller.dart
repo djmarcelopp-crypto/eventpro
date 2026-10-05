@@ -18,6 +18,7 @@ import '../../domain/play_module_query/play_module_query.dart';
 import '../../domain/play_local_photo/play_local_photo.dart';
 import '../../domain/play_local_speech/play_local_speech.dart';
 import '../../services/assistant_capabilities.dart';
+import '../../services/agent_core/agent_core_gateway.dart';
 import '../../services/local_mock_play_authorized_execution_adapter.dart';
 import '../../services/play_local_photo_ingest_service.dart';
 import '../../services/play_model_orchestrator.dart';
@@ -37,6 +38,7 @@ class PlayConversationController extends ChangeNotifier {
     PlayModuleQueryPort? moduleQueryPort,
     PlayAgendaToolPort? agendaTools,
     PlayAgendaActionPort? agendaActions,
+    AgentCoreConversation? agentCore,
     PlayAiConsentDestination? aiConsentDestination,
     PlayModelOrchestrator? modelOrchestrator,
     this._photoPicker,
@@ -78,6 +80,7 @@ class PlayConversationController extends ChangeNotifier {
           moduleQueryPort: moduleQueryPort,
           agendaTools: agendaTools,
           agendaActions: agendaActions,
+          agentCore: agentCore,
           aiConsentDestination: aiConsentDestination,
           modelOrchestrator: modelOrchestrator,
           clock: _clock,

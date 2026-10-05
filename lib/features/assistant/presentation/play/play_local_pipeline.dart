@@ -40,6 +40,8 @@ import '../../services/local_assistant_response_builder.dart';
 import '../../services/local_mock_tool_executor.dart';
 import '../../services/local_play_query_planner_executor.dart';
 import '../../services/local_play_synthesis_orchestrator.dart';
+import '../../services/agent_core/agent_core_gateway.dart';
+import '../../domain/agent_core/agent_core.dart';
 import '../../services/play_model_orchestrator.dart';
 import '../../services/play_synthesis_orchestrator.dart';
 import '../../../../core/formatting/brazilian_date_format.dart';
@@ -88,6 +90,7 @@ class PlayLocalPipeline {
     this._moduleQueryPort,
     this._agendaTools,
     this._agendaActions,
+    this._agentCore,
     LocalExecutiveTimelineFacade? executiveTimelineFacade,
     LocalCrossModuleInsightsFacade? crossModuleInsightsFacade,
     LocalPlayResponseBuilderFacade? playResponseBuilderFacade,
@@ -273,6 +276,12 @@ class PlayLocalPipeline {
   /// CAMADA 2 — the agenda **mutation** surface. Null (or a disabled
   /// capability) keeps the DJ strictly read-only, exactly as before.
   final PlayAgendaActionPort? _agendaActions;
+
+  /// FASE 2.5 — this surface's conversation with the shared Agent Core brain,
+  /// opened from `AgentCoreGateway`. Null keeps the legacy pipeline exactly as
+  /// it was (compatibility fallback); when injected, missions and command turns
+  /// are answered by the reasoning loop.
+  final AgentCoreConversation? _agentCore;
   final LocalExecutiveTimelineFacade _executiveTimeline;
   final LocalCrossModuleInsightsFacade _crossModuleInsights;
   final LocalPlayResponseBuilderFacade _playResponseBuilder;
@@ -352,6 +361,7 @@ class PlayLocalPipeline {
   void clearContextMemory() {
     _contextMemory.clearSession(tool: 'play.clear');
     _operationalMemory.clear();
+    _agentCore?.clear();
     _state.resetConversation();
   }
 
@@ -386,6 +396,27 @@ class PlayLocalPipeline {
     _state.seq++;
     final correlationId = 'play-${_state.seq}-${now.millisecondsSinceEpoch}';
     final evidenceMessageId = playMessageId ?? 'p-auto-${_state.seq}';
+
+    // FASE 2.5 — the Agent Core is the brain. PLAY only asks the shared
+    // conversation whether the brain's outcome owns this reply: a write, a
+    // confirmation, a missing slot, a refusal and any read that required more
+    // than one tool (a mission) are answered by the brain. A simple single-tool
+    // read keeps the legacy fast path, which is preserved untouched as the
+    // temporary compatibility fallback.
+    final agentBridge = _agentCore;
+    if (agentBridge != null) {
+      final agentResult = await agentBridge.run(
+        rawText,
+        correlationId: correlationId,
+      );
+      if (agentBridge.ownsReply(agentResult)) {
+        return _agentCoreReply(
+          agentResult: agentResult,
+          correlationId: correlationId,
+          userText: rawText,
+        );
+      }
+    }
 
     // CAMADA 2 — DJ PRO AI AÇÃO. An explicit Agenda mutation is resolved here,
     // before any read/casual routing: it must never be answered by the
@@ -1525,6 +1556,78 @@ class PlayLocalPipeline {
       altersErp: altersErp,
       executes: executes,
     );
+  }
+
+  /// FASE 2.1 — deterministic result for a turn the Agent Core owned.
+  ///
+  /// The reply comes from the reasoning loop; the intent/tool are the ones the
+  /// agent actually decided, so a read mission is not reported as a write.
+  PlayPipelineResult _agentCoreReply({
+    required AgentRunResult agentResult,
+    required String correlationId,
+    required String userText,
+  }) {
+    _rememberTurn(
+      userBlock: 'Pergunta do usuário: $userText',
+      assistantText: agentResult.replyText,
+    );
+    // An explicit command supersedes an outstanding read authorization: the
+    // pendency must never re-fire later as authority for this turn.
+    if (_capabilities.canPlayOperationalConversationMemory) {
+      _operationalMemory.clearPending();
+    }
+    final operationalMemoryVm =
+        _capabilities.canPlayOperationalConversationMemory
+        ? PlayOperationalMemoryDebugViewModel.fromState(
+            _operationalMemory,
+            enabled: true,
+          )
+        : null;
+    return _resultAssembler.forAgentCoreTurn(
+      replyText: agentResult.replyText,
+      correlationId: correlationId,
+      intentType: _agentIntentType(agentResult),
+      toolId: agentResult.calledTools.isEmpty
+          ? ''
+          : agentResult.calledTools.last,
+      operationalMemory: operationalMemoryVm,
+      altersErp: agentResult.altersErp,
+      executes: agentResult.executes,
+    );
+  }
+
+  /// Maps the agent's own decision onto the intent vocabulary the rest of the
+  /// app already speaks. A write keeps its wire name; a read mission is labelled
+  /// by the modules it touched, never invented.
+  static AssistantIntentType _agentIntentType(AgentRunResult result) {
+    final intent = result.intent;
+    if (intent == 'create_event') return AssistantIntentType.createEvent;
+    final tools = result.calledTools;
+    if (tools.contains('check_event_contract') ||
+        tools.contains('search_contracts') ||
+        tools.contains('get_contract')) {
+      return AssistantIntentType.contractRead;
+    }
+    if (tools.contains('check_equipment_availability') ||
+        tools.contains('list_quote_equipment') ||
+        tools.contains('query_inventory')) {
+      return AssistantIntentType.equipmentRead;
+    }
+    if (tools.contains('search_client')) {
+      return AssistantIntentType.searchClient;
+    }
+    if (tools.contains('find_quote') ||
+        tools.contains('search_quotes') ||
+        tools.contains('get_quote')) {
+      return AssistantIntentType.quoteStatusRead;
+    }
+    if (tools.contains('check_availability')) {
+      return AssistantIntentType.checkAvailability;
+    }
+    if (tools.contains('query_agenda')) {
+      return AssistantIntentType.checkSchedule;
+    }
+    return AssistantIntentType.unknown;
   }
 
   /// CP-6 — deterministic "faturamento previsto" answer.

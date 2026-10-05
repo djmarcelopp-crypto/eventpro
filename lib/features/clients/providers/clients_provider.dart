@@ -27,14 +27,22 @@ class ClientsNotifier extends Notifier<List<Client>> {
   }
 
   Future<bool> addClient(Client client) async {
+    final created = await createClient(client);
+    return created != null;
+  }
+
+  /// FASE 3 — same creation flow as [addClient], but returns the persisted
+  /// client (with the generated id) so a caller can read it back and verify the
+  /// write. `addClient` delegates here, so there is a single write path.
+  Future<Client?> createClient(Client client) async {
     final clientToSave = client.copyWith(id: _uuid.v7());
 
     try {
       await _repository.insert(clientToSave);
       state = [...state, clientToSave];
-      return true;
+      return clientToSave;
     } catch (_) {
-      return false;
+      return null;
     }
   }
 

@@ -63,7 +63,19 @@ void main() {
       expect(map['id'], 'c9');
       expect(map['type'], 'function');
       expect((map['function']! as Map)['name'], 'create_event');
-      expect((map['function']! as Map)['arguments'], {'title': 'X'});
+      // O provider (OpenAI/DeepSeek) exige `arguments` como STRING JSON — a
+      // mensagem do assistant volta no request seguinte, então um objeto aqui
+      // reprovaria a chamada antes de o tool result chegar ao modelo.
+      final sent = (map['function']! as Map)['arguments'];
+      expect(sent, isA<String>());
+      expect(jsonDecode(sent! as String), {'title': 'X'});
+      // Round-trip: o que sai pode ser lido de volta por fromJson.
+      final echo = AgentToolCall.fromJson({
+        'id': map['id'],
+        'type': map['type'],
+        'function': map['function'],
+      });
+      expect(echo!.arguments, {'title': 'X'});
     });
 
     test('toFunctionSchema emite o JSON Schema do catálogo', () {

@@ -158,11 +158,12 @@ class _UnavailableModelPort implements AssistantModelProviderPort {
       );
 }
 
-/// FASE 2.1 — the **whole surface path** of one turn:
+/// FASE 2.1 / FASE 4C — the **whole surface path** of one turn:
 ///
 ///   MENSAGEM → PlayLocalPipeline (ROUTER) → AgentCorePlayBridge
 ///     → AgentCoreEngine (REASONER) → tools reais → RESULTADOS → RACIOCÍNIO
-///     → RESPOSTA ... ou o pipeline legado, quando a leitura é simples.
+///     → RESPOSTA. O pipeline legado só responde o turno em que o reasoner
+///     não consultou o ERP (conversa), ficando como fallback controlado.
 ///
 /// Only the persistence backend and the external LLM are faked; the router, the
 /// reasoning loop, the tools and the reply selection are the production ones.
@@ -328,9 +329,10 @@ void main() {
     });
   });
 
-  group('FASE 2.1 — o caminho rápido legado continua para leitura simples', () {
-    test('"Como está minha agenda amanhã?" NÃO é assumida pelo Agent Core',
-        () async {
+  group('FASE 4C — a leitura simples também passa pelo cérebro', () {
+    test(
+        '"Como está minha agenda amanhã?" é assumida pelo Agent Core '
+        '(query_agenda)', () async {
       final s = _Surface(
         agenda: [
           _event(
@@ -344,8 +346,13 @@ void main() {
 
       final result = await s.pipeline.process('Como está minha agenda amanhã?');
 
-      expect(result.agentCoreUsed, isFalse);
+      // O número de tools deixou de tirar o turno do cérebro: uma leitura
+      // simples continua sendo uma operação do agente.
+      expect(result.agentCoreUsed, isTrue);
       expect(result.replyText.trim(), isNotEmpty);
+      expect(result.replyText, contains('Passagem de som Rancho'));
+      expect(result.altersErp, isFalse);
+      expect(result.executes, isFalse);
     });
   });
 

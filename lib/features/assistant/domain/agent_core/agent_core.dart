@@ -14,7 +14,11 @@ library;
 
 export 'agent_core_engine.dart';
 export 'agent_intent_memory.dart';
+export 'agent_mission.dart';
+export 'agent_mission_conclusion_builder.dart';
+export 'agent_mission_fact_consolidator.dart';
 export 'agent_message.dart';
+export 'agent_observation.dart';
 export 'agent_policy.dart';
 export 'agent_reasoner.dart';
 export 'agent_role.dart';

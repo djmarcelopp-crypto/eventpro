@@ -27,6 +27,26 @@ class AgentToolCall {
     return text.isEmpty ? null : text;
   }
 
+  /// Reads an integer argument the provider may have sent as a number or as a
+  /// numeric string ("5"). Returns null when absent or not a whole number, so a
+  /// malformed value never becomes a silent zero.
+  int? intArg(String key) {
+    final value = arguments[key];
+    if (value is int) return value;
+    if (value is num) {
+      return value == value.roundToDouble() ? value.toInt() : null;
+    }
+    if (value is String) {
+      final parsed = int.tryParse(value.trim());
+      if (parsed != null) return parsed;
+      final asDouble = double.tryParse(value.trim());
+      if (asDouble != null && asDouble == asDouble.roundToDouble()) {
+        return asDouble.toInt();
+      }
+    }
+    return null;
+  }
+
   /// Parses the OpenAI-compatible `tool_calls[i]` shape used by the secure
   /// backend: `{ id, type, function: { name, arguments } }`, where
   /// `arguments` is a JSON **string**.
@@ -65,10 +85,17 @@ class AgentToolCall {
     return const {};
   }
 
+  /// The vendor shape (`OpenAI`/`DeepSeek`): `function.arguments` is a JSON
+  /// **string**, not an object. The assistant message that carries the tool call
+  /// is echoed back to the provider on the follow-up request, so it has to be
+  /// byte-identical to what the API accepts — an object is rejected as an
+  /// invalid request, which would abort the loop before the tool result ever
+  /// reaches the model. [decodeArguments] already reads both shapes, so the
+  /// round-trip stays lossless.
   Map<String, Object?> toOpenAiMap() => {
     'id': id,
     'type': 'function',
-    'function': {'name': name, 'arguments': arguments},
+    'function': {'name': name, 'arguments': jsonEncode(arguments)},
   };
 
   Map<String, Object?> toDeterministicMap() => {

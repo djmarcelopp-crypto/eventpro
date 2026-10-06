@@ -4,6 +4,13 @@ import '../../../contracts/models/contract_status.dart';
 import '../../../equipment/data/repositories/equipment_repository.dart';
 import '../../../equipment/data/repositories/quote_equipment_repository.dart';
 import '../../../equipment/utils/equipment_availability_service.dart';
+import '../../../logistics/data/repositories/quote_vehicle_repository.dart';
+import '../../../logistics/data/repositories/vehicle_repository.dart';
+import '../../../logistics/models/quote_vehicle.dart';
+import '../../../logistics/models/vehicle.dart';
+import '../../../operations/data/repositories/operational_lot_repository.dart';
+import '../../../operations/models/operational_lot.dart';
+import '../../../operations/models/operational_lot_status.dart';
 import '../../../quotes/data/repositories/quote_repository.dart';
 import '../../../quotes/models/quote.dart';
 import '../../domain/agent_core/agent_core.dart';
@@ -64,13 +71,20 @@ class FindQuoteAgentTool implements AgentToolHandler {
       return true;
     }).toList()..sort((a, b) => _sortKey(b).compareTo(_sortKey(a)));
 
+    // FASE 4D — o schema anuncia `limit`; um argumento anunciado e ignorado
+    // seria uma mentira silenciosa para o modelo. Vale para "os 5 últimos".
+    final limit = call.intArg('limit');
+    final limited = (limit != null && limit > 0 && matches.length > limit)
+        ? matches.sublist(0, limit)
+        : matches;
+
     return AgentToolResult(
       callId: call.id,
       name: name,
       ok: true,
       data: {
-        'totalMatched': matches.length,
-        'records': [for (final quote in matches) _quoteRecord(quote)],
+        'totalMatched': limited.length,
+        'records': [for (final quote in limited) _quoteRecord(quote)],
       },
     );
   }
@@ -302,6 +316,195 @@ class ContractForQuoteAgentTool implements AgentToolHandler {
       if (contract.createdAt.isAfter(chosen.createdAt)) chosen = contract;
     }
     return chosen;
+  }
+}
+
+// --------------------------------------------------------- list_event_lots
+
+/// FASE 4B — reads the operational lot(s) linked to a quote / event.
+///
+/// This closes the FASE 4A gap: the mission could not assert anything about
+/// operations because nothing linked the event to its lot. The link already
+/// exists in the domain (`operational_lots.quote_id`); this tool only reads it.
+/// Read-only: it never creates a lot, advances its status nor closes a
+/// checklist.
+class ListEventLotsAgentTool implements AgentToolHandler {
+  ListEventLotsAgentTool(this._quotes, this._lots);
+
+  final QuoteRepository _quotes;
+  final OperationalLotRepository _lots;
+
+  @override
+  String get name => 'list_event_lots';
+
+  @override
+  AgentToolKind get kind => AgentToolKind.read;
+
+  @override
+  Future<AgentToolResult> handle(
+    AgentToolCall call,
+    AgentToolContext context,
+  ) async {
+    final quote = await _resolveQuote(
+      _quotes,
+      number: call.stringArg('quoteNumber'),
+      id: call.stringArg('quoteId'),
+      clientContains: call.stringArg('clientContains'),
+      eventContains: call.stringArg('eventContains'),
+      dateFrom: call.stringArg('dateFrom'),
+      dateTo: call.stringArg('dateTo'),
+    );
+    if (quote == null) {
+      return AgentToolResult(
+        callId: call.id,
+        name: name,
+        ok: true,
+        data: {'found': false, 'reason': 'quote_not_found'},
+      );
+    }
+
+    final lots = await _lots.listByQuoteId(quote.id);
+    if (lots.isEmpty) {
+      return AgentToolResult(
+        callId: call.id,
+        name: name,
+        ok: true,
+        data: {
+          'found': false,
+          'reason': 'no_lot',
+          'quoteNumber': quote.number,
+          'client': quote.clientSnapshot.displayName,
+          'eventName': quote.eventSnapshot.name,
+        },
+      );
+    }
+
+    return AgentToolResult(
+      callId: call.id,
+      name: name,
+      ok: true,
+      data: {
+        'found': true,
+        'quoteNumber': quote.number,
+        'client': quote.clientSnapshot.displayName,
+        'eventName': quote.eventSnapshot.name,
+        'totalLots': lots.length,
+        'lots': [for (final lot in lots) _lotRecord(lot)],
+      },
+    );
+  }
+
+  static Map<String, Object?> _lotRecord(OperationalLot lot) {
+    final eventDate = _dayOf(lot.eventDate);
+    final eventName = lot.eventName?.trim();
+    final venue = lot.venueName?.trim();
+    return {
+      'number': lot.number,
+      'status': lot.status.name,
+      'statusLabel': lot.status.label,
+      if (eventName != null && eventName.isNotEmpty) 'eventName': eventName,
+      if (eventDate != null) 'eventDateIso': _isoDay(eventDate),
+      if (venue != null && venue.isNotEmpty) 'venueName': venue,
+    };
+  }
+}
+
+// ----------------------------------------------------- list_event_vehicles
+
+/// FASE 4B — reads the vehicles planned for a quote / event.
+///
+/// Uses the existing `quote_vehicles` link (Logística) and resolves each
+/// vehicle's plate/description/status from the fleet. Read-only: it never
+/// registers a vehicle, changes its status nor assigns it to a quote.
+class ListEventVehiclesAgentTool implements AgentToolHandler {
+  ListEventVehiclesAgentTool(this._quotes, this._quoteVehicles, this._vehicles);
+
+  final QuoteRepository _quotes;
+  final QuoteVehicleRepository _quoteVehicles;
+  final VehicleRepository _vehicles;
+
+  @override
+  String get name => 'list_event_vehicles';
+
+  @override
+  AgentToolKind get kind => AgentToolKind.read;
+
+  @override
+  Future<AgentToolResult> handle(
+    AgentToolCall call,
+    AgentToolContext context,
+  ) async {
+    final quote = await _resolveQuote(
+      _quotes,
+      number: call.stringArg('quoteNumber'),
+      id: call.stringArg('quoteId'),
+      clientContains: call.stringArg('clientContains'),
+      eventContains: call.stringArg('eventContains'),
+      dateFrom: call.stringArg('dateFrom'),
+      dateTo: call.stringArg('dateTo'),
+    );
+    if (quote == null) {
+      return AgentToolResult(
+        callId: call.id,
+        name: name,
+        ok: true,
+        data: {'found': false, 'reason': 'quote_not_found'},
+      );
+    }
+
+    final links = await _quoteVehicles.listByQuoteId(quote.id);
+    if (links.isEmpty) {
+      return AgentToolResult(
+        callId: call.id,
+        name: name,
+        ok: true,
+        data: {
+          'found': false,
+          'reason': 'no_vehicle',
+          'quoteNumber': quote.number,
+          'client': quote.clientSnapshot.displayName,
+          'eventName': quote.eventSnapshot.name,
+        },
+      );
+    }
+
+    final byId = {
+      for (final vehicle in await _vehicles.listAll()) vehicle.id: vehicle,
+    };
+    return AgentToolResult(
+      callId: call.id,
+      name: name,
+      ok: true,
+      data: {
+        'found': true,
+        'quoteNumber': quote.number,
+        'client': quote.clientSnapshot.displayName,
+        'eventName': quote.eventSnapshot.name,
+        'totalVehicles': links.length,
+        'vehicles': [
+          for (final link in links) _vehicleRecord(link, byId[link.vehicleId]),
+        ],
+      },
+    );
+  }
+
+  static Map<String, Object?> _vehicleRecord(
+    QuoteVehicle link,
+    Vehicle? vehicle,
+  ) {
+    final plate = vehicle?.plate.trim();
+    final description = vehicle?.description.trim();
+    return {
+      'vehicleId': link.vehicleId,
+      if (plate != null && plate.isNotEmpty) 'plate': plate,
+      if (description != null && description.isNotEmpty)
+        'description': description,
+      if (vehicle != null) 'status': vehicle.status.name,
+      if (link.plannedDepartureAt != null)
+        'plannedDepartureIso': link.plannedDepartureAt!.toUtc().toIso8601String(),
+      if (link.plannedReturnAt != null)
+        'plannedReturnIso': link.plannedReturnAt!.toUtc().toIso8601String(),
+    };
   }
 }
 

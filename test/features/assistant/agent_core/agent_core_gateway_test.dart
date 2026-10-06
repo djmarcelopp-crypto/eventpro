@@ -307,8 +307,9 @@ void main() {
       final h = _Harness();
       final play = h.gateway.open('play');
 
-      // FASE 2.5: escopo `routed` — missão e escrita são do cérebro; leitura de
-      // uma única tool é do caminho rápido legado.
+      // FASE 4C: escopo `routed` — qualquer turno operacional é do cérebro,
+      // inclusive uma leitura de uma única tool. Só a conversa sem tool segue
+      // no caminho de fallback da superfície.
       const simpleRead = AgentRunResult(
         replyText: 'ok',
         stopReason: AgentStopReason.completed,
@@ -332,14 +333,19 @@ void main() {
           ),
         ],
       );
+      const casual = AgentRunResult(
+        replyText: 'oi',
+        stopReason: AgentStopReason.completed,
+      );
       const write = AgentRunResult(
         replyText: 'Posso criar?',
         stopReason: AgentStopReason.needsConfirmation,
       );
 
-      expect(play.ownsReply(simpleRead), isFalse);
+      expect(play.ownsReply(simpleRead), isTrue);
       expect(play.ownsReply(mission), isTrue);
       expect(play.ownsReply(write), isTrue);
+      expect(play.ownsReply(casual), isFalse);
     });
   });
 }

@@ -4,6 +4,7 @@ import '../../domain/agent_core/agent_core.dart';
 import '../../utils/assistant_text_normalizer.dart';
 import 'agent_agenda_slot_parser.dart';
 import 'agent_erp_write_parser.dart';
+import 'agent_mission_planner.dart';
 
 /// FASE 1 — deterministic offline reasoner.
 ///
@@ -19,7 +20,9 @@ class DeterministicAgentReasoner implements AgentReasoner {
   DeterministicAgentReasoner({
     DateTime Function()? clock,
     AgentAgendaSlotParser? parser,
-  }) : _parser = parser ?? AgentAgendaSlotParser(clock: clock);
+  }) : _parser = parser ?? AgentAgendaSlotParser(clock: clock) {
+    _missionPlanner = AgentMissionPlanner(parser: _parser);
+  }
 
   static const String createEventTool = 'create_event';
 
@@ -56,6 +59,9 @@ class DeterministicAgentReasoner implements AgentReasoner {
 
   final AgentAgendaSlotParser _parser;
 
+  /// FASE 4A — the structural mission planner (goal detection + next best step).
+  late final AgentMissionPlanner _missionPlanner;
+
   /// FASE 3 — structural write-intent extractor (clients / inventory).
   final AgentErpWriteParser _writeParser = const AgentErpWriteParser();
   int _seq = 0;
@@ -66,6 +72,11 @@ class DeterministicAgentReasoner implements AgentReasoner {
     final messages = request.messages;
 
     if (messages.isNotEmpty && messages.last.role.isTool) {
+      // FASE 4A — the open read-only mission owns the next step.
+      final open = request.mission;
+      if (open != null && open.isOpen) {
+        return _missionPlanner.nextStep(mission: open, request: request);
+      }
       final mission = memory.activeIntent;
       if (mission == equipmentMission ||
           mission == contractMission ||
@@ -79,6 +90,45 @@ class DeterministicAgentReasoner implements AgentReasoner {
 
     final writeStep = _erpWriteStep(request, memory);
     if (writeStep != null) return writeStep;
+
+    // FASE 4A — continue an open mission that was waiting on the user.
+    final openMission = request.mission;
+    if (openMission != null &&
+        openMission.status == AgentMissionStatus.awaitingUser) {
+      _missionPlanner.refine(
+        mission: openMission,
+        text: request.lastUserText,
+      );
+      return _missionPlanner.nextStep(
+        mission: openMission,
+        request: request,
+      );
+    }
+
+    // FASE 4A — a new investigation goal opens a mission. The mission state is
+    // handed to the engine, which adopts it for the conversation.
+    final goal = _missionPlanner.parseGoal(request.lastUserText);
+    if (goal != null) {
+      memory.activeIntent = null;
+      memory.slots = {};
+      final opened = _missionPlanner.open(goal, id: 'mission-${++_seq}');
+      return _withMission(
+        _missionPlanner.nextStep(mission: opened, request: request),
+        opened,
+      );
+    }
+
+    // FASE 4A — a follow-up about an already-concluded mission is answered from
+    // the stored conclusion, never by a fresh investigation.
+    if (openMission != null &&
+        _missionPlanner.isFollowUp(request.lastUserText, openMission)) {
+      return AgentReasonerResponse(
+        content: _missionPlanner.answerFollowUp(
+          request.lastUserText,
+          openMission,
+        ),
+      );
+    }
 
     final parsed = _parser.parse(request.lastUserText);
 
@@ -147,6 +197,20 @@ class DeterministicAgentReasoner implements AgentReasoner {
           ),
         ],
       );
+
+  /// FASE 4A — hands the newly opened mission to the engine, preserving the
+  /// step the planner already decided.
+  AgentReasonerResponse _withMission(
+    AgentReasonerResponse response,
+    AgentMission mission,
+  ) => AgentReasonerResponse(
+    content: response.content,
+    toolCalls: response.toolCalls,
+    error: response.error,
+    finishReason: response.finishReason,
+    usage: response.usage,
+    mission: mission,
+  );
 
   // ------------------------------------------------------- FASE 3 write flow
 

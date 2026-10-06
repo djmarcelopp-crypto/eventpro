@@ -9,9 +9,10 @@ enum AgentCoreReplyScope {
   /// Every answered turn is owned by the brain.
   allTurns,
 
-  /// Mission-aware: writes/actions and confirmations always own the reply; a
-  /// read owns it when it required more than one tool (a mission). Simple
-  /// single-tool reads fall back to the surface's fast path.
+  /// Operational turns are owned by the brain: writes/actions, confirmations
+  /// and **any turn the reasoner answered by calling a tool** (a single read
+  /// included). Only a turn with no tool call — pure conversation — falls back
+  /// to the surface's fast path.
   routed,
 
   /// Only command turns (writes and their confirmations/slot questions) own the
@@ -91,14 +92,21 @@ class AgentCoreConversation {
     if (scope == AgentCoreReplyScope.actionsOnly) {
       return _ownsWhenActionsOnly(result);
     }
-    return routing.ownsReply(result);
+    // FASE 4D — the thread's own state travels with the decision: a follow-up
+    // answered from data this conversation already read is an operational
+    // answer even when the model needed no new tool call.
+    return routing.ownsReply(
+      result,
+      hasGroundedContext: session.recentObservations.isNotEmpty,
+    );
   }
 
   /// Compatibility alias for the FASE 1 name.
   bool isDecisive(AgentRunResult result) => ownsReply(result);
 
-  /// Mission-aware scope: terminal states and writes always own the reply;
-  /// a completed read owns it only when it was a mission (multi-tool).
+  /// Operational scope: terminal states, writes and any turn that called a tool
+  /// own the reply. Only a completed turn with no tool call (pure conversation)
+  /// stays on the surface's fallback path.
   bool _ownsWhenAllTurns(AgentRunResult result) {
     if (result.executes || result.altersErp) return true;
     switch (result.stopReason) {

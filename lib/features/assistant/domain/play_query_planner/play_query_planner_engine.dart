@@ -215,10 +215,42 @@ class PlayQueryPlanner {
     /// instead of mixing in agenda/quote reads.
     final eventDerived = hasWindow && mentionsEvent && !equipmentWanted;
 
+    final agendaWanted =
+        intent == 'checkschedule' ||
+        intent == 'checkavailability' ||
+        intent == 'checkconflicts' ||
+        mentionsAgenda ||
+        eventDerived ||
+        (mentionsAvailability && !equipmentWanted);
+    final clientWanted =
+        intent == 'searchclient' || mentionsClient || clientName != null;
+    final quoteWanted =
+        intent == 'readquote' ||
+        intent == 'quotestatusread' ||
+        mentionsQuote ||
+        eventDerived;
+    final genericEventWanted = mentionsEvent;
+
+    /// FASE 4C — the word "evento" may be a *return field*, not an anchor:
+    /// "liste os últimos orçamentos informando número, cliente, evento e valor"
+    /// asks for quotes and names "evento" as one of the columns. When the same
+    /// sentence already names a concrete module (orçamento, cliente, estoque,
+    /// contrato, lote, veículo), that is the intent and no event has to be
+    /// disambiguated. The ambiguity question stays for the turn whose *only*
+    /// signal is a generic event noun ("Como está meu evento?").
+    final concreteModuleWanted =
+        quoteWanted ||
+        clientWanted ||
+        equipmentWanted ||
+        contractWanted ||
+        operationalLotWanted ||
+        vehicleWanted;
+
     // Ambiguity: a generic event mention without a date, an event entity or a
     // client anchor cannot identify *which* event to consult. We never choose
     // arbitrarily — we preserve the available context for the next stage.
-    if (mentionsEvent &&
+    if (genericEventWanted &&
+        !concreteModuleWanted &&
         !hasWindow &&
         eventName == null &&
         clientName == null) {
@@ -236,21 +268,6 @@ class PlayQueryPlanner {
         candidateModules: [PlayModule.agenda.name, PlayModule.quote.name],
       );
     }
-
-    final agendaWanted =
-        intent == 'checkschedule' ||
-        intent == 'checkavailability' ||
-        intent == 'checkconflicts' ||
-        mentionsAgenda ||
-        eventDerived ||
-        (mentionsAvailability && !equipmentWanted);
-    final clientWanted =
-        intent == 'searchclient' || mentionsClient || clientName != null;
-    final quoteWanted =
-        intent == 'readquote' ||
-        intent == 'quotestatusread' ||
-        mentionsQuote ||
-        eventDerived;
 
     final steps = <PlayQueryPlanStep>[];
     final disabled = <String>[];

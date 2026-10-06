@@ -1,11 +1,16 @@
 import 'dart:convert';
 
 import '../play_agenda_actions/play_agenda_action_session.dart';
-import 'agent_intent_memory.dart';
+import '../../services/assistant_capabilities.dart';
 import 'agent_message.dart';
+import 'agent_mission.dart';
+import 'agent_mission_conclusion_builder.dart';
+import 'agent_mission_fact_consolidator.dart';
+import 'agent_observation.dart';
 import 'agent_policy.dart';
 import 'agent_reasoner.dart';
 import 'agent_run_result.dart';
+import 'agent_session.dart';
 import 'agent_tool.dart';
 import 'agent_tool_call.dart';
 import 'agent_tool_executor.dart';
@@ -27,6 +32,9 @@ class AgentCoreEngine {
     required this.executor,
     required this.tools,
     this.policy = const AgentPolicy(),
+    this.capabilities,
+    this.missionConsolidator = const MissionFactConsolidator(),
+    this.missionConclusions = const MissionConclusionBuilder(),
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
@@ -34,6 +42,19 @@ class AgentCoreEngine {
   final AgentToolExecutor executor;
   final List<AgentTool> tools;
   final AgentPolicy policy;
+
+  /// FASE 4C — the capabilities the surface enabled. Handed to every tool call
+  /// so a read tool can pass them on to the module query port; without this the
+  /// structured reads would be refused by their own capability gate and the
+  /// agent would answer "não encontrei" without ever reading the ERP.
+  final AssistantCapabilities? capabilities;
+
+  /// FASE 4A — records each tool observation as mission facts (no business rule).
+  final MissionFactConsolidator missionConsolidator;
+
+  /// FASE 4A — builds the structured conclusion from the mission state.
+  final MissionConclusionBuilder missionConclusions;
+
   final DateTime Function() _clock;
   int _seq = 0;
 
@@ -73,21 +94,44 @@ class AgentCoreEngine {
     final memory = session.memory;
     final collected = List<AgentStep>.of(steps);
     final base = collected.length;
+    // FASE 4A: read tools executed in this turn, so a multi-tool investigation
+    // can be recognised structurally and opened as a mission even when the
+    // reasoner (e.g. the remote model) did not declare one.
+    final turnReadTools = <String>{};
+    // Whether this turn advanced (or opened) a mission, so only the turn that
+    // produced a conclusion reports one.
+    var missionTouched = false;
+    // FASE 4D — sanitized boundary facts from every reasoner call of this turn.
+    // Evidence only: they never influence a decision, they make a broken model
+    // boundary visible instead of silent.
+    final diagnostics = <String>[];
     final messages = <AgentMessage>[
-      AgentMessage.system(_systemPrompt(memory)),
+      AgentMessage.system(_systemPrompt(session)),
       ...session.history,
       AgentMessage.user(turn.text),
       ...seed,
     ];
 
     for (var index = 0; index < policy.maxSteps; index++) {
+      // FASE 4A — refresh the system prompt each step so a mission opened (or
+      // advanced) during the turn reaches the reasoner on the next call.
+      messages[0] = AgentMessage.system(_systemPrompt(session));
       final response = await reasoner.complete(
         AgentReasonerRequest(
           messages: messages,
           tools: tools,
           memory: memory,
+          mission: session.mission,
         ),
       );
+      diagnostics
+        ..add('toolsSent:${tools.length}')
+        ..addAll(response.diagnostics);
+
+      if (response.mission != null) {
+        session.mission = response.mission;
+        missionTouched = true;
+      }
 
       if (response.isFailure) {
         return _finish(
@@ -96,16 +140,31 @@ class AgentCoreEngine {
           AgentStopReason.error,
           steps: collected,
           turn: turn,
+          diagnostics: diagnostics,
         );
       }
 
       if (!response.hasToolCalls) {
         final text = response.content.trim();
+        final awaiting =
+            session.mission?.status == AgentMissionStatus.awaitingUser;
         return _finish(
           text.isEmpty ? 'Não consegui formular uma resposta agora.' : text,
-          text.isEmpty ? AgentStopReason.error : AgentStopReason.completed,
+          awaiting
+              ? AgentStopReason.needsInput
+              : (text.isEmpty
+                    ? AgentStopReason.error
+                    : AgentStopReason.completed),
           steps: collected,
           turn: turn,
+          diagnostics: diagnostics,
+          mission: awaiting
+              ? null
+              : _missionOutcome(
+                  turn,
+                  touched: missionTouched,
+                  ranTools: collected.isNotEmpty,
+                ),
         );
       }
 
@@ -124,7 +183,11 @@ class AgentCoreEngine {
         }
         final preparation = await handler.prepare(
           writeCall,
-          AgentToolContext(session: session, userText: turn.text),
+          AgentToolContext(
+            session: session,
+            userText: turn.text,
+            capabilities: capabilities,
+          ),
         );
         collected.add(AgentStep(index: base + index, calls: [writeCall]));
         if (!preparation.canProceed) {
@@ -165,6 +228,19 @@ class AgentCoreEngine {
       for (final call in response.toolCalls) {
         final result = await _execute(call, turn);
         results.add(result);
+        if (!_isWrite(call.name)) {
+          turnReadTools.add(call.name);
+          // FASE 4C — keep a compact observation so a later turn can resolve a
+          // short reference ("nele") to the record this read discovered.
+          if (result.ok) {
+            session.rememberObservation(
+              AgentObservation.fromToolResult(
+                tool: call.name,
+                data: result.data,
+              ),
+            );
+          }
+        }
         messages.add(
           AgentMessage.tool(
             toolCallId: call.id,
@@ -180,6 +256,13 @@ class AgentCoreEngine {
           results: results,
         ),
       );
+      final advanced = _consolidateMission(
+        turn,
+        collected,
+        results,
+        turnReadTools.length,
+      );
+      if (advanced) missionTouched = true;
     }
 
     return _finish(
@@ -188,7 +271,68 @@ class AgentCoreEngine {
       AgentStopReason.stepLimit,
       steps: collected,
       turn: turn,
+      diagnostics: diagnostics,
+      mission: _missionOutcome(
+        turn,
+        touched: missionTouched,
+        ranTools: collected.isNotEmpty,
+      ),
     );
+  }
+
+  /// Feeds a tool observation into the mission. Opens a mission on the fly when
+  /// the turn became an investigation (two or more distinct read tools) even
+  /// though the reasoner never announced one — the same structural signature the
+  /// routing policy already uses, so any reasoner benefits.
+  ///
+  /// Returns true when this turn actually advanced a mission, so a conclusion is
+  /// reported only by the turn that produced it (or by a continuity turn that
+  /// ran no tool at all).
+  bool _consolidateMission(
+    AgentTurn turn,
+    List<AgentStep> collected,
+    List<AgentToolResult> results,
+    int distinctReadTools,
+  ) {
+    final session = turn.session;
+    var mission = session.mission;
+    final isInvestigation =
+        distinctReadTools >= 2 && session.memory.activeIntent == null;
+
+    // A concluded mission never absorbs a new investigation: the new reads open
+    // a fresh mission instead of corrupting the previous conclusion.
+    if (mission != null && !mission.isOpen && isInvestigation) {
+      mission = null;
+      session.mission = null;
+    }
+    if (mission == null) {
+      if (!isInvestigation) return false;
+      mission = AgentMission(
+        id: 'mission-${++_seq}-${_clock().microsecondsSinceEpoch}',
+        goal: turn.text,
+      );
+      session.mission = mission;
+      // The evidence collected before the mission existed belongs to it too.
+      for (final step in collected) {
+        for (final prior in step.results) {
+          if (_isWrite(prior.name)) continue;
+          missionConsolidator.consolidate(
+            toolName: prior.name,
+            result: prior,
+            mission: mission,
+          );
+        }
+      }
+    }
+    if (!mission.isOpen) return false;
+    for (final result in results) {
+      missionConsolidator.consolidate(
+        toolName: result.name,
+        result: result,
+        mission: mission,
+      );
+    }
+    return true;
   }
 
   /// Executes a staged write the user just confirmed, then lets the reasoner
@@ -217,7 +361,12 @@ class AgentCoreEngine {
 
     final result = await handler.handle(
       call,
-      AgentToolContext(session: session, userText: turn.text, userConfirmed: true),
+      AgentToolContext(
+        session: session,
+        userText: turn.text,
+        userConfirmed: true,
+        capabilities: capabilities,
+      ),
     );
 
     // Continue the same turn so a mission can chain the next step
@@ -270,6 +419,8 @@ class AgentCoreEngine {
       executes: (result.ok && result.mutatesErp) || continued.executes,
       verified: result.verified || continued.verified,
       intent: continued.intent ?? name,
+      mission: continued.mission,
+      diagnostics: continued.diagnostics,
     );
   }
 
@@ -288,6 +439,7 @@ class AgentCoreEngine {
           session: turn.session,
           userText: turn.text,
           userConfirmed: turn.userConfirmed,
+          capabilities: capabilities,
         ),
       );
     } catch (_) {
@@ -317,6 +469,8 @@ class AgentCoreEngine {
     bool executes = false,
     bool verified = false,
     String? intent,
+    AgentMissionResult? mission,
+    List<String> diagnostics = const [],
   }) {
     final text = replyText.trim();
     if (text.isNotEmpty) {
@@ -330,19 +484,99 @@ class AgentCoreEngine {
       executes: executes,
       verified: verified,
       intent: intent,
+      mission: mission,
+      diagnostics: diagnostics,
     );
   }
 
-  String _systemPrompt(AgentIntentMemory memory) {
+  /// Closes an open mission into a structured result. Returns null while the
+  /// mission is still waiting on the user, so a question never looks like a
+  /// conclusion.
+  AgentMissionResult? _missionOutcome(
+    AgentTurn turn, {
+    required bool touched,
+    required bool ranTools,
+  }) {
+    final mission = turn.session.mission;
+    if (mission == null) return null;
+    if (mission.status == AgentMissionStatus.awaitingUser) return null;
+    if (!touched) {
+      // Continuity: a turn answered without running any tool ("E o que está
+      // faltando?") is answered from the stored conclusion and belongs to the
+      // same mission. A turn that ran reads of its own is not that mission.
+      return ranTools ? null : mission.conclusion;
+    }
+    if (mission.conclusion == null) {
+      final result = missionConclusions.build(mission);
+      mission.conclusion = result;
+      mission.status = result.status;
+    }
+    return mission.conclusion;
+  }
+
+  bool _isWrite(String name) {
+    for (final tool in tools) {
+      if (tool.name == name) return tool.kind.isWrite;
+    }
+    return false;
+  }
+
+  String _systemPrompt(AgentSession session) {
+    final memory = session.memory;
+    final mission = session.mission;
     final buffer = StringBuffer()
       ..writeln('Você é o agente operacional do OPPERAI (DJ PRO AI).')
       ..writeln(
         'Você decide quando CONSULTAR (ferramentas de leitura) e quando AGIR '
         '(ferramentas de escrita).',
       )
+      // FASE 4D — a diretriz que faltava. Sem ela o modelo trata um pedido de
+      // dados como conversa e responde texto ("qual evento você quer?"), e o
+      // turno operacional morre no chatbox mesmo com as ferramentas à mão.
+      ..writeln(
+        'REGRA PRINCIPAL: sempre que o pedido exigir dados do ERP (orçamentos, '
+        'clientes, estoque, contratos, agenda, lotes, veículos), sua PRIMEIRA '
+        'resposta deve ser a chamada da ferramenta de leitura adequada. Não '
+        'responda de memória, não peça ao usuário um dado que a ferramenta '
+        'consegue descobrir sozinha (número, id, código) e não diga que não '
+        'conseguiu consultar se existe uma ferramenta capaz de consultar.',
+      )
+      ..writeln(
+        'Use o resultado da ferramenta para construir a resposta final, citando '
+        'os valores que ela devolveu. Se a ferramenta não encontrou nada, diga '
+        'que não encontrou — nunca invente registros nem preencha lacunas.',
+      )
+      // FASE 4D — perguntas analíticas ("qual tem o maior valor?") morriam no
+      // chatbox: o modelo respondia em prosa sem pedir os valores de volta. Os
+      // números comparáveis vêm do resultado da ferramenta, não da memória.
+      ..writeln(
+        'Perguntas ANALÍTICAS sobre registros já citados (maior/menor valor, '
+        'comparação, total, ranking) seguem a mesma regra: chame novamente a '
+        'ferramenta de busca para obter os valores atuais e compare-os '
+        'numerando corretamente. Nunca afirme qual é o maior/menor sem ter os '
+        'valores da ferramenta na resposta atual.',
+      )
+      ..writeln(
+        'Para LISTAR o que existe sem filtro explícito (por exemplo "os últimos '
+        'orçamentos"), chame a ferramenta de busca correspondente sem '
+        'argumentos: ela devolve os registros mais recentes por padrão.',
+      )
+      ..writeln(
+        'Quando o usuário se referir a algo já descoberto nesta conversa '
+        '("nele", "esse orçamento", "e o cliente?"), use os REGISTROS RECENTES '
+        'abaixo (quando existirem) para resolver a referência em vez de '
+        'perguntar de novo.',
+      )
       ..writeln(
         'Nunca afirme que algo foi feito sem um resultado de ferramenta que '
         'confirme. Escrita só é executada após confirmação explícita do usuário.',
+      )
+      ..writeln(
+        'Quando o pedido for uma MISSÃO (verificar/entender se um evento está '
+        'em ordem), investigue com ferramentas de LEITURA até ter evidência '
+        'suficiente: descubra o evento, os registros relacionados e as '
+        'pendências. Nunca invente fatos e diga claramente o que não pôde '
+        'verificar. Distinga "não encontrei" de "não existe".',
       )
       ..writeln('Responda sempre em português do Brasil, curto e direto.')
       ..writeln('Ferramentas disponíveis:');
@@ -353,6 +587,42 @@ class AgentCoreEngine {
     buffer.writeln(
       'Estado da conversa: ${jsonEncode(memory.toSnapshot())}',
     );
+    if (session.recentObservations.isNotEmpty) {
+      // FASE 4C — the records the previous turns already discovered, so a short
+      // reference ("nele", "esse orçamento") is resolved without asking the
+      // user to repeat a public number.
+      buffer.writeln(
+        'Registros recentes desta conversa (use para resolver referências '
+        'como "nele"/"esse orçamento"):',
+      );
+      for (final observation in session.recentObservations) {
+        buffer.writeln(
+          '- ${observation.tool}: ${jsonEncode(observation.summary)}',
+        );
+      }
+    }
+    if (mission != null) {
+      buffer.writeln(
+        'Missão atual: ${jsonEncode(_missionPromptSnapshot(mission))}',
+      );
+    }
     return buffer.toString();
   }
+
+  /// Compact, model-facing view of the mission: goal, what is known and what is
+  /// still missing — never the full raw payload.
+  Map<String, Object?> _missionPromptSnapshot(AgentMission mission) => {
+    'goal': mission.goal,
+    'status': mission.status.name,
+    'reference': mission.reference,
+    'dayIso': mission.dayIso,
+    'facts': [
+      for (final fact in mission.facts)
+        {'type': fact.type, ...fact.attributes},
+    ],
+    'unresolved': mission.unresolvedItems,
+    'errors': mission.errors,
+    'toolsUsed': mission.toolsUsed,
+    if (mission.question != null) 'question': mission.question,
+  };
 }

@@ -1,3 +1,4 @@
+import 'agent_mission.dart';
 import 'agent_tool_call.dart';
 import 'agent_tool_result.dart';
 
@@ -57,6 +58,8 @@ class AgentRunResult {
     this.executes = false,
     this.verified = false,
     this.intent,
+    this.mission,
+    this.diagnostics = const [],
   });
 
   final String replyText;
@@ -68,6 +71,15 @@ class AgentRunResult {
 
   /// Wire name of the tool the turn was about, when known.
   final String? intent;
+
+  /// FASE 4A — the structured conclusion of the mission this turn ran, when one
+  /// did. The textual reply is derived from it, never the other way around.
+  final AgentMissionResult? mission;
+
+  /// FASE 4D — sanitized boundary facts collected from the reasoner calls of
+  /// this turn (`http:200`, `toolChannel:present`, `toolCalls:0`, …). Evidence
+  /// for homologation; never a decision input.
+  final List<String> diagnostics;
 
   List<AgentToolResult> get toolResults => [
     for (final step in steps) ...step.results,
@@ -84,6 +96,8 @@ class AgentRunResult {
     'executes': executes,
     'verified': verified,
     'intent': intent,
+    if (mission != null) 'mission': mission!.toDeterministicMap(),
+    if (diagnostics.isNotEmpty) 'diagnostics': diagnostics,
     'steps': [for (final step in steps) step.toDeterministicMap()],
   };
 }

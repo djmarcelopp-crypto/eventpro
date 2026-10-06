@@ -49,8 +49,14 @@ class ModuleReadAgentTool implements AgentToolHandler {
       );
     }
 
+    // FASE 4C — the catalogue declares the name filter per module
+    // (`clientNameContains` for quotes, `nameContains` for clients/inventory,
+    // `plate` for the fleet). All spellings are accepted so the model can use
+    // the parameter its tool schema advertised.
     final nameContains =
-        call.stringArg('nameContains') ?? call.stringArg('plateContains');
+        call.stringArg('nameContains') ??
+        call.stringArg('clientNameContains') ??
+        call.stringArg('plateContains');
     if (nameFilterField != null) {
       addFilter(nameFilterField!, 'contains', nameContains);
     }
@@ -62,10 +68,19 @@ class ModuleReadAgentTool implements AgentToolHandler {
     );
     if (numberFilterField != null) {
       addFilter(numberFilterField!, 'eq', call.stringArg('publicNumber'));
-      addFilter(numberFilterField!, 'eq', call.stringArg('plate'));
+      final plate = call.stringArg('plate');
+      addFilter(numberFilterField!, 'eq', plate);
+      // The fleet adapter matches a plate with `contains`; the `eq` form stays
+      // for the modules that key on an exact number.
+      addFilter(numberFilterField!, 'contains', plate);
     }
 
     addFilter('status', 'eq', call.stringArg('status'));
+
+    final requestedLimit = call.intArg('limit');
+    final pagination = requestedLimit == null || requestedLimit < 1
+        ? const AssistantReadPagination()
+        : AssistantReadPagination(limit: requestedLimit).clampToMax();
 
     final result = await port.query(
       request: PlayModuleQueryRequest(
@@ -73,18 +88,29 @@ class ModuleReadAgentTool implements AgentToolHandler {
         filters: filters,
         windowFrom: _parseDate(call.stringArg('dateFrom')),
         windowTo: _parseDate(call.stringArg('dateTo')),
-        pagination: const AssistantReadPagination(),
+        pagination: pagination,
       ),
+      // FASE 4C — the capabilities the surface enabled travel with the call;
+      // without them the structured read would refuse itself.
       capabilities: context.capabilities ?? const AssistantCapabilities(),
     );
 
-    if (result.failureMessage != null && result.records.isEmpty) {
+    // A read that could not be answered (capability disabled, adapter missing,
+    // invalid request) is a FAILURE, never an empty success: the reasoner must
+    // be able to tell "não encontrei" from "não consegui consultar".
+    if (result.kind != PlayModuleQueryResultKind.found) {
       return AgentToolResult.failure(
         callId: call.id,
         name: name,
-        error: result.failureMessage!,
+        error: result.failureMessage ?? result.kind.name,
+        data: {
+          'module': module.name,
+          'kind': result.kind.name,
+          'totalMatched': result.totalMatched,
+        },
       );
     }
+
     return AgentToolResult(
       callId: call.id,
       name: name,

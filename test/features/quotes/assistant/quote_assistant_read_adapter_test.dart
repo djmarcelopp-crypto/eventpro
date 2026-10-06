@@ -168,5 +168,76 @@ void main() {
       expect(attrs['item1Quantity'], '1.5');
       expect(attrs.containsKey('item2Name'), isFalse);
     });
+
+    // FASE 4D — o valor do orçamento precisa chegar ao modelo para perguntas
+    // analíticas ("qual desses tem o maior valor?"). Ele sai cru (centavos) para
+    // comparação numérica e formatado para a resposta, sem o modelo converter
+    // unidade. Nenhum preço de ITEM é exposto — a allowlist continua igual.
+    test('FASE 4D expõe o valor real em centavos e formatado', () async {
+      await repository.insert(
+        sampleQuoteDraft(id: 'q-value').copyWith(totalCents: 450000),
+      );
+      final all = await repository.listAll();
+      final quote = all.firstWhere((q) => q.id == 'q-value');
+
+      final byNumber = await adapter.execute(
+        query(
+          filters: [
+            AssistantReadFilter(
+              field: 'number',
+              operator: 'eq',
+              value: quote.number,
+            ),
+          ],
+        ),
+      );
+
+      final attrs = byNumber.records.single.attributes;
+      expect(attrs['totalCents'], '450000');
+      expect(attrs['totalBRL'], 'R\$ 4.500,00');
+      // A comparação numérica é o que decide "maior valor"; o cru precisa ser
+      // interpretável como inteiro.
+      expect(int.tryParse(attrs['totalCents']!), 450000);
+    });
+
+    test('FASE 4D valores de magnitudes diferentes comparam como número',
+        () async {
+      await repository.insert(
+        sampleQuoteDraft(id: 'q-low').copyWith(totalCents: 98000),
+      );
+      await repository.insert(
+        sampleQuoteDraft(id: 'q-high').copyWith(totalCents: 1200000),
+      );
+      final all = await repository.listAll();
+
+      Future<Map<String, String>> attrsOf(String id) async {
+        final quote = all.firstWhere((q) => q.id == id);
+        final result = await adapter.execute(
+          query(
+            filters: [
+              AssistantReadFilter(
+                field: 'number',
+                operator: 'eq',
+                value: quote.number,
+              ),
+            ],
+          ),
+        );
+        return result.records.single.attributes;
+      }
+
+      final low = await attrsOf('q-low');
+      final high = await attrsOf('q-high');
+
+      // Como NÚMERO o maior é o de R$ 12.000,00 — ao contrário do que a
+      // comparação textual diria ("98000" > "1200000"). É por isso que a
+      // descrição da ferramenta manda comparar `totalCents` como inteiro.
+      expect(
+        int.parse(high['totalCents']!) > int.parse(low['totalCents']!),
+        isTrue,
+      );
+      expect(low['totalBRL'], 'R\$ 980,00');
+      expect(high['totalBRL'], 'R\$ 12.000,00');
+    });
   });
 }

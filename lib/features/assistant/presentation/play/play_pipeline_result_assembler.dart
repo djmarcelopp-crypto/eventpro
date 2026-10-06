@@ -145,6 +145,7 @@ class PlayPipelineResultAssembler {
     PlayOperationalMemoryDebugViewModel? operationalMemory,
     bool altersErp = false,
     bool executes = false,
+    List<String> diagnostics = const [],
   }) {
     return PlayPipelineResult(
       replyText: replyText,
@@ -156,6 +157,7 @@ class PlayPipelineResultAssembler {
       altersErp: altersErp,
       executes: executes,
       agentCoreUsed: true,
+      diagnostics: diagnostics,
     );
   }
 

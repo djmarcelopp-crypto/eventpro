@@ -25,6 +25,9 @@ import 'package:eventpro/features/equipment/providers/equipment_provider.dart';
 import 'package:eventpro/features/equipment/providers/equipment_repository_provider.dart';
 import 'package:eventpro/features/equipment/providers/equipment_service_provider.dart';
 import 'package:eventpro/features/equipment/providers/quote_equipment_repository_provider.dart';
+import 'package:eventpro/features/logistics/providers/quote_vehicle_repository_provider.dart';
+import 'package:eventpro/features/logistics/providers/vehicle_repository_provider.dart';
+import 'package:eventpro/features/operations/providers/operational_lot_repository_provider.dart';
 import 'package:eventpro/features/quotes/providers/quote_repository_provider.dart';
 
 import 'play_agenda_action_provider.dart';
@@ -118,7 +121,9 @@ final agentCoreExecutorProvider = Provider<AgentToolExecutor>((ref) {
       name: 'search_quotes',
       module: PlayModule.quote,
       port: modulePort,
-      nameFilterField: 'client',
+      // The quote read adapter keys the client filter as `clientDisplayName`;
+      // the tool accepts the catalogue's `clientNameContains` spelling.
+      nameFilterField: 'clientDisplayName',
       numberFilterField: 'number',
     ),
     ModuleReadAgentTool(
@@ -191,6 +196,17 @@ final agentCoreExecutorProvider = Provider<AgentToolExecutor>((ref) {
       ref.watch(quoteRepositoryProvider),
       ref.watch(contractRepositoryProvider),
     ),
+    // FASE 4B — missão: operações e logística verificáveis (evento → lote →
+    // veículos). Somente LEITURA; nenhuma cria, altera ou fecha lote/veículo.
+    ListEventLotsAgentTool(
+      ref.watch(quoteRepositoryProvider),
+      ref.watch(operationalLotRepositoryProvider),
+    ),
+    ListEventVehiclesAgentTool(
+      ref.watch(quoteRepositoryProvider),
+      ref.watch(quoteVehicleRepositoryProvider),
+      ref.watch(vehicleRepositoryProvider),
+    ),
   ]);
 });
 
@@ -210,17 +226,27 @@ final agentCoreReasonerProvider = Provider<AgentReasoner>((ref) {
 });
 
 /// FASE 1 — the reasoning loop.
+///
+/// FASE 4C — the surface capabilities are handed to the loop so every read tool
+/// can pass them to the module query port; without them the structured reads
+/// would be refused by their own capability gate.
 final agentCoreEngineProvider = Provider<AgentCoreEngine>((ref) {
   return AgentCoreEngine(
     reasoner: ref.watch(agentCoreReasonerProvider),
     executor: ref.watch(agentCoreExecutorProvider),
     tools: ref.watch(agentCoreToolsProvider),
+    capabilities: agentCoreCapabilities,
+    // FASE 4B — the read-only investigation now covers operations and
+    // logistics too (Agenda → Orçamento → Contrato → Estoque → Lote →
+    // Veículos), so the step budget is raised to fit the richer mission. It
+    // stays a hard safety bound: the loop always terminates.
+    policy: const AgentPolicy(maxSteps: 12),
   );
 });
 
-/// FASE 2.1 — mission-aware routing policy, fed by the **single** catalogue:
-/// the tool→module map is derived from `PlayToolRegistry.tools`, so a tool that
-/// is renamed in the catalogue can never silently drift from the router.
+/// FASE 2.1 — operational routing policy, fed by the **single** catalogue: the
+/// tool→module map is derived from `PlayToolRegistry.tools`, so a tool that is
+/// renamed in the catalogue can never silently drift from the router.
 final agentCoreRoutingProvider = Provider<AgentCoreRoutingPolicy>((ref) {
   final modules = <String, String>{
     for (final tool in PlayToolRegistry.tools) tool.wireName: tool.module.name,
@@ -240,9 +266,9 @@ final agentCoreGatewayProvider = Provider<AgentCoreGateway>((ref) {
 });
 
 /// FASE 2.5 — the PLAY conversation, opened from the shared gateway. `routed`
-/// keeps simple single-tool reads on the legacy fast path (temporary
-/// compatibility), while missions (multi-tool reads) and writes are owned by the
-/// brain.
+/// hands every operational turn to the brain: a write, a confirmation and any
+/// turn answered with a tool call (a single read included). Only a turn with no
+/// tool call — pure conversation — keeps the legacy fallback.
 final agentCoreBridgeProvider = Provider<AgentCoreConversation>((ref) {
   return ref.watch(agentCoreGatewayProvider).open('play');
 });

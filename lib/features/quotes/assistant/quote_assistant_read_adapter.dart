@@ -7,6 +7,7 @@ import '../../assistant/models/assistant_read_record.dart';
 import '../../assistant/models/assistant_read_result.dart';
 import '../models/quote.dart';
 import '../models/quote_status.dart';
+import '../utils/quote_money_display.dart';
 import '../utils/quote_query_service.dart';
 
 /// ERP quote read adapter — interprets generic [AssistantReadQuery].
@@ -189,7 +190,16 @@ class QuoteAssistantReadAdapter implements AssistantReadAdapter {
       'number': quote.number,
       'status': quote.status.name,
       'clientDisplayName': quote.clientSnapshot.displayName,
+      // O valor do orçamento já existe no registro. Ele sai em duas formas de
+      // propósito: `totalCents` é o inteiro cru usado pelas regras e pelas
+      // comparações (`"450000"` = R$ 4.500,00), e `totalBRL` é o mesmo valor
+      // já formatado, para que a resposta ao usuário não dependa de conversão
+      // de unidade pelo modelo. Comparar `totalCents` como **string** dá o
+      // vencedor errado quando as magnitudes diferem (`"98000"` > `"1200000"`),
+      // então a descrição da ferramenta diz explicitamente que é um inteiro em
+      // centavos. Nenhum preço de item é exposto aqui (allowlist RC-FIX-003).
       'totalCents': '${quote.totalCents}',
+      'totalBRL': QuoteMoneyDisplay.format(quote.totalCents),
       'createdAt': quote.createdAt.toUtc().toIso8601String(),
       'updatedAt': quote.updatedAt.toUtc().toIso8601String(),
       ..._eventAttributes(quote),

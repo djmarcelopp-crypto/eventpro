@@ -59,6 +59,7 @@ class PlayPipelineResult {
     this.altersErp = false,
     this.executes = false,
     this.agentCoreUsed = false,
+    this.diagnostics = const [],
   });
 
   final String replyText;
@@ -109,4 +110,10 @@ class PlayPipelineResult {
   /// FASE 2.1 — the turn was answered by the Agent Core (reasoning loop), not by
   /// the legacy pipeline. A read mission or a confirmed write sets this.
   final bool agentCoreUsed;
+
+  /// FASE 4D — sanitized boundary facts from the Agent Core turn (`http:200`,
+  /// `toolChannel:present`, `toolCalls:1`, …). Evidence against a silent
+  /// chatbox: they say whether the model failed to call a tool or the backend
+  /// failed to deliver the tool channel. Never a business value.
+  final List<String> diagnostics;
 }

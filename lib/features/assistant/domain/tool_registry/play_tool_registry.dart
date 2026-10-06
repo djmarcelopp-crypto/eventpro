@@ -218,13 +218,38 @@ class PlayToolRegistry {
       parameters: {
         'type': 'object',
         'properties': {
-          'status': {'type': 'string'},
-          'clientNameContains': {'type': 'string'},
+          'limit': {
+            'type': 'integer',
+            'description': 'Quantos orçamentos devolver (ex.: 5).',
+          },
+          'status': {
+            'type': 'string',
+            'description': 'Status exato: draft, sent, approved, rejected…',
+          },
+          'clientNameContains': {
+            'type': 'string',
+            'description': 'Trecho do nome do cliente.',
+          },
+          'numberContains': {
+            'type': 'string',
+            'description': 'Trecho do número público (ORC-AAAA-NNNN).',
+          },
           'dateFrom': {'type': 'string', 'format': 'date'},
           'dateTo': {'type': 'string', 'format': 'date'},
         },
       },
-      description: 'Orçamentos por status, cliente ou período.',
+      description:
+          'Lista os orçamentos do mais recente para o mais antigo. Filtros '
+          'opcionais: status, nome do cliente e período (dateFrom/dateTo). Sem '
+          'filtro nenhum devolve os últimos orçamentos cadastrados — use para '
+          '"últimos orçamentos", "orçamentos recentes" ou "orçamentos do '
+          'cliente X". Não exige número nem id. Cada registro traz o valor do '
+          'orçamento em `totalCents` (inteiro, em CENTAVOS: 450000 = R\$ '
+          '4.500,00) e em `totalBRL` (já formatado, ex.: "R\$ 4.500,00"), além '
+          'de número, status, cliente, nome e data do evento. Use estes valores '
+          'para responder perguntas ANALÍTICAS sobre os orçamentos retornados '
+          '— maior valor, menor valor, comparações, ranking e somas. Compare '
+          '`totalCents` como número, nunca como texto.',
     ),
     PlayToolDefinition(
       id: 'quote.getQuote',
@@ -241,7 +266,10 @@ class PlayToolRegistry {
         },
         'required': ['publicNumber'],
       },
-      description: 'Resumo estruturado de um orçamento pelo número público.',
+      description:
+          'Resumo estruturado de um orçamento pelo número público '
+          '(ORC-AAAA-NNNN) informado pelo usuário. Quando o usuário não citou o '
+          'número, use search_quotes ou find_quote primeiro.',
     ),
     // FASE 2 — missão cross-module. Keyword vazia de propósito: a seleção
     // determinística legada não deve capturar estes turnos; quem escolhe a
@@ -257,17 +285,35 @@ class PlayToolRegistry {
       parameters: {
         'type': 'object',
         'properties': {
-          'clientContains': {'type': 'string'},
-          'eventContains': {'type': 'string'},
-          'quoteNumber': {'type': 'string'},
-          'status': {'type': 'string'},
+          'limit': {
+            'type': 'integer',
+            'description': 'Quantos orçamentos devolver (ex.: 5).',
+          },
+          'clientContains': {
+            'type': 'string',
+            'description': 'Trecho do nome do cliente.',
+          },
+          'eventContains': {
+            'type': 'string',
+            'description':
+                'Trecho do nome do evento (ex.: "casamento de sábado").',
+          },
+          'quoteNumber': {
+            'type': 'string',
+            'description': 'Número público exato (ORC-AAAA-NNNN).',
+          },
+          'status': {
+            'type': 'string',
+            'description': 'Status exato: draft, sent, approved, rejected…',
+          },
           'dateFrom': {'type': 'string', 'format': 'date'},
           'dateTo': {'type': 'string', 'format': 'date'},
         },
       },
       description:
           'Localiza orçamentos por cliente, nome do evento, número público, '
-          'status ou data do evento. Devolve o número público usado pelas '
+          'status ou data do evento. Aceita a frase do usuário como referência '
+          '(ex.: "casamento de sábado"). Devolve o número público usado pelas '
           'outras ferramentas de missão.',
     ),
     PlayToolDefinition(
@@ -343,7 +389,8 @@ class PlayToolRegistry {
       },
       description:
           'Lista a demanda de equipamentos (quantidades previstas) de um '
-          'orçamento, pelo número público ou id.',
+          'orçamento, pelo número público ou id. Use sempre que o usuário '
+          'perguntar quais equipamentos/itens estão em um orçamento ou evento.',
     ),
     PlayToolDefinition(
       id: 'equipment.checkAvailability',
@@ -535,6 +582,59 @@ class PlayToolRegistry {
         'required': ['plate'],
       },
       description: 'Resumo estruturado de um veículo pela placa.',
+    ),
+    // FASE 4B — missão: ligar o evento ao seu lote operacional e aos veículos
+    // planejados. Keyword vazia de propósito, como nas demais tools de missão:
+    // quem escolhe a ferramenta é o reasoner do Agent Core, nunca a seleção
+    // determinística legada. Somente LEITURA: nada aqui cria, altera ou fecha
+    // lote, nem vincula veículo.
+    PlayToolDefinition(
+      id: 'operations.listEventLots',
+      wireName: 'list_event_lots',
+      module: PlayModule.operationalLot,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredOperationalLotRead,
+      abilityPhrase: 'ver o lote operacional vinculado ao evento',
+      keywords: [],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'quoteNumber': {'type': 'string'},
+          'quoteId': {'type': 'string'},
+          'clientContains': {'type': 'string'},
+          'eventContains': {'type': 'string'},
+          'dateFrom': {'type': 'string', 'format': 'date'},
+          'dateTo': {'type': 'string', 'format': 'date'},
+        },
+      },
+      description:
+          'Lê o(s) lote(s) operacionais vinculados a um evento, por número do '
+          'orçamento ou por cliente/evento/data. Devolve número e status de '
+          'cada lote.',
+    ),
+    PlayToolDefinition(
+      id: 'logistics.listEventVehicles',
+      wireName: 'list_event_vehicles',
+      module: PlayModule.vehicle,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredVehicleRead,
+      abilityPhrase: 'ver os veículos planejados para o evento',
+      keywords: [],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'quoteNumber': {'type': 'string'},
+          'quoteId': {'type': 'string'},
+          'clientContains': {'type': 'string'},
+          'eventContains': {'type': 'string'},
+          'dateFrom': {'type': 'string', 'format': 'date'},
+          'dateTo': {'type': 'string', 'format': 'date'},
+        },
+      },
+      description:
+          'Lê os veículos planejados para um evento, por número do orçamento '
+          'ou por cliente/evento/data. Devolve placa, descrição e status de '
+          'cada veículo.',
     ),
   ];
 

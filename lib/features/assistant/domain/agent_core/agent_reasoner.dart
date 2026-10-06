@@ -2,6 +2,7 @@ import '../model_provider/assistant_model.dart';
 import '../model_provider/assistant_model_message.dart';
 import 'agent_intent_memory.dart';
 import 'agent_message.dart';
+import 'agent_mission.dart';
 import 'agent_tool.dart';
 import 'agent_tool_call.dart';
 
@@ -16,6 +17,7 @@ class AgentReasonerRequest {
     required this.messages,
     required this.tools,
     this.memory,
+    this.mission,
     this.modelId,
     this.temperature,
   });
@@ -23,6 +25,12 @@ class AgentReasonerRequest {
   final List<AgentMessage> messages;
   final List<AgentTool> tools;
   final AgentIntentMemory? memory;
+
+  /// FASE 4A — the open mission, when one is in progress. Passed by reference so
+  /// the reasoner reads the facts discovered so far (and, for local reasoners,
+  /// advances the state in place).
+  final AgentMission? mission;
+
   final String? modelId;
   final double? temperature;
 
@@ -45,6 +53,8 @@ class AgentReasonerResponse {
     this.error,
     this.finishReason,
     this.usage = AssistantModelUsage.zero,
+    this.mission,
+    this.diagnostics = const [],
   });
 
   final String content;
@@ -52,6 +62,18 @@ class AgentReasonerResponse {
   final AssistantModelError? error;
   final String? finishReason;
   final AssistantModelUsage usage;
+
+  /// FASE 4A — when non-null, the reasoner opened (or re-opened) an
+  /// investigation mission. The engine adopts it as the conversation's mission
+  /// and keeps consolidating facts into it.
+  final AgentMission? mission;
+
+  /// FASE 4D — sanitized, secret-free facts about the **boundary** of this call
+  /// (`http:200`, `toolChannel:present`, `toolCalls:0`, …). They never change a
+  /// decision: they exist so "o modelo não escolheu uma ferramenta" can be told
+  /// apart from "o backend não devolveu o canal de ferramentas". Without them
+  /// both collapse into the same silent chatbox.
+  final List<String> diagnostics;
 
   bool get isFailure => error != null;
 

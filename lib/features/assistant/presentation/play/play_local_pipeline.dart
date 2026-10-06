@@ -282,6 +282,14 @@ class PlayLocalPipeline {
   /// it was (compatibility fallback); when injected, missions and command turns
   /// are answered by the reasoning loop.
   final AgentCoreConversation? _agentCore;
+
+  /// FASE 4D — the outcome of the last Agent Core call of this surface, even
+  /// when the brain did **not** own the reply. Diagnostics only: it is how a
+  /// homologation/debug surface can tell "o modelo não escolheu ferramenta" from
+  /// "o backend não devolveu o canal de ferramentas" instead of seeing the
+  /// legacy fallback text and guessing.
+  AgentRunResult? get lastAgentOutcome => _lastAgentOutcome;
+  AgentRunResult? _lastAgentOutcome;
   final LocalExecutiveTimelineFacade _executiveTimeline;
   final LocalCrossModuleInsightsFacade _crossModuleInsights;
   final LocalPlayResponseBuilderFacade _playResponseBuilder;
@@ -397,18 +405,21 @@ class PlayLocalPipeline {
     final correlationId = 'play-${_state.seq}-${now.millisecondsSinceEpoch}';
     final evidenceMessageId = playMessageId ?? 'p-auto-${_state.seq}';
 
-    // FASE 2.5 — the Agent Core is the brain. PLAY only asks the shared
-    // conversation whether the brain's outcome owns this reply: a write, a
-    // confirmation, a missing slot, a refusal and any read that required more
-    // than one tool (a mission) are answered by the brain. A simple single-tool
-    // read keeps the legacy fast path, which is preserved untouched as the
-    // temporary compatibility fallback.
+    // FASE 2.5 / FASE 4C — the Agent Core is the brain. PLAY only asks the
+    // shared conversation whether the brain's outcome owns this reply: a write,
+    // a confirmation, a missing slot, a refusal and **any turn the reasoner
+    // answered by operating the ERP** (a single read included) are answered by
+    // the brain. Only a turn with no tool call — pure conversation — keeps the
+    // legacy path, which is preserved untouched as the controlled fallback.
     final agentBridge = _agentCore;
     if (agentBridge != null) {
       final agentResult = await agentBridge.run(
         rawText,
         correlationId: correlationId,
       );
+      // FASE 4D — keep the outcome for diagnostic surfaces BEFORE the ownership
+      // decision, so a turn the brain could not own still leaves evidence.
+      _lastAgentOutcome = agentResult;
       if (agentBridge.ownsReply(agentResult)) {
         return _agentCoreReply(
           agentResult: agentResult,
@@ -1593,6 +1604,7 @@ class PlayLocalPipeline {
       operationalMemory: operationalMemoryVm,
       altersErp: agentResult.altersErp,
       executes: agentResult.executes,
+      diagnostics: agentResult.diagnostics,
     );
   }
 

@@ -34,7 +34,7 @@ class PlayAgendaToolRequest {
   final DateTime? now;
 
   /// The interval actually queried: the explicit period when present, otherwise
-  /// the civil day derived from [date] / [windowFrom].
+  /// the civil day(s) derived from [date] / [windowFrom] .. [windowTo].
   ({DateTime start, DateTime end})? resolveInterval() {
     if (periodStart != null && periodEnd != null) {
       return (start: periodStart!, end: periodEnd!);
@@ -42,7 +42,21 @@ class PlayAgendaToolRequest {
     final anchor = date ?? windowFrom;
     if (anchor == null) return null;
     final start = DateTime(anchor.year, anchor.month, anchor.day);
-    return (start: start, end: start.add(const Duration(days: 1)));
+    final last = windowTo;
+    if (last == null) {
+      return (start: start, end: start.add(const Duration(days: 1)));
+    }
+    // [windowFrom]..[windowTo] are inclusive civil days: the interval ends at
+    // the start of the day AFTER [windowTo].
+    final end = DateTime(
+      last.year,
+      last.month,
+      last.day,
+    ).add(const Duration(days: 1));
+    return (
+      start: start,
+      end: end.isAfter(start) ? end : start.add(const Duration(days: 1)),
+    );
   }
 
   Map<String, Object?> toDeterministicMap() => {

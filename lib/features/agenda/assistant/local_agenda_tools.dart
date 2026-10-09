@@ -276,9 +276,18 @@ class LocalAgendaTools implements PlayAgendaToolPort {
       interval.start.month,
       interval.start.day,
     );
+    // Fetch every occupancy overlapping ANY civil day the interval touches —
+    // not just the first one. `AgendaAvailabilityAnalyzer` then clips precisely
+    // to [interval.start, interval.end]. Querying only `day..day` silently
+    // dropped every other day of a week/month range.
+    final lastDay = DateTime(
+      interval.end.year,
+      interval.end.month,
+      interval.end.day,
+    );
     final page = await _service.queryWindow(
       from: day,
-      to: day,
+      to: lastDay,
       offset: 0,
       limit: AgendaQueryService.defaultMaxScan,
     );

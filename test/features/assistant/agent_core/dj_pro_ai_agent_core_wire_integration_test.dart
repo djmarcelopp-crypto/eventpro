@@ -222,7 +222,7 @@ class _BackendStandIn {
             .toList();
         final names = [
           for (final item in items)
-            '${item['equipmentName']} (${item['quantity']}x)',
+            '${item['name'] ?? item['equipmentName']} (${item['quantity']}x)',
         ];
         return _text(
           'No orçamento ${data['quoteNumber']} (${data['eventName']}) estão '
@@ -484,12 +484,15 @@ class _Seed {
   const _Seed({
     required this.numbers,
     required this.focusNumber,
-    required this.focusEquipmentNames,
+    required this.focusItemNames,
   });
 
   final List<String> numbers;
   final String focusNumber;
-  final List<String> focusEquipmentNames;
+
+  /// Itens comerciais reais do orçamento foco (`quote_line_items`) — a fonte
+  /// que a tela mostra e que a tool passou a devolver.
+  final List<String> focusItemNames;
 }
 
 Future<_Seed> _seed(AppDatabase database) async {
@@ -551,7 +554,7 @@ Future<_Seed> _seed(AppDatabase database) async {
   return _Seed(
     numbers: [for (final quote in all) quote.number],
     focusNumber: focus.number,
-    focusEquipmentNames: const ['Caixa de Som JBL'],
+    focusItemNames: const ['Locação de som'],
   );
 }
 
@@ -650,7 +653,10 @@ void main() {
     expect(backend.violations, isEmpty);
     expect(result.agentCoreUsed, isTrue);
     expect(result.toolId, 'list_quote_equipment');
-    expect(result.replyText, contains(seed.focusEquipmentNames.first));
+    // O item comercial real do orçamento (`quote_line_items`) — não a alocação
+    // física de estoque, que é vazia nos orçamentos reais.
+    expect(result.replyText, contains(seed.focusItemNames.first));
+    expect(result.replyText, isNot(contains('Caixa de Som JBL')));
   });
 
   test('TESTE REAL 3 (fio + Drift) — "nele" resolve pelo contexto', () async {
@@ -670,6 +676,6 @@ void main() {
       contains(seed.focusNumber),
       reason: 'o número do orçamento veio do contexto do turno anterior',
     );
-    expect(second.replyText, contains(seed.focusEquipmentNames.first));
+    expect(second.replyText, contains(seed.focusItemNames.first));
   });
 }

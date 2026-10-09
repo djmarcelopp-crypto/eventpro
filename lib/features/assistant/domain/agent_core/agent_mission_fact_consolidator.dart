@@ -117,7 +117,8 @@ class MissionFactConsolidator {
     if (items is List) {
       for (final raw in items) {
         if (raw is! Map) continue;
-        final name = raw['equipmentName']?.toString().trim() ?? '';
+        final name =
+            (raw['name'] ?? raw['equipmentName'])?.toString().trim() ?? '';
         final quantity = raw['quantity'];
         if (name.isEmpty) continue;
         names.add(name);

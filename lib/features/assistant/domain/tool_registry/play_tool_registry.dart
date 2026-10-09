@@ -388,9 +388,15 @@ class PlayToolRegistry {
         },
       },
       description:
-          'Lista a demanda de equipamentos (quantidades previstas) de um '
-          'orçamento, pelo número público ou id. Use sempre que o usuário '
-          'perguntar quais equipamentos/itens estão em um orçamento ou evento.',
+          'Lista os itens reais de um orçamento (o mesmo conteúdo de "Itens do '
+          'orçamento" mostrado na tela), pelo número público ou id. Cada item '
+          'traz nome, quantidade e unidade; itens do tipo pacote trazem também '
+          '`isPackage: true` e a lista `components` com os itens incluídos no '
+          'pacote (nome, quantidade por pacote e quantidade total). Use sempre '
+          'que o usuário perguntar quais itens, equipamentos ou pacotes estão '
+          'em um orçamento ou evento. Nunca responda que o orçamento não tem '
+          'itens sem antes chamar esta ferramenta: `totalItems` é a contagem '
+          'real de itens.',
     ),
     PlayToolDefinition(
       id: 'equipment.checkAvailability',

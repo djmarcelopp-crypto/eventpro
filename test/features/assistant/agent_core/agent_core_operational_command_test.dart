@@ -439,7 +439,7 @@ void main() {
         final items = data['items'] as List? ?? const [];
         final names = [
           for (final raw in items)
-            if (raw is Map) (raw['equipmentName'] ?? '').toString(),
+            if (raw is Map) (raw['name'] ?? raw['equipmentName'] ?? '').toString(),
         ];
         return AgentReasonerResponse(
           content: 'No orçamento ${data['quoteNumber']} estão: ${names.join(', ')}.',
@@ -503,7 +503,7 @@ void main() {
           final items = data['items'] as List? ?? const [];
           final names = [
             for (final raw in items)
-              if (raw is Map) (raw['equipmentName'] ?? '').toString(),
+              if (raw is Map) (raw['name'] ?? raw['equipmentName'] ?? '').toString(),
           ];
           return AgentReasonerResponse(
             content: 'No orçamento ${data['quoteNumber']} estão: ${names.join(', ')}.',

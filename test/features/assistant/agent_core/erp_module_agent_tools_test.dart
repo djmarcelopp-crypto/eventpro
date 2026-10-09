@@ -176,27 +176,33 @@ void main() {
   });
 
   group('FASE 2 — list_quote_equipment', () {
-    test('lista a demanda do orçamento com nomes reais', () async {
-      final tool = ListQuoteEquipmentAgentTool(
-        quotes,
-        quoteEquipment,
-        equipment,
-      );
-      final result = await tool.handle(
-        _call('list_quote_equipment', {'quoteNumber': 'ORC-2026-0001'}),
-        _ctx(),
-      );
+    test(
+      'sem itens comerciais, cai na alocação física de estoque (legado)',
+      () async {
+        final tool = ListQuoteEquipmentAgentTool(
+          quotes,
+          quoteEquipment,
+          equipment,
+        );
+        final result = await tool.handle(
+          _call('list_quote_equipment', {'quoteNumber': 'ORC-2026-0001'}),
+          _ctx(),
+        );
 
-      expect(result.ok, isTrue);
-      final data = result.data! as Map;
-      expect(data['totalItems'], 2);
-      final items = (data['items']! as List).cast<Map>();
-      expect(
-        items.map((i) => i['equipmentName']),
-        containsAll(['Caixa de Som', 'Microfone']),
-      );
-      expect(items.firstWhere((i) => i['equipmentId'] == 'eq1')['quantity'], 2);
-    });
+        expect(result.ok, isTrue);
+        final data = result.data! as Map;
+        expect(data['totalItems'], 2);
+        final items = (data['items']! as List).cast<Map>();
+        expect(
+          items.map((i) => i['name']),
+          containsAll(['Caixa de Som', 'Microfone']),
+        );
+        expect(
+          items.firstWhere((i) => i['equipmentId'] == 'eq1')['quantity'],
+          2,
+        );
+      },
+    );
 
     test('orçamento inexistente vira falha tipada', () async {
       final tool = ListQuoteEquipmentAgentTool(

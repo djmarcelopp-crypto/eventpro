@@ -581,7 +581,7 @@ class DeterministicAgentReasoner implements AgentReasoner {
     if (items is List) {
       for (final raw in items) {
         if (raw is! Map) continue;
-        final name = raw['equipmentName']?.toString().trim();
+        final name = (raw['name'] ?? raw['equipmentName'])?.toString().trim();
         if (name != null && name.isNotEmpty) names.add(name);
       }
     }

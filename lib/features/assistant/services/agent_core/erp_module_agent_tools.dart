@@ -13,6 +13,7 @@ import '../../../operations/models/operational_lot.dart';
 import '../../../operations/models/operational_lot_status.dart';
 import '../../../quotes/data/repositories/quote_repository.dart';
 import '../../../quotes/models/quote.dart';
+import '../../../quotes/models/quote_line_item.dart';
 import '../../domain/agent_core/agent_core.dart';
 
 /// FASE 2 — real multi-module tools for the Agent Core.
@@ -109,7 +110,14 @@ class FindQuoteAgentTool implements AgentToolHandler {
 
 // ------------------------------------------------------ list_quote_equipment
 
-/// Lists the planned equipment demand (quantities) of a quote.
+/// Lists the commercial items of a quote: the top-level line items and, for
+/// each package line, the components included in the package.
+///
+/// The authoritative source is the quote graph (`quote_line_items` +
+/// `quote_line_package_components`) — the exact data the quote detail screen
+/// shows (8 items for a quote that shows "ITENS DO ORÇAMENTO (8)"). The
+/// physical stock allocation (`quote_equipment`) is only a legacy fallback for
+/// quotes that carry no line items at all; it is never a replacement.
 class ListQuoteEquipmentAgentTool implements AgentToolHandler {
   ListQuoteEquipmentAgentTool(
     this._quotes,
@@ -145,10 +153,14 @@ class ListQuoteEquipmentAgentTool implements AgentToolHandler {
       );
     }
 
-    final lines = await _quoteEquipment.listByQuoteId(quote.id);
-    final names = {
-      for (final item in await _equipment.listAll()) item.id: item.name,
-    };
+    // Os itens do orçamento vivem em `quote_line_items` (o que a tela de
+    // detalhe mostra). A tabela `quote_equipment` é alocação física de estoque
+    // e fica vazia: usá-la como fonte devolvia "0 itens" para qualquer
+    // orçamento real. A alocação só responde quando não há itens comerciais.
+    final items = quote.items.isNotEmpty
+        ? [for (final item in quote.items) _lineItemData(item)]
+        : await _allocationData(quote.id);
+
     return AgentToolResult(
       callId: call.id,
       name: name,
@@ -156,18 +168,60 @@ class ListQuoteEquipmentAgentTool implements AgentToolHandler {
       data: {
         'quoteNumber': quote.number,
         'eventName': quote.eventSnapshot.name,
-        'totalItems': lines.length,
-        'items': [
-          for (final line in lines)
-            {
-              'equipmentId': line.equipmentId,
-              'equipmentName': names[line.equipmentId] ?? line.equipmentId,
-              'quantity': line.quantity,
-            },
-        ],
+        'totalItems': items.length,
+        'items': items,
       },
     );
   }
+
+  /// One top-level quote item. A package keeps its components nested so the
+  /// model can distinguish a direct item from a package, the package quantity
+  /// from what is inside it, and never receives a flat, structure-destroying
+  /// list.
+  static Map<String, Object?> _lineItemData(QuoteLineItem item) {
+    final components = item.packageComponents;
+    return {
+      'name': item.name,
+      'quantity': _number(item.quantity),
+      'unit': item.unit,
+      'isPackage': item.isPackageLine,
+      if (components != null && components.isNotEmpty)
+        'components': [
+          for (final component in components)
+            {
+              'name': component.name,
+              'unit': component.unit,
+              'quantityPerPackage': _number(component.quantityPerPackage),
+              'totalQuantity': _number(
+                component.effectiveQuantity(item.quantity),
+              ),
+            },
+        ],
+    };
+  }
+
+  /// Legacy fallback: the physical stock allocation of the quote. Only used
+  /// when the quote graph carries no line items, so pre-existing data keeps
+  /// answering instead of silently returning an empty list.
+  Future<List<Map<String, Object?>>> _allocationData(String quoteId) async {
+    final lines = await _quoteEquipment.listByQuoteId(quoteId);
+    if (lines.isEmpty) return const [];
+    final names = {
+      for (final item in await _equipment.listAll()) item.id: item.name,
+    };
+    return [
+      for (final line in lines)
+        {
+          'name': names[line.equipmentId] ?? line.equipmentId,
+          'quantity': line.quantity,
+          'isPackage': false,
+          'equipmentId': line.equipmentId,
+        },
+    ];
+  }
+
+  static num _number(double value) =>
+      value == value.roundToDouble() ? value.round() : value;
 }
 
 // ------------------------------------------------- check_equipment_availability

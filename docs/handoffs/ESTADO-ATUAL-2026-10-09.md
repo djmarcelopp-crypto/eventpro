@@ -162,9 +162,11 @@ apagado).
 
 Não há **fase nova aprovada** no roadmap para implementação imediata. Candidatos, em ordem:
 
-1. **Demais commits locais** — a retomada commitou o fix `+10`, o **BUG-AGENDA-MULTIDIA** e o
-   **BUG #03** (`940b19b`, `6148e10`, `cc60062`, *este commit*, **sem push**). Permanecem não commitados
-   os trabalhos anteriores (CP-5, CP-6, CP-P, BUG #01/#02) — commit exige aprovação explícita.
+1. **Estado do repositório** — a retomada commitou o fix `+10`, o **BUG-AGENDA-MULTIDIA** e o
+   **BUG #03** (`940b19b`, `6148e10`, `cc60062`, *este commit*, **sem push**). Os checkpoints
+   anteriores (**CP-5, CP-6, CP-P e BUG #01/#02**) **já estão commitados** e são **ancestrais de
+   `472af7b`** — confirmado com `git merge-base --is-ancestor`: CP-5 `814096b` · CP-6 `79a6927`,
+   `d795f42`, `5829ce7` · CP-P `ab67a27` · BUG #01 `b54896b`, `e7383c8` · BUG #02 `bffb70a`.
 2. **BUG #03 — limitação residual** (uma linha de garantia de milhares de caracteres) — exige
    truncar/limitar texto, que é decisão de produto.
 3. **PLAY Visual AI Premium** — `docs/visual-ai-premium/PLAY-VISUAL-AI-PREMIUM.md`

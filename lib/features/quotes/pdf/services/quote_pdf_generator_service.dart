@@ -83,7 +83,8 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
           // Timbrado e Executive) o título caía no rodapé de uma página e os
           // cards iam para a seguinte, deixando a seção com cara de vazia.
           // Mesmo tratamento já dado a Pagamento, Observações e Aceite.
-          pw.Inseparable(child: _buildGuaranteesSection(data, theme)),
+          // O próprio construtor aplica o `Inseparable` por bloco (BUG #03).
+          _buildGuaranteesSection(data, theme),
           pw.SizedBox(height: QuotePdfTheme.sectionSpacing),
           _buildDifferentiatorsSection(data, theme),
           if (data.payment != null) ...[
@@ -1475,6 +1476,14 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
   pw.TextStyle _iconStyle(QuotePdfTheme theme, double size, PdfColor color) =>
       pw.TextStyle(fontSize: size, color: color);
 
+  /// Upper bound of guarantee cards rendered inside a single page-safe block.
+  ///
+  /// BUG #03 — with many guarantee lines the section grew taller than a page
+  /// and, wrapped in one `pw.Inseparable` (unbreakable), crashed the build.
+  /// 16 keeps every block comfortably below the page height while leaving all
+  /// documents up to 16 guarantees rendering exactly as before.
+  static const int _maxGuaranteeItemsPerBlock = 16;
+
   /// Elegant guarantees section rendered as icon cards.
   ///
   /// When the quote carries its own guarantees text (v34), each non-empty line
@@ -1485,74 +1494,119 @@ class QuotePdfGeneratorService implements QuotePdfGenerator {
     QuotePdfDocumentData data,
     QuotePdfTheme theme,
   ) {
-    final finish = theme.finish;
     final items = QuoteGuarantees.effectiveItems(data.guarantees);
+    // BUG #03 — many guarantee lines made the section taller than a page. Inside
+    // a single `pw.Inseparable` the block is unbreakable, so `MultiPage` threw
+    // `PdfException: Widget won't fit into the page ...`. The items are split
+    // into bounded, page-safe blocks: each block stays whole (title + its cards
+    // are never parted — the BUG #02 invariant) and `MultiPage` can place the
+    // following blocks on the next pages. Up to [_maxGuaranteeItemsPerBlock]
+    // items the output is byte-for-byte the same as before (a single card), so
+    // every already-working document is untouched.
+    final blocks = <List<(String, String)>>[
+      for (var i = 0; i < items.length; i += _maxGuaranteeItemsPerBlock)
+        items.sublist(
+          i,
+          i + _maxGuaranteeItemsPerBlock > items.length
+              ? items.length
+              : i + _maxGuaranteeItemsPerBlock,
+        ),
+    ];
 
+    if (blocks.length == 1) {
+      return pw.Inseparable(
+        child: _buildGuaranteesBlock(blocks.first, theme, withTitle: true),
+      );
+    }
+
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < blocks.length; i++) ...[
+          if (i > 0) pw.SizedBox(height: QuotePdfTheme.sectionSpacing),
+          pw.Inseparable(
+            child: _buildGuaranteesBlock(blocks[i], theme, withTitle: i == 0),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// A single, unbreakable guarantees card holding at most
+  /// [_maxGuaranteeItemsPerBlock] items.
+  pw.Widget _buildGuaranteesBlock(
+    List<(String, String)> items,
+    QuotePdfTheme theme, {
+    required bool withTitle,
+  }) {
     return _buildPremiumCard(
       theme: theme,
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          _sectionTitle('Garantias', theme),
-          pw.SizedBox(height: 8),
+          if (withTitle) ...[
+            _sectionTitle('Garantias', theme),
+            pw.SizedBox(height: 8),
+          ],
           pw.Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final (title, body) in items)
-                pw.Container(
-                  width:
-                      ((QuotePdfTheme.pageFormat.width -
-                              QuotePdfTheme.pageMargin.left -
-                              QuotePdfTheme.pageMargin.right -
-                              12 * 2) -
-                          16) /
-                      2,
-                  padding: const pw.EdgeInsets.all(8),
-                  decoration: pw.BoxDecoration(
-                    color: finish.panel,
-                    borderRadius: pw.BorderRadius.circular(
-                      QuotePdfTheme.cardRadius,
-                    ),
-                    border: pw.Border.all(color: finish.border, width: 0.5),
-                  ),
-                  child: pw.Row(
-                    crossAxisAlignment: pw.CrossAxisAlignment.start,
-                    children: [
-                      // Check/visto quadrado, no mesmo padrão visual da seção
-                      // "Por que escolher": item garantido, benefício entregue.
-                      pw.Container(
-                        width: 14,
-                        height: 14,
-                        alignment: pw.Alignment.center,
-                        decoration: pw.BoxDecoration(
-                          color: finish.gold,
-                          borderRadius: pw.BorderRadius.circular(3),
-                        ),
-                        child: pw.Text(
-                          '✓',
-                          style: _iconStyle(theme, 8, finish.onAccent),
-                        ),
-                      ),
-                      pw.SizedBox(width: 7),
-                      pw.Expanded(
-                        child: pw.Column(
-                          crossAxisAlignment: pw.CrossAxisAlignment.start,
-                          children: [
-                            pw.Text(title, style: theme.checkTitle),
-                            // O corpo é opcional: nas garantias escritas pelo
-                            // usuário cada linha é um título, sem descrição.
-                            if (body.isNotEmpty) ...[
-                              pw.SizedBox(height: 1),
-                              pw.Text(body, style: theme.checkBody),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              for (final item in items) _buildGuaranteeItem(item, theme),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One guarantee card: gold check + title (+ optional body).
+  pw.Widget _buildGuaranteeItem((String, String) item, QuotePdfTheme theme) {
+    final finish = theme.finish;
+    final (title, body) = item;
+    return pw.Container(
+      width:
+          ((QuotePdfTheme.pageFormat.width -
+                  QuotePdfTheme.pageMargin.left -
+                  QuotePdfTheme.pageMargin.right -
+                  12 * 2) -
+              16) /
+          2,
+      padding: const pw.EdgeInsets.all(8),
+      decoration: pw.BoxDecoration(
+        color: finish.panel,
+        borderRadius: pw.BorderRadius.circular(QuotePdfTheme.cardRadius),
+        border: pw.Border.all(color: finish.border, width: 0.5),
+      ),
+      child: pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          // Check/visto quadrado, no mesmo padrão visual da seção
+          // "Por que escolher": item garantido, benefício entregue.
+          pw.Container(
+            width: 14,
+            height: 14,
+            alignment: pw.Alignment.center,
+            decoration: pw.BoxDecoration(
+              color: finish.gold,
+              borderRadius: pw.BorderRadius.circular(3),
+            ),
+            child: pw.Text('✓', style: _iconStyle(theme, 8, finish.onAccent)),
+          ),
+          pw.SizedBox(width: 7),
+          pw.Expanded(
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(title, style: theme.checkTitle),
+                // O corpo é opcional: nas garantias escritas pelo
+                // usuário cada linha é um título, sem descrição.
+                if (body.isNotEmpty) ...[
+                  pw.SizedBox(height: 1),
+                  pw.Text(body, style: theme.checkBody),
+                ],
+              ],
+            ),
           ),
         ],
       ),

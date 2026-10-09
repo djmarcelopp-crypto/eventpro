@@ -4,7 +4,7 @@
 > **Autorização:** investigação pedida pelo proprietário em 09/10/2026; correção aplicada
 > na mesma sessão por ser **estritamente aditiva** (ver §5).
 > **Natureza:** defeito de renderização no PDF do orçamento (somente leitura de dados).
-> **Commit:** **não** realizado.
+> **Commit:** `cc60062` — *fix(quotes-pdf): garantias longas não derrubam mais a geração do PDF* (**sem push**).
 > **Regressão:** `test/features/quotes/pdf/quote_pdf_guarantees_overflow_test.dart`.
 
 ---

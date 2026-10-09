@@ -3,7 +3,7 @@
 > **Status:** **CORRIGIDO ✅ — patch aplicado e validado** (09/10/2026)
 > **Aprovação:** concedida explicitamente pelo proprietário em 09/10/2026.
 > **Natureza:** defeito de correção em leitura (read-only) do DJ PRO AI.
-> **Commit:** ainda **não** realizado (aguarda autorização).
+> **Commit:** `6148e10` — *fix(dj-pro-ai): agenda multi-dia deixa de analisar só o primeiro dia* (**sem push**).
 > **Teste de regressão:** `test/features/assistant/domain/play_agenda_tools/local_agenda_tools_multi_day_test.dart` — **ativo** (o `skip` foi removido).
 
 ---

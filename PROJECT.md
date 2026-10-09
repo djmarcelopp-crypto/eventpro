@@ -183,15 +183,73 @@ DJ Marcelo PP Festas e Eventos
 
 **TASK-032 implementada.** Documento final: `docs/tasks/TASK-032.md`. Regras: `docs/business-rules/billing.md`. Commits aguardam aprovação do PO/CTO.
 
+### CHECKPOINT ATUAL — Beta `0.3.8+10` (QUOTE ITEMS FIX) — promovido ao Official
+
+> **Reconciliado em 09/10/2026** com o estado real medido do ambiente. O histórico
+> das seções anteriores foi **preservado**; esta seção passa a ser o checkpoint corrente.
+
+O Beta `OPPERAI-Beta-0.3.8+10-QUOTE-ITEMS-FIX` foi **homologado** e **promovido** ao
+aplicativo Official, **sem push**. (Commitado depois, em 09/10/2026, no checkpoints `940b19b` e seguintes — ver `§5`.)
+
+| Item | Valor |
+|------|-------|
+| Artefato Beta | `~/Desktop/OPPERAI — ARQUIVOS/BETAS/OPPERAI-Beta-0.3.8+10-QUOTE-ITEMS-FIX/` |
+| Bundle ID do Beta | `com.example.eventpro.quoteitemsfix` — **isolado de propósito** (container próprio; nunca abre o banco oficial) |
+| **Official promovido** | `~/OPPERAI-OFICIAL/OPPERAI.app` — `CFBundleShortVersionString 0.3.8` / `CFBundleVersion 10` / `com.example.eventpro` |
+| `App.framework/App` sha256 | `fdecd92c6d0cf1e7ea4e1c0eb408605ea8630ce52c41a3439e3f689cd5c245b3` |
+| Checkpoint pré-promoção | `~/OPPERAI-OFICIAL/BACKUPS/PRE-PROMOCAO-0.3.8+10-2026-10-09/` (`eventpro.sqlite` + `.sha256`, `OPPERAI-0.3.8+9-ANTES.app`, `EVIDENCIA-VERIFICACAO-OFICIAL/`, `IDENTIFICACAO.txt`) |
+| Banco real | sha256 `0aeecc7e88e1f15e137fa3371d6ee02b1d23242ba24731f162486ffa6d77c807` · `integrity_check ok` · `user_version 36` · **preservado** (idêntico ao backup) |
+| Suíte (medida na promoção do `+10`) | **6343 passing / 14 skipped / 0 failures** · `flutter analyze` **0 erro**. *(Atual em 09/10/2026, após as correções BUG-AGENDA-MULTIDIA e BUG #03: **6356 / 14 / 0**.)* |
+| Commit | `940b19b` — *fix(dj-pro-ai): ler itens comerciais do orçamento (0.3.8+10)*. Correções da retomada: `6148e10` (agenda multi-dia) e `cc60062` (BUG #03); documentação: *este commit*. **Sem push.** |
+
+**Correção (bug real de leitura do DJ PRO AI):** a tool `list_quote_equipment` lia a tabela
+**física** `quote_equipment` (vazia no banco: 0 linhas) em vez dos itens comerciais do
+orçamento (`quote_line_items` + `quote_line_package_components`). Por isso, ao perguntar
+*"quais os itens e equipamentos do orçamento do evento do dia 10/10/2026"*, o DJ PRO AI
+respondia *"nenhum (total: 0)"* embora a tela mostrasse 8 itens. A tool passou a ler
+`quote.items` como fonte comercial, mantendo `quote_equipment` apenas como **fallback**
+legado; a hierarquia item → pacote → componentes foi preservada.
+
+**Homologação funcional:** com o **modelo real (DeepSeek)** sobre cópia do banco, o DJ PRO AI
+respondeu corretamente o `ORC-2026-0006` ("Casamento Maria Vitória & Lucas") com 8 itens e a
+composição dos 2 pacotes.
+
+**Arquivos alterados (commitados em `940b19b`):**
+
+| Arquivo | Situação |
+|---|---|
+| `lib/features/assistant/services/agent_core/erp_module_agent_tools.dart` | modificado |
+| `lib/features/assistant/services/agent_core/deterministic_agent_reasoner.dart` | modificado |
+| `lib/features/assistant/domain/agent_core/agent_mission_fact_consolidator.dart` | modificado |
+| `lib/features/assistant/domain/tool_registry/play_tool_registry.dart` | modificado |
+| `test/features/assistant/agent_core/erp_module_agent_tools_test.dart` | modificado |
+| `test/features/assistant/agent_core/agent_core_operational_command_test.dart` | modificado |
+| `test/features/assistant/agent_core/dj_pro_ai_agent_core_wire_integration_test.dart` | modificado |
+| `test/features/assistant/agent_core/list_quote_items_package_hierarchy_test.dart` | **novo** |
+| `test/homologation/dj_pro_ai_quote_items_homolog_test.dart` | **novo** |
+
+**Betas intermediários preservados** em `~/Desktop/OPPERAI — ARQUIVOS/BETAS/`:
+`+5`, `+5-HOMOLOG-CREATEQUOTE-FIX`, `+6-QUOTE-REFRESH`, `+7-QUOTE-PDF`,
+`+8-COMMERCIAL-PLAN`, `+9-COMMERCIAL-PLAN-SIGNED`, `+10-QUOTE-ITEMS-FIX`.
+
+> **Nota:** `pubspec.yaml` está em `version: 0.3.8+4`; os Betas são construídos com
+> `CFBundleVersion` sobrescrito no empacotamento (por isso `+10` no Info.plist com
+> `+4` no `pubspec`). Isso é esperado e não é uma inconsistência do app.
+
+---
+
 ### BUG #01 + BUG #02 — Garantias do Orçamento (homologado no Beta 0.3.8+3)
+
+> **Histórico preservado.** Este foi o checkpoint funcional homologado **anterior**;
+> o checkpoint corrente passou a ser o **Beta `0.3.8+10`** (seção acima).
 
 | Checkpoint | Commit | Status |
 |------------|--------|--------|
 | BUG #01 — Garantias do orçamento preservadas | `b54896b` (correção) + `e7383c8` (persistência real) | ✅ Homologado |
 | BUG #02 — Paginação das Garantias no PDF (4 estilos) | `bffb70a` | ✅ Homologado |
 
-**Checkpoint funcional homologado atual: Beta `0.3.8+3` (HEAD `bfb146b`)**, instalado
-e testado manualmente em uso real no Mac pelo Product Owner — **APROVADO**.
+**Beta `0.3.8+3` (HEAD `bfb146b`)**, instalado e testado manualmente em uso real no Mac
+pelo Product Owner — **APROVADO**.
 
 - Orçamento de referência: **ORÇAMENTO 008 / ORC-2026-0008**; estilos Básico,
   Premium, Timbrado e Executive verificados, em preview e PDF final.
@@ -208,8 +266,10 @@ e testado manualmente em uso real no Mac pelo Product Owner — **APROVADO**.
 - Artefato: `~/Desktop/OPPERAI-Beta-0.3.8+3/` (`eventpro.app` + zip + `VERSAO.txt`).
 - Suíte **6141 passing / 7 skipped / 0 failures** · `flutter analyze` **0 erro** ·
   `schemaVersion` **36** (inalterado).
-- **BUG #03 potencial** (40+ linhas de garantias ainda derrubam a geração do PDF —
-  comportamento pré-existente à correção): **registrado, não corrigido**.
+- **BUG #03** (40+ linhas de garantias derrubavam a geração do PDF — comportamento
+  pré-existente à correção do BUG #02): **CORRIGIDO em 09/10/2026** — seção Garantias
+  passou a ser renderizada em blocos pagináveis de até 16 itens (até 16 a saída é
+  idêntica à anterior). Ver `docs/tasks/BUG-03-GARANTIAS-PDF.md`.
 
 ### Branch e commit atuais
 
@@ -217,8 +277,9 @@ e testado manualmente em uso real no Mac pelo Product Owner — **APROVADO**.
 |-------|-------|
 | Branch | `recovery/eventpro-congelado-aprovado` |
 | Último commit | `bfb146b` — `chore(release): incrementar build para 0.3.8+3 no Beta do BUG #02` |
-| Alterações locais | Apenas documentação (`PROJECT.md` / `TASKS.md`) — nenhuma alteração de código. CP-5 (Operações/Logística), CP-6 (multi-módulo + faturamento previsto), a trilha CP-P e os BUG #01/#02 foram commitados localmente — **sem push** |
-| Próximo checkpoint | **Beta `0.3.8+3` homologado manualmente pelo Product Owner** — checkpoint funcional homologado atual. Fase de desenvolvimento encerrada: **CP-7, CP-8 e BUG #03 não iniciados**, aguardando definição do Product Owner |
+| Alterações locais | Commitadas localmente, **sem push**: `940b19b` (fix `+10`, 4 `lib/` + 5 `test/`), `6148e10` (**BUG-AGENDA-MULTIDIA**), `cc60062` (**BUG #03**), *este commit* (documentação). CP-5 (Operações/Logística), CP-6 (multi-módulo + faturamento previsto), a trilha CP-P e os BUG #01/#02 foram commitados localmente — **sem push** |
+| Official | `~/OPPERAI-OFICIAL/OPPERAI.app` — **`0.3.8` build `10`**, `com.example.eventpro` (promovido em 09/10/2026) |
+| Próximo checkpoint | **Beta `0.3.8+10` homologado e promovido ao Official** (checkpoint corrente). Correções da retomada já commitadas localmente (**BUG-AGENDA-MULTIDIA** `6148e10`, **BUG #03** `cc60062`) — **sem push**. Pendências do PO: **CP-7/CP-8** não iniciados, PLAY Visual AI Premium (gate 1 = aprovação), limitação residual do BUG #03 |
 
 ---
 

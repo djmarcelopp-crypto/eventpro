@@ -4,13 +4,61 @@ Registro da task ativa. Tasks concluídas permanecem documentadas em `docs/tasks
 
 ---
 
+## CHECKPOINT ATUAL — Beta `0.3.8+10` (QUOTE ITEMS FIX) — promovido ao Official
+
+**Branch:** `recovery/eventpro-congelado-aprovado`
+
+**Status:** **HOMOLOGADO e PROMOVIDO ao Official ✅ — commitado localmente, sem push** — 09/10/2026.
+
+> Seção **reconciliada** com o estado real do ambiente em 09/10/2026. Todo o histórico
+> abaixo foi preservado; este passa a ser o checkpoint corrente.
+
+| Item | Valor |
+|------|-------|
+| Artefato Beta | `~/Desktop/OPPERAI — ARQUIVOS/BETAS/OPPERAI-Beta-0.3.8+10-QUOTE-ITEMS-FIX/` |
+| Bundle ID do Beta | `com.example.eventpro.quoteitemsfix` (**isolado** — não alcança o container oficial) |
+| Official promovido | `~/OPPERAI-OFICIAL/OPPERAI.app` — `0.3.8` / build `10` / `com.example.eventpro` |
+| `App.framework/App` sha256 | `fdecd92c6d0cf1e7ea4e1c0eb408605ea8630ce52c41a3439e3f689cd5c245b3` |
+| Checkpoint pré-promoção | `~/OPPERAI-OFICIAL/BACKUPS/PRE-PROMOCAO-0.3.8+10-2026-10-09/` |
+| Banco real | `0aeecc7e88e1f15e137fa3371d6ee02b1d23242ba24731f162486ffa6d77c807` · íntegro · **preservado** |
+| Suíte (na promoção do `+10`) | **6343 passing / 14 skipped / 0 failures** · `flutter analyze` **0 erro** — atual em 09/10/2026 após BUG-AGENDA-MULTIDIA + BUG #03: **6356 / 14 / 0** |
+| Commit | `940b19b` (fix `+10`) · `6148e10` (agenda multi-dia) · `cc60062` (BUG #03) · *este commit* (docs) — **sem push** |
+
+**Bug corrigido (leitura do DJ PRO AI):** a tool `list_quote_equipment` lia a tabela **física**
+`quote_equipment` (vazia: 0 linhas) em vez dos itens comerciais do orçamento
+(`quote_line_items` + `quote_line_package_components`), respondendo *"nenhum (total: 0)"*
+enquanto a tela mostrava 8 itens. Passou a ler `quote.items` (hierarquia item → pacote →
+componentes preservada), com `quote_equipment` apenas como **fallback** legado.
+
+**Homologação:** modelo **real (DeepSeek)** sobre cópia do banco respondeu o `ORC-2026-0006`
+corretamente (8 itens + composição dos 2 pacotes).
+
+**Arquivos alterados (commitados em `940b19b`):** `erp_module_agent_tools.dart`,
+`deterministic_agent_reasoner.dart`, `agent_mission_fact_consolidator.dart`,
+`play_tool_registry.dart` (ajuste do campo canônico `name`), +
+`list_quote_items_package_hierarchy_test.dart` e `dj_pro_ai_quote_items_homolog_test.dart` (novos)
+e 3 testes existentes ajustados.
+
+**Correções aplicadas na retomada de 09/10/2026 (commitadas localmente, sem push):**
+
+1. **BUG-AGENDA-MULTIDIA** — DJ PRO AI respondia disponibilidade/conflito de semana/mês com base
+   **apenas no primeiro dia**. Corrigido (2 arquivos) + teste de regressão ativo.
+   Ver `docs/tasks/BUG-AGENDA-MULTIDIA.md`.
+2. **BUG #03** — 40+ linhas de garantias derrubavam a geração do PDF. Corrigido (1 arquivo) +
+   teste de regressão. Ver `docs/tasks/BUG-03-GARANTIAS-PDF.md`.
+
+---
+
 ## BUG #01 + BUG #02 — Garantias do Orçamento: preservação e paginação no PDF
 
 **Branch:** `recovery/eventpro-congelado-aprovado`
 
 **Status:** **HOMOLOGADO MANUALMENTE ✅ — sem push** — 02/10/2026.
 
-Este é o **checkpoint funcional homologado atual**: o Beta `0.3.8+3` foi
+> **Histórico preservado — checkpoint anterior.** O checkpoint corrente passou a ser o
+> **Beta `0.3.8+10`** (seção no topo deste documento), homologado e promovido ao Official.
+
+Este foi o **checkpoint funcional homologado anterior**: o Beta `0.3.8+3` foi
 instalado e testado manualmente em uso real no Mac pelo Product Owner, com
 resultado **APROVADO**.
 
@@ -60,9 +108,11 @@ Correção em `bffb70a`: a seção passa a ser envolta em `pw.Inseparable`, o me
 tratamento já dado a Pagamento, Observações e Aceite. Nenhuma regra de garantias
 mudou — mesmos textos, ícones, cores e layout por estilo.
 
-O limite de "40+ linhas de garantias" que ainda derruba a geração do PDF foi
-**verificado como pré-existente** (mesma exceção antes e depois da correção) e
-ficou registrado como **BUG #03 potencial — não corrigido**.
+O limite de "40+ linhas de garantias" que derruba a geração do PDF foi
+verificado como **pré-existente** (mesma exceção antes e depois da correção)
+e ficou registrado como **BUG #03**. **Corrigido em 09/10/2026** — ver
+`docs/tasks/BUG-03-GARANTIAS-PDF.md` (blocos pagináveis; até 16 itens a saída
+é idêntica à de antes).
 
 ### Validação manual (Product Owner)
 
@@ -73,7 +123,8 @@ ficou registrado como **BUG #03 potencial — não corrigido**.
 - Fluxo de abrir / editar / gerar PDF validado.
 - Resultado: **APROVADO** ✅.
 
-Fora de escopo e **não iniciados**: CP-7, CP-8 e BUG #03.
+Fora de escopo e **não iniciados**: CP-7 e CP-8. (BUG #03 **corrigido em 09/10/2026** — ver
+`docs/tasks/BUG-03-GARANTIAS-PDF.md`.)
 
 ---
 

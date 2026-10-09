@@ -102,7 +102,13 @@ Gate local pós-021: disclosure estrutural + consentimento efêmero para um úni
 
 Após grant 022, gesto explícito prepara lease+envelope em memória. Sem pipeline, provider, HTTP/SDK ou consumo de `remainingUses`. Catálogo 225. Schema 12.
 
-## FEATURE-024
-- [play_model_output_integrity.md](play_model_output_integrity.md) — FEATURE-025 Model Output Integrity Gate
+## PLAY Authorized Local Model Execution (FEATURE-024)
 
-Execução local autorizada consome o grant 022 (`consentConsumed`) e a preparação 023 (`preparationConsumed`) somente no callback de invoke.
+Execução local autorizada consome o grant 022 (`consentConsumed`) e a preparação 023
+(`preparationConsumed`) somente no callback de invoke. Documento:
+[play_authorized_local_model_execution.md](play_authorized_local_model_execution.md).
+
+## PLAY Model Output Integrity Gate (FEATURE-025)
+
+Gate estrutural determinístico revisado após os terminais da 024; nunca reescreve a saída da
+024. Documento: [play_model_output_integrity.md](play_model_output_integrity.md).

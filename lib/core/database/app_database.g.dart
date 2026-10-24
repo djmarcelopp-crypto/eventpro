@@ -10833,6 +10833,16 @@ class $AgendaBlocksTable extends AgendaBlocks
     requiredDuringInsert: false,
     defaultValue: const Constant('commercial'),
   );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('block'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -10843,6 +10853,7 @@ class $AgendaBlocksTable extends AgendaBlocks
     createdAt,
     updatedAt,
     scope,
+    kind,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -10913,6 +10924,12 @@ class $AgendaBlocksTable extends AgendaBlocks
         scope.isAcceptableOrUnknown(data['scope']!, _scopeMeta),
       );
     }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
     return context;
   }
 
@@ -10954,6 +10971,10 @@ class $AgendaBlocksTable extends AgendaBlocks
         DriftSqlType.string,
         data['${effectivePrefix}scope'],
       )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
     );
   }
 
@@ -10976,6 +10997,16 @@ class AgendaBlockRow extends DataClass implements Insertable<AgendaBlockRow> {
   /// persistido como texto. Nulo preserva o comportamento legado — itens sem
   /// valor são tratados como `commercial` pelo mapper/domínio.
   final String scope;
+
+  /// Natureza do compromisso (v37): `event` = evento real (casamento, show,
+  /// inauguração) que existe por si, sem orçamento; `block` = bloqueio de
+  /// disponibilidade.
+  ///
+  /// O default `block` é deliberado: todos os registros anteriores a v37 eram
+  /// semanticamente bloqueios (era a única leitura possível), então nenhuma
+  /// linha muda de significado nem de cor ao migrar. Promover um registro a
+  /// `event` é decisão explícita, nunca efeito colateral.
+  final String kind;
   const AgendaBlockRow({
     required this.id,
     required this.title,
@@ -10985,6 +11016,7 @@ class AgendaBlockRow extends DataClass implements Insertable<AgendaBlockRow> {
     required this.createdAt,
     required this.updatedAt,
     required this.scope,
+    required this.kind,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -10999,6 +11031,7 @@ class AgendaBlockRow extends DataClass implements Insertable<AgendaBlockRow> {
     map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
     map['scope'] = Variable<String>(scope);
+    map['kind'] = Variable<String>(kind);
     return map;
   }
 
@@ -11014,6 +11047,7 @@ class AgendaBlockRow extends DataClass implements Insertable<AgendaBlockRow> {
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       scope: Value(scope),
+      kind: Value(kind),
     );
   }
 
@@ -11031,6 +11065,7 @@ class AgendaBlockRow extends DataClass implements Insertable<AgendaBlockRow> {
       createdAt: serializer.fromJson<int>(json['createdAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
       scope: serializer.fromJson<String>(json['scope']),
+      kind: serializer.fromJson<String>(json['kind']),
     );
   }
   @override
@@ -11045,6 +11080,7 @@ class AgendaBlockRow extends DataClass implements Insertable<AgendaBlockRow> {
       'createdAt': serializer.toJson<int>(createdAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
       'scope': serializer.toJson<String>(scope),
+      'kind': serializer.toJson<String>(kind),
     };
   }
 
@@ -11057,6 +11093,7 @@ class AgendaBlockRow extends DataClass implements Insertable<AgendaBlockRow> {
     int? createdAt,
     int? updatedAt,
     String? scope,
+    String? kind,
   }) => AgendaBlockRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -11066,6 +11103,7 @@ class AgendaBlockRow extends DataClass implements Insertable<AgendaBlockRow> {
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     scope: scope ?? this.scope,
+    kind: kind ?? this.kind,
   );
   AgendaBlockRow copyWithCompanion(AgendaBlocksCompanion data) {
     return AgendaBlockRow(
@@ -11077,6 +11115,7 @@ class AgendaBlockRow extends DataClass implements Insertable<AgendaBlockRow> {
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       scope: data.scope.present ? data.scope.value : this.scope,
+      kind: data.kind.present ? data.kind.value : this.kind,
     );
   }
 
@@ -11090,14 +11129,24 @@ class AgendaBlockRow extends DataClass implements Insertable<AgendaBlockRow> {
           ..write('end: $end, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('scope: $scope')
+          ..write('scope: $scope, ')
+          ..write('kind: $kind')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, title, notes, start, end, createdAt, updatedAt, scope);
+  int get hashCode => Object.hash(
+    id,
+    title,
+    notes,
+    start,
+    end,
+    createdAt,
+    updatedAt,
+    scope,
+    kind,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -11109,7 +11158,8 @@ class AgendaBlockRow extends DataClass implements Insertable<AgendaBlockRow> {
           other.end == this.end &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
-          other.scope == this.scope);
+          other.scope == this.scope &&
+          other.kind == this.kind);
 }
 
 class AgendaBlocksCompanion extends UpdateCompanion<AgendaBlockRow> {
@@ -11121,6 +11171,7 @@ class AgendaBlocksCompanion extends UpdateCompanion<AgendaBlockRow> {
   final Value<int> createdAt;
   final Value<int> updatedAt;
   final Value<String> scope;
+  final Value<String> kind;
   final Value<int> rowid;
   const AgendaBlocksCompanion({
     this.id = const Value.absent(),
@@ -11131,6 +11182,7 @@ class AgendaBlocksCompanion extends UpdateCompanion<AgendaBlockRow> {
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.scope = const Value.absent(),
+    this.kind = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AgendaBlocksCompanion.insert({
@@ -11142,6 +11194,7 @@ class AgendaBlocksCompanion extends UpdateCompanion<AgendaBlockRow> {
     required int createdAt,
     required int updatedAt,
     this.scope = const Value.absent(),
+    this.kind = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -11158,6 +11211,7 @@ class AgendaBlocksCompanion extends UpdateCompanion<AgendaBlockRow> {
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
     Expression<String>? scope,
+    Expression<String>? kind,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -11169,6 +11223,7 @@ class AgendaBlocksCompanion extends UpdateCompanion<AgendaBlockRow> {
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (scope != null) 'scope': scope,
+      if (kind != null) 'kind': kind,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -11182,6 +11237,7 @@ class AgendaBlocksCompanion extends UpdateCompanion<AgendaBlockRow> {
     Value<int>? createdAt,
     Value<int>? updatedAt,
     Value<String>? scope,
+    Value<String>? kind,
     Value<int>? rowid,
   }) {
     return AgendaBlocksCompanion(
@@ -11193,6 +11249,7 @@ class AgendaBlocksCompanion extends UpdateCompanion<AgendaBlockRow> {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       scope: scope ?? this.scope,
+      kind: kind ?? this.kind,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -11224,6 +11281,9 @@ class AgendaBlocksCompanion extends UpdateCompanion<AgendaBlockRow> {
     if (scope.present) {
       map['scope'] = Variable<String>(scope.value);
     }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -11241,6 +11301,7 @@ class AgendaBlocksCompanion extends UpdateCompanion<AgendaBlockRow> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('scope: $scope, ')
+          ..write('kind: $kind, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -30257,6 +30318,2373 @@ class InvoiceNumberSequencesCompanion
   }
 }
 
+class $FinancialReceiptsTable extends FinancialReceipts
+    with TableInfo<$FinancialReceiptsTable, FinancialReceiptRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FinancialReceiptsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entryIdMeta = const VerificationMeta(
+    'entryId',
+  );
+  @override
+  late final GeneratedColumn<String> entryId = GeneratedColumn<String>(
+    'entry_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES financial_entries (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _numberMeta = const VerificationMeta('number');
+  @override
+  late final GeneratedColumn<String> number = GeneratedColumn<String>(
+    'number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _yearMeta = const VerificationMeta('year');
+  @override
+  late final GeneratedColumn<int> year = GeneratedColumn<int>(
+    'year',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sequenceMeta = const VerificationMeta(
+    'sequence',
+  );
+  @override
+  late final GeneratedColumn<int> sequence = GeneratedColumn<int>(
+    'sequence',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _copyCountMeta = const VerificationMeta(
+    'copyCount',
+  );
+  @override
+  late final GeneratedColumn<int> copyCount = GeneratedColumn<int>(
+    'copy_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _receivedAmountCentsMeta =
+      const VerificationMeta('receivedAmountCents');
+  @override
+  late final GeneratedColumn<int> receivedAmountCents = GeneratedColumn<int>(
+    'received_amount_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entryAmountCentsMeta = const VerificationMeta(
+    'entryAmountCents',
+  );
+  @override
+  late final GeneratedColumn<int> entryAmountCents = GeneratedColumn<int>(
+    'entry_amount_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _remainingAmountCentsMeta =
+      const VerificationMeta('remainingAmountCents');
+  @override
+  late final GeneratedColumn<int> remainingAmountCents = GeneratedColumn<int>(
+    'remaining_amount_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _paymentMethodMeta = const VerificationMeta(
+    'paymentMethod',
+  );
+  @override
+  late final GeneratedColumn<String> paymentMethod = GeneratedColumn<String>(
+    'payment_method',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _providerNameMeta = const VerificationMeta(
+    'providerName',
+  );
+  @override
+  late final GeneratedColumn<String> providerName = GeneratedColumn<String>(
+    'provider_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _providerLegalNameMeta = const VerificationMeta(
+    'providerLegalName',
+  );
+  @override
+  late final GeneratedColumn<String> providerLegalName =
+      GeneratedColumn<String>(
+        'provider_legal_name',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _providerDocumentMeta = const VerificationMeta(
+    'providerDocument',
+  );
+  @override
+  late final GeneratedColumn<String> providerDocument = GeneratedColumn<String>(
+    'provider_document',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _providerAddressMeta = const VerificationMeta(
+    'providerAddress',
+  );
+  @override
+  late final GeneratedColumn<String> providerAddress = GeneratedColumn<String>(
+    'provider_address',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _providerPhoneMeta = const VerificationMeta(
+    'providerPhone',
+  );
+  @override
+  late final GeneratedColumn<String> providerPhone = GeneratedColumn<String>(
+    'provider_phone',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _providerEmailMeta = const VerificationMeta(
+    'providerEmail',
+  );
+  @override
+  late final GeneratedColumn<String> providerEmail = GeneratedColumn<String>(
+    'provider_email',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _payerNameMeta = const VerificationMeta(
+    'payerName',
+  );
+  @override
+  late final GeneratedColumn<String> payerName = GeneratedColumn<String>(
+    'payer_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payerDocumentMeta = const VerificationMeta(
+    'payerDocument',
+  );
+  @override
+  late final GeneratedColumn<String> payerDocument = GeneratedColumn<String>(
+    'payer_document',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _serviceDescriptionMeta =
+      const VerificationMeta('serviceDescription');
+  @override
+  late final GeneratedColumn<String> serviceDescription =
+      GeneratedColumn<String>(
+        'service_description',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _quoteNumberMeta = const VerificationMeta(
+    'quoteNumber',
+  );
+  @override
+  late final GeneratedColumn<String> quoteNumber = GeneratedColumn<String>(
+    'quote_number',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _eventNameMeta = const VerificationMeta(
+    'eventName',
+  );
+  @override
+  late final GeneratedColumn<String> eventName = GeneratedColumn<String>(
+    'event_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _eventDateMeta = const VerificationMeta(
+    'eventDate',
+  );
+  @override
+  late final GeneratedColumn<String> eventDate = GeneratedColumn<String>(
+    'event_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _issuedPlaceMeta = const VerificationMeta(
+    'issuedPlace',
+  );
+  @override
+  late final GeneratedColumn<String> issuedPlace = GeneratedColumn<String>(
+    'issued_place',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _issuedAtMeta = const VerificationMeta(
+    'issuedAt',
+  );
+  @override
+  late final GeneratedColumn<int> issuedAt = GeneratedColumn<int>(
+    'issued_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _issuedDateMeta = const VerificationMeta(
+    'issuedDate',
+  );
+  @override
+  late final GeneratedColumn<String> issuedDate = GeneratedColumn<String>(
+    'issued_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastIssuedAtMeta = const VerificationMeta(
+    'lastIssuedAt',
+  );
+  @override
+  late final GeneratedColumn<int> lastIssuedAt = GeneratedColumn<int>(
+    'last_issued_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _cancelledAtMeta = const VerificationMeta(
+    'cancelledAt',
+  );
+  @override
+  late final GeneratedColumn<int> cancelledAt = GeneratedColumn<int>(
+    'cancelled_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cancelReasonMeta = const VerificationMeta(
+    'cancelReason',
+  );
+  @override
+  late final GeneratedColumn<String> cancelReason = GeneratedColumn<String>(
+    'cancel_reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    entryId,
+    number,
+    year,
+    sequence,
+    status,
+    copyCount,
+    receivedAmountCents,
+    entryAmountCents,
+    remainingAmountCents,
+    paymentMethod,
+    providerName,
+    providerLegalName,
+    providerDocument,
+    providerAddress,
+    providerPhone,
+    providerEmail,
+    payerName,
+    payerDocument,
+    serviceDescription,
+    quoteNumber,
+    eventName,
+    eventDate,
+    issuedPlace,
+    issuedAt,
+    issuedDate,
+    lastIssuedAt,
+    cancelledAt,
+    cancelReason,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'financial_receipts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FinancialReceiptRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('entry_id')) {
+      context.handle(
+        _entryIdMeta,
+        entryId.isAcceptableOrUnknown(data['entry_id']!, _entryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entryIdMeta);
+    }
+    if (data.containsKey('number')) {
+      context.handle(
+        _numberMeta,
+        number.isAcceptableOrUnknown(data['number']!, _numberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_numberMeta);
+    }
+    if (data.containsKey('year')) {
+      context.handle(
+        _yearMeta,
+        year.isAcceptableOrUnknown(data['year']!, _yearMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_yearMeta);
+    }
+    if (data.containsKey('sequence')) {
+      context.handle(
+        _sequenceMeta,
+        sequence.isAcceptableOrUnknown(data['sequence']!, _sequenceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sequenceMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('copy_count')) {
+      context.handle(
+        _copyCountMeta,
+        copyCount.isAcceptableOrUnknown(data['copy_count']!, _copyCountMeta),
+      );
+    }
+    if (data.containsKey('received_amount_cents')) {
+      context.handle(
+        _receivedAmountCentsMeta,
+        receivedAmountCents.isAcceptableOrUnknown(
+          data['received_amount_cents']!,
+          _receivedAmountCentsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_receivedAmountCentsMeta);
+    }
+    if (data.containsKey('entry_amount_cents')) {
+      context.handle(
+        _entryAmountCentsMeta,
+        entryAmountCents.isAcceptableOrUnknown(
+          data['entry_amount_cents']!,
+          _entryAmountCentsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_entryAmountCentsMeta);
+    }
+    if (data.containsKey('remaining_amount_cents')) {
+      context.handle(
+        _remainingAmountCentsMeta,
+        remainingAmountCents.isAcceptableOrUnknown(
+          data['remaining_amount_cents']!,
+          _remainingAmountCentsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_remainingAmountCentsMeta);
+    }
+    if (data.containsKey('payment_method')) {
+      context.handle(
+        _paymentMethodMeta,
+        paymentMethod.isAcceptableOrUnknown(
+          data['payment_method']!,
+          _paymentMethodMeta,
+        ),
+      );
+    }
+    if (data.containsKey('provider_name')) {
+      context.handle(
+        _providerNameMeta,
+        providerName.isAcceptableOrUnknown(
+          data['provider_name']!,
+          _providerNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_providerNameMeta);
+    }
+    if (data.containsKey('provider_legal_name')) {
+      context.handle(
+        _providerLegalNameMeta,
+        providerLegalName.isAcceptableOrUnknown(
+          data['provider_legal_name']!,
+          _providerLegalNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('provider_document')) {
+      context.handle(
+        _providerDocumentMeta,
+        providerDocument.isAcceptableOrUnknown(
+          data['provider_document']!,
+          _providerDocumentMeta,
+        ),
+      );
+    }
+    if (data.containsKey('provider_address')) {
+      context.handle(
+        _providerAddressMeta,
+        providerAddress.isAcceptableOrUnknown(
+          data['provider_address']!,
+          _providerAddressMeta,
+        ),
+      );
+    }
+    if (data.containsKey('provider_phone')) {
+      context.handle(
+        _providerPhoneMeta,
+        providerPhone.isAcceptableOrUnknown(
+          data['provider_phone']!,
+          _providerPhoneMeta,
+        ),
+      );
+    }
+    if (data.containsKey('provider_email')) {
+      context.handle(
+        _providerEmailMeta,
+        providerEmail.isAcceptableOrUnknown(
+          data['provider_email']!,
+          _providerEmailMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payer_name')) {
+      context.handle(
+        _payerNameMeta,
+        payerName.isAcceptableOrUnknown(data['payer_name']!, _payerNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payerNameMeta);
+    }
+    if (data.containsKey('payer_document')) {
+      context.handle(
+        _payerDocumentMeta,
+        payerDocument.isAcceptableOrUnknown(
+          data['payer_document']!,
+          _payerDocumentMeta,
+        ),
+      );
+    }
+    if (data.containsKey('service_description')) {
+      context.handle(
+        _serviceDescriptionMeta,
+        serviceDescription.isAcceptableOrUnknown(
+          data['service_description']!,
+          _serviceDescriptionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_serviceDescriptionMeta);
+    }
+    if (data.containsKey('quote_number')) {
+      context.handle(
+        _quoteNumberMeta,
+        quoteNumber.isAcceptableOrUnknown(
+          data['quote_number']!,
+          _quoteNumberMeta,
+        ),
+      );
+    }
+    if (data.containsKey('event_name')) {
+      context.handle(
+        _eventNameMeta,
+        eventName.isAcceptableOrUnknown(data['event_name']!, _eventNameMeta),
+      );
+    }
+    if (data.containsKey('event_date')) {
+      context.handle(
+        _eventDateMeta,
+        eventDate.isAcceptableOrUnknown(data['event_date']!, _eventDateMeta),
+      );
+    }
+    if (data.containsKey('issued_place')) {
+      context.handle(
+        _issuedPlaceMeta,
+        issuedPlace.isAcceptableOrUnknown(
+          data['issued_place']!,
+          _issuedPlaceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('issued_at')) {
+      context.handle(
+        _issuedAtMeta,
+        issuedAt.isAcceptableOrUnknown(data['issued_at']!, _issuedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_issuedAtMeta);
+    }
+    if (data.containsKey('issued_date')) {
+      context.handle(
+        _issuedDateMeta,
+        issuedDate.isAcceptableOrUnknown(data['issued_date']!, _issuedDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_issuedDateMeta);
+    }
+    if (data.containsKey('last_issued_at')) {
+      context.handle(
+        _lastIssuedAtMeta,
+        lastIssuedAt.isAcceptableOrUnknown(
+          data['last_issued_at']!,
+          _lastIssuedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lastIssuedAtMeta);
+    }
+    if (data.containsKey('cancelled_at')) {
+      context.handle(
+        _cancelledAtMeta,
+        cancelledAt.isAcceptableOrUnknown(
+          data['cancelled_at']!,
+          _cancelledAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cancel_reason')) {
+      context.handle(
+        _cancelReasonMeta,
+        cancelReason.isAcceptableOrUnknown(
+          data['cancel_reason']!,
+          _cancelReasonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FinancialReceiptRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FinancialReceiptRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      entryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entry_id'],
+      )!,
+      number: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}number'],
+      )!,
+      year: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}year'],
+      )!,
+      sequence: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sequence'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      copyCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}copy_count'],
+      )!,
+      receivedAmountCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}received_amount_cents'],
+      )!,
+      entryAmountCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}entry_amount_cents'],
+      )!,
+      remainingAmountCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remaining_amount_cents'],
+      )!,
+      paymentMethod: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payment_method'],
+      ),
+      providerName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider_name'],
+      )!,
+      providerLegalName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider_legal_name'],
+      ),
+      providerDocument: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider_document'],
+      ),
+      providerAddress: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider_address'],
+      ),
+      providerPhone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider_phone'],
+      ),
+      providerEmail: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider_email'],
+      ),
+      payerName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payer_name'],
+      )!,
+      payerDocument: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payer_document'],
+      ),
+      serviceDescription: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}service_description'],
+      )!,
+      quoteNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quote_number'],
+      ),
+      eventName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_name'],
+      ),
+      eventDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_date'],
+      ),
+      issuedPlace: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}issued_place'],
+      ),
+      issuedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}issued_at'],
+      )!,
+      issuedDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}issued_date'],
+      )!,
+      lastIssuedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_issued_at'],
+      )!,
+      cancelledAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cancelled_at'],
+      ),
+      cancelReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cancel_reason'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $FinancialReceiptsTable createAlias(String alias) {
+    return $FinancialReceiptsTable(attachedDatabase, alias);
+  }
+}
+
+class FinancialReceiptRow extends DataClass
+    implements Insertable<FinancialReceiptRow> {
+  final String id;
+
+  /// Lançamento de receita que originou o recibo. `RESTRICT`: um recibo
+  /// emitido é histórico e não desaparece junto com o lançamento.
+  final String entryId;
+
+  /// Número único do documento (`REC-2026-0001`).
+  final String number;
+  final int year;
+  final int sequence;
+
+  /// `issued` | `cancelled` (serialized [FinancialReceiptStatus]).
+  final String status;
+
+  /// Quantidade de emissões (1 = primeira via; 2+ = segunda via em diante).
+  /// O histórico completo de cada emissão vive em
+  /// [FinancialReceiptIssues].
+  final int copyCount;
+
+  /// Valor efetivamente recebido NESTE recibo (nunca a receita prevista).
+  final int receivedAmountCents;
+
+  /// Valor total do lançamento no momento da emissão (referência para o
+  /// cálculo de saldo; congelado para não mudar com edições posteriores).
+  final int entryAmountCents;
+
+  /// Saldo restante após este recebimento. `0` significa quitação integral.
+  final int remainingAmountCents;
+
+  /// Forma de pagamento informada na emissão (serialized
+  /// [FinancialReceiptPaymentMethod]). Nulo = não informada, nunca inventada.
+  final String? paymentMethod;
+  final String providerName;
+  final String? providerLegalName;
+  final String? providerDocument;
+  final String? providerAddress;
+  final String? providerPhone;
+  final String? providerEmail;
+  final String payerName;
+  final String? payerDocument;
+  final String serviceDescription;
+  final String? quoteNumber;
+  final String? eventName;
+
+  /// Data civil do evento (ISO `YYYY-MM-DD`), quando houver.
+  final String? eventDate;
+
+  /// Local de emissão (ex.: `São Paulo/SP`), quando informado.
+  final String? issuedPlace;
+
+  /// Instante da PRIMEIRA emissão (UTC millis).
+  final int issuedAt;
+
+  /// Data civil da primeira emissão (ISO `YYYY-MM-DD`).
+  final String issuedDate;
+
+  /// Instante da emissão mais recente (UTC millis).
+  final int lastIssuedAt;
+  final int? cancelledAt;
+  final String? cancelReason;
+  final int createdAt;
+  final int updatedAt;
+  const FinancialReceiptRow({
+    required this.id,
+    required this.entryId,
+    required this.number,
+    required this.year,
+    required this.sequence,
+    required this.status,
+    required this.copyCount,
+    required this.receivedAmountCents,
+    required this.entryAmountCents,
+    required this.remainingAmountCents,
+    this.paymentMethod,
+    required this.providerName,
+    this.providerLegalName,
+    this.providerDocument,
+    this.providerAddress,
+    this.providerPhone,
+    this.providerEmail,
+    required this.payerName,
+    this.payerDocument,
+    required this.serviceDescription,
+    this.quoteNumber,
+    this.eventName,
+    this.eventDate,
+    this.issuedPlace,
+    required this.issuedAt,
+    required this.issuedDate,
+    required this.lastIssuedAt,
+    this.cancelledAt,
+    this.cancelReason,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['entry_id'] = Variable<String>(entryId);
+    map['number'] = Variable<String>(number);
+    map['year'] = Variable<int>(year);
+    map['sequence'] = Variable<int>(sequence);
+    map['status'] = Variable<String>(status);
+    map['copy_count'] = Variable<int>(copyCount);
+    map['received_amount_cents'] = Variable<int>(receivedAmountCents);
+    map['entry_amount_cents'] = Variable<int>(entryAmountCents);
+    map['remaining_amount_cents'] = Variable<int>(remainingAmountCents);
+    if (!nullToAbsent || paymentMethod != null) {
+      map['payment_method'] = Variable<String>(paymentMethod);
+    }
+    map['provider_name'] = Variable<String>(providerName);
+    if (!nullToAbsent || providerLegalName != null) {
+      map['provider_legal_name'] = Variable<String>(providerLegalName);
+    }
+    if (!nullToAbsent || providerDocument != null) {
+      map['provider_document'] = Variable<String>(providerDocument);
+    }
+    if (!nullToAbsent || providerAddress != null) {
+      map['provider_address'] = Variable<String>(providerAddress);
+    }
+    if (!nullToAbsent || providerPhone != null) {
+      map['provider_phone'] = Variable<String>(providerPhone);
+    }
+    if (!nullToAbsent || providerEmail != null) {
+      map['provider_email'] = Variable<String>(providerEmail);
+    }
+    map['payer_name'] = Variable<String>(payerName);
+    if (!nullToAbsent || payerDocument != null) {
+      map['payer_document'] = Variable<String>(payerDocument);
+    }
+    map['service_description'] = Variable<String>(serviceDescription);
+    if (!nullToAbsent || quoteNumber != null) {
+      map['quote_number'] = Variable<String>(quoteNumber);
+    }
+    if (!nullToAbsent || eventName != null) {
+      map['event_name'] = Variable<String>(eventName);
+    }
+    if (!nullToAbsent || eventDate != null) {
+      map['event_date'] = Variable<String>(eventDate);
+    }
+    if (!nullToAbsent || issuedPlace != null) {
+      map['issued_place'] = Variable<String>(issuedPlace);
+    }
+    map['issued_at'] = Variable<int>(issuedAt);
+    map['issued_date'] = Variable<String>(issuedDate);
+    map['last_issued_at'] = Variable<int>(lastIssuedAt);
+    if (!nullToAbsent || cancelledAt != null) {
+      map['cancelled_at'] = Variable<int>(cancelledAt);
+    }
+    if (!nullToAbsent || cancelReason != null) {
+      map['cancel_reason'] = Variable<String>(cancelReason);
+    }
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  FinancialReceiptsCompanion toCompanion(bool nullToAbsent) {
+    return FinancialReceiptsCompanion(
+      id: Value(id),
+      entryId: Value(entryId),
+      number: Value(number),
+      year: Value(year),
+      sequence: Value(sequence),
+      status: Value(status),
+      copyCount: Value(copyCount),
+      receivedAmountCents: Value(receivedAmountCents),
+      entryAmountCents: Value(entryAmountCents),
+      remainingAmountCents: Value(remainingAmountCents),
+      paymentMethod: paymentMethod == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paymentMethod),
+      providerName: Value(providerName),
+      providerLegalName: providerLegalName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(providerLegalName),
+      providerDocument: providerDocument == null && nullToAbsent
+          ? const Value.absent()
+          : Value(providerDocument),
+      providerAddress: providerAddress == null && nullToAbsent
+          ? const Value.absent()
+          : Value(providerAddress),
+      providerPhone: providerPhone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(providerPhone),
+      providerEmail: providerEmail == null && nullToAbsent
+          ? const Value.absent()
+          : Value(providerEmail),
+      payerName: Value(payerName),
+      payerDocument: payerDocument == null && nullToAbsent
+          ? const Value.absent()
+          : Value(payerDocument),
+      serviceDescription: Value(serviceDescription),
+      quoteNumber: quoteNumber == null && nullToAbsent
+          ? const Value.absent()
+          : Value(quoteNumber),
+      eventName: eventName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eventName),
+      eventDate: eventDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eventDate),
+      issuedPlace: issuedPlace == null && nullToAbsent
+          ? const Value.absent()
+          : Value(issuedPlace),
+      issuedAt: Value(issuedAt),
+      issuedDate: Value(issuedDate),
+      lastIssuedAt: Value(lastIssuedAt),
+      cancelledAt: cancelledAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cancelledAt),
+      cancelReason: cancelReason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cancelReason),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory FinancialReceiptRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FinancialReceiptRow(
+      id: serializer.fromJson<String>(json['id']),
+      entryId: serializer.fromJson<String>(json['entryId']),
+      number: serializer.fromJson<String>(json['number']),
+      year: serializer.fromJson<int>(json['year']),
+      sequence: serializer.fromJson<int>(json['sequence']),
+      status: serializer.fromJson<String>(json['status']),
+      copyCount: serializer.fromJson<int>(json['copyCount']),
+      receivedAmountCents: serializer.fromJson<int>(
+        json['receivedAmountCents'],
+      ),
+      entryAmountCents: serializer.fromJson<int>(json['entryAmountCents']),
+      remainingAmountCents: serializer.fromJson<int>(
+        json['remainingAmountCents'],
+      ),
+      paymentMethod: serializer.fromJson<String?>(json['paymentMethod']),
+      providerName: serializer.fromJson<String>(json['providerName']),
+      providerLegalName: serializer.fromJson<String?>(
+        json['providerLegalName'],
+      ),
+      providerDocument: serializer.fromJson<String?>(json['providerDocument']),
+      providerAddress: serializer.fromJson<String?>(json['providerAddress']),
+      providerPhone: serializer.fromJson<String?>(json['providerPhone']),
+      providerEmail: serializer.fromJson<String?>(json['providerEmail']),
+      payerName: serializer.fromJson<String>(json['payerName']),
+      payerDocument: serializer.fromJson<String?>(json['payerDocument']),
+      serviceDescription: serializer.fromJson<String>(
+        json['serviceDescription'],
+      ),
+      quoteNumber: serializer.fromJson<String?>(json['quoteNumber']),
+      eventName: serializer.fromJson<String?>(json['eventName']),
+      eventDate: serializer.fromJson<String?>(json['eventDate']),
+      issuedPlace: serializer.fromJson<String?>(json['issuedPlace']),
+      issuedAt: serializer.fromJson<int>(json['issuedAt']),
+      issuedDate: serializer.fromJson<String>(json['issuedDate']),
+      lastIssuedAt: serializer.fromJson<int>(json['lastIssuedAt']),
+      cancelledAt: serializer.fromJson<int?>(json['cancelledAt']),
+      cancelReason: serializer.fromJson<String?>(json['cancelReason']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'entryId': serializer.toJson<String>(entryId),
+      'number': serializer.toJson<String>(number),
+      'year': serializer.toJson<int>(year),
+      'sequence': serializer.toJson<int>(sequence),
+      'status': serializer.toJson<String>(status),
+      'copyCount': serializer.toJson<int>(copyCount),
+      'receivedAmountCents': serializer.toJson<int>(receivedAmountCents),
+      'entryAmountCents': serializer.toJson<int>(entryAmountCents),
+      'remainingAmountCents': serializer.toJson<int>(remainingAmountCents),
+      'paymentMethod': serializer.toJson<String?>(paymentMethod),
+      'providerName': serializer.toJson<String>(providerName),
+      'providerLegalName': serializer.toJson<String?>(providerLegalName),
+      'providerDocument': serializer.toJson<String?>(providerDocument),
+      'providerAddress': serializer.toJson<String?>(providerAddress),
+      'providerPhone': serializer.toJson<String?>(providerPhone),
+      'providerEmail': serializer.toJson<String?>(providerEmail),
+      'payerName': serializer.toJson<String>(payerName),
+      'payerDocument': serializer.toJson<String?>(payerDocument),
+      'serviceDescription': serializer.toJson<String>(serviceDescription),
+      'quoteNumber': serializer.toJson<String?>(quoteNumber),
+      'eventName': serializer.toJson<String?>(eventName),
+      'eventDate': serializer.toJson<String?>(eventDate),
+      'issuedPlace': serializer.toJson<String?>(issuedPlace),
+      'issuedAt': serializer.toJson<int>(issuedAt),
+      'issuedDate': serializer.toJson<String>(issuedDate),
+      'lastIssuedAt': serializer.toJson<int>(lastIssuedAt),
+      'cancelledAt': serializer.toJson<int?>(cancelledAt),
+      'cancelReason': serializer.toJson<String?>(cancelReason),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  FinancialReceiptRow copyWith({
+    String? id,
+    String? entryId,
+    String? number,
+    int? year,
+    int? sequence,
+    String? status,
+    int? copyCount,
+    int? receivedAmountCents,
+    int? entryAmountCents,
+    int? remainingAmountCents,
+    Value<String?> paymentMethod = const Value.absent(),
+    String? providerName,
+    Value<String?> providerLegalName = const Value.absent(),
+    Value<String?> providerDocument = const Value.absent(),
+    Value<String?> providerAddress = const Value.absent(),
+    Value<String?> providerPhone = const Value.absent(),
+    Value<String?> providerEmail = const Value.absent(),
+    String? payerName,
+    Value<String?> payerDocument = const Value.absent(),
+    String? serviceDescription,
+    Value<String?> quoteNumber = const Value.absent(),
+    Value<String?> eventName = const Value.absent(),
+    Value<String?> eventDate = const Value.absent(),
+    Value<String?> issuedPlace = const Value.absent(),
+    int? issuedAt,
+    String? issuedDate,
+    int? lastIssuedAt,
+    Value<int?> cancelledAt = const Value.absent(),
+    Value<String?> cancelReason = const Value.absent(),
+    int? createdAt,
+    int? updatedAt,
+  }) => FinancialReceiptRow(
+    id: id ?? this.id,
+    entryId: entryId ?? this.entryId,
+    number: number ?? this.number,
+    year: year ?? this.year,
+    sequence: sequence ?? this.sequence,
+    status: status ?? this.status,
+    copyCount: copyCount ?? this.copyCount,
+    receivedAmountCents: receivedAmountCents ?? this.receivedAmountCents,
+    entryAmountCents: entryAmountCents ?? this.entryAmountCents,
+    remainingAmountCents: remainingAmountCents ?? this.remainingAmountCents,
+    paymentMethod: paymentMethod.present
+        ? paymentMethod.value
+        : this.paymentMethod,
+    providerName: providerName ?? this.providerName,
+    providerLegalName: providerLegalName.present
+        ? providerLegalName.value
+        : this.providerLegalName,
+    providerDocument: providerDocument.present
+        ? providerDocument.value
+        : this.providerDocument,
+    providerAddress: providerAddress.present
+        ? providerAddress.value
+        : this.providerAddress,
+    providerPhone: providerPhone.present
+        ? providerPhone.value
+        : this.providerPhone,
+    providerEmail: providerEmail.present
+        ? providerEmail.value
+        : this.providerEmail,
+    payerName: payerName ?? this.payerName,
+    payerDocument: payerDocument.present
+        ? payerDocument.value
+        : this.payerDocument,
+    serviceDescription: serviceDescription ?? this.serviceDescription,
+    quoteNumber: quoteNumber.present ? quoteNumber.value : this.quoteNumber,
+    eventName: eventName.present ? eventName.value : this.eventName,
+    eventDate: eventDate.present ? eventDate.value : this.eventDate,
+    issuedPlace: issuedPlace.present ? issuedPlace.value : this.issuedPlace,
+    issuedAt: issuedAt ?? this.issuedAt,
+    issuedDate: issuedDate ?? this.issuedDate,
+    lastIssuedAt: lastIssuedAt ?? this.lastIssuedAt,
+    cancelledAt: cancelledAt.present ? cancelledAt.value : this.cancelledAt,
+    cancelReason: cancelReason.present ? cancelReason.value : this.cancelReason,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  FinancialReceiptRow copyWithCompanion(FinancialReceiptsCompanion data) {
+    return FinancialReceiptRow(
+      id: data.id.present ? data.id.value : this.id,
+      entryId: data.entryId.present ? data.entryId.value : this.entryId,
+      number: data.number.present ? data.number.value : this.number,
+      year: data.year.present ? data.year.value : this.year,
+      sequence: data.sequence.present ? data.sequence.value : this.sequence,
+      status: data.status.present ? data.status.value : this.status,
+      copyCount: data.copyCount.present ? data.copyCount.value : this.copyCount,
+      receivedAmountCents: data.receivedAmountCents.present
+          ? data.receivedAmountCents.value
+          : this.receivedAmountCents,
+      entryAmountCents: data.entryAmountCents.present
+          ? data.entryAmountCents.value
+          : this.entryAmountCents,
+      remainingAmountCents: data.remainingAmountCents.present
+          ? data.remainingAmountCents.value
+          : this.remainingAmountCents,
+      paymentMethod: data.paymentMethod.present
+          ? data.paymentMethod.value
+          : this.paymentMethod,
+      providerName: data.providerName.present
+          ? data.providerName.value
+          : this.providerName,
+      providerLegalName: data.providerLegalName.present
+          ? data.providerLegalName.value
+          : this.providerLegalName,
+      providerDocument: data.providerDocument.present
+          ? data.providerDocument.value
+          : this.providerDocument,
+      providerAddress: data.providerAddress.present
+          ? data.providerAddress.value
+          : this.providerAddress,
+      providerPhone: data.providerPhone.present
+          ? data.providerPhone.value
+          : this.providerPhone,
+      providerEmail: data.providerEmail.present
+          ? data.providerEmail.value
+          : this.providerEmail,
+      payerName: data.payerName.present ? data.payerName.value : this.payerName,
+      payerDocument: data.payerDocument.present
+          ? data.payerDocument.value
+          : this.payerDocument,
+      serviceDescription: data.serviceDescription.present
+          ? data.serviceDescription.value
+          : this.serviceDescription,
+      quoteNumber: data.quoteNumber.present
+          ? data.quoteNumber.value
+          : this.quoteNumber,
+      eventName: data.eventName.present ? data.eventName.value : this.eventName,
+      eventDate: data.eventDate.present ? data.eventDate.value : this.eventDate,
+      issuedPlace: data.issuedPlace.present
+          ? data.issuedPlace.value
+          : this.issuedPlace,
+      issuedAt: data.issuedAt.present ? data.issuedAt.value : this.issuedAt,
+      issuedDate: data.issuedDate.present
+          ? data.issuedDate.value
+          : this.issuedDate,
+      lastIssuedAt: data.lastIssuedAt.present
+          ? data.lastIssuedAt.value
+          : this.lastIssuedAt,
+      cancelledAt: data.cancelledAt.present
+          ? data.cancelledAt.value
+          : this.cancelledAt,
+      cancelReason: data.cancelReason.present
+          ? data.cancelReason.value
+          : this.cancelReason,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinancialReceiptRow(')
+          ..write('id: $id, ')
+          ..write('entryId: $entryId, ')
+          ..write('number: $number, ')
+          ..write('year: $year, ')
+          ..write('sequence: $sequence, ')
+          ..write('status: $status, ')
+          ..write('copyCount: $copyCount, ')
+          ..write('receivedAmountCents: $receivedAmountCents, ')
+          ..write('entryAmountCents: $entryAmountCents, ')
+          ..write('remainingAmountCents: $remainingAmountCents, ')
+          ..write('paymentMethod: $paymentMethod, ')
+          ..write('providerName: $providerName, ')
+          ..write('providerLegalName: $providerLegalName, ')
+          ..write('providerDocument: $providerDocument, ')
+          ..write('providerAddress: $providerAddress, ')
+          ..write('providerPhone: $providerPhone, ')
+          ..write('providerEmail: $providerEmail, ')
+          ..write('payerName: $payerName, ')
+          ..write('payerDocument: $payerDocument, ')
+          ..write('serviceDescription: $serviceDescription, ')
+          ..write('quoteNumber: $quoteNumber, ')
+          ..write('eventName: $eventName, ')
+          ..write('eventDate: $eventDate, ')
+          ..write('issuedPlace: $issuedPlace, ')
+          ..write('issuedAt: $issuedAt, ')
+          ..write('issuedDate: $issuedDate, ')
+          ..write('lastIssuedAt: $lastIssuedAt, ')
+          ..write('cancelledAt: $cancelledAt, ')
+          ..write('cancelReason: $cancelReason, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    entryId,
+    number,
+    year,
+    sequence,
+    status,
+    copyCount,
+    receivedAmountCents,
+    entryAmountCents,
+    remainingAmountCents,
+    paymentMethod,
+    providerName,
+    providerLegalName,
+    providerDocument,
+    providerAddress,
+    providerPhone,
+    providerEmail,
+    payerName,
+    payerDocument,
+    serviceDescription,
+    quoteNumber,
+    eventName,
+    eventDate,
+    issuedPlace,
+    issuedAt,
+    issuedDate,
+    lastIssuedAt,
+    cancelledAt,
+    cancelReason,
+    createdAt,
+    updatedAt,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FinancialReceiptRow &&
+          other.id == this.id &&
+          other.entryId == this.entryId &&
+          other.number == this.number &&
+          other.year == this.year &&
+          other.sequence == this.sequence &&
+          other.status == this.status &&
+          other.copyCount == this.copyCount &&
+          other.receivedAmountCents == this.receivedAmountCents &&
+          other.entryAmountCents == this.entryAmountCents &&
+          other.remainingAmountCents == this.remainingAmountCents &&
+          other.paymentMethod == this.paymentMethod &&
+          other.providerName == this.providerName &&
+          other.providerLegalName == this.providerLegalName &&
+          other.providerDocument == this.providerDocument &&
+          other.providerAddress == this.providerAddress &&
+          other.providerPhone == this.providerPhone &&
+          other.providerEmail == this.providerEmail &&
+          other.payerName == this.payerName &&
+          other.payerDocument == this.payerDocument &&
+          other.serviceDescription == this.serviceDescription &&
+          other.quoteNumber == this.quoteNumber &&
+          other.eventName == this.eventName &&
+          other.eventDate == this.eventDate &&
+          other.issuedPlace == this.issuedPlace &&
+          other.issuedAt == this.issuedAt &&
+          other.issuedDate == this.issuedDate &&
+          other.lastIssuedAt == this.lastIssuedAt &&
+          other.cancelledAt == this.cancelledAt &&
+          other.cancelReason == this.cancelReason &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class FinancialReceiptsCompanion extends UpdateCompanion<FinancialReceiptRow> {
+  final Value<String> id;
+  final Value<String> entryId;
+  final Value<String> number;
+  final Value<int> year;
+  final Value<int> sequence;
+  final Value<String> status;
+  final Value<int> copyCount;
+  final Value<int> receivedAmountCents;
+  final Value<int> entryAmountCents;
+  final Value<int> remainingAmountCents;
+  final Value<String?> paymentMethod;
+  final Value<String> providerName;
+  final Value<String?> providerLegalName;
+  final Value<String?> providerDocument;
+  final Value<String?> providerAddress;
+  final Value<String?> providerPhone;
+  final Value<String?> providerEmail;
+  final Value<String> payerName;
+  final Value<String?> payerDocument;
+  final Value<String> serviceDescription;
+  final Value<String?> quoteNumber;
+  final Value<String?> eventName;
+  final Value<String?> eventDate;
+  final Value<String?> issuedPlace;
+  final Value<int> issuedAt;
+  final Value<String> issuedDate;
+  final Value<int> lastIssuedAt;
+  final Value<int?> cancelledAt;
+  final Value<String?> cancelReason;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const FinancialReceiptsCompanion({
+    this.id = const Value.absent(),
+    this.entryId = const Value.absent(),
+    this.number = const Value.absent(),
+    this.year = const Value.absent(),
+    this.sequence = const Value.absent(),
+    this.status = const Value.absent(),
+    this.copyCount = const Value.absent(),
+    this.receivedAmountCents = const Value.absent(),
+    this.entryAmountCents = const Value.absent(),
+    this.remainingAmountCents = const Value.absent(),
+    this.paymentMethod = const Value.absent(),
+    this.providerName = const Value.absent(),
+    this.providerLegalName = const Value.absent(),
+    this.providerDocument = const Value.absent(),
+    this.providerAddress = const Value.absent(),
+    this.providerPhone = const Value.absent(),
+    this.providerEmail = const Value.absent(),
+    this.payerName = const Value.absent(),
+    this.payerDocument = const Value.absent(),
+    this.serviceDescription = const Value.absent(),
+    this.quoteNumber = const Value.absent(),
+    this.eventName = const Value.absent(),
+    this.eventDate = const Value.absent(),
+    this.issuedPlace = const Value.absent(),
+    this.issuedAt = const Value.absent(),
+    this.issuedDate = const Value.absent(),
+    this.lastIssuedAt = const Value.absent(),
+    this.cancelledAt = const Value.absent(),
+    this.cancelReason = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FinancialReceiptsCompanion.insert({
+    required String id,
+    required String entryId,
+    required String number,
+    required int year,
+    required int sequence,
+    required String status,
+    this.copyCount = const Value.absent(),
+    required int receivedAmountCents,
+    required int entryAmountCents,
+    required int remainingAmountCents,
+    this.paymentMethod = const Value.absent(),
+    required String providerName,
+    this.providerLegalName = const Value.absent(),
+    this.providerDocument = const Value.absent(),
+    this.providerAddress = const Value.absent(),
+    this.providerPhone = const Value.absent(),
+    this.providerEmail = const Value.absent(),
+    required String payerName,
+    this.payerDocument = const Value.absent(),
+    required String serviceDescription,
+    this.quoteNumber = const Value.absent(),
+    this.eventName = const Value.absent(),
+    this.eventDate = const Value.absent(),
+    this.issuedPlace = const Value.absent(),
+    required int issuedAt,
+    required String issuedDate,
+    required int lastIssuedAt,
+    this.cancelledAt = const Value.absent(),
+    this.cancelReason = const Value.absent(),
+    required int createdAt,
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       entryId = Value(entryId),
+       number = Value(number),
+       year = Value(year),
+       sequence = Value(sequence),
+       status = Value(status),
+       receivedAmountCents = Value(receivedAmountCents),
+       entryAmountCents = Value(entryAmountCents),
+       remainingAmountCents = Value(remainingAmountCents),
+       providerName = Value(providerName),
+       payerName = Value(payerName),
+       serviceDescription = Value(serviceDescription),
+       issuedAt = Value(issuedAt),
+       issuedDate = Value(issuedDate),
+       lastIssuedAt = Value(lastIssuedAt),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<FinancialReceiptRow> custom({
+    Expression<String>? id,
+    Expression<String>? entryId,
+    Expression<String>? number,
+    Expression<int>? year,
+    Expression<int>? sequence,
+    Expression<String>? status,
+    Expression<int>? copyCount,
+    Expression<int>? receivedAmountCents,
+    Expression<int>? entryAmountCents,
+    Expression<int>? remainingAmountCents,
+    Expression<String>? paymentMethod,
+    Expression<String>? providerName,
+    Expression<String>? providerLegalName,
+    Expression<String>? providerDocument,
+    Expression<String>? providerAddress,
+    Expression<String>? providerPhone,
+    Expression<String>? providerEmail,
+    Expression<String>? payerName,
+    Expression<String>? payerDocument,
+    Expression<String>? serviceDescription,
+    Expression<String>? quoteNumber,
+    Expression<String>? eventName,
+    Expression<String>? eventDate,
+    Expression<String>? issuedPlace,
+    Expression<int>? issuedAt,
+    Expression<String>? issuedDate,
+    Expression<int>? lastIssuedAt,
+    Expression<int>? cancelledAt,
+    Expression<String>? cancelReason,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (entryId != null) 'entry_id': entryId,
+      if (number != null) 'number': number,
+      if (year != null) 'year': year,
+      if (sequence != null) 'sequence': sequence,
+      if (status != null) 'status': status,
+      if (copyCount != null) 'copy_count': copyCount,
+      if (receivedAmountCents != null)
+        'received_amount_cents': receivedAmountCents,
+      if (entryAmountCents != null) 'entry_amount_cents': entryAmountCents,
+      if (remainingAmountCents != null)
+        'remaining_amount_cents': remainingAmountCents,
+      if (paymentMethod != null) 'payment_method': paymentMethod,
+      if (providerName != null) 'provider_name': providerName,
+      if (providerLegalName != null) 'provider_legal_name': providerLegalName,
+      if (providerDocument != null) 'provider_document': providerDocument,
+      if (providerAddress != null) 'provider_address': providerAddress,
+      if (providerPhone != null) 'provider_phone': providerPhone,
+      if (providerEmail != null) 'provider_email': providerEmail,
+      if (payerName != null) 'payer_name': payerName,
+      if (payerDocument != null) 'payer_document': payerDocument,
+      if (serviceDescription != null) 'service_description': serviceDescription,
+      if (quoteNumber != null) 'quote_number': quoteNumber,
+      if (eventName != null) 'event_name': eventName,
+      if (eventDate != null) 'event_date': eventDate,
+      if (issuedPlace != null) 'issued_place': issuedPlace,
+      if (issuedAt != null) 'issued_at': issuedAt,
+      if (issuedDate != null) 'issued_date': issuedDate,
+      if (lastIssuedAt != null) 'last_issued_at': lastIssuedAt,
+      if (cancelledAt != null) 'cancelled_at': cancelledAt,
+      if (cancelReason != null) 'cancel_reason': cancelReason,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FinancialReceiptsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? entryId,
+    Value<String>? number,
+    Value<int>? year,
+    Value<int>? sequence,
+    Value<String>? status,
+    Value<int>? copyCount,
+    Value<int>? receivedAmountCents,
+    Value<int>? entryAmountCents,
+    Value<int>? remainingAmountCents,
+    Value<String?>? paymentMethod,
+    Value<String>? providerName,
+    Value<String?>? providerLegalName,
+    Value<String?>? providerDocument,
+    Value<String?>? providerAddress,
+    Value<String?>? providerPhone,
+    Value<String?>? providerEmail,
+    Value<String>? payerName,
+    Value<String?>? payerDocument,
+    Value<String>? serviceDescription,
+    Value<String?>? quoteNumber,
+    Value<String?>? eventName,
+    Value<String?>? eventDate,
+    Value<String?>? issuedPlace,
+    Value<int>? issuedAt,
+    Value<String>? issuedDate,
+    Value<int>? lastIssuedAt,
+    Value<int?>? cancelledAt,
+    Value<String?>? cancelReason,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return FinancialReceiptsCompanion(
+      id: id ?? this.id,
+      entryId: entryId ?? this.entryId,
+      number: number ?? this.number,
+      year: year ?? this.year,
+      sequence: sequence ?? this.sequence,
+      status: status ?? this.status,
+      copyCount: copyCount ?? this.copyCount,
+      receivedAmountCents: receivedAmountCents ?? this.receivedAmountCents,
+      entryAmountCents: entryAmountCents ?? this.entryAmountCents,
+      remainingAmountCents: remainingAmountCents ?? this.remainingAmountCents,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      providerName: providerName ?? this.providerName,
+      providerLegalName: providerLegalName ?? this.providerLegalName,
+      providerDocument: providerDocument ?? this.providerDocument,
+      providerAddress: providerAddress ?? this.providerAddress,
+      providerPhone: providerPhone ?? this.providerPhone,
+      providerEmail: providerEmail ?? this.providerEmail,
+      payerName: payerName ?? this.payerName,
+      payerDocument: payerDocument ?? this.payerDocument,
+      serviceDescription: serviceDescription ?? this.serviceDescription,
+      quoteNumber: quoteNumber ?? this.quoteNumber,
+      eventName: eventName ?? this.eventName,
+      eventDate: eventDate ?? this.eventDate,
+      issuedPlace: issuedPlace ?? this.issuedPlace,
+      issuedAt: issuedAt ?? this.issuedAt,
+      issuedDate: issuedDate ?? this.issuedDate,
+      lastIssuedAt: lastIssuedAt ?? this.lastIssuedAt,
+      cancelledAt: cancelledAt ?? this.cancelledAt,
+      cancelReason: cancelReason ?? this.cancelReason,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (entryId.present) {
+      map['entry_id'] = Variable<String>(entryId.value);
+    }
+    if (number.present) {
+      map['number'] = Variable<String>(number.value);
+    }
+    if (year.present) {
+      map['year'] = Variable<int>(year.value);
+    }
+    if (sequence.present) {
+      map['sequence'] = Variable<int>(sequence.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (copyCount.present) {
+      map['copy_count'] = Variable<int>(copyCount.value);
+    }
+    if (receivedAmountCents.present) {
+      map['received_amount_cents'] = Variable<int>(receivedAmountCents.value);
+    }
+    if (entryAmountCents.present) {
+      map['entry_amount_cents'] = Variable<int>(entryAmountCents.value);
+    }
+    if (remainingAmountCents.present) {
+      map['remaining_amount_cents'] = Variable<int>(remainingAmountCents.value);
+    }
+    if (paymentMethod.present) {
+      map['payment_method'] = Variable<String>(paymentMethod.value);
+    }
+    if (providerName.present) {
+      map['provider_name'] = Variable<String>(providerName.value);
+    }
+    if (providerLegalName.present) {
+      map['provider_legal_name'] = Variable<String>(providerLegalName.value);
+    }
+    if (providerDocument.present) {
+      map['provider_document'] = Variable<String>(providerDocument.value);
+    }
+    if (providerAddress.present) {
+      map['provider_address'] = Variable<String>(providerAddress.value);
+    }
+    if (providerPhone.present) {
+      map['provider_phone'] = Variable<String>(providerPhone.value);
+    }
+    if (providerEmail.present) {
+      map['provider_email'] = Variable<String>(providerEmail.value);
+    }
+    if (payerName.present) {
+      map['payer_name'] = Variable<String>(payerName.value);
+    }
+    if (payerDocument.present) {
+      map['payer_document'] = Variable<String>(payerDocument.value);
+    }
+    if (serviceDescription.present) {
+      map['service_description'] = Variable<String>(serviceDescription.value);
+    }
+    if (quoteNumber.present) {
+      map['quote_number'] = Variable<String>(quoteNumber.value);
+    }
+    if (eventName.present) {
+      map['event_name'] = Variable<String>(eventName.value);
+    }
+    if (eventDate.present) {
+      map['event_date'] = Variable<String>(eventDate.value);
+    }
+    if (issuedPlace.present) {
+      map['issued_place'] = Variable<String>(issuedPlace.value);
+    }
+    if (issuedAt.present) {
+      map['issued_at'] = Variable<int>(issuedAt.value);
+    }
+    if (issuedDate.present) {
+      map['issued_date'] = Variable<String>(issuedDate.value);
+    }
+    if (lastIssuedAt.present) {
+      map['last_issued_at'] = Variable<int>(lastIssuedAt.value);
+    }
+    if (cancelledAt.present) {
+      map['cancelled_at'] = Variable<int>(cancelledAt.value);
+    }
+    if (cancelReason.present) {
+      map['cancel_reason'] = Variable<String>(cancelReason.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinancialReceiptsCompanion(')
+          ..write('id: $id, ')
+          ..write('entryId: $entryId, ')
+          ..write('number: $number, ')
+          ..write('year: $year, ')
+          ..write('sequence: $sequence, ')
+          ..write('status: $status, ')
+          ..write('copyCount: $copyCount, ')
+          ..write('receivedAmountCents: $receivedAmountCents, ')
+          ..write('entryAmountCents: $entryAmountCents, ')
+          ..write('remainingAmountCents: $remainingAmountCents, ')
+          ..write('paymentMethod: $paymentMethod, ')
+          ..write('providerName: $providerName, ')
+          ..write('providerLegalName: $providerLegalName, ')
+          ..write('providerDocument: $providerDocument, ')
+          ..write('providerAddress: $providerAddress, ')
+          ..write('providerPhone: $providerPhone, ')
+          ..write('providerEmail: $providerEmail, ')
+          ..write('payerName: $payerName, ')
+          ..write('payerDocument: $payerDocument, ')
+          ..write('serviceDescription: $serviceDescription, ')
+          ..write('quoteNumber: $quoteNumber, ')
+          ..write('eventName: $eventName, ')
+          ..write('eventDate: $eventDate, ')
+          ..write('issuedPlace: $issuedPlace, ')
+          ..write('issuedAt: $issuedAt, ')
+          ..write('issuedDate: $issuedDate, ')
+          ..write('lastIssuedAt: $lastIssuedAt, ')
+          ..write('cancelledAt: $cancelledAt, ')
+          ..write('cancelReason: $cancelReason, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FinancialReceiptIssuesTable extends FinancialReceiptIssues
+    with TableInfo<$FinancialReceiptIssuesTable, FinancialReceiptIssueRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FinancialReceiptIssuesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _receiptIdMeta = const VerificationMeta(
+    'receiptId',
+  );
+  @override
+  late final GeneratedColumn<String> receiptId = GeneratedColumn<String>(
+    'receipt_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES financial_receipts (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _copyNumberMeta = const VerificationMeta(
+    'copyNumber',
+  );
+  @override
+  late final GeneratedColumn<int> copyNumber = GeneratedColumn<int>(
+    'copy_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _issuedAtMeta = const VerificationMeta(
+    'issuedAt',
+  );
+  @override
+  late final GeneratedColumn<int> issuedAt = GeneratedColumn<int>(
+    'issued_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _issuedDateMeta = const VerificationMeta(
+    'issuedDate',
+  );
+  @override
+  late final GeneratedColumn<String> issuedDate = GeneratedColumn<String>(
+    'issued_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    receiptId,
+    copyNumber,
+    issuedAt,
+    issuedDate,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'financial_receipt_issues';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FinancialReceiptIssueRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('receipt_id')) {
+      context.handle(
+        _receiptIdMeta,
+        receiptId.isAcceptableOrUnknown(data['receipt_id']!, _receiptIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_receiptIdMeta);
+    }
+    if (data.containsKey('copy_number')) {
+      context.handle(
+        _copyNumberMeta,
+        copyNumber.isAcceptableOrUnknown(data['copy_number']!, _copyNumberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_copyNumberMeta);
+    }
+    if (data.containsKey('issued_at')) {
+      context.handle(
+        _issuedAtMeta,
+        issuedAt.isAcceptableOrUnknown(data['issued_at']!, _issuedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_issuedAtMeta);
+    }
+    if (data.containsKey('issued_date')) {
+      context.handle(
+        _issuedDateMeta,
+        issuedDate.isAcceptableOrUnknown(data['issued_date']!, _issuedDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_issuedDateMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FinancialReceiptIssueRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FinancialReceiptIssueRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      receiptId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}receipt_id'],
+      )!,
+      copyNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}copy_number'],
+      )!,
+      issuedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}issued_at'],
+      )!,
+      issuedDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}issued_date'],
+      )!,
+    );
+  }
+
+  @override
+  $FinancialReceiptIssuesTable createAlias(String alias) {
+    return $FinancialReceiptIssuesTable(attachedDatabase, alias);
+  }
+}
+
+class FinancialReceiptIssueRow extends DataClass
+    implements Insertable<FinancialReceiptIssueRow> {
+  final String id;
+  final String receiptId;
+
+  /// 1 = primeira via; 2 = segunda via; 3 = terceira via…
+  final int copyNumber;
+  final int issuedAt;
+  final String issuedDate;
+  const FinancialReceiptIssueRow({
+    required this.id,
+    required this.receiptId,
+    required this.copyNumber,
+    required this.issuedAt,
+    required this.issuedDate,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['receipt_id'] = Variable<String>(receiptId);
+    map['copy_number'] = Variable<int>(copyNumber);
+    map['issued_at'] = Variable<int>(issuedAt);
+    map['issued_date'] = Variable<String>(issuedDate);
+    return map;
+  }
+
+  FinancialReceiptIssuesCompanion toCompanion(bool nullToAbsent) {
+    return FinancialReceiptIssuesCompanion(
+      id: Value(id),
+      receiptId: Value(receiptId),
+      copyNumber: Value(copyNumber),
+      issuedAt: Value(issuedAt),
+      issuedDate: Value(issuedDate),
+    );
+  }
+
+  factory FinancialReceiptIssueRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FinancialReceiptIssueRow(
+      id: serializer.fromJson<String>(json['id']),
+      receiptId: serializer.fromJson<String>(json['receiptId']),
+      copyNumber: serializer.fromJson<int>(json['copyNumber']),
+      issuedAt: serializer.fromJson<int>(json['issuedAt']),
+      issuedDate: serializer.fromJson<String>(json['issuedDate']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'receiptId': serializer.toJson<String>(receiptId),
+      'copyNumber': serializer.toJson<int>(copyNumber),
+      'issuedAt': serializer.toJson<int>(issuedAt),
+      'issuedDate': serializer.toJson<String>(issuedDate),
+    };
+  }
+
+  FinancialReceiptIssueRow copyWith({
+    String? id,
+    String? receiptId,
+    int? copyNumber,
+    int? issuedAt,
+    String? issuedDate,
+  }) => FinancialReceiptIssueRow(
+    id: id ?? this.id,
+    receiptId: receiptId ?? this.receiptId,
+    copyNumber: copyNumber ?? this.copyNumber,
+    issuedAt: issuedAt ?? this.issuedAt,
+    issuedDate: issuedDate ?? this.issuedDate,
+  );
+  FinancialReceiptIssueRow copyWithCompanion(
+    FinancialReceiptIssuesCompanion data,
+  ) {
+    return FinancialReceiptIssueRow(
+      id: data.id.present ? data.id.value : this.id,
+      receiptId: data.receiptId.present ? data.receiptId.value : this.receiptId,
+      copyNumber: data.copyNumber.present
+          ? data.copyNumber.value
+          : this.copyNumber,
+      issuedAt: data.issuedAt.present ? data.issuedAt.value : this.issuedAt,
+      issuedDate: data.issuedDate.present
+          ? data.issuedDate.value
+          : this.issuedDate,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinancialReceiptIssueRow(')
+          ..write('id: $id, ')
+          ..write('receiptId: $receiptId, ')
+          ..write('copyNumber: $copyNumber, ')
+          ..write('issuedAt: $issuedAt, ')
+          ..write('issuedDate: $issuedDate')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, receiptId, copyNumber, issuedAt, issuedDate);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FinancialReceiptIssueRow &&
+          other.id == this.id &&
+          other.receiptId == this.receiptId &&
+          other.copyNumber == this.copyNumber &&
+          other.issuedAt == this.issuedAt &&
+          other.issuedDate == this.issuedDate);
+}
+
+class FinancialReceiptIssuesCompanion
+    extends UpdateCompanion<FinancialReceiptIssueRow> {
+  final Value<String> id;
+  final Value<String> receiptId;
+  final Value<int> copyNumber;
+  final Value<int> issuedAt;
+  final Value<String> issuedDate;
+  final Value<int> rowid;
+  const FinancialReceiptIssuesCompanion({
+    this.id = const Value.absent(),
+    this.receiptId = const Value.absent(),
+    this.copyNumber = const Value.absent(),
+    this.issuedAt = const Value.absent(),
+    this.issuedDate = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FinancialReceiptIssuesCompanion.insert({
+    required String id,
+    required String receiptId,
+    required int copyNumber,
+    required int issuedAt,
+    required String issuedDate,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       receiptId = Value(receiptId),
+       copyNumber = Value(copyNumber),
+       issuedAt = Value(issuedAt),
+       issuedDate = Value(issuedDate);
+  static Insertable<FinancialReceiptIssueRow> custom({
+    Expression<String>? id,
+    Expression<String>? receiptId,
+    Expression<int>? copyNumber,
+    Expression<int>? issuedAt,
+    Expression<String>? issuedDate,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (receiptId != null) 'receipt_id': receiptId,
+      if (copyNumber != null) 'copy_number': copyNumber,
+      if (issuedAt != null) 'issued_at': issuedAt,
+      if (issuedDate != null) 'issued_date': issuedDate,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FinancialReceiptIssuesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? receiptId,
+    Value<int>? copyNumber,
+    Value<int>? issuedAt,
+    Value<String>? issuedDate,
+    Value<int>? rowid,
+  }) {
+    return FinancialReceiptIssuesCompanion(
+      id: id ?? this.id,
+      receiptId: receiptId ?? this.receiptId,
+      copyNumber: copyNumber ?? this.copyNumber,
+      issuedAt: issuedAt ?? this.issuedAt,
+      issuedDate: issuedDate ?? this.issuedDate,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (receiptId.present) {
+      map['receipt_id'] = Variable<String>(receiptId.value);
+    }
+    if (copyNumber.present) {
+      map['copy_number'] = Variable<int>(copyNumber.value);
+    }
+    if (issuedAt.present) {
+      map['issued_at'] = Variable<int>(issuedAt.value);
+    }
+    if (issuedDate.present) {
+      map['issued_date'] = Variable<String>(issuedDate.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinancialReceiptIssuesCompanion(')
+          ..write('id: $id, ')
+          ..write('receiptId: $receiptId, ')
+          ..write('copyNumber: $copyNumber, ')
+          ..write('issuedAt: $issuedAt, ')
+          ..write('issuedDate: $issuedDate, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FinancialReceiptNumberSequencesTable
+    extends FinancialReceiptNumberSequences
+    with
+        TableInfo<
+          $FinancialReceiptNumberSequencesTable,
+          FinancialReceiptNumberSequenceRow
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FinancialReceiptNumberSequencesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _yearMeta = const VerificationMeta('year');
+  @override
+  late final GeneratedColumn<int> year = GeneratedColumn<int>(
+    'year',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastSequenceMeta = const VerificationMeta(
+    'lastSequence',
+  );
+  @override
+  late final GeneratedColumn<int> lastSequence = GeneratedColumn<int>(
+    'last_sequence',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [year, lastSequence];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'financial_receipt_number_sequences';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FinancialReceiptNumberSequenceRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('year')) {
+      context.handle(
+        _yearMeta,
+        year.isAcceptableOrUnknown(data['year']!, _yearMeta),
+      );
+    }
+    if (data.containsKey('last_sequence')) {
+      context.handle(
+        _lastSequenceMeta,
+        lastSequence.isAcceptableOrUnknown(
+          data['last_sequence']!,
+          _lastSequenceMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lastSequenceMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {year};
+  @override
+  FinancialReceiptNumberSequenceRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FinancialReceiptNumberSequenceRow(
+      year: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}year'],
+      )!,
+      lastSequence: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_sequence'],
+      )!,
+    );
+  }
+
+  @override
+  $FinancialReceiptNumberSequencesTable createAlias(String alias) {
+    return $FinancialReceiptNumberSequencesTable(attachedDatabase, alias);
+  }
+}
+
+class FinancialReceiptNumberSequenceRow extends DataClass
+    implements Insertable<FinancialReceiptNumberSequenceRow> {
+  final int year;
+  final int lastSequence;
+  const FinancialReceiptNumberSequenceRow({
+    required this.year,
+    required this.lastSequence,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['year'] = Variable<int>(year);
+    map['last_sequence'] = Variable<int>(lastSequence);
+    return map;
+  }
+
+  FinancialReceiptNumberSequencesCompanion toCompanion(bool nullToAbsent) {
+    return FinancialReceiptNumberSequencesCompanion(
+      year: Value(year),
+      lastSequence: Value(lastSequence),
+    );
+  }
+
+  factory FinancialReceiptNumberSequenceRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FinancialReceiptNumberSequenceRow(
+      year: serializer.fromJson<int>(json['year']),
+      lastSequence: serializer.fromJson<int>(json['lastSequence']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'year': serializer.toJson<int>(year),
+      'lastSequence': serializer.toJson<int>(lastSequence),
+    };
+  }
+
+  FinancialReceiptNumberSequenceRow copyWith({int? year, int? lastSequence}) =>
+      FinancialReceiptNumberSequenceRow(
+        year: year ?? this.year,
+        lastSequence: lastSequence ?? this.lastSequence,
+      );
+  FinancialReceiptNumberSequenceRow copyWithCompanion(
+    FinancialReceiptNumberSequencesCompanion data,
+  ) {
+    return FinancialReceiptNumberSequenceRow(
+      year: data.year.present ? data.year.value : this.year,
+      lastSequence: data.lastSequence.present
+          ? data.lastSequence.value
+          : this.lastSequence,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinancialReceiptNumberSequenceRow(')
+          ..write('year: $year, ')
+          ..write('lastSequence: $lastSequence')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(year, lastSequence);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FinancialReceiptNumberSequenceRow &&
+          other.year == this.year &&
+          other.lastSequence == this.lastSequence);
+}
+
+class FinancialReceiptNumberSequencesCompanion
+    extends UpdateCompanion<FinancialReceiptNumberSequenceRow> {
+  final Value<int> year;
+  final Value<int> lastSequence;
+  const FinancialReceiptNumberSequencesCompanion({
+    this.year = const Value.absent(),
+    this.lastSequence = const Value.absent(),
+  });
+  FinancialReceiptNumberSequencesCompanion.insert({
+    this.year = const Value.absent(),
+    required int lastSequence,
+  }) : lastSequence = Value(lastSequence);
+  static Insertable<FinancialReceiptNumberSequenceRow> custom({
+    Expression<int>? year,
+    Expression<int>? lastSequence,
+  }) {
+    return RawValuesInsertable({
+      if (year != null) 'year': year,
+      if (lastSequence != null) 'last_sequence': lastSequence,
+    });
+  }
+
+  FinancialReceiptNumberSequencesCompanion copyWith({
+    Value<int>? year,
+    Value<int>? lastSequence,
+  }) {
+    return FinancialReceiptNumberSequencesCompanion(
+      year: year ?? this.year,
+      lastSequence: lastSequence ?? this.lastSequence,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (year.present) {
+      map['year'] = Variable<int>(year.value);
+    }
+    if (lastSequence.present) {
+      map['last_sequence'] = Variable<int>(lastSequence.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinancialReceiptNumberSequencesCompanion(')
+          ..write('year: $year, ')
+          ..write('lastSequence: $lastSequence')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -30342,6 +32770,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $WhatsAppInteractionsTable(this);
   late final $InvoiceNumberSequencesTable invoiceNumberSequences =
       $InvoiceNumberSequencesTable(this);
+  late final $FinancialReceiptsTable financialReceipts =
+      $FinancialReceiptsTable(this);
+  late final $FinancialReceiptIssuesTable financialReceiptIssues =
+      $FinancialReceiptIssuesTable(this);
+  late final $FinancialReceiptNumberSequencesTable
+  financialReceiptNumberSequences = $FinancialReceiptNumberSequencesTable(this);
   late final Index idxClientsCreatedAt = Index(
     'idx_clients_created_at',
     'CREATE INDEX idx_clients_created_at ON clients (created_at)',
@@ -30630,6 +33064,22 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_whatsapp_interactions_created_at',
     'CREATE INDEX idx_whatsapp_interactions_created_at ON whatsapp_interactions (created_at)',
   );
+  late final Index idxFinancialReceiptsNumber = Index(
+    'idx_financial_receipts_number',
+    'CREATE UNIQUE INDEX idx_financial_receipts_number ON financial_receipts (number)',
+  );
+  late final Index idxFinancialReceiptsEntryId = Index(
+    'idx_financial_receipts_entry_id',
+    'CREATE INDEX idx_financial_receipts_entry_id ON financial_receipts (entry_id)',
+  );
+  late final Index idxFinancialReceiptsIssuedAt = Index(
+    'idx_financial_receipts_issued_at',
+    'CREATE INDEX idx_financial_receipts_issued_at ON financial_receipts (issued_at)',
+  );
+  late final Index idxFinancialReceiptIssuesCopy = Index(
+    'idx_financial_receipt_issues_copy',
+    'CREATE UNIQUE INDEX idx_financial_receipt_issues_copy ON financial_receipt_issues (receipt_id, copy_number)',
+  );
   late final ClientsDao clientsDao = ClientsDao(this as AppDatabase);
   late final CompanyProfilesDao companyProfilesDao = CompanyProfilesDao(
     this as AppDatabase,
@@ -30715,6 +33165,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       WhatsAppInteractionsDao(this as AppDatabase);
   late final InvoiceNumberSequencesDao invoiceNumberSequencesDao =
       InvoiceNumberSequencesDao(this as AppDatabase);
+  late final FinancialReceiptsDao financialReceiptsDao = FinancialReceiptsDao(
+    this as AppDatabase,
+  );
+  late final FinancialReceiptNumberSequencesDao
+  financialReceiptNumberSequencesDao = FinancialReceiptNumberSequencesDao(
+    this as AppDatabase,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -30767,6 +33224,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     lotStatusHistory,
     whatsAppInteractions,
     invoiceNumberSequences,
+    financialReceipts,
+    financialReceiptIssues,
+    financialReceiptNumberSequences,
     idxClientsCreatedAt,
     idxCatalogItemsActive,
     idxCatalogItemsType,
@@ -30839,6 +33299,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxLotStatusHistoryLotChanged,
     idxWhatsappInteractionsWamid,
     idxWhatsappInteractionsCreatedAt,
+    idxFinancialReceiptsNumber,
+    idxFinancialReceiptsEntryId,
+    idxFinancialReceiptsIssuedAt,
+    idxFinancialReceiptIssuesCopy,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -31197,6 +33661,15 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('lot_status_history', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'financial_receipts',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('financial_receipt_issues', kind: UpdateKind.delete),
+      ],
     ),
   ]);
 }
@@ -39174,6 +41647,7 @@ typedef $$AgendaBlocksTableCreateCompanionBuilder =
       required int createdAt,
       required int updatedAt,
       Value<String> scope,
+      Value<String> kind,
       Value<int> rowid,
     });
 typedef $$AgendaBlocksTableUpdateCompanionBuilder =
@@ -39186,6 +41660,7 @@ typedef $$AgendaBlocksTableUpdateCompanionBuilder =
       Value<int> createdAt,
       Value<int> updatedAt,
       Value<String> scope,
+      Value<String> kind,
       Value<int> rowid,
     });
 
@@ -39235,6 +41710,11 @@ class $$AgendaBlocksTableFilterComposer
 
   ColumnFilters<String> get scope => $composableBuilder(
     column: $table.scope,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -39287,6 +41767,11 @@ class $$AgendaBlocksTableOrderingComposer
     column: $table.scope,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AgendaBlocksTableAnnotationComposer
@@ -39321,6 +41806,9 @@ class $$AgendaBlocksTableAnnotationComposer
 
   GeneratedColumn<String> get scope =>
       $composableBuilder(column: $table.scope, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
 }
 
 class $$AgendaBlocksTableTableManager
@@ -39362,6 +41850,7 @@ class $$AgendaBlocksTableTableManager
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<String> scope = const Value.absent(),
+                Value<String> kind = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AgendaBlocksCompanion(
                 id: id,
@@ -39372,6 +41861,7 @@ class $$AgendaBlocksTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 scope: scope,
+                kind: kind,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -39384,6 +41874,7 @@ class $$AgendaBlocksTableTableManager
                 required int createdAt,
                 required int updatedAt,
                 Value<String> scope = const Value.absent(),
+                Value<String> kind = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AgendaBlocksCompanion.insert(
                 id: id,
@@ -39394,6 +41885,7 @@ class $$AgendaBlocksTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 scope: scope,
+                kind: kind,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -40596,6 +43088,27 @@ final class $$FinancialEntriesTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static MultiTypedResultKey<$FinancialReceiptsTable, List<FinancialReceiptRow>>
+  _financialReceiptsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.financialReceipts,
+        aliasName: 'financial_entries__id__financial_receipts__entry_id',
+      );
+
+  $$FinancialReceiptsTableProcessedTableManager get financialReceiptsRefs {
+    final manager = $$FinancialReceiptsTableTableManager(
+      $_db,
+      $_db.financialReceipts,
+    ).filter((f) => f.entryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _financialReceiptsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$FinancialEntriesTableFilterComposer
@@ -40747,6 +43260,31 @@ class $$FinancialEntriesTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> financialReceiptsRefs(
+    Expression<bool> Function($$FinancialReceiptsTableFilterComposer f) f,
+  ) {
+    final $$FinancialReceiptsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.financialReceipts,
+      getReferencedColumn: (t) => t.entryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialReceiptsTableFilterComposer(
+            $db: $db,
+            $table: $db.financialReceipts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -41038,6 +43576,32 @@ class $$FinancialEntriesTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> financialReceiptsRefs<T extends Object>(
+    Expression<T> Function($$FinancialReceiptsTableAnnotationComposer a) f,
+  ) {
+    final $$FinancialReceiptsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.financialReceipts,
+          getReferencedColumn: (t) => t.entryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinancialReceiptsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.financialReceipts,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$FinancialEntriesTableTableManager
@@ -41058,6 +43622,7 @@ class $$FinancialEntriesTableTableManager
             bool quoteId,
             bool invoiceId,
             bool reversesEntryId,
+            bool financialReceiptsRefs,
           })
         > {
   $$FinancialEntriesTableTableManager(
@@ -41155,10 +43720,13 @@ class $$FinancialEntriesTableTableManager
                 quoteId = false,
                 invoiceId = false,
                 reversesEntryId = false,
+                financialReceiptsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
-                  explicitlyWatchedTables: [],
+                  explicitlyWatchedTables: [
+                    if (financialReceiptsRefs) db.financialReceipts,
+                  ],
                   addJoins:
                       <
                         T extends TableManagerState<
@@ -41239,7 +43807,29 @@ class $$FinancialEntriesTableTableManager
                         return state;
                       },
                   getPrefetchedDataCallback: (items) async {
-                    return [];
+                    return [
+                      if (financialReceiptsRefs)
+                        await $_getPrefetchedData<
+                          FinancialEntryRow,
+                          $FinancialEntriesTable,
+                          FinancialReceiptRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FinancialEntriesTableReferences
+                              ._financialReceiptsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FinancialEntriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).financialReceiptsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.entryId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
                   },
                 );
               },
@@ -41264,6 +43854,7 @@ typedef $$FinancialEntriesTableProcessedTableManager =
         bool quoteId,
         bool invoiceId,
         bool reversesEntryId,
+        bool financialReceiptsRefs,
       })
     >;
 typedef $$EquipmentCategoriesTableCreateCompanionBuilder =
@@ -56859,6 +59450,1480 @@ typedef $$InvoiceNumberSequencesTableProcessedTableManager =
       InvoiceNumberSequenceRow,
       PrefetchHooks Function()
     >;
+typedef $$FinancialReceiptsTableCreateCompanionBuilder =
+    FinancialReceiptsCompanion Function({
+      required String id,
+      required String entryId,
+      required String number,
+      required int year,
+      required int sequence,
+      required String status,
+      Value<int> copyCount,
+      required int receivedAmountCents,
+      required int entryAmountCents,
+      required int remainingAmountCents,
+      Value<String?> paymentMethod,
+      required String providerName,
+      Value<String?> providerLegalName,
+      Value<String?> providerDocument,
+      Value<String?> providerAddress,
+      Value<String?> providerPhone,
+      Value<String?> providerEmail,
+      required String payerName,
+      Value<String?> payerDocument,
+      required String serviceDescription,
+      Value<String?> quoteNumber,
+      Value<String?> eventName,
+      Value<String?> eventDate,
+      Value<String?> issuedPlace,
+      required int issuedAt,
+      required String issuedDate,
+      required int lastIssuedAt,
+      Value<int?> cancelledAt,
+      Value<String?> cancelReason,
+      required int createdAt,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$FinancialReceiptsTableUpdateCompanionBuilder =
+    FinancialReceiptsCompanion Function({
+      Value<String> id,
+      Value<String> entryId,
+      Value<String> number,
+      Value<int> year,
+      Value<int> sequence,
+      Value<String> status,
+      Value<int> copyCount,
+      Value<int> receivedAmountCents,
+      Value<int> entryAmountCents,
+      Value<int> remainingAmountCents,
+      Value<String?> paymentMethod,
+      Value<String> providerName,
+      Value<String?> providerLegalName,
+      Value<String?> providerDocument,
+      Value<String?> providerAddress,
+      Value<String?> providerPhone,
+      Value<String?> providerEmail,
+      Value<String> payerName,
+      Value<String?> payerDocument,
+      Value<String> serviceDescription,
+      Value<String?> quoteNumber,
+      Value<String?> eventName,
+      Value<String?> eventDate,
+      Value<String?> issuedPlace,
+      Value<int> issuedAt,
+      Value<String> issuedDate,
+      Value<int> lastIssuedAt,
+      Value<int?> cancelledAt,
+      Value<String?> cancelReason,
+      Value<int> createdAt,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$FinancialReceiptsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $FinancialReceiptsTable,
+          FinancialReceiptRow
+        > {
+  $$FinancialReceiptsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $FinancialEntriesTable _entryIdTable(_$AppDatabase db) => db
+      .financialEntries
+      .createAlias('financial_receipts__entry_id__financial_entries__id');
+
+  $$FinancialEntriesTableProcessedTableManager get entryId {
+    final $_column = $_itemColumn<String>('entry_id')!;
+
+    final manager = $$FinancialEntriesTableTableManager(
+      $_db,
+      $_db.financialEntries,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_entryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $FinancialReceiptIssuesTable,
+    List<FinancialReceiptIssueRow>
+  >
+  _financialReceiptIssuesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.financialReceiptIssues,
+        aliasName:
+            'financial_receipts__id__financial_receipt_issues__receipt_id',
+      );
+
+  $$FinancialReceiptIssuesTableProcessedTableManager
+  get financialReceiptIssuesRefs {
+    final manager = $$FinancialReceiptIssuesTableTableManager(
+      $_db,
+      $_db.financialReceiptIssues,
+    ).filter((f) => f.receiptId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _financialReceiptIssuesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$FinancialReceiptsTableFilterComposer
+    extends Composer<_$AppDatabase, $FinancialReceiptsTable> {
+  $$FinancialReceiptsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get year => $composableBuilder(
+    column: $table.year,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sequence => $composableBuilder(
+    column: $table.sequence,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get copyCount => $composableBuilder(
+    column: $table.copyCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get receivedAmountCents => $composableBuilder(
+    column: $table.receivedAmountCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get entryAmountCents => $composableBuilder(
+    column: $table.entryAmountCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get remainingAmountCents => $composableBuilder(
+    column: $table.remainingAmountCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paymentMethod => $composableBuilder(
+    column: $table.paymentMethod,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get providerName => $composableBuilder(
+    column: $table.providerName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get providerLegalName => $composableBuilder(
+    column: $table.providerLegalName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get providerDocument => $composableBuilder(
+    column: $table.providerDocument,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get providerAddress => $composableBuilder(
+    column: $table.providerAddress,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get providerPhone => $composableBuilder(
+    column: $table.providerPhone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get providerEmail => $composableBuilder(
+    column: $table.providerEmail,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payerName => $composableBuilder(
+    column: $table.payerName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payerDocument => $composableBuilder(
+    column: $table.payerDocument,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serviceDescription => $composableBuilder(
+    column: $table.serviceDescription,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get quoteNumber => $composableBuilder(
+    column: $table.quoteNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eventName => $composableBuilder(
+    column: $table.eventName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eventDate => $composableBuilder(
+    column: $table.eventDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get issuedPlace => $composableBuilder(
+    column: $table.issuedPlace,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get issuedAt => $composableBuilder(
+    column: $table.issuedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get issuedDate => $composableBuilder(
+    column: $table.issuedDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastIssuedAt => $composableBuilder(
+    column: $table.lastIssuedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cancelledAt => $composableBuilder(
+    column: $table.cancelledAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get cancelReason => $composableBuilder(
+    column: $table.cancelReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FinancialEntriesTableFilterComposer get entryId {
+    final $$FinancialEntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.entryId,
+      referencedTable: $db.financialEntries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialEntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.financialEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> financialReceiptIssuesRefs(
+    Expression<bool> Function($$FinancialReceiptIssuesTableFilterComposer f) f,
+  ) {
+    final $$FinancialReceiptIssuesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.financialReceiptIssues,
+          getReferencedColumn: (t) => t.receiptId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinancialReceiptIssuesTableFilterComposer(
+                $db: $db,
+                $table: $db.financialReceiptIssues,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$FinancialReceiptsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FinancialReceiptsTable> {
+  $$FinancialReceiptsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get year => $composableBuilder(
+    column: $table.year,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sequence => $composableBuilder(
+    column: $table.sequence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get copyCount => $composableBuilder(
+    column: $table.copyCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get receivedAmountCents => $composableBuilder(
+    column: $table.receivedAmountCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get entryAmountCents => $composableBuilder(
+    column: $table.entryAmountCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get remainingAmountCents => $composableBuilder(
+    column: $table.remainingAmountCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paymentMethod => $composableBuilder(
+    column: $table.paymentMethod,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get providerName => $composableBuilder(
+    column: $table.providerName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get providerLegalName => $composableBuilder(
+    column: $table.providerLegalName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get providerDocument => $composableBuilder(
+    column: $table.providerDocument,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get providerAddress => $composableBuilder(
+    column: $table.providerAddress,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get providerPhone => $composableBuilder(
+    column: $table.providerPhone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get providerEmail => $composableBuilder(
+    column: $table.providerEmail,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payerName => $composableBuilder(
+    column: $table.payerName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payerDocument => $composableBuilder(
+    column: $table.payerDocument,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serviceDescription => $composableBuilder(
+    column: $table.serviceDescription,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get quoteNumber => $composableBuilder(
+    column: $table.quoteNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get eventName => $composableBuilder(
+    column: $table.eventName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get eventDate => $composableBuilder(
+    column: $table.eventDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get issuedPlace => $composableBuilder(
+    column: $table.issuedPlace,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get issuedAt => $composableBuilder(
+    column: $table.issuedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get issuedDate => $composableBuilder(
+    column: $table.issuedDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastIssuedAt => $composableBuilder(
+    column: $table.lastIssuedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cancelledAt => $composableBuilder(
+    column: $table.cancelledAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get cancelReason => $composableBuilder(
+    column: $table.cancelReason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FinancialEntriesTableOrderingComposer get entryId {
+    final $$FinancialEntriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.entryId,
+      referencedTable: $db.financialEntries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialEntriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.financialEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FinancialReceiptsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FinancialReceiptsTable> {
+  $$FinancialReceiptsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get number =>
+      $composableBuilder(column: $table.number, builder: (column) => column);
+
+  GeneratedColumn<int> get year =>
+      $composableBuilder(column: $table.year, builder: (column) => column);
+
+  GeneratedColumn<int> get sequence =>
+      $composableBuilder(column: $table.sequence, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get copyCount =>
+      $composableBuilder(column: $table.copyCount, builder: (column) => column);
+
+  GeneratedColumn<int> get receivedAmountCents => $composableBuilder(
+    column: $table.receivedAmountCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get entryAmountCents => $composableBuilder(
+    column: $table.entryAmountCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get remainingAmountCents => $composableBuilder(
+    column: $table.remainingAmountCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get paymentMethod => $composableBuilder(
+    column: $table.paymentMethod,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get providerName => $composableBuilder(
+    column: $table.providerName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get providerLegalName => $composableBuilder(
+    column: $table.providerLegalName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get providerDocument => $composableBuilder(
+    column: $table.providerDocument,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get providerAddress => $composableBuilder(
+    column: $table.providerAddress,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get providerPhone => $composableBuilder(
+    column: $table.providerPhone,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get providerEmail => $composableBuilder(
+    column: $table.providerEmail,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payerName =>
+      $composableBuilder(column: $table.payerName, builder: (column) => column);
+
+  GeneratedColumn<String> get payerDocument => $composableBuilder(
+    column: $table.payerDocument,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get serviceDescription => $composableBuilder(
+    column: $table.serviceDescription,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get quoteNumber => $composableBuilder(
+    column: $table.quoteNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get eventName =>
+      $composableBuilder(column: $table.eventName, builder: (column) => column);
+
+  GeneratedColumn<String> get eventDate =>
+      $composableBuilder(column: $table.eventDate, builder: (column) => column);
+
+  GeneratedColumn<String> get issuedPlace => $composableBuilder(
+    column: $table.issuedPlace,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get issuedAt =>
+      $composableBuilder(column: $table.issuedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get issuedDate => $composableBuilder(
+    column: $table.issuedDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastIssuedAt => $composableBuilder(
+    column: $table.lastIssuedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get cancelledAt => $composableBuilder(
+    column: $table.cancelledAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get cancelReason => $composableBuilder(
+    column: $table.cancelReason,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$FinancialEntriesTableAnnotationComposer get entryId {
+    final $$FinancialEntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.entryId,
+      referencedTable: $db.financialEntries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialEntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.financialEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> financialReceiptIssuesRefs<T extends Object>(
+    Expression<T> Function($$FinancialReceiptIssuesTableAnnotationComposer a) f,
+  ) {
+    final $$FinancialReceiptIssuesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.financialReceiptIssues,
+          getReferencedColumn: (t) => t.receiptId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinancialReceiptIssuesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.financialReceiptIssues,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$FinancialReceiptsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FinancialReceiptsTable,
+          FinancialReceiptRow,
+          $$FinancialReceiptsTableFilterComposer,
+          $$FinancialReceiptsTableOrderingComposer,
+          $$FinancialReceiptsTableAnnotationComposer,
+          $$FinancialReceiptsTableCreateCompanionBuilder,
+          $$FinancialReceiptsTableUpdateCompanionBuilder,
+          (FinancialReceiptRow, $$FinancialReceiptsTableReferences),
+          FinancialReceiptRow,
+          PrefetchHooks Function({
+            bool entryId,
+            bool financialReceiptIssuesRefs,
+          })
+        > {
+  $$FinancialReceiptsTableTableManager(
+    _$AppDatabase db,
+    $FinancialReceiptsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FinancialReceiptsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FinancialReceiptsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FinancialReceiptsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> entryId = const Value.absent(),
+                Value<String> number = const Value.absent(),
+                Value<int> year = const Value.absent(),
+                Value<int> sequence = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int> copyCount = const Value.absent(),
+                Value<int> receivedAmountCents = const Value.absent(),
+                Value<int> entryAmountCents = const Value.absent(),
+                Value<int> remainingAmountCents = const Value.absent(),
+                Value<String?> paymentMethod = const Value.absent(),
+                Value<String> providerName = const Value.absent(),
+                Value<String?> providerLegalName = const Value.absent(),
+                Value<String?> providerDocument = const Value.absent(),
+                Value<String?> providerAddress = const Value.absent(),
+                Value<String?> providerPhone = const Value.absent(),
+                Value<String?> providerEmail = const Value.absent(),
+                Value<String> payerName = const Value.absent(),
+                Value<String?> payerDocument = const Value.absent(),
+                Value<String> serviceDescription = const Value.absent(),
+                Value<String?> quoteNumber = const Value.absent(),
+                Value<String?> eventName = const Value.absent(),
+                Value<String?> eventDate = const Value.absent(),
+                Value<String?> issuedPlace = const Value.absent(),
+                Value<int> issuedAt = const Value.absent(),
+                Value<String> issuedDate = const Value.absent(),
+                Value<int> lastIssuedAt = const Value.absent(),
+                Value<int?> cancelledAt = const Value.absent(),
+                Value<String?> cancelReason = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FinancialReceiptsCompanion(
+                id: id,
+                entryId: entryId,
+                number: number,
+                year: year,
+                sequence: sequence,
+                status: status,
+                copyCount: copyCount,
+                receivedAmountCents: receivedAmountCents,
+                entryAmountCents: entryAmountCents,
+                remainingAmountCents: remainingAmountCents,
+                paymentMethod: paymentMethod,
+                providerName: providerName,
+                providerLegalName: providerLegalName,
+                providerDocument: providerDocument,
+                providerAddress: providerAddress,
+                providerPhone: providerPhone,
+                providerEmail: providerEmail,
+                payerName: payerName,
+                payerDocument: payerDocument,
+                serviceDescription: serviceDescription,
+                quoteNumber: quoteNumber,
+                eventName: eventName,
+                eventDate: eventDate,
+                issuedPlace: issuedPlace,
+                issuedAt: issuedAt,
+                issuedDate: issuedDate,
+                lastIssuedAt: lastIssuedAt,
+                cancelledAt: cancelledAt,
+                cancelReason: cancelReason,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String entryId,
+                required String number,
+                required int year,
+                required int sequence,
+                required String status,
+                Value<int> copyCount = const Value.absent(),
+                required int receivedAmountCents,
+                required int entryAmountCents,
+                required int remainingAmountCents,
+                Value<String?> paymentMethod = const Value.absent(),
+                required String providerName,
+                Value<String?> providerLegalName = const Value.absent(),
+                Value<String?> providerDocument = const Value.absent(),
+                Value<String?> providerAddress = const Value.absent(),
+                Value<String?> providerPhone = const Value.absent(),
+                Value<String?> providerEmail = const Value.absent(),
+                required String payerName,
+                Value<String?> payerDocument = const Value.absent(),
+                required String serviceDescription,
+                Value<String?> quoteNumber = const Value.absent(),
+                Value<String?> eventName = const Value.absent(),
+                Value<String?> eventDate = const Value.absent(),
+                Value<String?> issuedPlace = const Value.absent(),
+                required int issuedAt,
+                required String issuedDate,
+                required int lastIssuedAt,
+                Value<int?> cancelledAt = const Value.absent(),
+                Value<String?> cancelReason = const Value.absent(),
+                required int createdAt,
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => FinancialReceiptsCompanion.insert(
+                id: id,
+                entryId: entryId,
+                number: number,
+                year: year,
+                sequence: sequence,
+                status: status,
+                copyCount: copyCount,
+                receivedAmountCents: receivedAmountCents,
+                entryAmountCents: entryAmountCents,
+                remainingAmountCents: remainingAmountCents,
+                paymentMethod: paymentMethod,
+                providerName: providerName,
+                providerLegalName: providerLegalName,
+                providerDocument: providerDocument,
+                providerAddress: providerAddress,
+                providerPhone: providerPhone,
+                providerEmail: providerEmail,
+                payerName: payerName,
+                payerDocument: payerDocument,
+                serviceDescription: serviceDescription,
+                quoteNumber: quoteNumber,
+                eventName: eventName,
+                eventDate: eventDate,
+                issuedPlace: issuedPlace,
+                issuedAt: issuedAt,
+                issuedDate: issuedDate,
+                lastIssuedAt: lastIssuedAt,
+                cancelledAt: cancelledAt,
+                cancelReason: cancelReason,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$FinancialReceiptsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({entryId = false, financialReceiptIssuesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (financialReceiptIssuesRefs) db.financialReceiptIssues,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (entryId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.entryId,
+                                    referencedTable:
+                                        $$FinancialReceiptsTableReferences
+                                            ._entryIdTable(db),
+                                    referencedColumn:
+                                        $$FinancialReceiptsTableReferences
+                                            ._entryIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (financialReceiptIssuesRefs)
+                        await $_getPrefetchedData<
+                          FinancialReceiptRow,
+                          $FinancialReceiptsTable,
+                          FinancialReceiptIssueRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FinancialReceiptsTableReferences
+                              ._financialReceiptIssuesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FinancialReceiptsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).financialReceiptIssuesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.receiptId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$FinancialReceiptsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FinancialReceiptsTable,
+      FinancialReceiptRow,
+      $$FinancialReceiptsTableFilterComposer,
+      $$FinancialReceiptsTableOrderingComposer,
+      $$FinancialReceiptsTableAnnotationComposer,
+      $$FinancialReceiptsTableCreateCompanionBuilder,
+      $$FinancialReceiptsTableUpdateCompanionBuilder,
+      (FinancialReceiptRow, $$FinancialReceiptsTableReferences),
+      FinancialReceiptRow,
+      PrefetchHooks Function({bool entryId, bool financialReceiptIssuesRefs})
+    >;
+typedef $$FinancialReceiptIssuesTableCreateCompanionBuilder =
+    FinancialReceiptIssuesCompanion Function({
+      required String id,
+      required String receiptId,
+      required int copyNumber,
+      required int issuedAt,
+      required String issuedDate,
+      Value<int> rowid,
+    });
+typedef $$FinancialReceiptIssuesTableUpdateCompanionBuilder =
+    FinancialReceiptIssuesCompanion Function({
+      Value<String> id,
+      Value<String> receiptId,
+      Value<int> copyNumber,
+      Value<int> issuedAt,
+      Value<String> issuedDate,
+      Value<int> rowid,
+    });
+
+final class $$FinancialReceiptIssuesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $FinancialReceiptIssuesTable,
+          FinancialReceiptIssueRow
+        > {
+  $$FinancialReceiptIssuesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $FinancialReceiptsTable _receiptIdTable(_$AppDatabase db) =>
+      db.financialReceipts.createAlias(
+        'financial_receipt_issues__receipt_id__financial_receipts__id',
+      );
+
+  $$FinancialReceiptsTableProcessedTableManager get receiptId {
+    final $_column = $_itemColumn<String>('receipt_id')!;
+
+    final manager = $$FinancialReceiptsTableTableManager(
+      $_db,
+      $_db.financialReceipts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_receiptIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$FinancialReceiptIssuesTableFilterComposer
+    extends Composer<_$AppDatabase, $FinancialReceiptIssuesTable> {
+  $$FinancialReceiptIssuesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get copyNumber => $composableBuilder(
+    column: $table.copyNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get issuedAt => $composableBuilder(
+    column: $table.issuedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get issuedDate => $composableBuilder(
+    column: $table.issuedDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FinancialReceiptsTableFilterComposer get receiptId {
+    final $$FinancialReceiptsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.receiptId,
+      referencedTable: $db.financialReceipts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialReceiptsTableFilterComposer(
+            $db: $db,
+            $table: $db.financialReceipts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FinancialReceiptIssuesTableOrderingComposer
+    extends Composer<_$AppDatabase, $FinancialReceiptIssuesTable> {
+  $$FinancialReceiptIssuesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get copyNumber => $composableBuilder(
+    column: $table.copyNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get issuedAt => $composableBuilder(
+    column: $table.issuedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get issuedDate => $composableBuilder(
+    column: $table.issuedDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FinancialReceiptsTableOrderingComposer get receiptId {
+    final $$FinancialReceiptsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.receiptId,
+      referencedTable: $db.financialReceipts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialReceiptsTableOrderingComposer(
+            $db: $db,
+            $table: $db.financialReceipts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FinancialReceiptIssuesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FinancialReceiptIssuesTable> {
+  $$FinancialReceiptIssuesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get copyNumber => $composableBuilder(
+    column: $table.copyNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get issuedAt =>
+      $composableBuilder(column: $table.issuedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get issuedDate => $composableBuilder(
+    column: $table.issuedDate,
+    builder: (column) => column,
+  );
+
+  $$FinancialReceiptsTableAnnotationComposer get receiptId {
+    final $$FinancialReceiptsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.receiptId,
+          referencedTable: $db.financialReceipts,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinancialReceiptsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.financialReceipts,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$FinancialReceiptIssuesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FinancialReceiptIssuesTable,
+          FinancialReceiptIssueRow,
+          $$FinancialReceiptIssuesTableFilterComposer,
+          $$FinancialReceiptIssuesTableOrderingComposer,
+          $$FinancialReceiptIssuesTableAnnotationComposer,
+          $$FinancialReceiptIssuesTableCreateCompanionBuilder,
+          $$FinancialReceiptIssuesTableUpdateCompanionBuilder,
+          (FinancialReceiptIssueRow, $$FinancialReceiptIssuesTableReferences),
+          FinancialReceiptIssueRow,
+          PrefetchHooks Function({bool receiptId})
+        > {
+  $$FinancialReceiptIssuesTableTableManager(
+    _$AppDatabase db,
+    $FinancialReceiptIssuesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FinancialReceiptIssuesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$FinancialReceiptIssuesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$FinancialReceiptIssuesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> receiptId = const Value.absent(),
+                Value<int> copyNumber = const Value.absent(),
+                Value<int> issuedAt = const Value.absent(),
+                Value<String> issuedDate = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FinancialReceiptIssuesCompanion(
+                id: id,
+                receiptId: receiptId,
+                copyNumber: copyNumber,
+                issuedAt: issuedAt,
+                issuedDate: issuedDate,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String receiptId,
+                required int copyNumber,
+                required int issuedAt,
+                required String issuedDate,
+                Value<int> rowid = const Value.absent(),
+              }) => FinancialReceiptIssuesCompanion.insert(
+                id: id,
+                receiptId: receiptId,
+                copyNumber: copyNumber,
+                issuedAt: issuedAt,
+                issuedDate: issuedDate,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$FinancialReceiptIssuesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({receiptId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (receiptId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.receiptId,
+                                referencedTable:
+                                    $$FinancialReceiptIssuesTableReferences
+                                        ._receiptIdTable(db),
+                                referencedColumn:
+                                    $$FinancialReceiptIssuesTableReferences
+                                        ._receiptIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$FinancialReceiptIssuesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FinancialReceiptIssuesTable,
+      FinancialReceiptIssueRow,
+      $$FinancialReceiptIssuesTableFilterComposer,
+      $$FinancialReceiptIssuesTableOrderingComposer,
+      $$FinancialReceiptIssuesTableAnnotationComposer,
+      $$FinancialReceiptIssuesTableCreateCompanionBuilder,
+      $$FinancialReceiptIssuesTableUpdateCompanionBuilder,
+      (FinancialReceiptIssueRow, $$FinancialReceiptIssuesTableReferences),
+      FinancialReceiptIssueRow,
+      PrefetchHooks Function({bool receiptId})
+    >;
+typedef $$FinancialReceiptNumberSequencesTableCreateCompanionBuilder =
+    FinancialReceiptNumberSequencesCompanion Function({
+      Value<int> year,
+      required int lastSequence,
+    });
+typedef $$FinancialReceiptNumberSequencesTableUpdateCompanionBuilder =
+    FinancialReceiptNumberSequencesCompanion Function({
+      Value<int> year,
+      Value<int> lastSequence,
+    });
+
+class $$FinancialReceiptNumberSequencesTableFilterComposer
+    extends Composer<_$AppDatabase, $FinancialReceiptNumberSequencesTable> {
+  $$FinancialReceiptNumberSequencesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get year => $composableBuilder(
+    column: $table.year,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastSequence => $composableBuilder(
+    column: $table.lastSequence,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FinancialReceiptNumberSequencesTableOrderingComposer
+    extends Composer<_$AppDatabase, $FinancialReceiptNumberSequencesTable> {
+  $$FinancialReceiptNumberSequencesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get year => $composableBuilder(
+    column: $table.year,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastSequence => $composableBuilder(
+    column: $table.lastSequence,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FinancialReceiptNumberSequencesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FinancialReceiptNumberSequencesTable> {
+  $$FinancialReceiptNumberSequencesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get year =>
+      $composableBuilder(column: $table.year, builder: (column) => column);
+
+  GeneratedColumn<int> get lastSequence => $composableBuilder(
+    column: $table.lastSequence,
+    builder: (column) => column,
+  );
+}
+
+class $$FinancialReceiptNumberSequencesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FinancialReceiptNumberSequencesTable,
+          FinancialReceiptNumberSequenceRow,
+          $$FinancialReceiptNumberSequencesTableFilterComposer,
+          $$FinancialReceiptNumberSequencesTableOrderingComposer,
+          $$FinancialReceiptNumberSequencesTableAnnotationComposer,
+          $$FinancialReceiptNumberSequencesTableCreateCompanionBuilder,
+          $$FinancialReceiptNumberSequencesTableUpdateCompanionBuilder,
+          (
+            FinancialReceiptNumberSequenceRow,
+            BaseReferences<
+              _$AppDatabase,
+              $FinancialReceiptNumberSequencesTable,
+              FinancialReceiptNumberSequenceRow
+            >,
+          ),
+          FinancialReceiptNumberSequenceRow,
+          PrefetchHooks Function()
+        > {
+  $$FinancialReceiptNumberSequencesTableTableManager(
+    _$AppDatabase db,
+    $FinancialReceiptNumberSequencesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FinancialReceiptNumberSequencesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$FinancialReceiptNumberSequencesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$FinancialReceiptNumberSequencesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> year = const Value.absent(),
+                Value<int> lastSequence = const Value.absent(),
+              }) => FinancialReceiptNumberSequencesCompanion(
+                year: year,
+                lastSequence: lastSequence,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> year = const Value.absent(),
+                required int lastSequence,
+              }) => FinancialReceiptNumberSequencesCompanion.insert(
+                year: year,
+                lastSequence: lastSequence,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FinancialReceiptNumberSequencesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FinancialReceiptNumberSequencesTable,
+      FinancialReceiptNumberSequenceRow,
+      $$FinancialReceiptNumberSequencesTableFilterComposer,
+      $$FinancialReceiptNumberSequencesTableOrderingComposer,
+      $$FinancialReceiptNumberSequencesTableAnnotationComposer,
+      $$FinancialReceiptNumberSequencesTableCreateCompanionBuilder,
+      $$FinancialReceiptNumberSequencesTableUpdateCompanionBuilder,
+      (
+        FinancialReceiptNumberSequenceRow,
+        BaseReferences<
+          _$AppDatabase,
+          $FinancialReceiptNumberSequencesTable,
+          FinancialReceiptNumberSequenceRow
+        >,
+      ),
+      FinancialReceiptNumberSequenceRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -56972,6 +61037,19 @@ class $AppDatabaseManager {
       $$InvoiceNumberSequencesTableTableManager(
         _db,
         _db.invoiceNumberSequences,
+      );
+  $$FinancialReceiptsTableTableManager get financialReceipts =>
+      $$FinancialReceiptsTableTableManager(_db, _db.financialReceipts);
+  $$FinancialReceiptIssuesTableTableManager get financialReceiptIssues =>
+      $$FinancialReceiptIssuesTableTableManager(
+        _db,
+        _db.financialReceiptIssues,
+      );
+  $$FinancialReceiptNumberSequencesTableTableManager
+  get financialReceiptNumberSequences =>
+      $$FinancialReceiptNumberSequencesTableTableManager(
+        _db,
+        _db.financialReceiptNumberSequences,
       );
 }
 
@@ -57870,5 +61948,67 @@ class InvoiceNumberSequencesDaoManager {
       $$InvoiceNumberSequencesTableTableManager(
         _db.attachedDatabase,
         _db.invoiceNumberSequences,
+      );
+}
+
+mixin _$FinancialReceiptsDaoMixin on DatabaseAccessor<AppDatabase> {
+  $FinancialCategoriesTable get financialCategories =>
+      attachedDatabase.financialCategories;
+  $QuotesTable get quotes => attachedDatabase.quotes;
+  $InvoicesTable get invoices => attachedDatabase.invoices;
+  $FinancialEntriesTable get financialEntries =>
+      attachedDatabase.financialEntries;
+  $FinancialReceiptsTable get financialReceipts =>
+      attachedDatabase.financialReceipts;
+  $FinancialReceiptIssuesTable get financialReceiptIssues =>
+      attachedDatabase.financialReceiptIssues;
+  FinancialReceiptsDaoManager get managers => FinancialReceiptsDaoManager(this);
+}
+
+class FinancialReceiptsDaoManager {
+  final _$FinancialReceiptsDaoMixin _db;
+  FinancialReceiptsDaoManager(this._db);
+  $$FinancialCategoriesTableTableManager get financialCategories =>
+      $$FinancialCategoriesTableTableManager(
+        _db.attachedDatabase,
+        _db.financialCategories,
+      );
+  $$QuotesTableTableManager get quotes =>
+      $$QuotesTableTableManager(_db.attachedDatabase, _db.quotes);
+  $$InvoicesTableTableManager get invoices =>
+      $$InvoicesTableTableManager(_db.attachedDatabase, _db.invoices);
+  $$FinancialEntriesTableTableManager get financialEntries =>
+      $$FinancialEntriesTableTableManager(
+        _db.attachedDatabase,
+        _db.financialEntries,
+      );
+  $$FinancialReceiptsTableTableManager get financialReceipts =>
+      $$FinancialReceiptsTableTableManager(
+        _db.attachedDatabase,
+        _db.financialReceipts,
+      );
+  $$FinancialReceiptIssuesTableTableManager get financialReceiptIssues =>
+      $$FinancialReceiptIssuesTableTableManager(
+        _db.attachedDatabase,
+        _db.financialReceiptIssues,
+      );
+}
+
+mixin _$FinancialReceiptNumberSequencesDaoMixin
+    on DatabaseAccessor<AppDatabase> {
+  $FinancialReceiptNumberSequencesTable get financialReceiptNumberSequences =>
+      attachedDatabase.financialReceiptNumberSequences;
+  FinancialReceiptNumberSequencesDaoManager get managers =>
+      FinancialReceiptNumberSequencesDaoManager(this);
+}
+
+class FinancialReceiptNumberSequencesDaoManager {
+  final _$FinancialReceiptNumberSequencesDaoMixin _db;
+  FinancialReceiptNumberSequencesDaoManager(this._db);
+  $$FinancialReceiptNumberSequencesTableTableManager
+  get financialReceiptNumberSequences =>
+      $$FinancialReceiptNumberSequencesTableTableManager(
+        _db.attachedDatabase,
+        _db.financialReceiptNumberSequences,
       );
 }

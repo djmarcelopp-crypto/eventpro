@@ -28,6 +28,23 @@ class FinancialPeriodReportService {
       customEnd: customEnd,
       clock: _clock,
     );
+    return buildForPeriod(
+      period: period,
+      entries: entries,
+      categories: categories,
+    );
+  }
+
+  /// Builds the report for an already resolved [period].
+  ///
+  /// The screen resolves the window from the list filters (so indicators,
+  /// table and report always share one timeframe) and hands it over here —
+  /// no second resolution, no chance of drift.
+  FinancialPeriodReport buildForPeriod({
+    required FinancialReportPeriod period,
+    required List<FinancialEntry> entries,
+    required List<FinancialCategory> categories,
+  }) {
     return FinancialPeriodReportCalculator.calculate(
       period: period,
       entries: entries,

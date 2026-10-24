@@ -14,6 +14,10 @@ enum FinancialFeedback {
   categoryCreated,
   categoryUpdated,
   categoryDeleted,
+  receiptIssued,
+  receiptCancelled,
+  receiptSaved,
+  receiptShared,
 }
 
 abstract class FinancialFeedbackPresenter {
@@ -25,6 +29,10 @@ abstract class FinancialFeedbackPresenter {
       FinancialFeedback.categoryCreated => 'Categoria criada com sucesso',
       FinancialFeedback.categoryUpdated => 'Categoria atualizada com sucesso',
       FinancialFeedback.categoryDeleted => 'Categoria excluída com sucesso',
+      FinancialFeedback.receiptIssued => 'Recibo emitido com sucesso',
+      FinancialFeedback.receiptCancelled => 'Recibo cancelado',
+      FinancialFeedback.receiptSaved => 'PDF do recibo salvo com sucesso',
+      FinancialFeedback.receiptShared => 'Recibo compartilhado',
     };
   }
 

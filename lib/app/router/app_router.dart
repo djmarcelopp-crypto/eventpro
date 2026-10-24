@@ -45,6 +45,8 @@ import '../../features/financial/financial_categories_screen.dart';
 import '../../features/financial/financial_entry_detail_screen.dart';
 import '../../features/financial/financial_screen.dart';
 import '../../features/financial/new_financial_entry_screen.dart';
+import '../../features/financial/receipts/financial_receipt_preview_screen.dart';
+import '../../features/financial/receipts/financial_receipts_screen.dart';
 import '../../features/operations/new_operational_lot_screen.dart';
 import '../../features/operations/operational_lot_detail_screen.dart';
 import '../../features/operations/operational_lots_screen.dart';
@@ -127,10 +129,25 @@ abstract class AppRoutes {
   static const financial = '/financial';
   static const financialNew = '/financial/new';
   static const financialCategories = '/financial/categories';
+  static const financialReceipts = '/financial/receipts';
 
   static String financialDetail(String id) => '$financial/$id';
 
   static String financialEdit(String id) => '$financial/$id/edit';
+
+  /// Pré-visualização de um recibo. A via pode ser fixada por query string para
+  /// reabrir uma emissão específica do histórico.
+  static String financialReceiptPreview(
+    String id, {
+    int? copyNumber,
+    DateTime? issuedAt,
+  }) {
+    final base = '$financialReceipts/$id';
+    if (copyNumber == null || issuedAt == null) {
+      return base;
+    }
+    return '$base?via=$copyNumber&emitida=${issuedAt.toUtc().toIso8601String()}';
+  }
 
   static const equipment = '/equipment';
   static const equipmentNew = '/equipment/new';
@@ -439,6 +456,28 @@ abstract class AppRouter {
               GoRoute(
                 path: 'categories',
                 builder: (context, state) => const FinancialCategoriesScreen(),
+              ),
+              GoRoute(
+                path: 'receipts',
+                builder: (context, state) => const FinancialReceiptsScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (context, state) {
+                      final copyNumber = int.tryParse(
+                        state.uri.queryParameters['via'] ?? '',
+                      );
+                      final issuedAt = DateTime.tryParse(
+                        state.uri.queryParameters['emitida'] ?? '',
+                      );
+                      return FinancialReceiptPreviewScreen(
+                        receiptId: state.pathParameters['id']!,
+                        copyNumber: copyNumber,
+                        issuedAt: issuedAt?.toLocal(),
+                      );
+                    },
+                  ),
+                ],
               ),
               GoRoute(
                 path: ':id',

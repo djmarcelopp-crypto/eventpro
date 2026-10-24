@@ -76,7 +76,19 @@ void main() {
       container.dispose();
     });
 
+    test('starts on the current civil month window', () {
+      final filters = container.read(financialEntryFiltersProvider);
+      expect(filters.periodStart, DateTime(2030, 1, 1));
+      expect(filters.periodEnd, DateTime(2030, 1, 31));
+      expect(filters.kind, isNull);
+      expect(filters.status, isNull);
+    });
+
     test('addEntry persists via service and updates summary', () async {
+      // Fixtures are dated outside the default month: this case exercises
+      // aggregation, so it runs on the unfiltered view.
+      container.read(financialEntryFiltersProvider.notifier).clear();
+
       final result = await container
           .read(financialEntriesProvider.notifier)
           .addEntry(buildDraft(amountCents: 15000));
@@ -133,6 +145,8 @@ void main() {
     });
 
     test('filters narrow the derived entry list and summary', () async {
+      container.read(financialEntryFiltersProvider.notifier).clear();
+
       await container
           .read(financialEntriesProvider.notifier)
           .addEntry(

@@ -4,6 +4,7 @@ import 'package:eventpro/features/financial/models/financial_flow_kind.dart';
 import 'package:eventpro/features/financial/models/financial_report_period.dart';
 import 'package:eventpro/features/financial/providers/financial_categories_provider.dart';
 import 'package:eventpro/features/financial/providers/financial_entries_provider.dart';
+import 'package:eventpro/features/financial/providers/financial_entry_filters_provider.dart';
 import 'package:eventpro/features/financial/providers/financial_period_report_provider.dart';
 import 'package:eventpro/features/financial/providers/financial_report_query_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -86,8 +87,8 @@ void main() {
 
     test('switches to current year and includes prior months', () {
       container
-          .read(financialReportQueryProvider.notifier)
-          .selectPreset(FinancialReportPeriodKind.currentYear);
+          .read(financialEntryFiltersProvider.notifier)
+          .setPeriod(start: DateTime(2026, 1, 1), end: DateTime(2026, 12, 31));
 
       final report = container.read(financialPeriodReportProvider).value!;
 
@@ -100,11 +101,8 @@ void main() {
 
     test('applies a custom period', () {
       container
-          .read(financialReportQueryProvider.notifier)
-          .setCustomPeriod(
-            start: DateTime(2026, 7, 1),
-            end: DateTime(2026, 7, 31),
-          );
+          .read(financialEntryFiltersProvider.notifier)
+          .setPeriod(start: DateTime(2026, 7, 1), end: DateTime(2026, 7, 31));
 
       final report = container.read(financialPeriodReportProvider).value!;
 
@@ -112,6 +110,47 @@ void main() {
       expect(report.entryCount, 1);
       expect(report.totalExpenseCents, 40000);
       expect(report.categoryTotals.single.categoryName, 'Locação');
+    });
+
+    test('follows the De/Até window instead of a second timeframe', () {
+      container
+          .read(financialEntryFiltersProvider.notifier)
+          .setPeriod(start: DateTime(2026, 8, 1), end: DateTime(2026, 8, 31));
+
+      final filters = container.read(financialEntryFiltersProvider);
+      final report = container.read(financialPeriodReportProvider).value!;
+
+      expect(report.period.start, filters.periodStart);
+      expect(report.period.end, filters.periodEnd);
+      expect(report.entryCount, 1);
+    });
+
+    test(
+      'cleared filters describe the whole history, not the current month',
+      () {
+        container.read(financialEntryFiltersProvider.notifier).clear();
+
+        final report = container.read(financialPeriodReportProvider).value!;
+
+        // Both real entries live in July/August 2026; the report must cover
+        // exactly that span so its totals match the indicator cards.
+        expect(report.period.start, DateTime(2026, 7, 10));
+        expect(report.period.end, DateTime(2026, 8, 5));
+        expect(report.entryCount, 2);
+        expect(report.totalIncomeCents, 100000);
+        expect(report.totalExpenseCents, 40000);
+      },
+    );
+
+    test('the selected preset chip is derived from the same window', () {
+      container
+          .read(financialEntryFiltersProvider.notifier)
+          .setPeriod(start: DateTime(2026, 1, 1), end: DateTime(2026, 12, 31));
+
+      expect(
+        container.read(financialReportQueryProvider).kind,
+        FinancialReportPeriodKind.currentYear,
+      );
     });
   });
 }

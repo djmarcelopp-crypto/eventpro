@@ -5,10 +5,11 @@ import '../../../app/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/count_formatter.dart';
+import 'financial_palette.dart';
 
 /// Page header for the financial list following the approved premium
 /// navigation pattern of the Clients module: "FINANCEIRO" eyebrow,
-/// "FINANCEIRO • N" title, back affordance on the left, and the OPPERAI
+/// "FINANCEIRO • N" title, back affordance on the left, and the OPPER PRO
 /// brand with the "+ Nova movimentação" action on the right.
 class FinancialPageHeader extends StatelessWidget
     implements PreferredSizeWidget {
@@ -65,7 +66,7 @@ class FinancialPageHeader extends StatelessWidget
           ),
         ],
       ),
-      backgroundColor: AppColors.background,
+      backgroundColor: FinancialPalette.background,
       foregroundColor: AppColors.white,
       elevation: 0,
       actions: [
@@ -86,7 +87,7 @@ class FinancialPageHeader extends StatelessWidget
                     vertical: 2,
                   ),
                   child: Text(
-                    'OPPERAI',
+                    'OPPER PRO',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.primary,
                       fontSize: 13,

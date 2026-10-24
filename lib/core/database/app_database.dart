@@ -43,6 +43,8 @@ part 'daos/lot_checkpoints_dao.dart';
 part 'daos/lot_status_history_dao.dart';
 part 'daos/whatsapp_interactions_dao.dart';
 part 'daos/invoice_number_sequences_dao.dart';
+part 'daos/financial_receipts_dao.dart';
+part 'daos/financial_receipt_number_sequences_dao.dart';
 
 @DriftDatabase(
   tables: [
@@ -93,6 +95,9 @@ part 'daos/invoice_number_sequences_dao.dart';
     LotStatusHistory,
     WhatsAppInteractions,
     InvoiceNumberSequences,
+    FinancialReceipts,
+    FinancialReceiptIssues,
+    FinancialReceiptNumberSequences,
   ],
   daos: [
     ClientsDao,
@@ -131,6 +136,8 @@ part 'daos/invoice_number_sequences_dao.dart';
     LotStatusHistoryDao,
     WhatsAppInteractionsDao,
     InvoiceNumberSequencesDao,
+    FinancialReceiptsDao,
+    FinancialReceiptNumberSequencesDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -145,7 +152,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 36;
+  int get schemaVersion => 38;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -891,6 +898,48 @@ class AppDatabase extends _$AppDatabase {
         if (hasContracts.isNotEmpty) {
           await ensureTable(contractEventDayTimes);
         }
+      }
+
+      // v37 — natureza do compromisso da agenda (`event` x `block`).
+      //
+      // Aditiva e com default `block`: toda linha criada antes desta versão era
+      // lida como bloqueio (era a única leitura possível), então nada muda de
+      // significado visual. Promover um registro a `event` é ação explícita do
+      // usuário ou de um script com allowlist — nunca desta migration.
+      if (from <= 36 && to >= 37) {
+        final hasAgendaBlocks = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'agenda_blocks'",
+        ).get();
+        if (hasAgendaBlocks.isNotEmpty) {
+          await ensureColumn(agendaBlocks, agendaBlocks.kind);
+        }
+      }
+
+      // v38 — RECIBOS DO FINANCEIRO.
+      //
+      // Estritamente ADITIVA: cria três tabelas novas e não toca em nenhuma
+      // tabela, coluna ou linha existente.
+      // 1. `financial_receipts` — o documento (snapshot + número único);
+      // 2. `financial_receipt_issues` — histórico de emissões (1ª via, 2ª via…);
+      // 3. `financial_receipt_number_sequences` — sequência anual monotônica.
+      //
+      // Nenhum backfill: recibos são emitidos somente a partir de agora, e
+      // inventar recibos retroativos para lançamentos antigos seria fabricar
+      // documento que nunca existiu.
+      //
+      // `from <= 37` cobre quem salta de versões anteriores direto para a v38.
+      if (from <= 37 && to >= 38) {
+        await ensureTable(financialReceipts);
+        await ensureTable(financialReceiptIssues);
+        await ensureTable(financialReceiptNumberSequences);
+        // `migrator.createTable` NÃO cria os índices declarados na tabela —
+        // sem estes `ensureIndex` um banco migrado aceitaria dois recibos com
+        // o mesmo número, quebrando a numeração única exigida pelo Financeiro.
+        await ensureIndex(idxFinancialReceiptsNumber);
+        await ensureIndex(idxFinancialReceiptsEntryId);
+        await ensureIndex(idxFinancialReceiptsIssuedAt);
+        await ensureIndex(idxFinancialReceiptIssuesCopy);
       }
     },
   );

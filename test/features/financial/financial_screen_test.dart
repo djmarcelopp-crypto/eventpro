@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:eventpro/features/financial/models/financial_entry.dart';
+import 'package:eventpro/features/financial/models/financial_entry_filters.dart';
 import 'package:eventpro/features/financial/models/financial_entry_status.dart';
 import 'package:eventpro/features/financial/models/financial_flow_kind.dart';
 import 'package:eventpro/features/financial/providers/financial_entries_provider.dart';
@@ -45,7 +46,8 @@ void main() {
   });
 
   testWidgets('shows empty state when there are no entries', (tester) async {
-    await pumpFinancialApp(tester);
+    // Neutral view: no filters, so the empty state has nothing to clear.
+    await pumpFinancialApp(tester, initialFilters: FinancialEntryFilters.empty);
 
     final scrollable = find.byKey(const Key('financial_scroll'));
     await tester.dragUntilVisible(
@@ -66,6 +68,9 @@ void main() {
   testWidgets('shows summary cards and entry list', (tester) async {
     await pumpFinancialApp(
       tester,
+      // Entries are dated outside the default month window on purpose: this
+      // test exercises the unfiltered list/table rendering.
+      initialFilters: FinancialEntryFilters.empty,
       entries: [
         buildEntry(
           id: 'income-1',
@@ -109,6 +114,7 @@ void main() {
   testWidgets('filters by kind to income only', (tester) async {
     await pumpFinancialApp(
       tester,
+      initialFilters: FinancialEntryFilters.empty,
       entries: [
         buildEntry(
           id: 'income-1',
@@ -211,7 +217,10 @@ void main() {
   testWidgets('creates an entry via notifier and refreshes summary on list', (
     tester,
   ) async {
-    final container = await pumpFinancialApp(tester);
+    final container = await pumpFinancialApp(
+      tester,
+      initialFilters: FinancialEntryFilters.empty,
+    );
 
     final result = await container
         .read(financialEntriesProvider.notifier)
@@ -259,7 +268,7 @@ void main() {
     expect(find.text('INVOICES_BODY'), findsOneWidget);
   });
 
-  testWidgets('receipts action is prepared and disabled until a route exists', (
+  testWidgets('receipts action opens the issued receipts history', (
     tester,
   ) async {
     await pumpFinancialApp(tester);
@@ -267,8 +276,12 @@ void main() {
     final receipts = tester.widget<InkWell>(
       find.byKey(const Key('financial_receipts_button')),
     );
-    expect(receipts.onTap, isNull);
-    expect(find.byTooltip('Recibos — em breve'), findsOneWidget);
+    expect(receipts.onTap, isNotNull);
+    expect(find.byTooltip('Recibos emitidos'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('financial_receipts_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('RECEIPTS_BODY'), findsOneWidget);
   });
 
   testWidgets('blocks category deletion when in use and shows domain error', (
@@ -299,6 +312,7 @@ void main() {
   testWidgets('opens entry detail and confirms delete dialog', (tester) async {
     final container = await pumpFinancialApp(
       tester,
+      initialFilters: FinancialEntryFilters.empty,
       entries: [buildEntry(id: 'entry-1', description: 'Para excluir')],
     );
 

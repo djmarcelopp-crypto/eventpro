@@ -5,24 +5,48 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_router.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/app_date_field.dart';
-import '../../core/widgets/app_section_header.dart';
 import '../quotes/providers/quotes_provider.dart';
 import 'financial_feedback.dart';
+import 'models/financial_activity_item.dart';
+import 'models/financial_entry.dart';
+import 'models/financial_entry_status.dart';
+import 'models/financial_flow_kind.dart';
 import 'models/financial_global_summary.dart';
+import 'models/financial_receipt.dart';
+import 'providers/financial_activity_provider.dart';
 import 'providers/financial_categories_provider.dart';
 import 'providers/financial_entries_provider.dart';
 import 'providers/financial_entry_filters_provider.dart';
 import 'providers/financial_filtered_entries_provider.dart';
-import 'providers/financial_global_summary_provider.dart';
+import 'providers/financial_period_comparison_provider.dart';
+import 'providers/financial_period_summary_provider.dart';
+import 'providers/financial_receipts_provider.dart';
+import 'receipts/financial_receipt_issue_dialog.dart';
+import 'widgets/financial_activity_panel.dart';
 import 'widgets/financial_empty_state.dart';
+import 'widgets/financial_entries_table.dart';
 import 'widgets/financial_entry_list_item.dart';
 import 'widgets/financial_filters_bar.dart';
 import 'widgets/financial_page_header.dart';
+import 'widgets/financial_palette.dart';
 import 'widgets/financial_report_panel.dart';
 import 'widgets/financial_summary_cards.dart';
 
+/// Financeiro — composição do painel aprovado.
+///
+/// Ordem vertical: indicadores, filtros, relatórios (com os dois gráficos) e a
+/// faixa final com os últimos lançamentos em tabela e as últimas atividades.
+/// Todo número exibido vem dos providers de dados existentes; esta tela apenas
+/// apresenta.
 class FinancialScreen extends ConsumerWidget {
   const FinancialScreen({super.key});
+
+  static const double _horizontalPadding = 24;
+  static const double _sectionGap = 18;
+
+  /// Below this width the table becomes the card list, which reads better on
+  /// narrow windows and keeps every action reachable.
+  static const double _tableBreakpoint = 1000;
 
   Future<void> _openNewEntry(BuildContext context) async {
     final created = await context.push<bool>(AppRoutes.financialNew);
@@ -31,6 +55,45 @@ class FinancialScreen extends ConsumerWidget {
         FinancialFeedbackPresenter.showSnackBar(FinancialFeedback.entryCreated);
       });
     }
+  }
+
+  /// Atalho de recibo direto na linha da tabela: abre o recibo já emitido ou,
+  /// quando ainda não existe, o formulário de emissão. Em ambos os casos usa o
+  /// MESMO fluxo do detalhe do lançamento — nenhuma via paralela.
+  Future<void> _openReceipt(
+    BuildContext context,
+    WidgetRef ref,
+    FinancialEntry entry,
+  ) async {
+    final latest = ref
+        .read(financialReceiptsProvider.notifier)
+        .latestActiveForEntry(entry.id);
+    if (latest != null) {
+      context.push(
+        AppRoutes.financialReceiptPreview(
+          latest.id,
+          copyNumber: latest.copyCount,
+          issuedAt: latest.lastIssuedAt,
+        ),
+      );
+      return;
+    }
+
+    final receipt = await showFinancialReceiptIssueDialog(
+      context,
+      entryId: entry.id,
+    );
+    if (receipt == null || !context.mounted) {
+      return;
+    }
+    FinancialFeedbackPresenter.showSnackBar(FinancialFeedback.receiptIssued);
+    context.push(
+      AppRoutes.financialReceiptPreview(
+        receipt.id,
+        copyNumber: receipt.copyCount,
+        issuedAt: receipt.lastIssuedAt,
+      ),
+    );
   }
 
   Future<void> _pickDate({
@@ -83,17 +146,49 @@ class FinancialScreen extends ConsumerWidget {
     return quote.number;
   }
 
+  /// Turns a tapped indicator into the matching list filter.
+  ///
+  /// Income/expense narrow the flow, pending narrows the settlement state, and
+  /// the balance clears both — because the balance is exactly income minus
+  /// expense over every status, and no single status would represent it.
+  void _onIndicatorTap(
+    WidgetRef ref,
+    FinancialSummaryIndicator indicator,
+  ) {
+    final notifier = ref.read(financialEntryFiltersProvider.notifier);
+    switch (indicator) {
+      case FinancialSummaryIndicator.income:
+        notifier.applyIndicator(kind: FinancialFlowKind.income);
+      case FinancialSummaryIndicator.expense:
+        notifier.applyIndicator(kind: FinancialFlowKind.expense);
+      case FinancialSummaryIndicator.pending:
+        notifier.applyIndicator(status: FinancialEntryStatus.pending);
+      case FinancialSummaryIndicator.balance:
+        notifier.applyIndicator();
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final entriesAsync = ref.watch(financialFilteredEntriesProvider);
-    final summaryAsync = ref.watch(financialGlobalSummaryProvider);
+    // Cards describe the whole period; the table follows the full filter.
+    final summaryAsync = ref.watch(financialPeriodSummaryProvider);
+    final totalEntries = ref.watch(financialEntriesProvider).value?.length ?? 0;
+    final comparisonAsync = ref.watch(financialPeriodComparisonProvider);
+    final activityAsync = ref.watch(financialActivityProvider);
     final filters = ref.watch(financialEntryFiltersProvider);
-    // Keep categories warm for list labels.
+    final receipts = ref.watch(financialReceiptsProvider).value ??
+        const <FinancialReceipt>[];
+    final receiptEntryIds = {
+      for (final receipt in receipts) receipt.entryId,
+    };
+    // Keep categories warm for table/list labels.
     ref.watch(financialCategoriesProvider);
 
     return Scaffold(
+      backgroundColor: FinancialPalette.background,
       appBar: FinancialPageHeader(
-        count: entriesAsync.value?.length ?? 0,
+        count: totalEntries,
         onBack: () {
           if (context.canPop()) {
             context.pop();
@@ -118,88 +213,95 @@ class FinancialScreen extends ConsumerWidget {
           FinancialHeaderIconAction(
             actionKey: const Key('financial_receipts_button'),
             icon: Icons.request_quote_outlined,
-            tooltip: 'Recibos — em breve',
-            onPressed: null,
+            tooltip: 'Recibos emitidos',
+            onPressed: () => context.push(AppRoutes.financialReceipts),
           ),
         ],
       ),
       body: entriesAsync.when(
         data: (entries) {
           final summary = summaryAsync.value ?? FinancialGlobalSummary.empty;
-          return CustomScrollView(
-            key: const Key('financial_scroll'),
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      FinancialSummaryCards(summary: summary),
-                      const SizedBox(height: 28),
-                      FinancialFiltersBar(
-                        filters: filters,
-                        onKindChanged: (kind) => ref
-                            .read(financialEntryFiltersProvider.notifier)
-                            .setKind(kind),
-                        onStatusChanged: (status) => ref
-                            .read(financialEntryFiltersProvider.notifier)
-                            .setStatus(status),
-                        onPeriodStartTap: () => _pickDate(
-                          context: context,
-                          ref: ref,
-                          isStart: true,
-                        ),
-                        onPeriodEndTap: () => _pickDate(
-                          context: context,
-                          ref: ref,
-                          isStart: false,
-                        ),
-                        onClear: () => ref
-                            .read(financialEntryFiltersProvider.notifier)
-                            .clear(),
-                      ),
-                      const SizedBox(height: 28),
-                      const FinancialReportPanel(),
-                    ],
-                  ),
-                ),
-              ),
-              if (entries.isEmpty)
-                const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(24, 32, 24, 32),
-                    child: FinancialEmptyState(),
-                  ),
-                )
-              else ...[
-                const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(24, 32, 24, 0),
-                    child: AppSectionHeader(title: 'Últimos lançamentos'),
-                  ),
-                ),
+          return DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: FinancialPalette.pageGradient,
+            ),
+            child: CustomScrollView(
+              key: const Key('financial_scroll'),
+              slivers: [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
-                  sliver: SliverList.separated(
-                    key: const Key('financial_entry_list'),
-                    itemCount: entries.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final entry = entries[index];
-                      return FinancialEntryListItem(
-                        key: Key('financial_entry_item_${entry.id}'),
-                        entry: entry,
-                        categoryName: _categoryName(ref, entry.categoryId),
-                        quoteLabel: _quoteLabel(ref, entry.quoteId),
-                        onTap: () =>
-                            context.push(AppRoutes.financialDetail(entry.id)),
-                      );
-                    },
+                  padding: const EdgeInsets.fromLTRB(
+                    _horizontalPadding,
+                    18,
+                    _horizontalPadding,
+                    0,
                   ),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        FinancialSummaryCards(
+                          summary: summary,
+                          comparison: comparisonAsync.value,
+                          onIndicatorTap: (indicator) =>
+                              _onIndicatorTap(ref, indicator),
+                        ),
+                        const SizedBox(height: _sectionGap),
+                        FinancialFiltersBar(
+                          filters: filters,
+                          onKindChanged: (kind) => ref
+                              .read(financialEntryFiltersProvider.notifier)
+                              .setKind(kind),
+                          onStatusChanged: (status) => ref
+                              .read(financialEntryFiltersProvider.notifier)
+                              .setStatus(status),
+                          onPeriodStartTap: () => _pickDate(
+                            context: context,
+                            ref: ref,
+                            isStart: true,
+                          ),
+                          onPeriodEndTap: () => _pickDate(
+                            context: context,
+                            ref: ref,
+                            isStart: false,
+                          ),
+                          onClear: () => ref
+                              .read(financialEntryFiltersProvider.notifier)
+                              .clear(),
+                        ),
+                        const SizedBox(height: _sectionGap),
+                        const FinancialReportPanel(),
+                        const SizedBox(height: _sectionGap),
+                        _BottomBand(
+                          entries: entries,
+                          filtersActive: filters.hasActiveFilters,
+                          categoryNameFor: (entry) =>
+                              _categoryName(ref, entry.categoryId),
+                          quoteLabelFor: (entry) =>
+                              _quoteLabel(ref, entry.quoteId),
+                          activityItems: activityAsync.value ?? const [],
+                          breakpoint: _tableBreakpoint,
+                          onEntryTap: (entry) => context.push(
+                            AppRoutes.financialDetail(entry.id),
+                          ),
+                          onActivityTap: (item) => context.push(
+                            AppRoutes.financialDetail(item.entryId),
+                          ),
+                          receiptEntryIds: receiptEntryIds,
+                          onReceiptTap: (entry) =>
+                              _openReceipt(context, ref, entry),
+                          onClearFilters: () => ref
+                              .read(financialEntryFiltersProvider.notifier)
+                              .clear(),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SliverToBoxAdapter(
+                  child: SizedBox(height: _horizontalPadding),
                 ),
               ],
-            ],
+            ),
           );
         },
         loading: () => const Center(
@@ -229,6 +331,170 @@ class FinancialScreen extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Bottom band: entries table (or card list on narrow widths) beside the
+/// activity feed, exactly as in the reference composition.
+class _BottomBand extends StatelessWidget {
+  const _BottomBand({
+    required this.entries,
+    required this.filtersActive,
+    required this.categoryNameFor,
+    required this.quoteLabelFor,
+    required this.activityItems,
+    required this.breakpoint,
+    required this.onEntryTap,
+    required this.onActivityTap,
+    required this.onClearFilters,
+    required this.receiptEntryIds,
+    required this.onReceiptTap,
+  });
+
+  final List<FinancialEntry> entries;
+  final bool filtersActive;
+  final String? Function(FinancialEntry entry) categoryNameFor;
+  final String? Function(FinancialEntry entry) quoteLabelFor;
+  final List<FinancialActivityItem> activityItems;
+  final double breakpoint;
+  final ValueChanged<FinancialEntry> onEntryTap;
+  final ValueChanged<FinancialActivityItem> onActivityTap;
+  final VoidCallback onClearFilters;
+  final Set<String> receiptEntryIds;
+  final ValueChanged<FinancialEntry> onReceiptTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final activities = FinancialActivityPanel(
+      items: activityItems,
+      onActivityTap: onActivityTap,
+    );
+
+    if (entries.isEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _SectionTitle('ÚLTIMOS LANÇAMENTOS'),
+          const SizedBox(height: 12),
+          FinancialEmptyState(
+            hasActiveFilters: filtersActive,
+            onClearFilters: onClearFilters,
+          ),
+          const SizedBox(height: 18),
+          activities,
+        ],
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= breakpoint;
+        final tableBlock = Column(
+          key: const Key('financial_entry_list'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _SectionTitle(
+              'ÚLTIMOS LANÇAMENTOS',
+              trailing:
+                  '${entries.length} ${entries.length == 1 ? 'registro' : 'registros'}',
+            ),
+            const SizedBox(height: 12),
+            FinancialEntriesTable(
+              entries: entries,
+              categoryNameFor: categoryNameFor,
+              onEntryTap: onEntryTap,
+              entryIdsWithReceipt: receiptEntryIds,
+              onReceiptTap: onReceiptTap,
+            ),
+          ],
+        );
+
+        if (!wide) {
+          final list = Column(
+            key: const Key('financial_entry_list'),
+            children: [
+              for (var i = 0; i < entries.length; i++) ...[
+                if (i > 0) const SizedBox(height: 12),
+                FinancialEntryListItem(
+                  key: Key('financial_entry_item_${entries[i].id}'),
+                  entry: entries[i],
+                  categoryName: categoryNameFor(entries[i]),
+                  quoteLabel: quoteLabelFor(entries[i]),
+                  onTap: () => onEntryTap(entries[i]),
+                ),
+              ],
+            ],
+          );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SectionTitle(
+                'ÚLTIMOS LANÇAMENTOS',
+                trailing:
+                    '${entries.length} ${entries.length == 1 ? 'registro' : 'registros'}',
+              ),
+              const SizedBox(height: 12),
+              list,
+              const SizedBox(height: 18),
+              activities,
+            ],
+          );
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: 72, child: tableBlock),
+            const SizedBox(width: 16),
+            Expanded(flex: 28, child: activities),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Gold bar + uppercase title used above every panel.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text, {this.trailing});
+
+  final String text;
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 3,
+          height: 13,
+          decoration: BoxDecoration(
+            color: FinancialPalette.gold,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: AppTextStyles.caption.copyWith(
+              color: FinancialPalette.gold,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.4,
+            ),
+          ),
+        ),
+        if (trailing != null)
+          Text(
+            trailing!,
+            style: AppTextStyles.caption.copyWith(
+              color: FinancialPalette.textTertiary,
+              fontSize: 10.5,
+            ),
+          ),
+      ],
     );
   }
 }

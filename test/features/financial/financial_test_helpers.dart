@@ -3,10 +3,12 @@ import 'package:eventpro/features/financial/financial_entry_detail_screen.dart';
 import 'package:eventpro/features/financial/financial_screen.dart';
 import 'package:eventpro/features/financial/models/financial_category.dart';
 import 'package:eventpro/features/financial/models/financial_entry.dart';
+import 'package:eventpro/features/financial/models/financial_entry_filters.dart';
 import 'package:eventpro/features/financial/models/financial_flow_kind.dart';
 import 'package:eventpro/features/financial/new_financial_entry_screen.dart';
 import 'package:eventpro/features/financial/providers/financial_categories_provider.dart';
 import 'package:eventpro/features/financial/providers/financial_entries_provider.dart';
+import 'package:eventpro/features/financial/providers/financial_entry_filters_provider.dart';
 import 'package:eventpro/features/quotes/models/quote.dart';
 import 'package:eventpro/features/quotes/providers/quotes_provider.dart';
 import 'package:eventpro/main.dart';
@@ -31,6 +33,13 @@ Future<ProviderContainer> pumpFinancialApp(
   FakeFinancialCategoryRepository? categoryRepository,
   DateTime Function()? clock,
   bool awaitEntries = true,
+
+  /// When provided, replaces the screen's default filters.
+  ///
+  /// Passing [FinancialEntryFilters.empty] gives the "Limpar" view (every
+  /// entry, no period); omitting it keeps the real default, which is the
+  /// current month.
+  FinancialEntryFilters? initialFilters,
 }) async {
   final resolvedCategories =
       categories ??
@@ -62,6 +71,10 @@ Future<ProviderContainer> pumpFinancialApp(
         categoryRepository: categoryRepo,
         clock: clock ?? () => DateTime(2030, 1, 1, 12),
       ),
+      if (initialFilters != null)
+        financialEntryFiltersProvider.overrideWith(
+          () => _StaticFiltersNotifier(initialFilters),
+        ),
       ...extraOverrides,
     ],
   );
@@ -96,6 +109,16 @@ Future<ProviderContainer> pumpFinancialApp(
           GoRoute(
             path: 'categories',
             builder: (context, state) => const FinancialCategoriesScreen(),
+          ),
+          GoRoute(
+            path: 'receipts',
+            builder: (context, state) =>
+                const Scaffold(body: Text('RECEIPTS_BODY')),
+          ),
+          GoRoute(
+            path: 'receipts',
+            builder: (context, state) =>
+                const Scaffold(body: Text('RECEIPTS_BODY')),
           ),
           GoRoute(
             path: ':id',
@@ -137,4 +160,15 @@ Future<ProviderContainer> pumpFinancialApp(
     await tester.pump();
   }
   return container;
+}
+
+/// Serves a fixed filter state, letting a test choose between the module's
+/// real default (omitted) and the explicit "Limpar" view.
+class _StaticFiltersNotifier extends FinancialEntryFiltersNotifier {
+  _StaticFiltersNotifier(this._initial);
+
+  final FinancialEntryFilters _initial;
+
+  @override
+  FinancialEntryFilters build() => _initial;
 }

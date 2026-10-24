@@ -1127,12 +1127,12 @@ void main() {
       expect(names.contains('playEvidenceLinkCoverage'), isFalse);
     });
 
-    test('56 catalog 225 and schemaVersion 36', () {
+    test('56 catalog 225 and schemaVersion 38', () {
       expect(LocalMockToolExecutor.catalog, hasLength(225));
       final dbSrc = File(
         'lib/core/database/app_database.dart',
       ).readAsStringSync();
-      expect(dbSrc.contains('schemaVersion => 36'), isTrue);
+      expect(dbSrc.contains('schemaVersion => 38'), isTrue);
       final doc = File(
         'docs/assistant/play_evidence_link_coverage.md',
       ).readAsStringSync();

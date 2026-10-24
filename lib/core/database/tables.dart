@@ -352,6 +352,16 @@ class AgendaBlocks extends Table {
   /// valor são tratados como `commercial` pelo mapper/domínio.
   TextColumn get scope => text().withDefault(const Constant('commercial'))();
 
+  /// Natureza do compromisso (v37): `event` = evento real (casamento, show,
+  /// inauguração) que existe por si, sem orçamento; `block` = bloqueio de
+  /// disponibilidade.
+  ///
+  /// O default `block` é deliberado: todos os registros anteriores a v37 eram
+  /// semanticamente bloqueios (era a única leitura possível), então nenhuma
+  /// linha muda de significado nem de cor ao migrar. Promover um registro a
+  /// `event` é decisão explícita, nunca efeito colateral.
+  TextColumn get kind => text().withDefault(const Constant('block'))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -1548,7 +1558,7 @@ class LotStatusHistory extends Table {
 }
 
 /// WHATSAPP MVP (FASE LOTE BETA — D1) — registro local de interações
-/// WhatsApp processadas pelo OPPERAI.
+/// WhatsApp processadas pelo OPPER PRO.
 ///
 /// Cada mensagem recebida e cada resposta enviada ficam registradas no SQLite
 /// local (nunca apenas no relé Supabase), permitindo posteriormente histórico,
@@ -1604,4 +1614,143 @@ class WhatsAppInteractions extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {id};
+}
+
+/// RECIBOS DO FINANCEIRO (v38) — documento de pagamento emitido a partir de
+/// um lançamento de RECEITA já confirmado.
+///
+/// Duas invariantes deliberadas:
+/// * o recibo NUNCA altera o lançamento (`financial_entries` é somente
+///   leitura aqui); o vínculo `entryId` é `RESTRICT`, então um lançamento com
+///   recibo emitido não pode ser apagado por acidente;
+/// * o documento é um **snapshot**: nome do pagador, prestador e descrição do
+///   serviço são congelados no ato da emissão, para que a reimpressão anos
+///   depois mostre exatamente o que foi entregue — nunca dados atuais.
+///
+/// `number` é único (`REC-YYYY-####`) e vem de uma sequência monotônica por
+/// ano ([FinancialReceiptNumberSequences]); um número reservado nunca é
+/// reaproveitado, mesmo que o recibo seja cancelado.
+@DataClassName('FinancialReceiptRow')
+@TableIndex(name: 'idx_financial_receipts_number', columns: {#number}, unique: true)
+@TableIndex(name: 'idx_financial_receipts_entry_id', columns: {#entryId})
+@TableIndex(name: 'idx_financial_receipts_issued_at', columns: {#issuedAt})
+class FinancialReceipts extends Table {
+  TextColumn get id => text()();
+
+  /// Lançamento de receita que originou o recibo. `RESTRICT`: um recibo
+  /// emitido é histórico e não desaparece junto com o lançamento.
+  TextColumn get entryId => text().references(
+    FinancialEntries,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
+
+  /// Número único do documento (`REC-2026-0001`).
+  TextColumn get number => text()();
+  IntColumn get year => integer()();
+  IntColumn get sequence => integer()();
+
+  /// `issued` | `cancelled` (serialized [FinancialReceiptStatus]).
+  TextColumn get status => text()();
+
+  /// Quantidade de emissões (1 = primeira via; 2+ = segunda via em diante).
+  /// O histórico completo de cada emissão vive em
+  /// [FinancialReceiptIssues].
+  IntColumn get copyCount => integer().withDefault(const Constant(1))();
+
+  /// Valor efetivamente recebido NESTE recibo (nunca a receita prevista).
+  IntColumn get receivedAmountCents => integer()();
+
+  /// Valor total do lançamento no momento da emissão (referência para o
+  /// cálculo de saldo; congelado para não mudar com edições posteriores).
+  IntColumn get entryAmountCents => integer()();
+
+  /// Saldo restante após este recebimento. `0` significa quitação integral.
+  IntColumn get remainingAmountCents => integer()();
+
+  /// Forma de pagamento informada na emissão (serialized
+  /// [FinancialReceiptPaymentMethod]). Nulo = não informada, nunca inventada.
+  TextColumn get paymentMethod => text().nullable()();
+
+  // --- Snapshot do prestador (company profile no ato da emissão) ----------
+  TextColumn get providerName => text()();
+  TextColumn get providerLegalName => text().nullable()();
+  TextColumn get providerDocument => text().nullable()();
+  TextColumn get providerAddress => text().nullable()();
+  TextColumn get providerPhone => text().nullable()();
+  TextColumn get providerEmail => text().nullable()();
+
+  // --- Snapshot do pagador -------------------------------------------------
+  TextColumn get payerName => text()();
+  TextColumn get payerDocument => text().nullable()();
+
+  // --- Snapshot do serviço/evento -----------------------------------------
+  TextColumn get serviceDescription => text()();
+  TextColumn get quoteNumber => text().nullable()();
+  TextColumn get eventName => text().nullable()();
+
+  /// Data civil do evento (ISO `YYYY-MM-DD`), quando houver.
+  TextColumn get eventDate => text().nullable()();
+
+  /// Local de emissão (ex.: `São Paulo/SP`), quando informado.
+  TextColumn get issuedPlace => text().nullable()();
+
+  /// Instante da PRIMEIRA emissão (UTC millis).
+  IntColumn get issuedAt => integer()();
+
+  /// Data civil da primeira emissão (ISO `YYYY-MM-DD`).
+  TextColumn get issuedDate => text()();
+
+  /// Instante da emissão mais recente (UTC millis).
+  IntColumn get lastIssuedAt => integer()();
+
+  IntColumn get cancelledAt => integer().nullable()();
+  TextColumn get cancelReason => text().nullable()();
+
+  IntColumn get createdAt => integer()();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Histórico de emissões de um recibo (v38): uma linha por via emitida.
+///
+/// A primeira via é a linha `copyNumber == 1`, criada atomicamente com o
+/// próprio recibo. Cada segunda via acrescenta uma linha — o documento
+/// continua sendo UM só, com o mesmo número, preservando a rastreabilidade
+/// exigida pelo Financeiro.
+@DataClassName('FinancialReceiptIssueRow')
+@TableIndex(
+  name: 'idx_financial_receipt_issues_copy',
+  columns: {#receiptId, #copyNumber},
+  unique: true,
+)
+class FinancialReceiptIssues extends Table {
+  TextColumn get id => text()();
+  TextColumn get receiptId => text().references(
+    FinancialReceipts,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+
+  /// 1 = primeira via; 2 = segunda via; 3 = terceira via…
+  IntColumn get copyNumber => integer()();
+
+  IntColumn get issuedAt => integer()();
+  TextColumn get issuedDate => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Sequência monotônica anual dos recibos (v38) — mesmo padrão durável de
+/// `invoice_number_sequences`: só avança, nunca regride, nunca reaproveita.
+@DataClassName('FinancialReceiptNumberSequenceRow')
+class FinancialReceiptNumberSequences extends Table {
+  IntColumn get year => integer()();
+  IntColumn get lastSequence => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {year};
 }

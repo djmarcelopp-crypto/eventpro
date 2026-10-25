@@ -19,6 +19,14 @@ const String _signupAppId = String.fromEnvironment('WHATSAPP_SIGNUP_APP_ID');
 const String _signupConfigId = String.fromEnvironment(
   'WHATSAPP_SIGNUP_CONFIG_ID',
 );
+
+/// URL de retorno **registrada no App Dashboard** em *Valid OAuth Redirect
+/// URIs*. Sem ela o diálogo OAuth da Meta recusa a requisição: `redirect_uri`
+/// não é opcional no fluxo por navegador (só é dispensado quando se usa o JS
+/// SDK com `FB.login`, que não é o caso desta build).
+const String _signupRedirectUri = String.fromEnvironment(
+  'WHATSAPP_SIGNUP_REDIRECT_URI',
+);
 const String _onboardingEndpoint = String.fromEnvironment(
   'WHATSAPP_ONBOARDING_ENDPOINT',
 );
@@ -30,9 +38,10 @@ const String _expectedPhoneNumberId = String.fromEnvironment(
 );
 
 final whatsappSignupConfigProvider = Provider<WhatsAppSignupConfig>((ref) {
-  return const WhatsAppSignupConfig(
+  return WhatsAppSignupConfig(
     appId: _signupAppId,
     configId: _signupConfigId,
+    redirectUri: _signupRedirectUri.isEmpty ? null : _signupRedirectUri,
   );
 });
 

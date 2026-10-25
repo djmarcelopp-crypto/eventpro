@@ -63,6 +63,19 @@ void main() {
       final url = _config.authorizationUrl(state: 's');
       expect(url.queryParameters.containsKey('redirect_uri'), isFalse);
     });
+
+    test('embute redirect_uri quando configurado', () {
+      const withRedirect = WhatsAppSignupConfig(
+        appId: '1061129130067263',
+        configId: '1122334455667788',
+        redirectUri: 'https://exemplo.test/whatsapp/signup-callback',
+      );
+      final url = withRedirect.authorizationUrl(state: 's');
+      expect(
+        url.queryParameters['redirect_uri'],
+        'https://exemplo.test/whatsapp/signup-callback',
+      );
+    });
   });
 
   group('D1.2 — WhatsAppSignupSessionInfo', () {

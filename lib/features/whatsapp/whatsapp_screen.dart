@@ -6,6 +6,7 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/app_page_header.dart';
 import 'models/whatsapp_approval_result.dart';
 import 'models/whatsapp_interaction.dart';
+import 'onboarding/whatsapp_onboarding_screen.dart';
 import 'providers/whatsapp_auto_sync_provider.dart';
 import 'providers/whatsapp_inbox_provider.dart';
 import 'providers/whatsapp_manual_approval_provider.dart';
@@ -28,7 +29,22 @@ class WhatsAppScreen extends ConsumerWidget {
     final pending = inbox.value?.pendingApprovals ?? const [];
 
     return Scaffold(
-      appBar: const AppPageHeader(title: 'WhatsApp', forceBack: true),
+      appBar: AppPageHeader(
+        title: 'WhatsApp',
+        forceBack: true,
+        actions: [
+          IconButton(
+            key: const Key('whatsapp_connect_action'),
+            tooltip: 'Conectar número (Embedded Signup)',
+            icon: const Icon(Icons.link),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const WhatsAppOnboardingScreen(),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: LayoutBuilder(
         builder: (context, constraints) {
           return SingleChildScrollView(

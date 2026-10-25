@@ -33,6 +33,9 @@ class _SlowLauncher implements WhatsAppSignupLauncher {
   final void Function() _onLaunch;
 
   @override
+  Future<int?> prepare() async => 54321;
+
+  @override
   Future<WhatsAppSignupCallback> launch(Uri url) async {
     final state = url.queryParameters['state']!;
     _onLaunch();
@@ -62,6 +65,9 @@ class _FakeLauncher implements WhatsAppSignupLauncher {
   int disposeCalls = 0;
 
   @override
+  Future<int?> prepare() async => 54321;
+
+  @override
   Future<WhatsAppSignupCallback> launch(Uri authorizationUrl) async {
     lastUrl = authorizationUrl;
     if (_error case final Object error) throw error;
@@ -85,6 +91,9 @@ class _EchoStateLauncher implements WhatsAppSignupLauncher {
 
   final String? code;
   final String sessionInfo;
+
+  @override
+  Future<int?> prepare() async => 54321;
 
   @override
   Future<WhatsAppSignupCallback> launch(Uri url) async {

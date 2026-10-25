@@ -6,12 +6,14 @@ import 'package:eventpro/features/whatsapp/onboarding/loopback_signup_launcher.d
 import 'package:eventpro/features/whatsapp/onboarding/whatsapp_signup_launcher.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// D1.2 — teste de integração REAL do launcher: sobe um servidor de loopback de
-/// verdade, faz requisições HTTP de verdade em `127.0.0.1` e valida o contrato.
+/// D1.3 — teste de integração REAL do launcher: sobe servidor de loopback de
+/// verdade, faz HTTP de verdade em `127.0.0.1` e valida o contrato do relay.
 ///
-/// Não toca a Meta nem a internet: tudo acontece em loopback local.
+/// Nada toca a Meta nem a internet: tudo acontece em loopback local.
+const _returnOrigin = 'https://signup.exemplo.test';
+
 void main() {
-  group('D1.2 — LoopbackSignupLauncher', () {
+  group('D1.3 — LoopbackSignupLauncher', () {
     late Completer<Uri> opened;
 
     Future<void> fakeBrowser(Uri url) async {
@@ -22,22 +24,38 @@ void main() {
       opened = Completer<Uri>();
     });
 
-    test('recebe o retorno e encerra o servidor', () async {
-      final launcher = LoopbackSignupLauncher(openBrowser: fakeBrowser);
-      const state = 'state-de-teste';
-      final url = Uri.parse('https://www.facebook.com/dialog/oauth?state=$state');
+    test('prepare devolve porta efêmera antes de qualquer URL', () async {
+      final launcher = LoopbackSignupLauncher(
+        openBrowser: fakeBrowser,
+        allowedRelayOrigin: _returnOrigin,
+      );
+      final port = await launcher.prepare();
 
-      final future = launcher.launch(url);
-      final authorization = await opened.future;
-      expect(authorization.queryParameters['state'], state);
+      expect(port, isNotNull);
+      expect(port, greaterThanOrEqualTo(1024));
+      // Idempotente: a porta não muda entre prepare e launch.
+      expect(await launcher.prepare(), port);
+      await launcher.dispose();
+    });
 
-      // Descobre a porta efêmera pelo próprio servidor do launcher.
-      final port = await _portOf(launcher);
-      final response = await _get(port, {
+    test('recebe o relay POST e encerra o servidor', () async {
+      final launcher = LoopbackSignupLauncher(
+        openBrowser: fakeBrowser,
+        allowedRelayOrigin: _returnOrigin,
+      );
+      const state = 'estado-valido-123';
+
+      final future = launcher.launch(
+        Uri.parse('https://signup.exemplo.test/?state=$state'),
+      );
+      await opened.future;
+      final port = launcher.debugPort!;
+
+      final response = await _post(port, {
         'state': state,
         'code': 'code-123',
-        'session_info': jsonEncode({'waba_id': '1804723044302346'}),
-      });
+        'sessionInfo': jsonEncode({'waba_id': '1804723044302346'}),
+      }, origin: _returnOrigin);
       expect(response.statusCode, 200);
 
       final callback = await future;
@@ -51,52 +69,149 @@ void main() {
       await launcher.dispose();
     });
 
-    test('caminho diferente de /callback responde 404 e não conclui', () async {
-      final launcher = LoopbackSignupLauncher(openBrowser: fakeBrowser);
+    test('Origin diferente da página de retorno é recusada', () async {
+      final launcher = LoopbackSignupLauncher(
+        openBrowser: fakeBrowser,
+        allowedRelayOrigin: _returnOrigin,
+      );
       final future = launcher.launch(
-        Uri.parse('https://www.facebook.com/dialog/oauth?state=s1'),
+        Uri.parse('https://signup.exemplo.test/?state=s-orig'),
       );
       await opened.future;
-      final port = await _portOf(launcher);
+      final port = launcher.debugPort!;
 
-      final notFound = await _get(port, {'state': 's1', 'code': 'x'}, path: '/');
-      expect(notFound.statusCode, 404);
+      final forged = await _post(port, {
+        'state': 's-orig',
+        'code': 'code-atacante',
+        'sessionInfo': '{}',
+      }, origin: 'https://evil.test');
+      expect(forged.statusCode, HttpStatus.forbidden);
 
-      // O fluxo continua esperando o callback correto.
-      final ok = await _get(port, {'state': 's1', 'code': 'c'});
+      // A tentativa legítima continua valendo.
+      final ok = await _post(port, {
+        'state': 's-orig',
+        'code': 'code-legitimo',
+        'sessionInfo': '{"waba_id":"1804723044302346"}',
+      }, origin: _returnOrigin);
+      expect(ok.statusCode, 200);
+      expect((await future).code, 'code-legitimo');
+      await launcher.dispose();
+    });
+
+    test('preflight OPTIONS responde CORS e Private Network Access', () async {
+      final launcher = LoopbackSignupLauncher(
+        openBrowser: fakeBrowser,
+        allowedRelayOrigin: _returnOrigin,
+      );
+      final future = launcher.launch(
+        Uri.parse('https://signup.exemplo.test/?state=s-pre'),
+      );
+      await opened.future;
+      final port = launcher.debugPort!;
+
+      final client = HttpClient();
+      final request = await client.openUrl(
+        'OPTIONS',
+        Uri.parse('http://127.0.0.1:$port/callback'),
+      );
+      request.headers.set('origin', _returnOrigin);
+      request.headers.set('access-control-request-method', 'POST');
+      final response = await request.close();
+      await response.drain<void>();
+      client.close(force: true);
+
+      expect(response.statusCode, HttpStatus.noContent);
+      expect(
+        response.headers.value('access-control-allow-origin'),
+        _returnOrigin,
+      );
+      expect(
+        response.headers.value('access-control-allow-private-network'),
+        'true',
+      );
+
+      // Encerra a espera para não vazar timer.
+      await _post(port, {
+        'state': 's-pre',
+        'code': 'c',
+        'sessionInfo': '{}',
+      }, origin: _returnOrigin);
+      await future;
+      await launcher.dispose();
+    });
+
+    test('state divergente é recusado sem concluir a espera', () async {
+      final launcher = LoopbackSignupLauncher(
+        openBrowser: fakeBrowser,
+        allowedRelayOrigin: _returnOrigin,
+      );
+      final future = launcher.launch(
+        Uri.parse('https://signup.exemplo.test/?state=correto'),
+      );
+      await opened.future;
+      final port = launcher.debugPort!;
+
+      final forged = await _post(port, {
+        'state': 'forjado',
+        'code': 'code-atacante',
+        'sessionInfo': '{"waba_id":"1804723044302346"}',
+      }, origin: _returnOrigin);
+      expect(forged.statusCode, HttpStatus.badRequest);
+
+      final ok = await _post(port, {
+        'state': 'correto',
+        'code': 'code-real',
+        'sessionInfo': '{"waba_id":"1804723044302346"}',
+      }, origin: _returnOrigin);
+      expect(ok.statusCode, 200);
+      expect((await future).code, 'code-real');
+      await launcher.dispose();
+    });
+
+    test('caminho diferente de /callback responde 404', () async {
+      final launcher = LoopbackSignupLauncher(
+        openBrowser: fakeBrowser,
+        allowedRelayOrigin: _returnOrigin,
+      );
+      final future = launcher.launch(
+        Uri.parse('https://signup.exemplo.test/?state=s1'),
+      );
+      await opened.future;
+      final port = launcher.debugPort!;
+
+      final notFound = await _get(
+        port,
+        {'state': 's1'},
+        path: '/',
+        origin: _returnOrigin,
+      );
+      expect(notFound.statusCode, HttpStatus.notFound);
+
+      final ok = await _get(port, {
+        'state': 's1',
+        'code': 'c',
+      }, origin: _returnOrigin);
       expect(ok.statusCode, 200);
       expect((await future).code, 'c');
       await launcher.dispose();
     });
 
-    test('state divergente chega ao fluxo (quem recusa é o fluxo)', () async {
-      final launcher = LoopbackSignupLauncher(openBrowser: fakeBrowser);
-      final future = launcher.launch(
-        Uri.parse('https://www.facebook.com/dialog/oauth?state=correto'),
-      );
-      await opened.future;
-      final port = await _portOf(launcher);
-
-      await _get(port, {'state': 'forjado', 'code': 'c'});
-      final callback = await future;
-
-      expect(callback.state, 'forjado');
-      await launcher.dispose();
-    });
-
     test('erro do diálogo é propagado sem virar sucesso', () async {
-      final launcher = LoopbackSignupLauncher(openBrowser: fakeBrowser);
+      final launcher = LoopbackSignupLauncher(
+        openBrowser: fakeBrowser,
+        allowedRelayOrigin: _returnOrigin,
+      );
       final future = launcher.launch(
-        Uri.parse('https://www.facebook.com/dialog/oauth?state=s2'),
+        Uri.parse('https://signup.exemplo.test/?state=s2'),
       );
       await opened.future;
-      final port = await _portOf(launcher);
+      final port = launcher.debugPort!;
 
-      await _get(port, {
+      await _post(port, {
         'state': 's2',
         'error': 'access_denied',
-        'error_description': 'User cancelled',
-      });
+        'errorDescription': 'User cancelled',
+      }, origin: _returnOrigin);
       final callback = await future;
 
       expect(callback.wasCancelled, isTrue);
@@ -104,73 +219,121 @@ void main() {
       await launcher.dispose();
     });
 
+    test('corpo grande é recusado sem travar o servidor', () async {
+      final launcher = LoopbackSignupLauncher(
+        openBrowser: fakeBrowser,
+        allowedRelayOrigin: _returnOrigin,
+      );
+      final future = launcher.launch(
+        Uri.parse('https://signup.exemplo.test/?state=s-big'),
+      );
+      await opened.future;
+      final port = launcher.debugPort!;
+
+      final client = HttpClient();
+      final request = await client.postUrl(
+        Uri.parse('http://127.0.0.1:$port/callback'),
+      );
+      request.headers.set('origin', _returnOrigin);
+      request.headers.contentType = ContentType.json;
+      request.write('{"state":"s-big","pad":"${'x' * 17000}"}');
+      final response = await request.close();
+      await response.drain<void>();
+      client.close(force: true);
+      expect(response.statusCode, HttpStatus.badRequest);
+
+      final ok = await _post(port, {
+        'state': 's-big',
+        'code': 'c',
+        'sessionInfo': '{}',
+      }, origin: _returnOrigin);
+      expect(ok.statusCode, 200);
+      await future;
+      await launcher.dispose();
+    });
+
     test('timeout cancela a espera e fecha o servidor', () async {
       final launcher = LoopbackSignupLauncher(
         openBrowser: fakeBrowser,
         timeout: const Duration(milliseconds: 150),
+        allowedRelayOrigin: _returnOrigin,
       );
+      final port = await launcher.prepare();
       await expectLater(
-        launcher.launch(
-          Uri.parse('https://www.facebook.com/dialog/oauth?state=s3'),
-        ),
+        launcher.launch(Uri.parse('https://signup.exemplo.test/?state=s3')),
         throwsA(isA<WhatsAppSignupTimeout>()),
       );
+      await expectLater(_get(port!, {}), throwsA(anything));
       await launcher.dispose();
     });
 
-    test('navegador indisponível vira erro de launch, sem deixar porta aberta',
-        () async {
+    test('navegador indisponível vira erro e fecha a porta', () async {
       final launcher = LoopbackSignupLauncher(
         openBrowser: (_) async {
           throw const WhatsAppSignupLaunchError('browser_unavailable');
         },
+        allowedRelayOrigin: _returnOrigin,
       );
+      await launcher.prepare();
       await expectLater(
-        launcher.launch(
-          Uri.parse('https://www.facebook.com/dialog/oauth?state=s4'),
-        ),
+        launcher.launch(Uri.parse('https://signup.exemplo.test/?state=s4')),
         throwsA(isA<WhatsAppSignupLaunchError>()),
       );
+      expect(launcher.debugPort, isNull);
       await launcher.dispose();
     });
 
     test('URL sem state é recusada antes de abrir qualquer porta', () async {
-      final launcher = LoopbackSignupLauncher(openBrowser: fakeBrowser);
+      final launcher = LoopbackSignupLauncher(
+        openBrowser: fakeBrowser,
+        allowedRelayOrigin: _returnOrigin,
+      );
       await expectLater(
-        launcher.launch(Uri.parse('https://www.facebook.com/dialog/oauth')),
+        launcher.launch(Uri.parse('https://signup.exemplo.test/')),
         throwsA(isA<WhatsAppSignupLaunchError>()),
       );
+      expect(launcher.debugPort, isNull);
     });
   });
 }
 
-/// A porta não é exposta de propósito (detalhe interno). Para o teste, sobe-se
-/// um `HttpServer` auxiliar apenas para descobrir a porta ocupada pelo launcher
-/// não é viável — então o launcher expõe a porta via `debugPort`.
-Future<int> _portOf(LoopbackSignupLauncher launcher) async {
-  for (var i = 0; i < 50; i++) {
-    final port = launcher.debugPort;
-    if (port != null) return port;
-    await Future<void>.delayed(const Duration(milliseconds: 10));
+Future<HttpClientResponse> _post(
+  int port,
+  Map<String, String> body, {
+  required String origin,
+}) async {
+  final client = HttpClient();
+  try {
+    final request = await client.postUrl(
+      Uri.parse('http://127.0.0.1:$port/callback'),
+    );
+    request.headers.set('origin', origin);
+    request.headers.contentType = ContentType.json;
+    request.write(jsonEncode(body));
+    return await request.close();
+  } finally {
+    client.close(force: true);
   }
-  throw StateError('launcher não abriu servidor');
 }
 
 Future<HttpClientResponse> _get(
   int port,
   Map<String, String> query, {
   String path = '/callback',
+  String? origin,
 }) async {
   final client = HttpClient();
   try {
-    final uri = Uri(
-      scheme: 'http',
-      host: '127.0.0.1',
-      port: port,
-      path: path,
-      queryParameters: query,
+    final request = await client.getUrl(
+      Uri(
+        scheme: 'http',
+        host: '127.0.0.1',
+        port: port,
+        path: path,
+        queryParameters: query,
+      ),
     );
-    final request = await client.getUrl(uri);
+    if (origin != null) request.headers.set('origin', origin);
     return await request.close();
   } finally {
     client.close(force: true);

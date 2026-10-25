@@ -3,6 +3,7 @@ import 'dart:math';
 import 'models/whatsapp_signup_config.dart';
 import 'models/whatsapp_signup_result.dart';
 import 'models/whatsapp_signup_session_info.dart';
+import 'models/whatsapp_signup_state.dart';
 
 /// D1.2 — estado de uma tentativa de Embedded Signup em andamento.
 ///
@@ -11,17 +12,36 @@ import 'models/whatsapp_signup_session_info.dart';
 class WhatsAppSignupAttempt {
   const WhatsAppSignupAttempt({
     required this.state,
+    required this.signupState,
+    required this.launchUrl,
     required this.authorizationUrl,
     required this.startedAt,
   });
 
   static const maxAge = Duration(minutes: 15);
 
+  /// O `state` como vai e volta pela Meta (codificado).
   final String state;
+
+  /// O mesmo `state` já interpretado (nonce + porta do loopback).
+  final WhatsAppSignupState signupState;
+
+  /// URL que o navegador deve abrir.
+  ///
+  /// Com página de retorno configurada é a **página estática** (ela inicia o
+  /// `FB.login` e recebe o `postMessage`); sem ela, o diálogo direto da Meta —
+  /// caminho legado em que só o `code` volta e o `session_info` se perde.
+  final Uri launchUrl;
+
+  /// URL do diálogo da Meta (usada no caminho legado e nos testes).
   final Uri authorizationUrl;
+
   final DateTime startedAt;
 
   bool isExpired(DateTime now) => now.difference(startedAt) > maxAge;
+
+  /// `true` quando a porta do loopback já está embutida no `state`.
+  bool get hasLoopbackPort => signupState.loopbackPort != null;
 }
 
 /// D1.2 — orquestra o Embedded Signup v4 sem falar com a Meta diretamente.
@@ -45,8 +65,8 @@ class WhatsAppEmbeddedSignupFlow {
   final DateTime Function() _now;
   final String Function(int length) _randomState;
 
-  /// Comprimento do `state`: 32 caracteres alfanuméricos (~190 bits).
-  static const stateLength = 32;
+  /// Comprimento do `nonce` dentro do `state`.
+  static const stateLength = WhatsAppSignupState.nonceLength;
 
   static String _defaultState(int length) {
     const alphabet =
@@ -60,14 +80,30 @@ class WhatsAppEmbeddedSignupFlow {
 
   /// Abre uma tentativa nova. Lança [StateError] se a configuração estiver
   /// incompleta: melhor falhar cedo do que abrir um diálogo que a Meta recusa.
-  WhatsAppSignupAttempt begin() {
+  ///
+  /// [loopbackPort] é a porta **já vinculada** pelo `LoopbackSignupLauncher`.
+  /// Ela entra no `state` para que a página estática de retorno saiba para
+  /// onde devolver o `session_info` — é isso que corrige a ordem de
+  /// inicialização (bind antes de montar a URL).
+  WhatsAppSignupAttempt begin({int? loopbackPort}) {
     if (!config.isReady) {
       throw StateError('Embedded Signup sem appId/configId configurados');
     }
-    final state = _randomState(stateLength);
+    final signupState = WhatsAppSignupState(
+      nonce: _randomState(stateLength),
+      loopbackPort: loopbackPort,
+    );
+    final state = signupState.encode();
+    final authorizationUrl = config.authorizationUrl(state: state);
     return WhatsAppSignupAttempt(
       state: state,
-      authorizationUrl: config.authorizationUrl(state: state),
+      signupState: signupState,
+      // B2: com página de retorno, quem abre o diálogo é a página (JS SDK).
+      // Sem ela, abre-se o diálogo direto — caminho legado, sem session_info.
+      launchUrl: config.canReceiveSessionInfo
+          ? config.returnPageUri(state: state)
+          : authorizationUrl,
+      authorizationUrl: authorizationUrl,
       startedAt: _now(),
     );
   }
@@ -83,7 +119,8 @@ class WhatsAppEmbeddedSignupFlow {
     required String? code,
     required String rawSessionInfo,
   }) {
-    if (returnedState != attempt.state || attempt.isExpired(_now())) {
+    if (!attempt.signupState.matches(returnedState) ||
+        attempt.isExpired(_now())) {
       return const WhatsAppSignupResult.failed(
         WhatsAppSignupFailure.invalidState,
       );

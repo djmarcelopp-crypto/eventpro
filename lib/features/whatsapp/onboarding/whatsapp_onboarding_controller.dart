@@ -52,7 +52,14 @@ class WhatsAppOnboardingController {
 
     final WhatsAppSignupAttempt attempt;
     try {
-      attempt = flow.begin();
+      // B3: o bind acontece ANTES de montar a URL, porque a porta efêmera
+      // precisa entrar no `state` para a página estática de retorno saber
+      // para onde devolver o `session_info`.
+      final port = await launcher.prepare();
+      attempt = flow.begin(loopbackPort: port);
+    } on WhatsAppSignupLaunchError {
+      _fail(WhatsAppSignupFailure.launchFailed);
+      return;
     } on StateError {
       _emit(
         _state.copyWith(
@@ -66,12 +73,12 @@ class WhatsAppOnboardingController {
 
     final WhatsAppSignupCallback callback;
     try {
-      callback = await launcher.launch(attempt.authorizationUrl);
+      callback = await launcher.launch(attempt.launchUrl);
     } on WhatsAppSignupTimeout {
       _fail(WhatsAppSignupFailure.invalidState);
       return;
     } on WhatsAppSignupLaunchError {
-      _fail(WhatsAppSignupFailure.missingCode);
+      _fail(WhatsAppSignupFailure.launchFailed);
       return;
     } catch (_) {
       _fail(WhatsAppSignupFailure.invalidSession);

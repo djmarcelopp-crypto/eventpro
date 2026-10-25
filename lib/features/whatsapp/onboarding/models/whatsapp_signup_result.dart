@@ -16,6 +16,11 @@ enum WhatsAppSignupFailure {
   /// Seguir por aqui registraria o número no caminho destrutivo — por isso o
   /// fluxo para e pede revisão humana.
   notOnBusinessApp,
+
+  /// Não foi possível abrir/preparar o retorno local (porta, navegador).
+  ///
+  /// Distinto dos demais: nada chegou da Meta, então não há o que validar.
+  launchFailed,
 }
 
 /// D1.2 — desfecho de uma tentativa de Embedded Signup.

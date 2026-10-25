@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:eventpro/features/whatsapp/onboarding/models/whatsapp_signup_config.dart';
 import 'package:eventpro/features/whatsapp/onboarding/models/whatsapp_signup_result.dart';
 import 'package:eventpro/features/whatsapp/onboarding/models/whatsapp_signup_session_info.dart';
+import 'package:eventpro/features/whatsapp/onboarding/models/whatsapp_signup_state.dart';
 import 'package:eventpro/features/whatsapp/onboarding/whatsapp_embedded_signup_flow.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -76,6 +77,36 @@ void main() {
         'https://exemplo.test/whatsapp/signup-callback',
       );
     });
+
+    test('a página de retorno serve como redirect_uri quando não há explícito', () {
+      const onlyPage = WhatsAppSignupConfig(
+        appId: '1061129130067263',
+        configId: '1122334455667788',
+        returnPageUrl: 'https://signup.exemplo.test/',
+      );
+
+      expect(onlyPage.effectiveRedirectUri, 'https://signup.exemplo.test/');
+      expect(
+        onlyPage.authorizationUrl(state: 's').queryParameters['redirect_uri'],
+        'https://signup.exemplo.test/',
+      );
+      // Uma única URL registrada no App Dashboard. Sem query: a Meta anexa
+      // `?code=...` e uma query pré-existente geraria URL inválida.
+      expect(
+        onlyPage.returnPageUri(state: 's').queryParameters['redirect_uri'],
+        'https://signup.exemplo.test/',
+      );
+    });
+
+    test('redirect_uri explícito tem precedência sobre a página', () {
+      const both = WhatsAppSignupConfig(
+        appId: '1061129130067263',
+        configId: '1122334455667788',
+        redirectUri: 'https://exemplo.test/cb',
+        returnPageUrl: 'https://signup.exemplo.test/',
+      );
+      expect(both.effectiveRedirectUri, 'https://exemplo.test/cb');
+    });
   });
 
   group('D1.2 — WhatsAppSignupSessionInfo', () {
@@ -102,7 +133,10 @@ void main() {
 
     test('aceita payload aninhado em data', () {
       final info = WhatsAppSignupSessionInfo.tryParse(
-        jsonEncode({'type': 'WA_EMBEDDED_SIGNUP', 'data': jsonDecode(_sessionJson())}),
+        jsonEncode({
+          'type': 'WA_EMBEDDED_SIGNUP',
+          'data': jsonDecode(_sessionJson()),
+        }),
       )!;
       expect(info.wabaId, '1804723044302346');
     });
@@ -135,13 +169,56 @@ void main() {
       flow = WhatsAppEmbeddedSignupFlow(config: _config, now: clock.call);
     });
 
-    test('begin gera state imprevisível de 32 caracteres', () {
+    test('begin gera nonce imprevisível de 32 caracteres dentro do state', () {
       final first = flow.begin();
       final second = flow.begin();
 
-      expect(first.state, hasLength(WhatsAppEmbeddedSignupFlow.stateLength));
-      expect(first.state, isNot(second.state));
+      final firstState = WhatsAppSignupState.tryDecode(first.state)!;
+      expect(
+        firstState.nonce,
+        hasLength(WhatsAppEmbeddedSignupFlow.stateLength),
+      );
+      expect(
+        firstState.nonce,
+        isNot(WhatsAppSignupState.tryDecode(second.state)!.nonce),
+      );
       expect(first.authorizationUrl.queryParameters['state'], first.state);
+    });
+
+    test('begin sem porta mantém o caminho por redirect', () {
+      final attempt = flow.begin();
+      expect(attempt.hasLoopbackPort, isFalse);
+      expect(attempt.launchUrl, attempt.authorizationUrl);
+      expect(attempt.launchUrl.host, 'www.facebook.com');
+    });
+
+    test('begin com porta usa a página estática e codifica a porta', () {
+      const config = WhatsAppSignupConfig(
+        appId: '1061129130067263',
+        configId: '1122334455667788',
+        returnPageUrl: 'https://signup.exemplo.test/whatsapp/callback',
+      );
+      final flowWithPage = WhatsAppEmbeddedSignupFlow(config: config);
+      final attempt = flowWithPage.begin(loopbackPort: 51234);
+
+      expect(attempt.hasLoopbackPort, isTrue);
+      expect(WhatsAppSignupState.tryDecode(attempt.state)!.loopbackPort, 51234);
+      // O navegador abre a página estática, que é quem roda o JS SDK.
+      expect(attempt.launchUrl.host, 'signup.exemplo.test');
+      expect(attempt.launchUrl.queryParameters['app_id'], config.appId);
+      expect(attempt.launchUrl.queryParameters['config_id'], config.configId);
+      expect(attempt.launchUrl.queryParameters['state'], attempt.state);
+      expect(attempt.launchUrl.queryParameters['loopback_port'], '51234');
+      // Coexistence precisa viajar para a página: sem este valor o diálogo
+      // não é a variação do Business App.
+      expect(
+        attempt.launchUrl.queryParameters['feature_type'],
+        WhatsAppSignupConfig.coexistenceFeatureType,
+      );
+      expect(attempt.launchUrl.queryParameters['session_info_version'], '3');
+      // Nada secreto na URL que o navegador vê.
+      expect(attempt.launchUrl.toString(), isNot(contains('secret')));
+      expect(attempt.launchUrl.toString(), isNot(contains('token')));
     });
 
     test('begin falha cedo quando a configuração está incompleta', () {
@@ -160,6 +237,22 @@ void main() {
         rawSessionInfo: _sessionJson(),
       );
       expect(result.ok, isFalse);
+      expect(result.failure, WhatsAppSignupFailure.invalidState);
+    });
+
+    test('state com nonce correto e porta trocada é recusado', () {
+      final attempt = flow.begin(loopbackPort: 40000);
+      final forged = WhatsAppSignupState(
+        nonce: attempt.signupState.nonce,
+        loopbackPort: 40001,
+      ).encode();
+
+      final result = flow.complete(
+        attempt: attempt,
+        returnedState: forged,
+        code: 'code-1',
+        rawSessionInfo: _sessionJson(),
+      );
       expect(result.failure, WhatsAppSignupFailure.invalidState);
     });
 
@@ -223,10 +316,7 @@ void main() {
       expect(result.ok, isTrue);
       expect(result.isReadyToOnboard, isTrue);
 
-      final payload = flow.buildOnboardingPayload(
-        result,
-        pin: '123456',
-      )!;
+      final payload = flow.buildOnboardingPayload(result, pin: '123456')!;
       expect(payload, {
         'code': 'code-1',
         'wabaId': '1804723044302346',

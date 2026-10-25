@@ -216,6 +216,8 @@ class _StatusCard extends StatelessWidget {
       WhatsAppSignupFailure.notOnBusinessApp =>
         'Este número não está no WhatsApp Business App: sem Coexistence, o '
             'registro seria destrutivo. Processo interrompido.',
+      WhatsAppSignupFailure.launchFailed =>
+        'Não foi possível abrir a autorização no navegador. Tente novamente.',
     };
   }
 }

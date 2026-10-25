@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- D1.3 — não indexar: é página de máquina, não de conteúdo. -->
+<meta name="robots" content="noindex, nofollow">
+<title>OPPER PRO — ativação do WhatsApp</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: #08080a; color: #f5f5f7;
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  main { width: min(460px, 92vw); padding: 28px; }
+  h1 { font-size: 19px; margin: 0 0 8px; letter-spacing: .2px; }
+  p { margin: 0 0 10px; color: #a8a8af; }
+  .state { margin-top: 18px; font-size: 13px; color: #c8a24a; min-height: 1.4em; }
+  .state[data-tone="error"] { color: #ff6b6b; }
+  .state[data-tone="ok"] { color: #6bd48a; }
+  button {
+    margin-top: 18px; padding: 11px 18px; border-radius: 10px; cursor: pointer;
+    border: 1px solid #2c2c31; background: #16161a; color: #f5f5f7; font: inherit;
+  }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ativação do WhatsApp</h1>
+  <p id="intro">Conclua a autorização na janela da Meta. Não feche esta aba até o fim.</p>
+  <p id="hint" hidden>Esta aba pode ser fechada. Volte ao OPPER PRO.</p>
+  <div class="state" id="status" role="status" aria-live="polite"></div>
+  <button id="start" hidden>Iniciar autorização</button>
+</main>
+<script>
+/*
+ * D1.3 — página estática de retorno do WhatsApp Embedded Signup.
+ *
+ * Problema que ela resolve: a Meta entrega o `code` pelo redirect OAuth, mas
+ * `waba_id` e `phone_number_id` SÓ chegam por `postMessage` do JS SDK. Sem uma
+ * página web viva, esse dado é perdido. Aqui ele é capturado e repassado ao
+ * aplicativo desktop pelo loopback (`http://127.0.0.1:<porta>/callback`).
+ *
+ * Regras de segurança (não relaxar):
+ *  1. `postMessage` só é aceito da origem EXATA da Meta — nunca "*".
+ *  2. O payload precisa ter `type === 'WA_EMBEDDED_SIGNUP'`.
+ *  3. `waba_id` e `phone_number_id` precisam ser dígitos; nada é "inferido".
+ *  4. O `state` devolvido tem de ser idêntico ao enviado (anti-CSRF).
+ *  5. O destino é sempre `127.0.0.1` — nunca outro host, nunca http externo.
+ *  6. Nenhum segredo passa por aqui: `APP_SECRET` e tokens não existem nesta
+ *     página. `app_id`/`config_id` são públicos.
+ */
+(function () {
+  'use strict';
+
+  // Origens oficiais do JS SDK/Facebook. Comparação exata, sem sufixo.
+  var TRUSTED_ORIGINS = ['https://www.facebook.com', 'https://web.facebook.com'];
+  var STORAGE_KEY = 'opperpro_wa_signup_v1';
+  // Depois de receber o `code`, quanto esperar pelo `session_info`.
+  var SESSION_INFO_GRACE_MS = 20000;
+
+  var statusEl = document.getElementById('status');
+  var introEl = document.getElementById('intro');
+  var hintEl = document.getElementById('hint');
+  var startEl = document.getElementById('start');
+
+  function setStatus(text, tone) {
+    statusEl.textContent = text || '';
+    if (tone) statusEl.dataset.tone = tone;
+    else delete statusEl.dataset.tone;
+  }
+
+  function readSession() {
+    try {
+      var raw = window.sessionStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function writeSession(value) {
+    try {
+      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+    } catch (e) {
+      /* modo privado/quota: segue só em memória */
+    }
+  }
+
+  var store = readSession();
+  var params = new URLSearchParams(window.location.search);
+
+  // ---- 1ª carga: a URL traz a configuração pública e a porta do loopback ----
+  if (params.get('app_id') || params.get('config_id')) {
+    store.appId = params.get('app_id') || store.appId || '';
+    store.configId = params.get('config_id') || store.configId || '';
+    store.state = params.get('state') || store.state || '';
+    store.apiVersion = params.get('api_version') || store.apiVersion || 'v26.0';
+    store.loopbackPort = params.get('loopback_port') || store.loopbackPort || '';
+    // Coexistence exige o featureType exato; nunca inventar nem deixar vazio
+    // quando o app informou (a página não conhece esse valor por conta própria).
+    store.featureType = params.get('feature_type') || store.featureType || '';
+    store.sessionInfoVersion =
+      params.get('session_info_version') || store.sessionInfoVersion || '3';
+    store.redirectUri = params.get('redirect_uri') || store.redirectUri || '';
+    writeSession(store);
+  }
+
+  var returnedCode = params.get('code') || '';
+  var returnedState = params.get('state') || '';
+  var returnedError = params.get('error') || '';
+  var returnedErrorDescription = params.get('error_description') || '';
+
+  function digits(value) {
+    return typeof value === 'string' && /^[0-9]{5,32}$/.test(value);
+  }
+
+  function isValidSessionInfo(info) {
+    if (!info || typeof info !== 'object') return false;
+    var waba = info.waba_id || info.wabaId;
+    var phone = info.phone_number_id || info.phoneNumberId;
+    if (!digits(waba) || !digits(phone)) return false;
+    // Coexistence exige o número vivo no app; `false` explícito é recusado.
+    if (info.is_on_biz_app === false || info.isOnBizApp === false) return false;
+    return true;
+  }
+
+  // ---- relay ao aplicativo -------------------------------------------------
+  function callbackUrl() {
+    var port = parseInt(store.loopbackPort, 10);
+    if (!port || port < 1024 || port > 65535) return null;
+    return 'http://127.0.0.1:' + port + '/callback';
+  }
+
+  var relayed = false;
+
+  function clearSession() {
+    // Uso único: um `state`/`code` já entregue não pode ser reenviado.
+    try {
+      window.sessionStorage.removeItem(STORAGE_KEY);
+    } catch (e) {
+      /* sem storage: nada a limpar */
+    }
+  }
+
+  function relay(payload, done) {
+    if (relayed) return;
+    var url = callbackUrl();
+    if (!url) {
+      setStatus('Porta local ausente. Recomece a ativação no OPPER PRO.', 'error');
+      return;
+    }
+    var body = JSON.stringify(payload);
+    // `text/plain` evita preflight; o app aceita JSON e texto.
+    fetch(url, {
+      method: 'POST',
+      mode: 'cors',
+      credentials: 'omit',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: body
+    }).then(function (response) {
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      relayed = true;
+      clearSession();
+      setStatus('Retorno enviado ao OPPER PRO.', 'ok');
+      if (done) done();
+    }).catch(function () {
+      // Segunda tentativa sem CORS: a resposta não é lida, mas o corpo chega.
+      return fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        credentials: 'omit',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: body
+      }).then(function () {
+        relayed = true;
+        clearSession();
+        setStatus('Retorno enviado ao OPPER PRO.', 'ok');
+        if (done) done();
+      }).catch(function () {
+        setStatus('Não foi possível falar com o OPPER PRO. Recomece a ativação.', 'error');
+      });
+    });
+  }
+
+  function finish() {
+    introEl.hidden = true;
+    hintEl.hidden = false;
+    startEl.hidden = true;
+    setStatus('Autorização recebida. Você já pode voltar ao OPPER PRO.', 'ok');
+  }
+
+  /// Retorno de recusa/cancelamento: enviado, mas não é ativação concluída.
+  function finishWithError() {
+    introEl.hidden = true;
+    hintEl.hidden = false;
+    startEl.hidden = true;
+    setStatus('Ativação não concluída. Volte ao OPPER PRO para tentar de novo.', 'error');
+  }
+
+  // ---- corrida `code` x `session_info` ------------------------------------
+  // O `code` chega pelo redirect e o `session_info` pelo postMessage. Um pode
+  // chegar antes do outro; guarda-se o que veio e envia quando os dois existem.
+  function tryRelay() {
+    if (!store.state) {
+      setStatus('Sessão de ativação inválida. Recomece no OPPER PRO.', 'error');
+      return;
+    }
+    if (returnedState && returnedState !== store.state) {
+      setStatus('Retorno não pertence a esta ativação. Nada foi enviado.', 'error');
+      return;
+    }
+    if (returnedError) {
+      relay({
+        state: store.state,
+        code: '',
+        error: returnedError,
+        errorDescription: returnedErrorDescription
+      }, finishWithError);
+      return;
+    }
+    if (!store.code) return;
+    if (!store.sessionInfo) return;
+    relay({
+      state: store.state,
+      code: store.code,
+      sessionInfo: store.sessionInfo
+    }, finish);
+  }
+
+  // ---- retorno do redirect (possivelmente dentro do popup) ----------------
+  if (returnedCode || returnedError) {
+    if (returnedState && store.state && returnedState !== store.state) {
+      setStatus('Retorno não pertence a esta ativação. Nada foi enviado.', 'error');
+      return;
+    }
+    if (window.opener && window.opener !== window) {
+      // O popup da Meta voltou para cá: o `session_info` está na aba que abriu.
+      try {
+        window.opener.postMessage({
+          type: 'OPPER_WA_CODE',
+          code: returnedCode,
+          state: returnedState || store.state,
+          error: returnedError,
+          errorDescription: returnedErrorDescription
+        }, window.location.origin);
+        introEl.hidden = true;
+        hintEl.hidden = false;
+        setStatus('Autorização recebida. Fechando esta janela…', 'ok');
+        window.close();
+        return;
+      } catch (e) {
+        /* segue para o caminho normal */
+      }
+    }
+    store.code = returnedCode || store.code;
+    writeSession(store);
+  }
+
+  // ---- postMessage do Embedded Signup -------------------------------------
+  function onMessage(event) {
+    if (TRUSTED_ORIGINS.indexOf(event.origin) === -1) return;
+
+    var data = event.data;
+    if (typeof data === 'string') {
+      try {
+        data = JSON.parse(data);
+      } catch (e) {
+        return;
+      }
+    }
+    if (!data || typeof data !== 'object' || data.type !== 'WA_EMBEDDED_SIGNUP') return;
+
+    if (data.event === 'CANCEL' || data.event === 'ERROR') {
+      var reason = data.event === 'CANCEL' ? 'user_cancelled' : 'signup_error';
+      relay({
+        state: store.state,
+        code: store.code || '',
+        error: reason,
+        errorDescription: typeof data.data === 'string' ? data.data : ''
+      }, finishWithError);
+      return;
+    }
+
+    if (data.event !== 'FINISH') return;
+
+    var info = data.data;
+    if (!isValidSessionInfo(info)) {
+      relay({
+        state: store.state,
+        code: store.code || '',
+        error: 'invalid_session_info'
+      }, finishWithError);
+      return;
+    }
+
+    // Guarda só o necessário e no formato que o app já sabe ler.
+    store.sessionInfo = JSON.stringify({
+      waba_id: String(info.waba_id || info.wabaId),
+      phone_number_id: String(info.phone_number_id || info.phoneNumberId),
+      is_on_biz_app: info.is_on_biz_app !== undefined
+        ? info.is_on_biz_app
+        : info.isOnBizApp,
+      is_embedded_signup: true
+    });
+    store.sessionReceivedAt = Date.now();
+    writeSession(store);
+    setStatus('Sessão do WhatsApp recebida. Concluindo…', 'ok');
+    tryRelay();
+  }
+
+  window.addEventListener('message', onMessage);
+
+  // Mensagem de `code` vinda do popup (quando o redirect abre o popup).
+  window.addEventListener('message', function (event) {
+    if (event.origin !== window.location.origin) return;
+    var data = event.data;
+    if (!data || data.type !== 'OPPER_WA_CODE') return;
+    if (data.state && store.state && data.state !== store.state) {
+      setStatus('Retorno não pertence a esta ativação. Nada foi enviado.', 'error');
+      return;
+    }
+    store.code = data.code || store.code;
+    if (data.error) {
+      relay({
+        state: store.state,
+        code: '',
+        error: data.error,
+        errorDescription: data.errorDescription || ''
+      }, finishWithError);
+      return;
+    }
+    writeSession(store);
+    tryRelay();
+  });
+
+  // ---- início: FB.login a partir desta página -----------------------------
+  function loadSdk() {
+    return new Promise(function (resolve, reject) {
+      if (window.FB && window.FB.login) return resolve(window.FB);
+      var script = document.createElement('script');
+      script.async = true;
+      script.defer = true;
+      script.crossOrigin = 'anonymous';
+      script.src = 'https://connect.facebook.net/pt_BR/sdk.js';
+      script.onload = function () {
+        if (!window.FB) return reject(new Error('sdk_unavailable'));
+        window.FB.init({
+          appId: store.appId,
+          autoLogAppEvents: false,
+          xfbml: false,
+          version: store.apiVersion || 'v26.0'
+        });
+        resolve(window.FB);
+      };
+      script.onerror = function () { reject(new Error('sdk_load_failed')); };
+      document.head.appendChild(script);
+    });
+  }
+
+  function startSignup() {
+    startEl.hidden = true;
+    setStatus('Abrindo a autorização da Meta…');
+    loadSdk().then(function (FB) {
+      var options = {
+        config_id: store.configId,
+        response_type: 'code',
+        override_default_response_type: true,
+        extras: {
+          setup: {},
+          featureType: store.featureType,
+          sessionInfoVersion: store.sessionInfoVersion
+        }
+      };
+      if (store.redirectUri) options.redirect_uri = store.redirectUri;
+      FB.login(function (response) {
+        // O `code` vem por redirect; aqui só se registra recusa explícita.
+        if (response && response.status === 'unknown') {
+          setStatus('Autorização não concluída. Tente novamente.', 'error');
+          startEl.hidden = false;
+        }
+      }, options);
+    }).catch(function () {
+      setStatus('Não foi possível carregar o SDK da Meta. Verifique a conexão.', 'error');
+      startEl.hidden = false;
+    });
+  }
+
+  startEl.addEventListener('click', startSignup);
+
+  // ---- decisão de entrada -------------------------------------------------
+  tryRelay();
+
+  if (!store.state || !store.appId || !store.configId) {
+    setStatus('Link de ativação incompleto. Recomece pelo OPPER PRO.', 'error');
+    return;
+  }
+
+  if (store.code && !store.sessionInfo) {
+    // `code` já chegou: só falta o postMessage. Prazo curto para não travar.
+    setStatus('Aguardando a confirmação da Meta…');
+    window.setTimeout(function () {
+      if (relayed || store.sessionInfo) return;
+      relay({
+        state: store.state,
+        code: store.code,
+        error: 'session_info_missing',
+        errorDescription: 'postMessage do Embedded Signup não chegou'
+      }, finishWithError);
+    }, SESSION_INFO_GRACE_MS);
+  } else if (!store.code && !relayed) {
+    // Nenhum dado ainda: esta aba precisa iniciar o diálogo.
+    introEl.textContent = 'Clique para autorizar o WhatsApp no OPPER PRO.';
+    startEl.hidden = false;
+  }
+})();
+</script>
+</body>
+</html>

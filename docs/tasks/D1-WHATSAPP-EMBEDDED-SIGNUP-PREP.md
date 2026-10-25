@@ -132,3 +132,12 @@ O número deve continuar exatamente em `is_on_biz_app: true` / `platform_type: O
 **Implementar B2 + B3** (página de retorno + porta no `state`), que é o único trabalho
 restante que **não** depende da Meta. Depois disso, `config_id` + URL hospedada fecham o
 fluxo de ponta a ponta sem tocar no número.
+
+---
+
+## 7. Checkpoint seguinte — B2 + B3 (implementado)
+
+O trabalho descrito na seção 6 está concluído: página estática HTTPS de retorno,
+`state` com nonce + porta do loopback e ciclo `prepare → begin → launch`.
+Detalhes, hospedagem e limitações em
+[`D1.3-WHATSAPP-RETORNO-HTTPS.md`](D1.3-WHATSAPP-RETORNO-HTTPS.md).

@@ -27,12 +27,20 @@ const String _signupConfigId = String.fromEnvironment(
 const String _signupRedirectUri = String.fromEnvironment(
   'WHATSAPP_SIGNUP_REDIRECT_URI',
 );
+
+/// D1.3 — URL **HTTPS** da página estática de retorno (B2).
+///
+/// É essa página que roda o JS SDK, captura o `session_info` por
+/// `postMessage` e repassa `state` + `code` + `session_info` ao loopback local.
+/// Sem ela só o `code` chega e o onboarding não tem `waba_id`/
+/// `phone_number_id`.
+const String _signupReturnPageUrl = String.fromEnvironment(
+  'WHATSAPP_SIGNUP_RETURN_PAGE_URL',
+);
 const String _onboardingEndpoint = String.fromEnvironment(
   'WHATSAPP_ONBOARDING_ENDPOINT',
 );
-const String _onboardingKey = String.fromEnvironment(
-  'WHATSAPP_ONBOARDING_KEY',
-);
+const String _onboardingKey = String.fromEnvironment('WHATSAPP_ONBOARDING_KEY');
 const String _expectedPhoneNumberId = String.fromEnvironment(
   'WHATSAPP_PHONE_NUMBER_ID',
 );
@@ -42,6 +50,7 @@ final whatsappSignupConfigProvider = Provider<WhatsAppSignupConfig>((ref) {
     appId: _signupAppId,
     configId: _signupConfigId,
     redirectUri: _signupRedirectUri.isEmpty ? null : _signupRedirectUri,
+    returnPageUrl: _signupReturnPageUrl.isEmpty ? null : _signupReturnPageUrl,
   );
 });
 
@@ -77,12 +86,16 @@ class WhatsAppOnboardingNotifier extends Notifier<WhatsAppOnboardingState> {
 
   @override
   WhatsAppOnboardingState build() {
-    final launcher = LoopbackSignupLauncher();
+    final config = ref.watch(whatsappSignupConfigProvider);
+    // A origem da página de retorno é o único host autorizado a falar com o
+    // loopback — o relay de qualquer outra origem é recusado com 403.
+    final returnOrigin = config.returnPageUrl == null
+        ? null
+        : Uri.parse(config.returnPageUrl!).origin;
+    final launcher = LoopbackSignupLauncher(allowedRelayOrigin: returnOrigin);
     _launcher = launcher;
     _controller = WhatsAppOnboardingController(
-      flow: WhatsAppEmbeddedSignupFlow(
-        config: ref.watch(whatsappSignupConfigProvider),
-      ),
+      flow: WhatsAppEmbeddedSignupFlow(config: config),
       launcher: launcher,
       client: ref.watch(whatsappOnboardingClientProvider),
       guard: ref.watch(whatsappRegistrationGuardProvider),

@@ -1,8 +1,10 @@
 import 'package:eventpro/features/whatsapp/data/repositories/whatsapp_interaction_repository.dart';
 import 'package:eventpro/features/whatsapp/data/whatsapp_bridge_client.dart';
 import 'package:eventpro/features/whatsapp/data/whatsapp_bridge_exception.dart';
+import 'package:eventpro/features/whatsapp/models/whatsapp_approval_result.dart';
 import 'package:eventpro/features/whatsapp/models/whatsapp_inbound_message.dart';
 import 'package:eventpro/features/whatsapp/models/whatsapp_interaction.dart';
+import 'package:eventpro/features/whatsapp/models/whatsapp_reply_policy.dart';
 import 'package:eventpro/features/whatsapp/models/whatsapp_resolution.dart';
 import 'package:eventpro/features/whatsapp/models/whatsapp_sync_result.dart';
 
@@ -17,6 +19,11 @@ import 'whatsapp_response_builder.dart';
 ///
 /// Idempotência local por `wamid` reforça a deduplicação do bridge: uma
 /// mensagem já registrada nunca é reprocessada nem re-respondida.
+///
+/// D1.1 — modo de envio configurável. Em [WhatsAppReplyPolicy.manualApproval]
+/// a resposta é gravada como rascunho (`awaitingApproval`) e **nada** é enviado
+/// até um operador chamar [approve]. Nenhuma coluna nova no banco: o texto
+/// proposto usa `replyContent`, que já existia.
 class WhatsAppInboxService {
   WhatsAppInboxService({
     required this._bridge,
@@ -35,14 +42,27 @@ class WhatsAppInboxService {
   final DateTime Function() _now;
   final String Function() _newId;
 
+  /// Limite de caracteres aceito pela Cloud API para `text.body`.
+  static const maxReplyTextLength = 4096;
+
+  /// Código que a Meta devolve ao recusar texto livre fora da janela de 24 h.
+  static const outsideWindowErrorCode = 'outside_window';
+
   static String _defaultId() => 'wa-${DateTime.now().microsecondsSinceEpoch}';
 
   /// Busca e processa até [limit] mensagens pendentes.
-  Future<WhatsAppSyncResult> sync({int limit = 20}) async {
+  ///
+  /// [policy] decide entre enviar na hora (padrão, comportamento original) ou
+  /// apenas preparar o rascunho para aprovação humana.
+  Future<WhatsAppSyncResult> sync({
+    int limit = 20,
+    WhatsAppReplyPolicy policy = WhatsAppReplyPolicy.automatic,
+  }) async {
     final page = await _bridge.fetchInbox(limit: limit);
 
     var processed = 0;
     var replied = 0;
+    var drafted = 0;
     var failed = 0;
     var skippedDuplicates = 0;
     final processedIds = <String>[];
@@ -61,6 +81,15 @@ class WhatsAppInboxService {
       final replyText = _buildReplyText(message, resolution);
 
       if (replyText == null) {
+        processed++;
+        continue;
+      }
+
+      if (policy == WhatsAppReplyPolicy.manualApproval) {
+        await _interactions.upsert(
+          _recordDraft(received, resolution, replyText),
+        );
+        drafted++;
         processed++;
         continue;
       }
@@ -103,6 +132,163 @@ class WhatsAppInboxService {
       replied: replied,
       failed: failed,
       skippedDuplicates: skippedDuplicates,
+      drafted: drafted,
+    );
+  }
+
+  /// D1.1 — envia um rascunho aprovado pelo operador.
+  ///
+  /// [text] permite aprovar com ajustes sem gravar antes. Recusa com
+  /// [WhatsAppApprovalOutcome.expiredWindow] quando a janela de 24 h já passou:
+  /// a Meta devolveria `131047` e o texto livre seria perdido.
+  Future<WhatsAppApprovalResult> approve(
+    String interactionId, {
+    String? text,
+  }) async {
+    final interaction = await _interactions.findById(interactionId);
+    if (interaction == null) {
+      return WhatsAppApprovalOutcome.notFound.wrap();
+    }
+    if (!interaction.isAwaitingApproval) {
+      return WhatsAppApprovalResult(
+        outcome: WhatsAppApprovalOutcome.notPending,
+        interactionId: interaction.id,
+      );
+    }
+
+    final body = (text ?? interaction.replyContent ?? '').trim();
+    if (body.isEmpty || body.length > maxReplyTextLength) {
+      return WhatsAppApprovalResult(
+        outcome: WhatsAppApprovalOutcome.invalidText,
+        interactionId: interaction.id,
+      );
+    }
+
+    final now = _now();
+    if (!interaction.canReplyWithFreeText(now)) {
+      // Mantém o rascunho visível, marcado com o motivo, para o operador
+      // decidir se usa template em vez de perder o contexto.
+      await _interactions.upsert(
+        interaction.copyWith(
+          replyContent: body,
+          errorCode: outsideWindowErrorCode,
+          updatedAt: now,
+        ),
+      );
+      return WhatsAppApprovalResult(
+        outcome: WhatsAppApprovalOutcome.expiredWindow,
+        errorCode: outsideWindowErrorCode,
+        interactionId: interaction.id,
+      );
+    }
+
+    try {
+      final result = await _bridge.sendReply(
+        to: interaction.contactIdentifier,
+        text: body,
+      );
+      if (result.sent) {
+        await _interactions.upsert(
+          interaction.copyWith(
+            status: WhatsAppInteractionStatus.replied,
+            replyContent: body,
+            processedAt: now,
+            sentAt: now,
+            updatedAt: now,
+          ),
+        );
+        return WhatsAppApprovalResult(
+          outcome: WhatsAppApprovalOutcome.sent,
+          interactionId: interaction.id,
+        );
+      }
+      final code = result.errorCode ?? 'provider_error';
+      await _interactions.upsert(
+        interaction.copyWith(
+          status: WhatsAppInteractionStatus.failed,
+          replyContent: body,
+          errorCode: code,
+          processedAt: now,
+          updatedAt: now,
+        ),
+      );
+      return WhatsAppApprovalResult(
+        outcome: WhatsAppApprovalOutcome.failed,
+        errorCode: code,
+        interactionId: interaction.id,
+      );
+    } on WhatsAppBridgeException catch (error) {
+      await _interactions.upsert(
+        interaction.copyWith(
+          status: WhatsAppInteractionStatus.failed,
+          replyContent: body,
+          errorCode: error.failure.name,
+          processedAt: now,
+          updatedAt: now,
+        ),
+      );
+      return WhatsAppApprovalResult(
+        outcome: WhatsAppApprovalOutcome.failed,
+        errorCode: error.failure.name,
+        interactionId: interaction.id,
+      );
+    }
+  }
+
+  /// D1.1 — edita o texto de um rascunho ainda pendente.
+  Future<WhatsAppApprovalResult> updateDraft(
+    String interactionId,
+    String text,
+  ) async {
+    final interaction = await _interactions.findById(interactionId);
+    if (interaction == null) {
+      return WhatsAppApprovalOutcome.notFound.wrap();
+    }
+    if (!interaction.isAwaitingApproval) {
+      return WhatsAppApprovalResult(
+        outcome: WhatsAppApprovalOutcome.notPending,
+        interactionId: interaction.id,
+      );
+    }
+    final body = text.trim();
+    if (body.isEmpty || body.length > maxReplyTextLength) {
+      return WhatsAppApprovalResult(
+        outcome: WhatsAppApprovalOutcome.invalidText,
+        interactionId: interaction.id,
+      );
+    }
+    await _interactions.upsert(
+      interaction.copyWith(replyContent: body, updatedAt: _now()),
+    );
+    return WhatsAppApprovalResult(
+      outcome: WhatsAppApprovalOutcome.updated,
+      interactionId: interaction.id,
+    );
+  }
+
+  /// D1.1 — descarta o rascunho sem responder o cliente.
+  Future<WhatsAppApprovalResult> discard(String interactionId) async {
+    final interaction = await _interactions.findById(interactionId);
+    if (interaction == null) {
+      return WhatsAppApprovalOutcome.notFound.wrap();
+    }
+    if (!interaction.isAwaitingApproval) {
+      return WhatsAppApprovalResult(
+        outcome: WhatsAppApprovalOutcome.notPending,
+        interactionId: interaction.id,
+      );
+    }
+    final now = _now();
+    await _interactions.upsert(
+      interaction.copyWith(
+        status: WhatsAppInteractionStatus.discarded,
+        processedAt: now,
+        updatedAt: now,
+      ),
+    );
+    return WhatsAppApprovalResult(
+      outcome: WhatsAppApprovalOutcome.discarded,
+      interactionId: interaction.id,
     );
   }
 
@@ -166,6 +352,23 @@ class WhatsAppInboxService {
     );
   }
 
+  /// D1.1 — registra a resposta proposta sem enviar nada.
+  WhatsAppInteraction _recordDraft(
+    WhatsAppInteraction received,
+    WhatsAppClientResolution resolution,
+    String replyText,
+  ) {
+    return received.copyWith(
+      status: WhatsAppInteractionStatus.awaitingApproval,
+      resolvedClientId: resolution.client?.id,
+      resolvedQuoteId: resolution.quotes.length == 1
+          ? resolution.quotes.first.id
+          : null,
+      replyContent: replyText,
+      updatedAt: _now(),
+    );
+  }
+
   WhatsAppInteraction _recordFailed(
     WhatsAppInteraction received, {
     required String errorCode,
@@ -178,4 +381,8 @@ class WhatsAppInboxService {
       updatedAt: now,
     );
   }
+}
+
+extension _ApprovalOutcomeWrap on WhatsAppApprovalOutcome {
+  WhatsAppApprovalResult wrap() => WhatsAppApprovalResult(outcome: this);
 }

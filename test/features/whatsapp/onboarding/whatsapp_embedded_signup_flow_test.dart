@@ -1,0 +1,257 @@
+import 'dart:convert';
+
+import 'package:eventpro/features/whatsapp/onboarding/models/whatsapp_signup_config.dart';
+import 'package:eventpro/features/whatsapp/onboarding/models/whatsapp_signup_result.dart';
+import 'package:eventpro/features/whatsapp/onboarding/models/whatsapp_signup_session_info.dart';
+import 'package:eventpro/features/whatsapp/onboarding/whatsapp_embedded_signup_flow.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _config = WhatsAppSignupConfig(
+  appId: '1061129130067263',
+  configId: '1122334455667788',
+);
+
+String _sessionJson({
+  bool isOnBizApp = true,
+  String wabaId = '1804723044302346',
+  String phoneNumberId = '1287165577816965',
+}) {
+  return jsonEncode({
+    'waba_id': wabaId,
+    'phone_number_id': phoneNumberId,
+    'business_id': '2272243830260561',
+    'is_on_biz_app': isOnBizApp,
+    'is_embedded_signup': true,
+  });
+}
+
+class _Clock {
+  _Clock(this.now);
+  DateTime now;
+  DateTime call() => now;
+}
+
+void main() {
+  group('D1.2 — WhatsAppSignupConfig', () {
+    test('só está pronta com appId e configId', () {
+      expect(_config.isReady, isTrue);
+      const empty = WhatsAppSignupConfig(appId: '', configId: '');
+      expect(empty.isReady, isFalse);
+    });
+
+    test('URL de autorização leva os parâmetros que a Meta exige', () {
+      final url = _config.authorizationUrl(state: 'abc123');
+      final params = url.queryParameters;
+
+      expect(url.host, 'www.facebook.com');
+      expect(url.path, '/dialog/oauth');
+      expect(params['client_id'], '1061129130067263');
+      expect(params['config_id'], '1122334455667788');
+      expect(params['response_type'], 'code');
+      expect(params['override_default_response_type'], 'true');
+      expect(params['state'], 'abc123');
+
+      final extras = jsonDecode(params['extras']!) as Map<String, dynamic>;
+      expect(
+        extras['featureType'],
+        WhatsAppSignupConfig.coexistenceFeatureType,
+      );
+      expect(extras['sessionInfoVersion'], '3');
+    });
+
+    test('não embute redirect_uri vazio', () {
+      final url = _config.authorizationUrl(state: 's');
+      expect(url.queryParameters.containsKey('redirect_uri'), isFalse);
+    });
+  });
+
+  group('D1.2 — WhatsAppSignupSessionInfo', () {
+    test('interpreta o payload v3 em snake_case', () {
+      final info = WhatsAppSignupSessionInfo.tryParse(_sessionJson())!;
+      expect(info.wabaId, '1804723044302346');
+      expect(info.phoneNumberId, '1287165577816965');
+      expect(info.businessId, '2272243830260561');
+      expect(info.isOnBizApp, isTrue);
+      expect(info.isComplete, isTrue);
+    });
+
+    test('interpreta camelCase e ids numéricos', () {
+      final info = WhatsAppSignupSessionInfo.tryParse(
+        jsonEncode({
+          'wabaId': 1804723044302346,
+          'phoneNumberId': 1287165577816965,
+          'isOnBizApp': true,
+        }),
+      )!;
+      expect(info.wabaId, '1804723044302346');
+      expect(info.phoneNumberId, '1287165577816965');
+    });
+
+    test('aceita payload aninhado em data', () {
+      final info = WhatsAppSignupSessionInfo.tryParse(
+        jsonEncode({'type': 'WA_EMBEDDED_SIGNUP', 'data': jsonDecode(_sessionJson())}),
+      )!;
+      expect(info.wabaId, '1804723044302346');
+    });
+
+    test('recusa JSON inválido, truncado ou sem ids numéricos', () {
+      expect(WhatsAppSignupSessionInfo.tryParse(''), isNull);
+      expect(WhatsAppSignupSessionInfo.tryParse('{"waba_id":'), isNull);
+      expect(WhatsAppSignupSessionInfo.tryParse('[]'), isNull);
+      expect(
+        WhatsAppSignupSessionInfo.tryParse(
+          jsonEncode({'waba_id': 'abc', 'phone_number_id': 'x'}),
+        ),
+        isNull,
+      );
+      expect(
+        WhatsAppSignupSessionInfo.tryParse(
+          jsonEncode({'phone_number_id': '1287165577816965'}),
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('D1.2 — WhatsAppEmbeddedSignupFlow', () {
+    late _Clock clock;
+    late WhatsAppEmbeddedSignupFlow flow;
+
+    setUp(() {
+      clock = _Clock(DateTime(2026, 10, 25, 10));
+      flow = WhatsAppEmbeddedSignupFlow(config: _config, now: clock.call);
+    });
+
+    test('begin gera state imprevisível de 32 caracteres', () {
+      final first = flow.begin();
+      final second = flow.begin();
+
+      expect(first.state, hasLength(WhatsAppEmbeddedSignupFlow.stateLength));
+      expect(first.state, isNot(second.state));
+      expect(first.authorizationUrl.queryParameters['state'], first.state);
+    });
+
+    test('begin falha cedo quando a configuração está incompleta', () {
+      final broken = WhatsAppEmbeddedSignupFlow(
+        config: const WhatsAppSignupConfig(appId: '', configId: ''),
+      );
+      expect(broken.begin, throwsStateError);
+    });
+
+    test('state divergente é recusado', () {
+      final attempt = flow.begin();
+      final result = flow.complete(
+        attempt: attempt,
+        returnedState: 'state-forjado',
+        code: 'code-1',
+        rawSessionInfo: _sessionJson(),
+      );
+      expect(result.ok, isFalse);
+      expect(result.failure, WhatsAppSignupFailure.invalidState);
+    });
+
+    test('tentativa expirada é recusada mesmo com state correto', () {
+      final attempt = flow.begin();
+      clock.now = clock.now.add(
+        WhatsAppSignupAttempt.maxAge + const Duration(seconds: 1),
+      );
+      final result = flow.complete(
+        attempt: attempt,
+        returnedState: attempt.state,
+        code: 'code-1',
+        rawSessionInfo: _sessionJson(),
+      );
+      expect(result.failure, WhatsAppSignupFailure.invalidState);
+    });
+
+    test('sem code (usuário cancelou) não segue', () {
+      final attempt = flow.begin();
+      final result = flow.complete(
+        attempt: attempt,
+        returnedState: attempt.state,
+        code: '   ',
+        rawSessionInfo: _sessionJson(),
+      );
+      expect(result.failure, WhatsAppSignupFailure.missingCode);
+    });
+
+    test('sessionInfo inválido não vira request', () {
+      final attempt = flow.begin();
+      final result = flow.complete(
+        attempt: attempt,
+        returnedState: attempt.state,
+        code: 'code-1',
+        rawSessionInfo: '{"waba_id":',
+      );
+      expect(result.failure, WhatsAppSignupFailure.invalidSession);
+    });
+
+    test('número que não está no Business App é recusado', () {
+      final attempt = flow.begin();
+      final result = flow.complete(
+        attempt: attempt,
+        returnedState: attempt.state,
+        code: 'code-1',
+        rawSessionInfo: _sessionJson(isOnBizApp: false),
+      );
+      expect(result.failure, WhatsAppSignupFailure.notOnBusinessApp);
+      expect(result.isReadyToOnboard, isFalse);
+    });
+
+    test('fluxo válido produz payload sem segredo e sem confirm', () {
+      final attempt = flow.begin();
+      final result = flow.complete(
+        attempt: attempt,
+        returnedState: attempt.state,
+        code: ' code-1 ',
+        rawSessionInfo: _sessionJson(),
+      );
+
+      expect(result.ok, isTrue);
+      expect(result.isReadyToOnboard, isTrue);
+
+      final payload = flow.buildOnboardingPayload(
+        result,
+        pin: '123456',
+      )!;
+      expect(payload, {
+        'code': 'code-1',
+        'wabaId': '1804723044302346',
+        'phoneNumberId': '1287165577816965',
+        'pin': '123456',
+      });
+      // Invariante: o app nunca envia segredo nem executa por padrão.
+      expect(payload.containsKey('confirm'), isFalse);
+      final asText = jsonEncode(payload);
+      expect(asText.contains('appSecret'), isFalse);
+      expect(asText.contains('access_token'), isFalse);
+    });
+
+    test('confirm explícito é propagado quando pedido', () {
+      final attempt = flow.begin();
+      final result = flow.complete(
+        attempt: attempt,
+        returnedState: attempt.state,
+        code: 'code-1',
+        rawSessionInfo: _sessionJson(),
+      );
+      final payload = flow.buildOnboardingPayload(
+        result,
+        pin: '123456',
+        confirm: 'EXCHANGE',
+      )!;
+      expect(payload['confirm'], 'EXCHANGE');
+    });
+
+    test('resultado inválido não gera payload', () {
+      final attempt = flow.begin();
+      final result = flow.complete(
+        attempt: attempt,
+        returnedState: attempt.state,
+        code: '',
+        rawSessionInfo: _sessionJson(),
+      );
+      expect(flow.buildOnboardingPayload(result, pin: '123456'), isNull);
+    });
+  });
+}

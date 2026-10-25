@@ -35,6 +35,12 @@ class DriftWhatsAppInteractionRepository
   }
 
   @override
+  Future<WhatsAppInteraction?> findById(String id) async {
+    final row = await _database.whatsAppInteractionsDao.findById(id);
+    return row == null ? null : _mapper.toDomain(row);
+  }
+
+  @override
   Future<bool> existsWamid(String wamid) {
     return _database.whatsAppInteractionsDao.existsWamid(wamid);
   }

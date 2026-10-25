@@ -12,5 +12,8 @@ abstract class WhatsAppInteractionRepository {
 
   Future<WhatsAppInteraction?> findByWamid(String wamid);
 
+  /// D1.1 — busca por id local (necessário para aprovar/descartar rascunho).
+  Future<WhatsAppInteraction?> findById(String id);
+
   Future<bool> existsWamid(String wamid);
 }

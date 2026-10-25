@@ -34,5 +34,13 @@ class FakeWhatsAppInteractionRepository
   }
 
   @override
+  Future<WhatsAppInteraction?> findById(String id) async {
+    for (final row in _rows) {
+      if (row.id == id) return row;
+    }
+    return null;
+  }
+
+  @override
   Future<bool> existsWamid(String wamid) async => _wamids.contains(wamid);
 }

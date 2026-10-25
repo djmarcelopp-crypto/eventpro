@@ -4,13 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/app_page_header.dart';
+import 'models/whatsapp_approval_result.dart';
 import 'models/whatsapp_interaction.dart';
 import 'providers/whatsapp_auto_sync_provider.dart';
 import 'providers/whatsapp_inbox_provider.dart';
+import 'providers/whatsapp_manual_approval_provider.dart';
 import 'services/whatsapp_auto_sync.dart';
 
 /// D1 — tela WhatsApp: sincronização manual do inbox do relé e histórico local
-/// das interações processadas pelo OPPERAI.
+/// das interações processadas pelo OPPER PRO.
+///
+/// D1.1 — quando a aprovação manual está ligada, as respostas propostas
+/// aparecem em "Aguardando aprovação" e nada é enviado antes do clique em
+/// "Aprovar e enviar".
 class WhatsAppScreen extends ConsumerWidget {
   const WhatsAppScreen({super.key});
 
@@ -19,6 +25,7 @@ class WhatsAppScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final inbox = ref.watch(whatsappInboxProvider);
+    final pending = inbox.value?.pendingApprovals ?? const [];
 
     return Scaffold(
       appBar: const AppPageHeader(title: 'WhatsApp', forceBack: true),
@@ -35,6 +42,15 @@ class WhatsAppScreen extends ConsumerWidget {
                   children: [
                     _SyncCard(inbox: inbox),
                     const SizedBox(height: 24),
+                    if (pending.isNotEmpty) ...[
+                      _PendingApprovals(
+                        drafts: pending,
+                        onApprove: (draft) => _approve(context, ref, draft),
+                        onEdit: (draft) => _edit(context, ref, draft),
+                        onDiscard: (draft) => _discard(context, ref, draft),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
                     Text('Histórico local', style: AppTextStyles.titleMedium),
                     const SizedBox(height: 12),
                     inbox.when(
@@ -57,6 +73,93 @@ class WhatsAppScreen extends ConsumerWidget {
       ),
     );
   }
+
+  Future<void> _approve(
+    BuildContext context,
+    WidgetRef ref,
+    WhatsAppInteraction draft,
+  ) async {
+    final result = await ref.read(whatsappInboxProvider.notifier).approve(
+      draft.id,
+    );
+    if (!context.mounted) return;
+    _showFeedback(context, result);
+  }
+
+  Future<void> _discard(
+    BuildContext context,
+    WidgetRef ref,
+    WhatsAppInteraction draft,
+  ) async {
+    final result = await ref.read(whatsappInboxProvider.notifier).discard(
+      draft.id,
+    );
+    if (!context.mounted) return;
+    _showFeedback(context, result);
+  }
+
+  Future<void> _edit(
+    BuildContext context,
+    WidgetRef ref,
+    WhatsAppInteraction draft,
+  ) async {
+    final controller = TextEditingController(text: draft.replyContent ?? '');
+    final edited = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Editar resposta'),
+        content: TextField(
+          key: const Key('whatsapp_edit_field'),
+          controller: controller,
+          maxLines: 6,
+          autofocus: true,
+          decoration: const InputDecoration(
+            border: OutlineInputBorder(),
+            hintText: 'Mensagem que será enviada ao cliente',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            key: const Key('whatsapp_edit_save'),
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(controller.text.trim()),
+            child: const Text('Salvar'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (edited == null || edited.isEmpty) return;
+    final result = await ref
+        .read(whatsappInboxProvider.notifier)
+        .updateDraft(draft.id, edited);
+    if (!context.mounted) return;
+    _showFeedback(context, result);
+  }
+
+  void _showFeedback(BuildContext context, WhatsAppApprovalResult result) {
+    final message = switch (result.outcome) {
+      WhatsAppApprovalOutcome.sent => 'Resposta enviada.',
+      WhatsAppApprovalOutcome.updated => 'Rascunho atualizado.',
+      WhatsAppApprovalOutcome.discarded => 'Rascunho descartado.',
+      WhatsAppApprovalOutcome.failed =>
+        'Falha no envio (${result.errorCode ?? 'desconhecida'}).',
+      WhatsAppApprovalOutcome.expiredWindow =>
+        'Janela de 24 h expirada: use um template aprovado.',
+      WhatsAppApprovalOutcome.notPending =>
+        'Este rascunho já foi resolvido. Atualize a lista.',
+      WhatsAppApprovalOutcome.notFound => 'Rascunho não encontrado.',
+      WhatsAppApprovalOutcome.invalidText =>
+        'Texto vazio ou acima de 4096 caracteres.',
+    };
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
 }
 
 class _SyncCard extends ConsumerWidget {
@@ -69,6 +172,7 @@ class _SyncCard extends ConsumerWidget {
     final isSyncing = inbox.isLoading;
     final state = inbox.value;
     final autoSyncEnabled = ref.watch(whatsappAutoSyncEnabledProvider);
+    final manualApproval = ref.watch(whatsappManualApprovalEnabledProvider);
 
     return Card(
       child: Padding(
@@ -79,13 +183,41 @@ class _SyncCard extends ConsumerWidget {
             Text('Sincronização', style: AppTextStyles.titleMedium),
             const SizedBox(height: 8),
             Text(
-              'Busca as mensagens recebidas pelo WhatsApp, identifica o '
-              'contato e responde automaticamente.',
+              manualApproval
+                  ? 'Busca as mensagens recebidas pelo WhatsApp, identifica o '
+                        'contato e prepara a resposta para sua aprovação.'
+                  : 'Busca as mensagens recebidas pelo WhatsApp, identifica o '
+                        'contato e responde automaticamente.',
               style: AppTextStyles.bodyMedium.copyWith(
                 color: AppColors.secondaryText,
               ),
             ),
             const SizedBox(height: 8),
+            SwitchListTile(
+              key: const Key('whatsapp_manual_approval_switch'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              value: manualApproval,
+              onChanged: (value) => ref
+                  .read(whatsappManualApprovalEnabledProvider.notifier)
+                  .setEnabled(value),
+              title: Text(
+                'Aprovar antes de enviar',
+                style: AppTextStyles.bodyMedium,
+              ),
+              subtitle: Text(
+                manualApproval
+                    ? 'Nenhuma resposta sai sem o seu clique em '
+                          '"Aprovar e enviar".'
+                    : 'Atenção: as respostas são enviadas automaticamente, '
+                          'sem revisão.',
+                style: AppTextStyles.caption.copyWith(
+                  color: manualApproval
+                      ? AppColors.secondaryText
+                      : AppColors.error,
+                ),
+              ),
+            ),
             SwitchListTile(
               key: const Key('whatsapp_auto_sync_switch'),
               contentPadding: EdgeInsets.zero,
@@ -153,11 +285,143 @@ class _SyncSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final drafted = summary.drafted as int;
     return Text(
       'Última sincronização: ${summary.fetched} recebidas, '
-      '${summary.replied} respondidas, ${summary.failed} falhas, '
+      '${summary.replied} respondidas, '
+      '${drafted > 0 ? '$drafted aguardando aprovação, ' : ''}'
+      '${summary.failed} falhas, '
       '${summary.skippedDuplicates} duplicadas.',
       style: AppTextStyles.caption,
+    );
+  }
+}
+
+/// D1.1 — fila de respostas preparadas que precisam de decisão humana.
+class _PendingApprovals extends StatelessWidget {
+  const _PendingApprovals({
+    required this.drafts,
+    required this.onApprove,
+    required this.onEdit,
+    required this.onDiscard,
+  });
+
+  final List<WhatsAppInteraction> drafts;
+  final void Function(WhatsAppInteraction) onApprove;
+  final void Function(WhatsAppInteraction) onEdit;
+  final void Function(WhatsAppInteraction) onDiscard;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      key: const Key('whatsapp_pending_approvals'),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Aguardando aprovação (${drafts.length})',
+              style: AppTextStyles.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Nada foi enviado. Revise e aprove cada resposta.',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.secondaryText,
+              ),
+            ),
+            const SizedBox(height: 12),
+            for (final draft in drafts) ...[
+              _DraftTile(
+                draft: draft,
+                onApprove: () => onApprove(draft),
+                onEdit: () => onEdit(draft),
+                onDiscard: () => onDiscard(draft),
+              ),
+              if (draft != drafts.last) const Divider(height: 24),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DraftTile extends StatelessWidget {
+  const _DraftTile({
+    required this.draft,
+    required this.onApprove,
+    required this.onEdit,
+    required this.onDiscard,
+  });
+
+  final WhatsAppInteraction draft;
+  final VoidCallback onApprove;
+  final VoidCallback onEdit;
+  final VoidCallback onDiscard;
+
+  @override
+  Widget build(BuildContext context) {
+    final received = draft.content?.trim();
+    final proposed = draft.replyContent ?? '';
+    final expired = !draft.canReplyWithFreeText(DateTime.now());
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          draft.contactIdentifier,
+          style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+        ),
+        if (received != null && received.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            'Cliente: $received',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.secondaryText,
+            ),
+          ),
+        ],
+        const SizedBox(height: 6),
+        Text(
+          proposed,
+          style: AppTextStyles.bodyMedium,
+        ),
+        if (expired) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Janela de 24 h expirada — texto livre será recusado.',
+            style: AppTextStyles.caption.copyWith(color: AppColors.error),
+          ),
+        ],
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            FilledButton.icon(
+              key: Key('whatsapp_approve_${draft.id}'),
+              onPressed: expired ? null : onApprove,
+              icon: const Icon(Icons.send, size: 18),
+              label: const Text('Aprovar e enviar'),
+            ),
+            OutlinedButton.icon(
+              key: Key('whatsapp_edit_${draft.id}'),
+              onPressed: onEdit,
+              icon: const Icon(Icons.edit, size: 18),
+              label: const Text('Editar'),
+            ),
+            TextButton(
+              key: Key('whatsapp_discard_${draft.id}'),
+              onPressed: onDiscard,
+              child: const Text('Descartar'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -194,6 +458,9 @@ class _InteractionTile extends StatelessWidget {
       WhatsAppInteractionStatus.failed => AppColors.error,
       WhatsAppInteractionStatus.processed => AppColors.primary,
       WhatsAppInteractionStatus.received => AppColors.secondaryText,
+      // D1.1 — rascunho precisa saltar aos olhos.
+      WhatsAppInteractionStatus.awaitingApproval => AppColors.warning,
+      WhatsAppInteractionStatus.discarded => AppColors.secondaryText,
     };
     final time = interaction.createdAt;
 

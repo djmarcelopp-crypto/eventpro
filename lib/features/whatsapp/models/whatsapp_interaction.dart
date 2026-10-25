@@ -14,9 +14,19 @@ enum WhatsAppInteractionStatus {
 
   /// Falha no processamento ou no envio.
   failed,
+
+  /// D1.1 — resposta pronta, aguardando aprovação humana antes do envio.
+  ///
+  /// O texto proposto fica em [WhatsAppInteraction.replyContent] e nada é
+  /// enviado à Meta enquanto o operador não aprovar. Estado novo, sem
+  /// migração de schema: a coluna `status` é texto livre.
+  awaitingApproval,
+
+  /// D1.1 — rascunho descartado pelo operador: nunca será enviado.
+  discarded,
 }
 
-/// D1 — registro local de uma interação WhatsApp no SQLite do OPPERAI.
+/// D1 — registro local de uma interação WhatsApp no SQLite do OPPER PRO.
 ///
 /// Permite histórico, contexto, auditoria e a evolução posterior para a
 /// memória operacional do DJ PRO AI.
@@ -69,6 +79,23 @@ class WhatsAppInteraction {
   final DateTime? sentAt;
 
   bool get isInbound => direction == WhatsAppInteractionDirection.inbound;
+
+  /// D1.1 — rascunho pendente de aprovação humana.
+  bool get isAwaitingApproval =>
+      status == WhatsAppInteractionStatus.awaitingApproval;
+
+  /// D1.1 — prazo de resposta livre ao cliente (janela de 24 h da Meta).
+  ///
+  /// Fora dessa janela a Cloud API recusa texto livre (erro `131047`) e só
+  /// aceita template aprovado. A referência é o instante em que a mensagem
+  /// do cliente entrou no relé ([createdAt]).
+  static const freeReplyWindow = Duration(hours: 24);
+
+  /// D1.1 — `true` quando ainda é possível responder com texto livre.
+  bool canReplyWithFreeText(DateTime now) {
+    final elapsed = now.difference(createdAt);
+    return !elapsed.isNegative && elapsed < freeReplyWindow;
+  }
 
   WhatsAppInteraction copyWith({
     String? content,

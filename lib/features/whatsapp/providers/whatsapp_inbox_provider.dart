@@ -1,10 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/whatsapp_bridge_exception.dart';
+import '../models/whatsapp_approval_result.dart';
 import '../models/whatsapp_interaction.dart';
+import '../models/whatsapp_reply_policy.dart';
 import '../models/whatsapp_sync_result.dart';
 import 'whatsapp_inbox_service_provider.dart';
 import 'whatsapp_interaction_repository_provider.dart';
+import 'whatsapp_manual_approval_provider.dart';
 
 /// Estado da tela WhatsApp: histórico local de interações + último sync.
 class WhatsAppInboxState {
@@ -20,6 +23,11 @@ class WhatsAppInboxState {
 
   bool get isConfiguredError =>
       lastErrorMessage?.contains('não configurado') == true;
+
+  /// D1.1 — rascunhos aguardando decisão do operador.
+  List<WhatsAppInteraction> get pendingApprovals => interactions
+      .where((interaction) => interaction.isAwaitingApproval)
+      .toList(growable: false);
 
   WhatsAppInboxState copyWith({
     List<WhatsAppInteraction>? interactions,
@@ -75,7 +83,11 @@ class WhatsAppInboxNotifier extends AsyncNotifier<WhatsAppInboxState> {
       state = const AsyncLoading<WhatsAppInboxState>();
     }
     try {
-      final result = await service.sync();
+      // D1.1 — o modo vem do toggle da tela; o padrão é exigir aprovação.
+      final policy = ref.read(whatsappManualApprovalEnabledProvider)
+          ? WhatsAppReplyPolicy.manualApproval
+          : WhatsAppReplyPolicy.automatic;
+      final result = await service.sync(policy: policy);
       final interactions = await ref
           .read(whatsappInteractionRepositoryProvider)
           .listAll();
@@ -100,6 +112,53 @@ class WhatsAppInboxNotifier extends AsyncNotifier<WhatsAppInboxState> {
       state = AsyncData(next);
       return next;
     }
+  }
+
+  /// D1.1 — aprova e envia um rascunho. Recarrega o histórico ao final.
+  Future<WhatsAppApprovalResult> approve(
+    String interactionId, {
+    String? text,
+  }) async {
+    final result = await ref
+        .read(whatsappInboxServiceProvider)
+        .approve(interactionId, text: text);
+    await _reloadHistory();
+    return result;
+  }
+
+  /// D1.1 — edita o texto do rascunho sem enviar.
+  Future<WhatsAppApprovalResult> updateDraft(
+    String interactionId,
+    String text,
+  ) async {
+    final result = await ref
+        .read(whatsappInboxServiceProvider)
+        .updateDraft(interactionId, text);
+    await _reloadHistory();
+    return result;
+  }
+
+  /// D1.1 — descarta o rascunho sem responder o cliente.
+  Future<WhatsAppApprovalResult> discard(String interactionId) async {
+    final result = await ref
+        .read(whatsappInboxServiceProvider)
+        .discard(interactionId);
+    await _reloadHistory();
+    return result;
+  }
+
+  Future<void> _reloadHistory() async {
+    final interactions = await ref
+        .read(whatsappInteractionRepositoryProvider)
+        .listAll();
+    final current = state.value;
+    state = AsyncData(
+      WhatsAppInboxState(
+        interactions: interactions,
+        lastSync: current?.lastSync,
+        lastErrorMessage: current?.lastErrorMessage,
+      ),
+    );
   }
 }
 

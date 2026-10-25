@@ -37,3 +37,15 @@ verify_jwt = false
 # BRIDGE_API_KEY bearer.
 [functions.whatsapp-bridge]
 verify_jwt = false
+
+# D1.2 — WhatsApp Embedded Signup v4 (Coexistence). PREPARAÇÃO: esta função
+# ainda NÃO foi deployada. A autenticação é `Authorization: Bearer
+# <ONBOARDING_API_KEY>` validado dentro da função, por isso `verify_jwt = false`
+# (o JWT do Supabase não é o credencial do app).
+#
+# Secrets necessários apenas no momento do deploy:
+#   supabase secrets set ONBOARDING_API_KEY=<chave do app>
+#   supabase secrets set WHATSAPP_APP_ID=<Meta App ID>       # público
+#   supabase secrets set WHATSAPP_APP_SECRET=<App Secret>    # nunca sai do servidor
+[functions.whatsapp-onboarding]
+verify_jwt = false

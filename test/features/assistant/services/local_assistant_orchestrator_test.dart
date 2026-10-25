@@ -69,7 +69,7 @@ void main() {
       expect(response.executionMode, AssistantExecutionMode.dryRun);
       expect(
         response.friendlyMessage,
-        contains('Nenhuma alteração foi realizada no OPPERAI'),
+        contains('Nenhuma alteração foi realizada no OPPER PRO'),
       );
     });
 
@@ -207,7 +207,7 @@ void main() {
         expect(response.friendlyMessage, contains('Cliente encontrado'));
         expect(
           response.friendlyMessage,
-          contains('Nenhuma alteração foi realizada no OPPERAI'),
+          contains('Nenhuma alteração foi realizada no OPPER PRO'),
         );
         expect(response.executionReport, isNotNull);
         expect(response.executionAudit, isNotNull);

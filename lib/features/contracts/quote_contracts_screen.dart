@@ -185,7 +185,7 @@ class QuoteContractsScreen extends ConsumerWidget {
                       vertical: 2,
                     ),
                     child: Text(
-                      'OPPERAI',
+                      'OPPER PRO',
                       style: AppTextStyles.caption.copyWith(
                         color: AppColors.primary,
                         fontSize: 13,

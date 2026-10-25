@@ -12,7 +12,7 @@ import '../local_assistant_secret_provider.dart';
 
 /// FASE 1 — DeepSeek reasoner with **native tool calling**.
 ///
-/// The app still never holds the API key: this adapter calls the OPPERAI secure
+/// The app still never holds the API key: this adapter calls the OPPER PRO secure
 /// backend (`djproai-model`), which now forwards `tools` / `tool_choice` and
 /// returns `tool_calls`. The change is additive — a request without tools keeps
 /// behaving exactly as before, so the existing text path is preserved.

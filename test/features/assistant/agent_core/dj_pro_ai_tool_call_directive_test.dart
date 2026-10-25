@@ -134,6 +134,17 @@ void main() {
       expect(folded, contains('maior/menor valor'));
       expect(folded, contains('novamente a ferramenta'));
     });
+
+    test('não deixa um total informado virar preço unitário de uma linha', () {
+      // FASE 4F — o preço unitário vem do catálogo × quantidade. Sem esta
+      // regra, "palco 3 x 6 por R$ 2.000" virou 1 × R$ 2.000 em vez de
+      // 9 × R$ 200, escondendo a divergência com o preço cadastrado.
+      final folded = prompt.toLowerCase();
+      expect(folded, contains('preço unitário do catálogo'));
+      expect(folded, contains('nunca vira'));
+      expect(folded, contains('quantidade pedida pelo usuário'));
+      expect(folded, contains('divergência'));
+    });
   });
 
   group('FASE 4D — descrições das tools guiam o modelo', () {

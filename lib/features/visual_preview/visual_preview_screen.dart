@@ -18,7 +18,7 @@ import 'visual_preview_tokens.dart';
 ///
 /// Lista os orçamentos reais existentes para que o usuário escolha qual evento
 /// será transformado em um render conceitual premium. Nenhum dado é digitado
-/// manualmente — tudo vem do OPPERAI.
+/// manualmente — tudo vem do OPPER PRO.
 class VisualPreviewScreen extends ConsumerWidget {
   const VisualPreviewScreen({super.key});
 

@@ -117,5 +117,64 @@ void main() {
       expect(occupancy.sourceBlockId, 'block-1');
       expect(occupancy.sourceQuoteId, isNull);
     });
+
+    test('treats an untyped legacy block as an availability block', () {
+      final block = AgendaBlock(
+        id: 'legacy-1',
+        title: 'INAUGURACAO IGREJA MATRIZ',
+        start: DateTime(2026, 10, 29, 17),
+        end: DateTime(2026, 10, 29, 21),
+        createdAt: DateTime(2026, 10, 21),
+        updatedAt: DateTime(2026, 10, 21),
+      );
+
+      // Sem `kind` explícito o default é block: nada é promovido a evento por
+      // leitura, então a cor cinza legada se mantém.
+      expect(block.kind, AgendaBlockKind.block);
+      expect(
+        AgendaOccupancy.fromBlock(block).kind,
+        AgendaOccupancyKind.block,
+      );
+    });
+
+    test('maps a real independent event to the event kind, not to a block', () {
+      final block = AgendaBlock(
+        id: 'event-1',
+        title: 'LEILAO DO AMOR - ZEBU LEILÕES',
+        start: DateTime(2026, 10, 30, 18),
+        end: DateTime(2026, 10, 30, 23),
+        createdAt: DateTime(2026, 10, 21),
+        updatedAt: DateTime(2026, 10, 21),
+        kind: AgendaBlockKind.event,
+      );
+
+      final occupancy = AgendaOccupancy.fromBlock(block);
+
+      expect(occupancy.kind, AgendaOccupancyKind.event);
+      expect(occupancy.kind, isNot(AgendaOccupancyKind.block));
+      expect(occupancy.sourceBlockId, 'event-1');
+      expect(occupancy.start, block.start);
+      expect(occupancy.end, block.end);
+    });
+
+    test('the kind of the record survives an edit (no silent conversion)', () {
+      final event = AgendaBlock(
+        id: 'event-2',
+        title: 'Casamento no sítio',
+        start: DateTime(2026, 11, 1, 10),
+        end: DateTime(2026, 11, 1, 20),
+        createdAt: DateTime(2026, 10, 21),
+        updatedAt: DateTime(2026, 10, 21),
+        kind: AgendaBlockKind.event,
+      );
+
+      final edited = event.copyWith(
+        title: 'Casamento no sítio (confirmado)',
+        start: DateTime(2026, 11, 1, 11),
+      );
+
+      expect(edited.kind, AgendaBlockKind.event);
+      expect(AgendaOccupancy.fromBlock(edited).kind, AgendaOccupancyKind.event);
+    });
   });
 }

@@ -99,7 +99,7 @@ class OperationalChecklistPdfGeneratorService {
   static Future<Uint8List?> _assetLogoLoader() async {
     try {
       final bytes = await rootBundle.load(
-        'assets/branding/operai/operai_wordmark.png',
+        'assets/branding/opper_pro/opper_pro_wordmark.png',
       );
       return bytes.buffer.asUint8List();
     } catch (_) {

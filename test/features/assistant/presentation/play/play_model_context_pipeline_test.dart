@@ -233,7 +233,7 @@ void main() {
       },
     );
 
-    test('2. pergunta OPPERAI com contexto → seleção allowlisted + resposta '
+    test('2. pergunta OPPER PRO com contexto → seleção allowlisted + resposta '
         'real', () async {
       final modelPort = _FakeModelPort();
       final modulePort = _FakeModuleQueryPort();

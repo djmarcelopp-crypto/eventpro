@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>OPPERAI</string>
+	<string>OPPER PRO</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIconFile</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>OPPERAI</string>
+	<string>OPPER PRO</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -31,8 +31,12 @@
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>O OPPERAI usa o microfone apenas para reconhecimento de fala local no PLAY (on-device).</string>
+	<string>O OPPER PRO usa o microfone apenas para reconhecimento de fala local no PLAY (on-device).</string>
+	<key>NSLocationUsageDescription</key>
+	<string>O OPPER PRO usa sua localização apenas para mostrar a previsão do tempo na Agenda. Nenhuma coordenada é enviada a serviços de anúncio.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>O OPPER PRO usa sua localização apenas para mostrar a previsão do tempo na Agenda.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>O OPPERAI usa Speech Recognition apenas localmente no PLAY, sem enviar áudio a serviços remotos.</string>
+	<string>O OPPER PRO usa Speech Recognition apenas localmente no PLAY, sem enviar áudio a serviços remotos.</string>
 </dict>
 </plist>

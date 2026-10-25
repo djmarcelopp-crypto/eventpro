@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
 
-/// Ação de topo premium do OPPERAI: ícone linear refinado, área clicável
+/// Ação de topo premium do OPPER PRO: ícone linear refinado, área clicável
 /// confortável, hover com destaque dourado sutil e tooltip de acessibilidade.
 class AppHeaderAction extends StatefulWidget {
   const AppHeaderAction({

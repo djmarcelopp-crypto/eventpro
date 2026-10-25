@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 /// MASTER REFERENCE — LUZ DE AMBIENTE DA COMPOSIÇÃO.
 ///
-/// A referência (`agenda opperai.png`, 1586×992) não tem um fundo vazio: o
+/// A referência (`Mockup da Agenda OPPER PRO.png`, 1586×992) não tem um fundo vazio: o
 /// corpo usinado recebe DOIS ARCOS DOURADOS de grande raio, quase todos fora
 /// da tela, que funcionam como luz de ambiente do console. São eles que dão o
 /// acabamento premium e — principalmente — preenchem a área abaixo do painel
@@ -55,9 +55,10 @@ class _AmbientRingsPainter extends CustomPainter {
 
     // Arco A — topo, centro acima da tela.
     _paintRing(canvas, k, const Offset(1198, -651), 799, 108, 128);
-    // Arco B — esquerda/rodapé, centro abaixo da tela: é o grande arco que
-    // preenche a área abaixo do painel AGENDA DO DIA.
-    _paintRing(canvas, k, const Offset(-34, 1147), 467, -78, 4);
+    // O arco B (rodapé) foi removido: no enquadramento real da janela ele
+    // aparecia como um risco dourado solto no canto inferior esquerdo, fora do
+    // papel. Sem ele a luz de ambiente continua existindo no topo, sem
+    // elementos decorativos quebrados na base da tela.
   }
 
   /// Desenha UM arco com as MESMAS camadas de emissão dos LEDs do console:

@@ -105,7 +105,7 @@ class _CatalogItemDetailScreenState
             padding: const EdgeInsets.only(right: 24),
             child: Center(
               child: Text(
-                'OPPERAI',
+                'OPPER PRO',
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.primary,
                   fontSize: 13,

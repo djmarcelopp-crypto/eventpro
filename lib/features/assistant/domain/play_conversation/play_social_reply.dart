@@ -22,7 +22,7 @@ class PlaySocialReplyComposer {
   /// must be identical wherever it appears — an introduction, an answer to
   /// "quem é você?" and the capability answer all say the same thing.
   static const String selfIntroduction =
-      'Sou o DJ PRO AI, o assistente do OPPERAI';
+      'Sou o DJ PRO AI, o assistente do OPPER PRO';
 
   /// Canonical time-of-day greeting. No exclamation mark: callers decide the
   /// punctuation that fits the sentence.
@@ -92,7 +92,7 @@ class PlaySocialReplyComposer {
               'já vamos colocar a mão na massa?',
           'Tudo bem, obrigado! 😄 E do seu lado? Posso consultar algo para '
               'você?',
-          'Por aqui tudo em ordem 😄 Me conta: o que você quer ver no OPPERAI?',
+          'Por aqui tudo em ordem 😄 Me conta: o que você quer ver no OPPER PRO?',
         ]);
 
       case PlayConversationalIntentKind.identity:
@@ -117,7 +117,7 @@ class PlaySocialReplyComposer {
         return _pick(variant, <String>[
           '😄 Que bom! Se precisar de mais alguma coisa, é só falar.',
           '😂 Pois é! Qualquer coisa, estou por aqui.',
-          '👍 Show! Quando quiser ver algo no OPPERAI, é só pedir.',
+          '👍 Show! Quando quiser ver algo no OPPER PRO, é só pedir.',
         ]);
 
       case PlayConversationalIntentKind.positioning:
@@ -143,7 +143,7 @@ class PlaySocialReplyComposer {
       case PlayConversationalIntentKind.none:
         // Never reached: the pipeline only asks for a social reply when the
         // resolver reported a social turn.
-        return 'Certo. Quer que eu consulte algo no OPPERAI?';
+        return 'Certo. Quer que eu consulte algo no OPPER PRO?';
     }
   }
 
@@ -151,7 +151,7 @@ class PlaySocialReplyComposer {
   static String _identityAnswer(AssistantCapabilities capabilities) {
     final clause = const PlayToolRegistry().abilitiesClause(capabilities);
     if (clause.isEmpty) {
-      return 'Sou o assistente do OPPERAI. Nesta configuração ainda não tenho '
+      return 'Sou o assistente do OPPER PRO. Nesta configuração ainda não tenho '
           'consultas liberadas para você.';
     }
     return 'Posso te ajudar a cuidar da empresa: $clause. '
@@ -162,10 +162,10 @@ class PlaySocialReplyComposer {
   static String _capabilityAnswer(AssistantCapabilities capabilities) {
     final clause = const PlayToolRegistry().abilitiesClause(capabilities);
     if (clause.isEmpty) {
-      return 'Cuido da parte operacional do OPPERAI para você. Nesta '
+      return 'Cuido da parte operacional do OPPER PRO para você. Nesta '
           'configuração ainda não tenho consultas liberadas.';
     }
-    return 'Cuido da parte operacional do OPPERAI para você: $clause.';
+    return 'Cuido da parte operacional do OPPER PRO para você: $clause.';
   }
 
   static String _pick(int index, List<String> variants) {

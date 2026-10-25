@@ -18,10 +18,15 @@ abstract final class AgendaProTokens {
   // -------------------------------------------------------------------------
   // Identity surfaces
   // -------------------------------------------------------------------------
-  static const Color background = AppColors.background; // #121212
-  static const Color surface = AppColors.surface; // #1E1E1E
-  static const Color surfaceVariant = AppColors.surfaceVariant; // #242424
-  static const Color border = AppColors.border; // #2A2A2A
+  /// AGENDA INTELIGENTE EM PRETO E DOURADO — a tela aprovada é PRETA de
+  /// verdade (#050505/#080808) e os módulos são apenas um degrau acima
+  /// (#0A0A0A). Os cinzas de console do PLAY 021 (#121212/#1E1E1E) são claros
+  /// demais para esta composição: aqui o contraste vem do desenho (hairline
+  /// #1F1F1F + dourado), nunca de massas cinzentas.
+  static const Color background = Color(0xFF050505);
+  static const Color surface = Color(0xFF0A0A0A);
+  static const Color surfaceVariant = Color(0xFF141414);
+  static const Color border = Color(0xFF1F1F1F);
 
   /// CHASSIS (PLAY 023/024 — Camada 1/2). O #121212 não é background: é o
   /// CORPO usinado do console. Praticamente plano, com um gradiente radial
@@ -35,11 +40,11 @@ abstract final class AgendaProTokens {
   /// profundidade visível vem dos módulos (hardwareDepth/metalBezel), nunca
   /// do fundo.
   static const BoxDecoration chassisBody = BoxDecoration(
-    color: Color(0xFF121212),
+    color: Color(0xFF050505),
     gradient: RadialGradient(
-      center: Alignment(0, 0),
+      center: Alignment(0, 0.1),
       radius: 1.4,
-      colors: [Color(0xFF161616), Color(0xFF121212), Color(0xFF0F0F0F)],
+      colors: [Color(0xFF0A0A0A), Color(0xFF060606), Color(0xFF040404)],
       stops: [0.0, 0.55, 1.0],
     ),
   );
@@ -47,7 +52,10 @@ abstract final class AgendaProTokens {
   // -------------------------------------------------------------------------
   // Action hierarchy: gold is scarce, cyan is interaction-only
   // -------------------------------------------------------------------------
-  static const Color primaryAction = AppColors.primary; // gold #D4AF37
+  /// Ouro da referência, AMOSTRADO no mockup aprovado: o CTA mede #E3B019 e a
+  /// pílula da aba ativa #DEAE1D (o #FCB613 anterior era mais alaranjado que o
+  /// material dourado da referência).
+  static const Color primaryAction = Color(0xFFE3B019);
   static const Color onPrimaryAction = AppColors.background; // #121212
 
   /// Interaction / focus / selection — cyan. Used by the selected calendar
@@ -111,7 +119,7 @@ abstract final class AgendaProTokens {
 
   /// MASTER REFERENCE — DATA HERO do cabeçalho wide.
   ///
-  /// Medida na referência (agenda opperai.png, 1586×992): a tinta da data vai
+  /// Medida na referência (Mockup da Agenda OPPER PRO.png, 1586×992): a tinta da data vai
   /// de y104 a y149 (~45px de altura de tinta) e ocupa ~672px de largura para
   /// "Domingo, 15 de novembro de 2026". É o MAIOR elemento tipográfico da tela
   /// e é o que estabelece a escala premium da composição — sem ele o cabeçalho
@@ -207,6 +215,13 @@ abstract final class AgendaProTokens {
 
   /// Cinza oficial do estado Bloqueio (#8E8E8E).
   static const Color statusCardBlock = Color(0xFF8E8E8E);
+
+  /// Azul oficial do estado Evento (#0A84FF).
+  ///
+  /// Evento real independente de orçamento: não é Confirmado (verde, que
+  /// significa orçamento aprovado) nem Proposta (âmbar) nem Bloqueio (cinza,
+  /// que significa "período indisponível", não trabalho a executar).
+  static const Color statusCardEvent = Color(0xFF0A84FF);
 
   // -------------------------------------------------------------------------
   // HARDWARE LANGUAGE (PLAY 021 — identidade)
@@ -618,7 +633,7 @@ abstract final class AgendaProTokens {
   );
 
   // ---------------------------------------------------------------------------
-  // MASTER REFERENCE — TIPOGRAFIA MEDIDA (agenda opperai.png, 1586×992)
+  // MASTER REFERENCE — TIPOGRAFIA MEDIDA (Mockup da Agenda OPPER PRO.png, 1586×992)
   //
   // As tintas medidas na referência definem a ESCALA da composição. Sem elas a
   // tela fica com corpo de 11-14px em tudo e perde a sensação premium: é a

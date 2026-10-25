@@ -6,7 +6,7 @@ import '../utils/agenda_calendar_builder.dart';
 import '../utils/agenda_occupancy_presenter.dart';
 
 /// PRÓXIMOS EVENTOS — painel da coluna ESQUERDA, abaixo da AGENDA DO DIA
-/// (recomposição da Agenda OPPERAI: a área principal reúne os dois blocos e a
+/// (recomposição da Agenda OPPER PRO: a área principal reúne os dois blocos e a
 /// coluna direita fica com o CALENDÁRIO e o DJ PRO AI).
 ///
 /// Lista SOMENTE os próximos compromissos recebidos por [events] (derivados
@@ -35,6 +35,7 @@ class AgendaUpcomingEventsCard extends StatelessWidget {
     required this.onTapEvent,
     this.onViewAll,
     this.limited = false,
+    this.height,
   });
 
   final List<AgendaOccupancy> events;
@@ -46,6 +47,12 @@ class AgendaUpcomingEventsCard extends StatelessWidget {
 
   final bool limited;
 
+  /// Altura EXATA do bloco na coluna de contexto. Quando informada, o painel
+  /// PREENCHE essa área e calcula quantos cards inteiros cabem nela — o
+  /// refinamento aprovado usa o espaço liberado pelo cartão de clima para
+  /// mostrar mais compromissos SEM cortar nenhum card.
+  final double? height;
+
   /// Altura do card compacto, MEDIDA na MASTER (y 618-675 → 58px).
   static const double rowHeight = 58.0;
 
@@ -53,28 +60,59 @@ class AgendaUpcomingEventsCard extends StatelessWidget {
   static const double rowGap = 8.0;
 
   /// Cards COMPACTOS visíveis no bloco quando ele é limitado (a MASTER mostra
-  /// três). Os demais ficam acessíveis rolando a lista por dentro.
+  /// três). Os demais ficam acessíveis rolando a lista por dentro. Com altura
+  /// explícita ([height]) o número de cards é DERIVADO da área disponível —
+  /// pode ser maior que três, nunca menor que um.
   static const int maxVisibleRows = 3;
 
-  /// Altura do bloco com os TRÊS cards compactos da MASTER (respiros do painel
-  /// + cabeçalho + 3 × 58 + 2 × 8 = 246px) — o TETO do bloco.
-  static const double threeCardsHeight = 246.0;
+  /// Altura do bloco com os TRÊS cards compactos (respiros do painel +
+  /// cabeçalho + 3 × 58 + 2 × 8 = 242px) — a altura de referência dos três
+  /// cards da MASTER. Com altura explícita o bloco cresce além dela.
+  static const double threeCardsHeight =
+      chromeHeight + maxVisibleRows * rowHeight + 2 * rowGap;
 
-  /// Tudo o que o painel gasta FORA dos cards (recuos + cabeçalho + vão do
-  /// cabeçalho): 246 − (3 × 58 + 2 × 8) = 56px.
-  static const double chromeHeight =
-      threeCardsHeight - maxVisibleRows * rowHeight - 2 * rowGap;
+  /// Tudo o que o painel gasta FORA dos cards: recuo superior 10 + selo/
+  /// cabeçalho 28 + vão do cabeçalho 4 + recuo inferior 10 = 52px. É a medida
+  /// REAL do painel (conferida em widget test) — sem ela o cálculo de quantos
+  /// cards inteiros cabem erra por 1px e "perde" um card.
+  static const double chromeHeight = 52.0;
+
+  /// Altura ocupada por [rows] cards inteiros, SEM o chassi do painel. É esta
+  /// medida que garante que nenhum card apareça pela metade no rodapé.
+  static double rowsHeight(int rows) =>
+      rows <= 0 ? 0 : rows * rowHeight + (rows - 1) * rowGap;
+
+  /// Quantos cards INTEIROS cabem num corpo de [bodyHeight] px. A tolerância
+  /// de 0,5px absorve arredondamento sub-pixel do layout (sem ela um corpo de
+  /// exatamente 190px "perdia" um card de 58+8).
+  static int rowsThatFit(double bodyHeight) {
+    if (!bodyHeight.isFinite || bodyHeight <= 0) return 1;
+    final rows = ((bodyHeight + rowGap + 0.5) / (rowHeight + rowGap)).floor();
+    return rows < 1 ? 1 : rows;
+  }
 
   /// Altura EXATA do bloco para [events] compromissos: cresce em passos de um
   /// card compacto e PARA no teto de [maxVisibleRows] cards. É esta função que
-  /// garante que PRÓXIMOS EVENTOS nunca dispute altura com a Agenda do Dia.
+  /// garante que PRÓXIMOS EVENTOS nunca dispute altura com a Agenda do Dia
+  /// quando o chamador não informa uma altura própria.
   static double heightFor(int events) {
     final visible = events.clamp(0, maxVisibleRows);
     if (visible == 0) {
       // Sem eventos: cabeçalho + a linha discreta ("Nenhum evento futuro.").
       return chromeHeight + AgendaProTokens.spaceSm * 2 + 16.0;
     }
-    return chromeHeight + visible * rowHeight + (visible - 1) * rowGap;
+    // +1px de folga: a altura é derivada do conteúdo e um "encaixe exato"
+    // deixaria o último card na fronteira do recorte.
+    return chromeHeight + visible * rowHeight + (visible - 1) * rowGap + 1.0;
+  }
+
+  /// O bloco LIMITADO preenche a altura recebida; sem altura explícita mantém
+  /// o teto de três cards da referência.
+  BoxConstraints? get _constraints {
+    if (!limited) return null;
+    final explicit = height;
+    if (explicit != null) return BoxConstraints.tightFor(height: explicit);
+    return BoxConstraints.tightFor(height: heightFor(events.length));
   }
 
   @override
@@ -95,9 +133,7 @@ class AgendaUpcomingEventsCard extends StatelessWidget {
 
     return Container(
       key: const Key('agenda_upcoming_events'),
-      constraints: limited
-          ? BoxConstraints.tightFor(height: heightFor(events.length))
-          : null,
+      constraints: _constraints,
       decoration: BoxDecoration(
         // Mesmo corpo usinado da fascia (coesão com o painel do dia e com o
         // calendário).
@@ -109,7 +145,7 @@ class AgendaUpcomingEventsCard extends StatelessWidget {
           ...AgendaProTokens.hardwareDepth(),
         ],
       ),
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -119,35 +155,71 @@ class AgendaUpcomingEventsCard extends StatelessWidget {
           // MASTER: o cabeçalho do bloco fica GRUDADO no primeiro card — o
           // respiro pertence ao corpo do painel, não entre título e lista.
           const SizedBox(height: AgendaProTokens.spaceXs),
-          // No bloco LIMITADO (coluna esquerda) os cards são COMPACTOS e a
-          // lista rola quando há mais compromissos do que [maxVisibleRows] —
-          // nada é cortado e o bloco nunca cresce. Sem eventos, a linha
-          // discreta (nada é inventado).
+          // No bloco LIMITADO (coluna de contexto) os cards são COMPACTOS e a
+          // lista rola quando há mais compromissos do que cabem na área — o
+          // recorte acontece SEMPRE na fronteira de um card inteiro.
           if (limited && events.isNotEmpty)
-            Expanded(
-              child: Scrollbar(
-                thickness: 3,
-                radius: const Radius.circular(2),
-                child: ListView(
-                  padding: EdgeInsets.zero,
-                  children: [
-                    for (var index = 0; index < events.length; index++) ...[
-                      _UpcomingEventRow(
-                        key: Key('agenda_upcoming_item_${events[index].id}'),
-                        occupancy: events[index],
-                        onTap: () => onTapEvent(events[index]),
-                      ),
-                      if (index < events.length - 1)
-                        const SizedBox(height: rowGap),
-                    ],
-                  ],
-                ),
-              ),
-            )
+            Expanded(child: _limitedBody())
           else
             ...list,
         ],
       ),
+    );
+  }
+
+  /// Corpo do bloco limitado: mostra tantos cards INTEIROS quantos a altura
+  /// disponível permite e rola o restante. Nenhum card aparece pela metade no
+  /// rodapé, porque a viewport é dimensionada em múltiplos do passo do card.
+  Widget _limitedBody() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final rows = rowsThatFit(constraints.maxHeight);
+        final visible = events.take(rows).toList(growable: false);
+        final fitsAll = events.length <= rows;
+        final body = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var index = 0; index < visible.length; index++) ...[
+              _UpcomingEventRow(
+                key: Key('agenda_upcoming_item_${visible[index].id}'),
+                occupancy: visible[index],
+                onTap: () => onTapEvent(visible[index]),
+              ),
+              if (index < visible.length - 1) const SizedBox(height: rowGap),
+            ],
+          ],
+        );
+
+        if (fitsAll) return body;
+
+        // Sobram compromissos: a viewport tem exatamente a altura dos cards
+        // inteiros e a rolagem leva aos demais (com a barra discreta).
+        return Align(
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            height: rowsHeight(visible.length),
+            child: Scrollbar(
+              thickness: 3,
+              radius: const Radius.circular(2),
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  for (var index = 0; index < events.length; index++) ...[
+                    _UpcomingEventRow(
+                      key: Key('agenda_upcoming_item_${events[index].id}'),
+                      occupancy: events[index],
+                      onTap: () => onTapEvent(events[index]),
+                    ),
+                    if (index < events.length - 1)
+                      const SizedBox(height: rowGap),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -158,19 +230,27 @@ class AgendaUpcomingEventsCard extends StatelessWidget {
         // MESMO cabeçalho do painel AGENDA DO DIA (linguagem de painel).
         AgendaProTokens.panelGlyph(Icons.update),
         const SizedBox(width: 14),
-        // O título ocupa a folga da linha (empurra a ação para a direita) e
-        // ELIPSa em vez de estourar quando a coluna fica estreita ou a fonte
-        // resolvida é mais larga (métrica do fallback).
+        // O título ocupa a folga da linha (empurra a ação para a direita).
+        // Quando a coluna é estreita, ele REDUZ de corpo (FittedBox
+        // scaleDown) em vez de truncar: o nome do painel é rótulo de
+        // referência e deve ser lido inteiro em qualquer largura.
         const Expanded(
-          child: Text(
-            'PRÓXIMOS EVENTOS',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-              color: AgendaProTokens.primaryAction,
-              letterSpacing: 2.4,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'PRÓXIMOS EVENTOS',
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: AgendaProTokens.primaryAction,
+                  letterSpacing: 2.4,
+                ),
+              ),
             ),
           ),
         ),
@@ -210,7 +290,7 @@ class AgendaUpcomingEventsCard extends StatelessWidget {
 
 /// Card COMPACTO de um próximo compromisso (~54px).
 ///
-/// Anatomia medida na MASTER REFERENCE (`agenda opperai.png`):
+/// Anatomia medida na MASTER REFERENCE (`Mockup da Agenda OPPER PRO.png`):
 ///   • bloco de DATA à esquerda, empilhado em 3 linhas curtas
 ///     (mês / dia em destaque / dia da semana);
 ///   • divisor fino na cor semântica do compromisso (linguagem do card

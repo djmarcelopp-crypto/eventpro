@@ -69,7 +69,7 @@ class LocalPlaySynthesisOrchestrator implements PlaySynthesisOrchestrator {
       return const PlaySynthesisInput(
         kind: PlaySynthesisKind.unsupported,
         summary:
-            'Ainda não consigo executar essa solicitação. Posso consultar dados do OPPERAI para você — por exemplo, agenda, orçamentos, clientes e catálogo.',
+            'Ainda não consigo executar essa solicitação. Posso consultar dados do OPPER PRO para você — por exemplo, agenda, orçamentos, clientes e catálogo.',
       );
     }
 
@@ -538,7 +538,7 @@ class LocalPlaySynthesisOrchestrator implements PlaySynthesisOrchestrator {
     return const PlaySynthesisInput(
       kind: PlaySynthesisKind.unsupported,
       summary:
-          'Ainda não consigo executar essa solicitação. Posso consultar dados do OPPERAI para você — por exemplo, agenda, orçamentos, clientes e catálogo.',
+          'Ainda não consigo executar essa solicitação. Posso consultar dados do OPPER PRO para você — por exemplo, agenda, orçamentos, clientes e catálogo.',
     );
   }
 

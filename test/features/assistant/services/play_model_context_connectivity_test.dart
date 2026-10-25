@@ -13,7 +13,7 @@ import 'package:eventpro/features/assistant/services/local_assistant_secret_prov
 import 'package:eventpro/features/assistant/services/local_play_model_orchestrator.dart';
 
 // C5.3 — real connectivity probe for the AI Orchestrator with SYNTHETIC
-// OPPERAI context (no real ERP data and no PII). Runs only when the secure
+// OPPER PRO context (no real ERP data and no PII). Runs only when the secure
 // backend environment is prepared, e.g.:
 //
 //   flutter test test/features/assistant/services/play_model_context_connectivity_test.dart \
@@ -120,7 +120,7 @@ void main() {
     'orquestrador envia contexto sintético allowlisted ao DeepSeek real '
     '(sem PII na requisição)',
     () async {
-      const endpoint = String.fromEnvironment('DJPROAI_TEST_ENDPOINT');
+      const endpoint = _testEndpoint;
 
       final recording = _RecordingPort(
         DeepSeekAssistantModelProvider(
@@ -209,8 +209,18 @@ void main() {
   );
 }
 
+/// Endpoint da Edge Function `djproai-model` usado pelos testes de rede.
+///
+/// O nome dedicado (`DJPROAI_TEST_ENDPOINT`) continua valendo; o fallback
+/// cobre o nome já adotado pela configuração local (`env.beta.json` →
+/// `DJPROAI_ENDPOINT`). Sem o fallback, este teste ficava permanentemente
+/// "skipado" por configuração — aparência de cobertura sem executar nada.
+const String _testEndpoint = String.fromEnvironment(
+  'DJPROAI_TEST_ENDPOINT',
+  defaultValue: String.fromEnvironment('DJPROAI_ENDPOINT'),
+);
+
 bool _environmentPrepared() {
-  const endpoint = String.fromEnvironment('DJPROAI_TEST_ENDPOINT');
   const secret = String.fromEnvironment('DJPROAI_SECRET');
-  return endpoint.isNotEmpty && secret.isNotEmpty;
+  return _testEndpoint.isNotEmpty && secret.isNotEmpty;
 }

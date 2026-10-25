@@ -10,6 +10,7 @@ import '../../core/widgets/primary_button.dart';
 import 'agenda_block_feedback.dart';
 import 'models/agenda_block.dart';
 import 'models/agenda_occupancy.dart';
+import 'providers/agenda_block_clock_provider.dart';
 import 'providers/agenda_blocks_provider.dart';
 import 'utils/agenda_block_validator.dart';
 import 'utils/agenda_occupancy_presenter.dart';
@@ -56,7 +57,23 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
   /// OPERAÇÃO (commercial) x LIFE (personal) — definido na criação/edição.
   AgendaOccupancyScope _scope = AgendaOccupancyScope.commercial;
 
+  /// Evento real x bloqueio de disponibilidade. Persistido no registro e nunca
+  /// inferido: é o que decide o rótulo da tela, a cor na agenda e o formulário
+  /// apresentado. Default [AgendaBlockKind.block] mantém o fluxo histórico.
+  AgendaBlockKind _kind = AgendaBlockKind.block;
+
   bool get _isEditing => widget.blockId != null;
+
+  bool get _isEvent => _kind == AgendaBlockKind.event;
+
+  /// Título da tela derivado do TIPO do registro — um evento nunca é
+  /// apresentado como "bloqueio" só porque compartilha a mesma tabela.
+  String get _screenTitle {
+    if (_isEditing) {
+      return _isEvent ? 'Editar evento' : 'Editar bloqueio';
+    }
+    return _isEvent ? 'Novo evento' : 'Novo bloqueio';
+  }
 
   @override
   void initState() {
@@ -86,6 +103,7 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
       _start = src.start;
       _end = src.end;
       _scope = src.scope;
+      _kind = src.kind;
       _startController.text = AgendaDateFormatter.formatDateTime(src.start);
       _endController.text = AgendaDateFormatter.formatDateTime(src.end);
       _duplicateInitialized = true;
@@ -116,6 +134,7 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
       _start = block.start;
       _end = block.end;
       _scope = block.scope;
+      _kind = block.kind;
       _startController.text = AgendaDateFormatter.formatDateTime(block.start);
       _endController.text = AgendaDateFormatter.formatDateTime(block.end);
       _initializedForEdit = true;
@@ -131,12 +150,18 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
     super.dispose();
   }
 
-  DateTime get _defaultBaseForStart => _start ?? DateTime.now();
+  /// Relógio da Agenda (injetável nos testes). O formulário usa a MESMA fonte
+  /// de "agora" do resto da Agenda: sem isso, a data/hora sugerida pelo
+  /// formulário poderia divergir do dia em foco (e o teste ficaria dependente
+  /// da hora real em que a suíte roda).
+  DateTime _now() => ref.read(agendaBlockClockProvider)();
+
+  DateTime get _defaultBaseForStart => _start ?? _now();
 
   DateTime get _defaultBaseForEnd =>
       _end ??
       _start?.add(const Duration(hours: 2)) ??
-      DateTime.now().add(const Duration(hours: 2));
+      _now().add(const Duration(hours: 2));
 
   Future<void> _pickStart() => _pickDateTime(isStart: true);
 
@@ -223,6 +248,7 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
             end: _end,
             notes: notes.isEmpty ? null : notes,
             scope: _scope,
+            kind: _kind,
             clearNotes: notes.isEmpty,
           );
           saved = await ref
@@ -230,7 +256,7 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
               .updateBlock(updated);
         }
       } else {
-        final now = DateTime.now();
+        final now = _now();
         final draft = AgendaBlock(
           id: '',
           title: title,
@@ -240,6 +266,7 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
           createdAt: now,
           updatedAt: now,
           scope: _scope,
+          kind: _kind,
         );
         saved = await ref.read(agendaBlocksProvider.notifier).addBlock(draft);
       }
@@ -284,6 +311,46 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
     }
   }
 
+  Widget _buildKindSelector(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Tipo', style: AppTextStyles.bodyMedium),
+        const SizedBox(height: 8),
+        SegmentedButton<AgendaBlockKind>(
+          key: const Key('agenda_block_kind_selector'),
+          segments: const [
+            ButtonSegment(
+              value: AgendaBlockKind.event,
+              label: Text('Evento'),
+              icon: Icon(Icons.celebration_outlined),
+            ),
+            ButtonSegment(
+              value: AgendaBlockKind.block,
+              label: Text('Bloqueio'),
+              icon: Icon(Icons.lock_clock_outlined),
+            ),
+          ],
+          selected: {_kind},
+          onSelectionChanged: (selection) {
+            setState(() => _kind = selection.first);
+          },
+          showSelectedIcon: false,
+          style: const ButtonStyle(),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          _isEvent
+              ? 'Compromisso real de trabalho. Aparece como Evento e pode '
+                    'existir sem orçamento, cliente ou contrato.'
+              : 'Apenas reserva o período como indisponível. Não é um evento.',
+          key: const Key('agenda_block_kind_helper'),
+          style: AppTextStyles.caption.copyWith(color: AppColors.secondaryText),
+        ),
+      ],
+    );
+  }
+
   Widget _buildScopeSelector(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -325,7 +392,7 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          _isEditing ? 'Editar bloqueio' : 'Novo bloqueio',
+          _screenTitle,
           style: AppTextStyles.headlineMedium.copyWith(fontSize: 20),
         ),
         backgroundColor: AppColors.background,
@@ -345,10 +412,14 @@ class _NewAgendaBlockScreenState extends ConsumerState<NewAgendaBlockScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      _buildKindSelector(context),
+                      const SizedBox(height: 20),
                       AppTextField(
                         key: const Key('agenda_block_title_field'),
                         label: 'Título',
-                        hint: 'Ex.: Montagem, viagem, evento externo',
+                        hint: _isEvent
+                            ? 'Ex.: Casamento, show, inauguração'
+                            : 'Ex.: Montagem, viagem, folga',
                         controller: _titleController,
                         textInputAction: TextInputAction.next,
                         validator: (value) =>

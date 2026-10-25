@@ -122,13 +122,16 @@ int appShellSelectedIndex(String location) {
 }
 
 /// Rotas "full-bleed": dispensam o menu lateral para dar ÁREA HORIZONTAL à
-/// composição aprovada. A Agenda é a única — a MASTER REFERENCE da Agenda
-/// OPPERAI (Agenda do Dia + Calendário/Próximos Eventos/DJ PRO AI) respira
-/// muito melhor ocupando a largura inteira.
+/// composição aprovada.
 ///
-/// Restrito a estas rotas: as demais telas mantêm o menu exatamente como
-/// antes. A navegação continua íntegra pelo botão de voltar da Agenda e pelo
-/// próprio shell ao sair dela.
+/// - Agenda: MASTER REFERENCE (Agenda do Dia + Calendário/Próximos Eventos/DJ
+///   PRO AI) respira melhor ocupando a largura inteira.
+///
+/// A Visão Geral NÃO é full-bleed: o menu lateral permanece exatamente como no
+/// OPPER PRO original (mesma navegação, dimensões e comportamento). A ausência
+/// do menu na referência visual serviu apenas para isolar o conteúdo central.
+///
+/// Restrito a estas rotas: as demais telas mantêm o menu exatamente como antes.
 const List<String> appShellFullBleedPrefixes = [AppRoutes.agenda];
 
 /// True quando a rota atual deve ocupar a largura total, sem o menu lateral.

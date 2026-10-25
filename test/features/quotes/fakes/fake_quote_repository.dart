@@ -10,6 +10,15 @@ class FakeQuoteRepository implements QuoteRepository {
   final Map<int, int> _lastSequenceByYear = {};
   var shouldFailOnNextOperation = false;
 
+  /// When true, the next [insert] throws and the flag clears.
+  ///
+  /// Distinct from [shouldFailOnNextOperation] on purpose: a test that means
+  /// "the persist step fails" must not depend on how many *reads* the caller
+  /// performs first — the write surface reads to resolve whether the proposal
+  /// already exists, and a generic "next operation" flag would be consumed by
+  /// one of those reads.
+  var failNextInsert = false;
+
   /// Quote ids that must be rejected with a blocked deletion (simulated
   /// business dependencies).
   final Set<String> blockedDeletionIds = {};
@@ -33,6 +42,10 @@ class FakeQuoteRepository implements QuoteRepository {
 
   @override
   Future<Quote> insert(Quote quote) async {
+    if (failNextInsert) {
+      failNextInsert = false;
+      throw StateError('Simulated insert failure');
+    }
     _failIfRequested();
     final year = quote.createdAt.year;
     final nextSequence = (_lastSequenceByYear[year] ?? 0) + 1;

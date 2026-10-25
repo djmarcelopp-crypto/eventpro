@@ -24,7 +24,7 @@ class LocalPlayModelRequestBuilder implements PlayModelRequestBuilder {
   static const int maxHistoryChars = 6000;
 
   static const String systemPrompt =
-      'Você é o DJ PRO AI, o assistente de inteligência artificial do OPPERAI, '
+      'Você é o DJ PRO AI, o assistente de inteligência artificial do OPPER PRO, '
       'um ERP para empresas de eventos. Responda em português do Brasil, de '
       'forma clara, objetiva e natural, com base APENAS no contexto fornecido.\n'
       '\n'
@@ -134,7 +134,7 @@ class LocalPlayModelRequestBuilder implements PlayModelRequestBuilder {
   /// Deterministic serialization: a semantic context block + the user question.
   ///
   /// C5.9 — when the planner executed queries, the model is told exactly what
-  /// OPPERAI did per module: queried+found, queried+empty, capability missing
+  /// OPPER PRO did per module: queried+found, queried+empty, capability missing
   /// or error. Never exposes internal details.
   ///
   /// C5.10 — the operational conversation state (current topic/module/window
@@ -148,10 +148,10 @@ class LocalPlayModelRequestBuilder implements PlayModelRequestBuilder {
     final buf = StringBuffer();
     if (selection.isEmpty && !selection.hasSemanticStates) {
       buf.writeln(
-        'Contexto do OPPERAI: nenhuma consulta foi executada nesta pergunta.',
+        'Contexto do OPPER PRO: nenhuma consulta foi executada nesta pergunta.',
       );
     } else {
-      buf.writeln('Contexto do OPPERAI:');
+      buf.writeln('Contexto do OPPER PRO:');
       if (selection.hasSemanticStates) {
         for (final state in selection.moduleStates) {
           _serializeModuleState(buf, state, selection);
@@ -201,7 +201,7 @@ class LocalPlayModelRequestBuilder implements PlayModelRequestBuilder {
       );
     }
     buf.writeln(
-      '- o assistente deve responder com base apenas no contexto do OPPERAI e manter a continuidade natural da conversa',
+      '- o assistente deve responder com base apenas no contexto do OPPER PRO e manter a continuidade natural da conversa',
     );
   }
 

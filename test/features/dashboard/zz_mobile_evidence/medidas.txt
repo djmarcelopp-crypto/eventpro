@@ -1,0 +1,7 @@
+[iphone_430x932] viewport=873 maxScroll=152 total=1025 ecras=1.17
+  Hoje           y=  182 (0.21 ecrãs)
+  eventoDeHoje   y=  260 (0.30 ecrãs)
+  Proximo        y=  369 (0.42 ecrãs)
+  Resumo         y=  496 (0.57 ecrãs)
+  Modulos        y=  696 (0.80 ecrãs)
+[iphone_430x932] expandido maxScroll=682

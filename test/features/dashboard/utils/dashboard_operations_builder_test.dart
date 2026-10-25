@@ -156,6 +156,48 @@ void main() {
       expect(snapshot.eventsThisWeek, hasLength(2));
     });
 
+    test('evento real independente de orçamento conta como operação', () {
+      // Evento real sem proposta/contrato é trabalho a executar: entra na lista
+      // de próximos eventos. Um BLOQUEIO de disponibilidade não entra.
+      final snapshot = DashboardOperationsBuilder.build(
+        clock: () => now,
+        occupancy: [
+          AgendaOccupancy(
+            id: 'block-event',
+            kind: AgendaOccupancyKind.event,
+            title: 'INAUGURACAO IGREJA MATRIZ',
+            start: DateTime(2026, 7, 20, 17),
+            end: DateTime(2026, 7, 20, 21),
+            sourceBlockId: 'e-1',
+          ),
+          AgendaOccupancy(
+            id: 'block-availability',
+            kind: AgendaOccupancyKind.block,
+            title: 'Folga',
+            start: DateTime(2026, 7, 21, 8),
+            end: DateTime(2026, 7, 21, 12),
+            sourceBlockId: 'b-1',
+          ),
+        ],
+        quotes: const [],
+        contracts: const [],
+        invoices: const [],
+        invoiceSummary: InvoiceListSummary.empty,
+        equipmentSummary: EquipmentListSummary.empty,
+        teamSummary: TeamListSummary.empty,
+        vehicleSummary: VehicleListSummary.empty,
+      );
+
+      expect(
+        snapshot.upcomingEvents.map((e) => e.title),
+        contains('INAUGURACAO IGREJA MATRIZ'),
+      );
+      expect(
+        snapshot.upcomingEvents.map((e) => e.title),
+        isNot(contains('Folga')),
+      );
+    });
+
     test('usa sobreposição, não o início dentro do dia', () {
       // O compromisso começou ontem à noite e termina hoje de manhã: a Agenda
       // mostra nos DOIS dias. Antes, o dashboard só o contava no dia do início.

@@ -36,7 +36,7 @@ final assistantModelRegistryProvider = Provider<AssistantProviderRegistry>((
 const String _deepSeekEndpointUrl = String.fromEnvironment('DJPROAI_ENDPOINT');
 
 /// DeepSeek adapter ready for C5.2 registration. Talks to the secure
-/// OPPERAI backend endpoint; the key lives server-side, never in the app.
+/// OPPER PRO backend endpoint; the key lives server-side, never in the app.
 final deepSeekModelProvider = Provider<AssistantModelProviderPort>((ref) {
   return DeepSeekAssistantModelProvider(
     client: ref.watch(httpClientProvider),

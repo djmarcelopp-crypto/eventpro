@@ -1,5 +1,5 @@
 /// C5.3 — PLAY model context: deterministic selection and serialization of
-/// real OPPERAI context for the LLM (AI Orchestrator bridge).
+/// real OPPER PRO context for the LLM (AI Orchestrator bridge).
 ///
 /// Pure domain, no HTTP, no repositories, no widgets. Reuses the structured
 /// output already produced by C1–C4. Never selects PII; never fabricates data.

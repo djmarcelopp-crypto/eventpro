@@ -16,6 +16,7 @@ import 'agent_tool_call.dart';
 import 'agent_tool_executor.dart';
 import 'agent_tool_result.dart';
 import 'agent_turn.dart';
+import 'verified_write_reconciliation.dart';
 
 /// FASE 1 — the Agent Core reasoning loop.
 ///
@@ -379,17 +380,31 @@ class AgentCoreEngine {
       userConfirmed: false,
       correlationId: turn.correlationId,
     );
+    final seed = <AgentMessage>[
+      AgentMessage.assistant(toolCalls: [call]),
+      AgentMessage.tool(
+        toolCallId: call.id,
+        name: call.name,
+        data: result.toDataMap(),
+      ),
+    ];
+    // FASE 4E (A) — a verified write knows the record it produced. Hand that
+    // identity over as an explicit fact so the reasoner never has to recall one:
+    // a model that guessed "ORC-2026-0015" only did so because nothing told it
+    // the number was "ORC-2026-0014". The fact is typed: a quote is anchored on
+    // its public number, an agenda event on the data read back from itself.
+    final identity = VerifiedWriteReconciliation.identityOf(result);
+    if (identity != null) {
+      seed.add(
+        AgentMessage.system(
+          VerifiedWriteReconciliation.anchorInstruction(identity),
+        ),
+      );
+    }
     final continued = await _loop(
       continuation,
       steps: [AgentStep(index: 0, calls: [call], results: [result])],
-      seed: [
-        AgentMessage.assistant(toolCalls: [call]),
-        AgentMessage.tool(
-          toolCallId: call.id,
-          name: call.name,
-          data: result.toDataMap(),
-        ),
-      ],
+      seed: seed,
     );
 
     var text = continued.replyText;
@@ -401,6 +416,16 @@ class AgentCoreEngine {
                 '${result.mutatesErp ? 'A alteração pode ter sido enviada; '
                       'confira antes de contar com ela.' : 'Nada foi alterado.'}';
     }
+
+    // FASE 4E (B) — the verified identity is enforced on the final text. A reply
+    // that cites a number the write never produced cannot reach the user.
+    final reconciled = VerifiedWriteReconciliation.reconcile(
+      text: text,
+      result: result,
+      evidence: _evidenceOf(continued.steps, result),
+    );
+    text = reconciled.text;
+    final divergenceDiagnostics = reconciled.diagnostics;
 
     // A failed / unverified write must never be reported as a completed turn —
     // even when the reasoner still phrased something after it. A pending next
@@ -420,8 +445,21 @@ class AgentCoreEngine {
       verified: result.verified || continued.verified,
       intent: continued.intent ?? name,
       mission: continued.mission,
-      diagnostics: continued.diagnostics,
+      diagnostics: [...continued.diagnostics, ...divergenceDiagnostics],
     );
+  }
+
+  /// Everything this turn's tools actually returned — the evidence base for
+  /// deciding whether a number cited in the reply was produced by the ERP or
+  /// recalled by the model. The write itself is included, so the number it read
+  /// back always backs its own citation.
+  static String _evidenceOf(List<AgentStep> steps, AgentToolResult result) {
+    final parts = <String>[
+      jsonEncode(result.toDataMap()),
+      for (final step in steps)
+        for (final stepResult in step.results) jsonEncode(stepResult.toDataMap()),
+    ];
+    return parts.join('\n');
   }
 
   Future<AgentToolResult> _execute(AgentToolCall call, AgentTurn turn) async {
@@ -521,11 +559,39 @@ class AgentCoreEngine {
     return false;
   }
 
+  /// A data de hoje, dita ao agente em vez de deixada à memória dele.
+  ///
+  /// As ferramentas de escrita de data (`create_event.start`,
+  /// `create_quote.eventDate`) recebem **ISO absoluto**. Sem esta linha o modelo
+  /// tinha de converter "amanhã" sozinho e inventava: na homologação 104 criou um
+  /// compromisso em `2025-06-11` com o relógio em `14/10/2026`. Nada no ERP
+  /// corrigia isso depois — a data inventada era gravada como se fosse dita.
+  String _todayLine() {
+    final today = _clock();
+    const weekdays = [
+      'segunda-feira',
+      'terça-feira',
+      'quarta-feira',
+      'quinta-feira',
+      'sexta-feira',
+      'sábado',
+      'domingo',
+    ];
+    final weekday = weekdays[today.weekday - 1];
+    final iso = '${today.year.toString().padLeft(4, '0')}-'
+        '${today.month.toString().padLeft(2, '0')}-'
+        '${today.day.toString().padLeft(2, '0')}';
+    return 'DATA ATUAL: hoje é $weekday, $iso. Resolva toda data relativa '
+        '("hoje", "amanhã", "sexta", "semana que vem") a partir desta data e '
+        'envie as datas às ferramentas neste formato ISO. É proibido enviar uma '
+        'data que não venha daqui ou do texto do usuário.';
+  }
+
   String _systemPrompt(AgentSession session) {
     final memory = session.memory;
     final mission = session.mission;
     final buffer = StringBuffer()
-      ..writeln('Você é o agente operacional do OPPERAI (DJ PRO AI).')
+      ..writeln('Você é o agente operacional do OPPER PRO (DJ PRO AI).')
       ..writeln(
         'Você decide quando CONSULTAR (ferramentas de leitura) e quando AGIR '
         '(ferramentas de escrita).',
@@ -546,7 +612,73 @@ class AgentCoreEngine {
         'os valores que ela devolveu. Se a ferramenta não encontrou nada, diga '
         'que não encontrou — nunca invente registros nem preencha lacunas.',
       )
-      // FASE 4D — perguntas analíticas ("qual tem o maior valor?") morriam no
+      // FASE 4D — a diretiva que faltava para a ESCRITA. Sem ela o modelo pede
+      // confirmação por texto ("posso criar assim?") em vez de chamar a
+      // ferramenta de escrita, e o turno morre no chatbox: nada é preparado,
+      // nada é confirmável, e o usuário acha que a ação travou.
+      ..writeln(
+        'REGRA DE ESCRITA: quando o usuário pedir para CRIAR ou ALTERAR algo '
+        '(orçamento, cliente, compromisso na agenda, item do estoque), sua '
+        'PRIMEIRA resposta deve ser a chamada da ferramenta de escrita '
+        'correspondente. Não peça confirmação por texto e não colete os dados '
+        'por conversa: o próprio sistema mostra o resumo do que será gravado e '
+        'pede a confirmação do usuário antes de executar. Use uma ferramenta de '
+        'LEITURA apenas quando precisar descobrir uma referência (por exemplo, '
+        'qual é o cliente exato) e chame a escrita no mesmo turno.',
+      )
+      ..writeln(
+        'Cliente sem cadastro não impede um orçamento: o rascunho guarda o nome '
+        'informado sem criar cadastro e sem inventar dados fiscais. Não ofereça '
+        'cadastrar o cliente como pré-requisito para emitir o orçamento.',
+      )
+      // FASE 4F — o preço de um item de orçamento é SEMPRE o preço unitário do
+      // catálogo multiplicado pela quantidade pedida. Sem esta regra, um total
+      // dito pelo usuário ("um palco de 3 x 6 por R$ 2.000") virava o preço
+      // unitário de uma única linha, escondendo a divergência com o cadastro
+      // (9 praticáveis de R$ 200 são R$ 1.800, não R$ 2.000 por 1 unidade).
+      ..writeln(
+        'PREÇO DE ITEM EM ORÇAMENTO: `unitPriceCents` é o preço UNITÁRIO do '
+        'catálogo (o `priceCents` devolvido por search_catalog) e `quantity` é '
+        'a quantidade pedida pelo usuário. Um valor TOTAL dito pelo usuário '
+        '("por R\$ 2.000", "fechado em R\$ 2.000") NUNCA vira `unitPriceCents` de '
+        'uma linha única: calcule a quantidade (ex.: palco 3 x 6 m = 9 '
+        'praticáveis de 1 x 2 m) e use o preço unitário cadastrado. Se o total '
+        'informado divergir do calculado, a divergência é dita explicitamente '
+        'ao usuário na resposta (informado X, calculado Y) e registrada em '
+        '`notes`; jamais invente um preço para fazer os dois coincidirem.',
+      )
+      // CLONAGEM — reproduzir um orçamento existente precisa manter a IDENTIDADE
+      // comercial de cada item, não só nome e valor. As cópias ORC-2026-0013 e
+      // 0014 ficaram com nomes certos e preço zero, sem vínculo ao catálogo e
+      // sem a composição dos pacotes: pareciam o orçamento de origem, mas não
+      // eram o mesmo objeto comercial.
+      ..writeln(
+        'REPRODUZIR ORÇAMENTO: ao replicar um orçamento existente, leia primeiro '
+        'os itens reais (list_quote_equipment ou get_quote) e repasse cada item '
+        'com `name`, `unit`, `quantity`, `unitPriceCents`, `catalogItemId` e, '
+        'quando o item for pacote, `packageComponents` com a composição lida. '
+        '`catalogItemId` e `packageComponents` são cópia fiel do que foi lido: '
+        'nunca invente, nunca renumere, nunca descarte. Reenvie também '
+        '`discountCents` e `freightCents` gravados. Item lido sem preço é '
+        'pergunta ao usuário — nunca zero. Além disso, uma CÓPIA é uma operação '
+        'nova: informe `operationId` único (ex.: "copy-<numero-do-orcamento>"), '
+        'senão a cópia pode ser tratada como repetição da proposta original e '
+        'nada é criado.',
+      )
+      // O achado da homologação 104: logo depois de criar um compromisso, um
+      // pedido explícito de ORÇAMENTO ("1 item ... R$ 1.000,00") foi roteado
+      // para `create_event` e o assistente passou a pedir horário de início e
+      // término. A escrita anterior virava "registro recente" e puxava a
+      // próxima escolha de ferramenta para o mesmo módulo.
+      ..writeln(
+        'ESCOLHA DA ESCRITA: quem define a ferramenta é o ARTEFATO que o pedido '
+        'atual nomeia — "orçamento"/"proposta"/"rascunho" usa create_quote; '
+        '"compromisso"/"evento na agenda"/"agendamento" usa create_event. Nunca '
+        'continue a operação do turno anterior: um pedido novo de orçamento não '
+        'vira compromisso de agenda (e vice-versa) só porque o turno anterior '
+        'gravou o outro tipo. Orçar não pede horário de início e fim; agendar '
+        'não pede item nem valor.',
+      )      // FASE 4D — perguntas analíticas ("qual tem o maior valor?") morriam no
       // chatbox: o modelo respondia em prosa sem pedir os valores de volta. Os
       // números comparáveis vêm do resultado da ferramenta, não da memória.
       ..writeln(
@@ -579,6 +711,7 @@ class AgentCoreEngine {
         'verificar. Distinga "não encontrei" de "não existe".',
       )
       ..writeln('Responda sempre em português do Brasil, curto e direto.')
+      ..writeln(_todayLine())
       ..writeln('Ferramentas disponíveis:');
     for (final tool in tools) {
       final kind = tool.kind.isWrite ? 'escrita' : 'leitura';

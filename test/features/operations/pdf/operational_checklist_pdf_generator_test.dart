@@ -202,7 +202,7 @@ void main() {
   String compact(String value) => value.replaceAll(RegExp(r'\s+'), '');
 
   /// Divide o texto extraído em páginas usando o header repetido em cada
-  /// página ("CHECKLIST OPERACIONAL LOT-... OPPERAI ...").
+  /// página ("CHECKLIST OPERACIONAL LOT-... OPPER PRO ...").
   List<String> pageTexts(Uint8List bytes) {
     final text = compact(extractPdfText(bytes));
     final parts = text.split(

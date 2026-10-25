@@ -12,6 +12,20 @@
 //   POST /reply           — send a reply via Meta Graph API (app, bearer)
 //   POST /processed       — mark inbound messages as processed (app, bearer)
 //
+// Webhook fields the POST route digests (Coexistence / WhatsApp Business App):
+//   messages               — a customer wrote to the business → PENDING inbound
+//                            (the only field that can trigger an automatic reply)
+//   smb_message_echoes     — the business replied from the phone app → outbound
+//   history                — chat history shared at onboarding → terminal, never
+//                            reply-eligible (messages can be up to 180 days old)
+//   smb_app_state_sync     — the business phone address book → contact sync
+//   account_update         — account level events (e.g. PARTNER_REMOVED) → logged
+//
+// The classification above is a SAFETY invariant, not a nicety: `from` in an
+// echo/history payload is the BUSINESS number, so treating those payloads as
+// inbound would make the app answer its own owner — a real message loop with
+// real customers. Only `messages` produces `pending` rows.
+//
 // Security contract (D0-style hardening):
 //   * webhook POST requires a valid `X-Hub-Signature-256` (HMAC-SHA256 over the
 //     raw body with WHATSAPP_APP_SECRET); verification requires the exact
@@ -59,6 +73,16 @@ export interface WhatsappConversationRecord {
   updatedAt: number;
 }
 
+/// One `smb_app_state_sync` event: a contact added/edited/removed in the
+/// business's WhatsApp Business app phone address book. Meta only sends
+/// `fullName`/`firstName` for `add`; a `remove` must delete the stored row.
+export interface WhatsappContactSync {
+  phoneNumber: string;
+  fullName: string | null;
+  firstName: string | null;
+  action: "add" | "remove";
+}
+
 export interface WhatsappStore {
   findMessageByWamid(wamid: string): Promise<WhatsappMessageRecord | null>;
   createConversationIfMissing(contactIdentifier: string): Promise<string>;
@@ -66,6 +90,8 @@ export interface WhatsappStore {
   listPendingMessages(limit: number): Promise<WhatsappMessageRecord[]>;
   markProcessed(messageIds: string[]): Promise<void>;
   insertOutbound(record: WhatsappMessageRecord): Promise<void>;
+  /// Keeps the address-book mirror in sync. `add` upserts, `remove` deletes.
+  syncContact(contact: WhatsappContactSync): Promise<void>;
 }
 
 export interface WhatsappBridgeHandlerDeps {
@@ -113,6 +139,10 @@ export async function handleRequest(
         return handleVerification(req, env, corsHeaders);
       }
       if (req.method === "POST") {
+        // Signature verification happens BEFORE any configuration check inside
+        // `handleWebhook`. Answering `503 not_configured` to an unsigned caller
+        // would disclose whether the backend has Supabase credentials, and it
+        // would be reachable with no credential at all.
         return handleWebhook(req, env, { store, newId, now }, corsHeaders);
       }
       return methodNotAllowed(corsHeaders);
@@ -120,16 +150,19 @@ export async function handleRequest(
     case "inbox": {
       if (req.method !== "GET") return methodNotAllowed(corsHeaders);
       if (authorize(req, env) !== "ok") return unauthorized(corsHeaders);
-      return handleInbox(req, { store, now }, corsHeaders);
+      if (store == null) return notConfigured(corsHeaders);
+      return handleInbox(req, { store }, corsHeaders);
     }
     case "reply": {
       if (req.method !== "POST") return methodNotAllowed(corsHeaders);
       if (authorize(req, env) !== "ok") return unauthorized(corsHeaders);
+      if (store == null) return notConfigured(corsHeaders);
       return handleReply(req, env, { store, fetchImpl, newId, now }, corsHeaders);
     }
     case "processed": {
       if (req.method !== "POST") return methodNotAllowed(corsHeaders);
       if (authorize(req, env) !== "ok") return unauthorized(corsHeaders);
+      if (store == null) return notConfigured(corsHeaders);
       return handleProcessed(req, { store, now }, corsHeaders);
     }
     default:
@@ -174,7 +207,10 @@ if (denoGlobal?.serve) {
 // Persists the relay inbox in Supabase via the REST API with the service-role
 // key (bypasses RLS). The Flutter app never sees this key — it only talks to
 // the bridge's authenticated routes. All identifiers/phone numbers are stored
-// verbatim here (the app and the inbox route mask them on the way out).
+// verbatim here, and `GET /inbox` returns them verbatim too: `from` is the
+// recipient the app must pass back to `/reply`, so masking it would break the
+// reply. Only LOGS are masked (`maskPhone`). Consequence to keep in mind: anyone
+// holding the app bearer can read full customer phone numbers from `/inbox`.
 
 export function createSupabaseStore(
   env: WhatsappBridgeEnv,
@@ -186,11 +222,19 @@ export function createSupabaseStore(
     throw new Error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required.");
   }
 
+  /// `prefer` exists so an INSERT can opt into `resolution=ignore-duplicates`.
+  /// `wamid` and `contact_identifier` are both UNIQUE, and Meta legitimately
+  /// redelivers a webhook (or delivers two concurrently). Without this a losing
+  /// duplicate POST returns 409, which would surface as a 500 and make Meta
+  /// retry a delivery that was already stored. Conflict handling is per-INSERT
+  /// on purpose: a real write error (network, permission) must keep throwing so
+  /// the caller answers 5xx and Meta retries instead of silently dropping it.
   async function request(
-    method: "GET" | "POST" | "PATCH",
+    method: "GET" | "POST" | "PATCH" | "DELETE",
     table: string,
     query: string,
     body?: unknown,
+    prefer = "return=representation",
   ): Promise<unknown> {
     const res = await fetchImpl(`${baseUrl}/rest/v1/${table}${query}`, {
       method,
@@ -198,14 +242,17 @@ export function createSupabaseStore(
         "apikey": serviceKey,
         "Authorization": `Bearer ${serviceKey}`,
         "Content-Type": "application/json",
-        "Prefer": "return=representation",
+        "Prefer": prefer,
       },
       body: body == null ? undefined : JSON.stringify(body),
     });
+    // The body is consumed BEFORE the status check on purpose: throwing first
+    // would leave the response stream (and its underlying connection) open on
+    // every failed request, which Deno's sanitizer reports as a leak.
+    const text = await res.text();
     if (!res.ok) {
       throw new Error(`Supabase ${table} ${method} failed: ${res.status}`);
     }
-    const text = await res.text();
     return text.length === 0 ? null : JSON.parse(text);
   }
 
@@ -221,16 +268,23 @@ export function createSupabaseStore(
     },
 
     async createConversationIfMissing(contactIdentifier) {
-      const rows = (await request(
-        "GET",
-        "whatsapp_conversations",
-        `?contact_identifier=eq.${encodeURIComponent(contactIdentifier)}&select=id&limit=1`,
-      )) as Array<Record<string, unknown>>;
-      if (Array.isArray(rows) && rows.length > 0) {
+      const findId = async (): Promise<string | null> => {
+        const rows = (await request(
+          "GET",
+          "whatsapp_conversations",
+          `?contact_identifier=eq.${encodeURIComponent(contactIdentifier)}&select=id&limit=1`,
+        )) as Array<Record<string, unknown>>;
+        if (!Array.isArray(rows) || rows.length === 0) return null;
         return String(rows[0]["id"]);
-      }
+      };
+
+      const existing = await findId();
+      if (existing != null) return existing;
+
       const id = crypto.randomUUID();
       const nowIso = new Date().toISOString();
+      // `ignore-duplicates` so a concurrent writer that won the UNIQUE race
+      // makes this insert a no-op instead of a 409 (which would become a 500).
       const inserted = (await request(
         "POST",
         "whatsapp_conversations",
@@ -242,9 +296,18 @@ export function createSupabaseStore(
           created_at: nowIso,
           updated_at: nowIso,
         },
+        "return=representation,resolution=ignore-duplicates",
       )) as Array<Record<string, unknown>>;
       const row = Array.isArray(inserted) ? inserted[0] : inserted;
-      return String((row as Record<string, unknown>)["id"] ?? id);
+      const insertedId = row == null
+        ? null
+        : (row as Record<string, unknown>)["id"] ?? null;
+      // An ignored duplicate returns an EMPTY representation — the row belongs
+      // to the winner, so read it back rather than inventing a second id.
+      if (insertedId == null) {
+        return (await findId()) ?? id;
+      }
+      return String(insertedId);
     },
 
     async insertMessage(record) {
@@ -260,7 +323,7 @@ export function createSupabaseStore(
         status: record.status,
         processed_at: record.processedAt,
         created_at: new Date(record.createdAt).toISOString(),
-      });
+      }, "return=representation,resolution=ignore-duplicates");
     },
 
     async listPendingMessages(limit) {
@@ -295,6 +358,44 @@ export function createSupabaseStore(
         status: record.status,
         processed_at: record.processedAt,
         created_at: new Date(record.createdAt).toISOString(),
+      }, "return=representation,resolution=ignore-duplicates");
+    },
+
+    // Coexistence address-book mirror. `remove` deletes rather than flags,
+    // because the table is documented as "the contacts the business currently
+    // has" — Meta stops sending the name fields once a contact is removed, so a
+    // lingering row would be nameless and misleading.
+    async syncContact(change) {
+      const filter = `?phone_number=eq.${encodeURIComponent(change.phoneNumber)}`;
+      if (change.action === "remove") {
+        await request("DELETE", "whatsapp_contacts", filter);
+        return;
+      }
+      const rows = (await request(
+        "GET",
+        "whatsapp_contacts",
+        `${filter}&select=id&limit=1`,
+      )) as Array<Record<string, unknown>>;
+      const syncedAt = new Date().toISOString();
+      if (Array.isArray(rows) && rows.length > 0) {
+        await request(
+          "PATCH",
+          "whatsapp_contacts",
+          `?id=eq.${encodeURIComponent(String(rows[0]["id"]))}`,
+          {
+            full_name: change.fullName,
+            first_name: change.firstName,
+            synced_at: syncedAt,
+          },
+        );
+        return;
+      }
+      await request("POST", "whatsapp_contacts", "", {
+        id: crypto.randomUUID(),
+        phone_number: change.phoneNumber,
+        full_name: change.fullName,
+        first_name: change.firstName,
+        synced_at: syncedAt,
       });
     },
   };
@@ -355,10 +456,11 @@ async function handleVerification(
 async function handleWebhook(
   req: Request,
   env: WhatsappBridgeEnv,
-  deps: Required<Pick<WhatsappBridgeHandlerDeps, "store" | "newId" | "now">>,
+  deps: WhatsappBridgeHandlerDeps,
   headers: Record<string, string>,
 ): Promise<Response> {
-  const store = deps.store!;
+  const newId = deps.newId ?? (() => crypto.randomUUID());
+  const now = deps.now ?? (() => Date.now());
   const rawBody = await req.text().catch(() => null);
   if (rawBody == null) {
     return json(
@@ -394,25 +496,29 @@ async function handleWebhook(
     );
   }
 
-  const inbound = extractInboundMessages(payload);
-  if (inbound.length === 0) {
-    // Meta delivers non-message events (status updates, echoes) as well. They
-    // are acknowledged without persisting anything.
-    return json({ ok: true, accepted: 0 }, 200, headers);
-  }
+  const parsed = parseWebhook(payload);
+
+  // Only now, once the HMAC proves the caller is Meta, is the configuration
+  // state allowed to influence the answer.
+  const store = deps.store;
+  if (store == null) return notConfigured(headers);
+  const persistence = { store, newId, now };
 
   let accepted = 0;
-  for (const message of inbound) {
-    const existing = await store.findMessageByWamid(message.wamid);
-    if (existing != null) {
+  let skipped = 0;
+
+  // (1) Genuine new customer messages. The ONLY reply-eligible path.
+  for (const message of parsed.messages) {
+    if (await store.findMessageByWamid(message.wamid) != null) {
       // Idempotent: Meta may redeliver; never double-process.
+      skipped++;
       continue;
     }
     const conversationId = await store.createConversationIfMissing(
       message.from,
     );
     await store.insertMessage({
-      id: deps.newId(),
+      id: newId(),
       conversationId,
       wamid: message.wamid,
       direction: "inbound",
@@ -422,17 +528,139 @@ async function handleWebhook(
       timestamp: message.timestamp,
       status: "pending",
       processedAt: null,
-      createdAt: deps.now(),
+      createdAt: now(),
     });
     accepted++;
   }
 
+  // (2) Messages the business sent from the WhatsApp Business app. Stored as
+  // `sent` outbound so the app never answers its own owner. Also idempotent,
+  // because the underlying row is keyed by the same Meta message id.
+  let echoes = 0;
+  for (const echo of parsed.echoes) {
+    if (await store.findMessageByWamid(echo.wamid) != null) {
+      skipped++;
+      continue;
+    }
+    await persistOutbound(persistence, echo.wamid, echo.contact, {
+      messageType: echo.messageType,
+      content: echo.content,
+      timestamp: echo.timestamp,
+    });
+    echoes++;
+  }
+
+  // (3) Shared chat history. Terminal on arrival: a history message may be up
+  // to 180 days old, so it must never be `pending` (that would make the app
+  // auto-reply to ancient conversations). Inbound history is marked `processed`
+  // and outbound history `sent`, which keeps it out of `GET /inbox` by
+  // construction — `listPendingMessages` filters itself.
+  let history = 0;
+  for (const message of parsed.history) {
+    if (await store.findMessageByWamid(message.wamid) != null) {
+      skipped++;
+      continue;
+    }
+    if (message.direction === "outbound") {
+      await persistOutbound(persistence, message.wamid, message.contact, {
+        messageType: message.messageType,
+        content: message.content,
+        timestamp: message.timestamp,
+      });
+    } else {
+      const conversationId = await store.createConversationIfMissing(
+        message.contact,
+      );
+      await store.insertMessage({
+        id: newId(),
+        conversationId,
+        wamid: message.wamid,
+        direction: "inbound",
+        messageType: message.messageType,
+        content: message.content,
+        from: message.contact,
+        timestamp: message.timestamp,
+        status: "processed",
+        processedAt: now(),
+        createdAt: now(),
+      });
+    }
+    history++;
+  }
+
+  // (4) Address-book mirror. Deliberately non-fatal: contacts share nothing with
+  // the message pipeline, so a missing/failed sync must never cost us an
+  // inbound customer message (Meta would retry the whole batch, and an
+  // unhealthy endpoint can get the subscription disabled).
+  let contacts = 0;
+  for (const contact of parsed.contacts) {
+    try {
+      await store.syncContact(contact);
+      contacts++;
+    } catch (error) {
+      console.log(
+        `[whatsapp-bridge] contact sync skipped (${
+          error instanceof Error ? error.name : "unknown"
+        })`,
+      );
+    }
+  }
+
+  // (5) Account-level events (e.g. PARTNER_REMOVED after an offboarding). No
+  // message is persisted; the masked log is the record.
+  for (const event of parsed.accountEvents) {
+    console.log(
+      `[whatsapp-bridge] account_update event=${event.event} phone=${
+        maskPhone(event.phoneNumber)
+      }`,
+    );
+  }
+
   console.log(
-    `[whatsapp-bridge] webhook accepted=${accepted} skipped=${
-      inbound.length - accepted
-    }`,
+    `[whatsapp-bridge] webhook accepted=${accepted} echoes=${echoes} history=${history} contacts=${contacts} account=${parsed.accountEvents.length} skipped=${skipped}`,
   );
-  return json({ ok: true, accepted }, 200, headers);
+  return json(
+    {
+      ok: true,
+      accepted,
+      echoes,
+      history,
+      contacts,
+      accountEvents: parsed.accountEvents.length,
+      skipped,
+    },
+    200,
+    headers,
+  );
+}
+
+async function persistOutbound(
+  deps: {
+    store: WhatsappStore;
+    newId: () => string;
+    now: () => number;
+  },
+  wamid: string,
+  contact: string,
+  content: {
+    messageType: string;
+    content: string | null;
+    timestamp: number | null;
+  },
+): Promise<void> {
+  await deps.store.insertOutbound({
+    id: deps.newId(),
+    conversationId: await deps.store.createConversationIfMissing(contact),
+    wamid,
+    direction: "outbound",
+    messageType: content.messageType,
+    content: content.content,
+    from: null,
+    timestamp: content.timestamp,
+    status: "sent",
+    processedAt: null,
+    createdAt: deps.now(),
+  });
 }
 
 interface ExtractedInboundMessage {
@@ -443,14 +671,66 @@ interface ExtractedInboundMessage {
   content: string | null;
 }
 
-function extractInboundMessages(payload: unknown): ExtractedInboundMessage[] {
-  const result: ExtractedInboundMessage[] = [];
-  if (typeof payload !== "object" || payload == null) return result;
+/// A message the business sent from the WhatsApp Business app / companion
+/// device. `from` is the BUSINESS number, so the counterpart to record is `to`.
+interface ExtractedEchoMessage {
+  wamid: string;
+  contact: string;
+  timestamp: number | null;
+  messageType: string;
+  content: string | null;
+}
+
+interface ExtractedHistoryMessage {
+  wamid: string;
+  contact: string;
+  direction: WhatsappDirection;
+  timestamp: number | null;
+  messageType: string;
+  content: string | null;
+}
+
+export interface ExtractedContactChange {
+  phoneNumber: string;
+  fullName: string | null;
+  firstName: string | null;
+  action: "add" | "remove";
+}
+
+export interface ExtractedAccountEvent {
+  phoneNumber: string | null;
+  event: string | null;
+}
+
+export interface ParsedWebhook {
+  messages: ExtractedInboundMessage[];
+  echoes: ExtractedEchoMessage[];
+  history: ExtractedHistoryMessage[];
+  contacts: ExtractedContactChange[];
+  accountEvents: ExtractedAccountEvent[];
+}
+
+/// Splits a Meta webhook delivery into the five event kinds the D1 relay
+/// understands. Dispatch is driven by the SHAPE of `value` (its array/field
+/// keys) rather than by `change.field`, because the keys are unambiguous and
+/// this keeps working if Meta adds or renames the `field` label.
+///
+/// Exported so the classification contract can be tested directly, without
+/// going through persistence.
+export function parseWebhook(payload: unknown): ParsedWebhook {
+  const parsed: ParsedWebhook = {
+    messages: [],
+    echoes: [],
+    history: [],
+    contacts: [],
+    accountEvents: [],
+  };
+  if (typeof payload !== "object" || payload == null) return parsed;
   const root = payload as Record<string, unknown>;
-  if (root["object"] !== "whatsapp_business_account") return result;
+  if (root["object"] !== "whatsapp_business_account") return parsed;
 
   const entries = root["entry"];
-  if (!Array.isArray(entries)) return result;
+  if (!Array.isArray(entries)) return parsed;
   for (const entry of entries) {
     if (typeof entry !== "object" || entry == null) continue;
     const changes = (entry as Record<string, unknown>)["changes"];
@@ -459,29 +739,176 @@ function extractInboundMessages(payload: unknown): ExtractedInboundMessage[] {
       if (typeof change !== "object" || change == null) continue;
       const value = (change as Record<string, unknown>)["value"];
       if (typeof value !== "object" || value == null) continue;
-      const messages = (value as Record<string, unknown>)["messages"];
-      if (!Array.isArray(messages)) continue;
-      for (const raw of messages) {
-        if (typeof raw !== "object" || raw == null) continue;
-        const message = raw as Record<string, unknown>;
-        const wamid = typeof message["id"] === "string" ? message["id"] : "";
-        const from = typeof message["from"] === "string" ? message["from"] : "";
-        if (wamid.length === 0 || from.length === 0) continue;
-        const type = typeof message["type"] === "string" ? message["type"] : "";
+      const body = value as Record<string, unknown>;
+      collectMessages(body, parsed);
+      collectEchoes(body, parsed);
+      collectHistory(body, parsed);
+      collectContacts(body, parsed);
+      collectAccountEvents(body, parsed);
+    }
+  }
+  return parsed;
+}
+
+function collectMessages(
+  body: Record<string, unknown>,
+  parsed: ParsedWebhook,
+): void {
+  const messages = body["messages"];
+  if (!Array.isArray(messages)) return;
+  for (const raw of messages) {
+    if (typeof raw !== "object" || raw == null) continue;
+    const message = raw as Record<string, unknown>;
+    const wamid = asString(message["id"]);
+    const from = asString(message["from"]);
+    if (wamid.length === 0 || from.length === 0) continue;
+    const type = asString(message["type"]);
+    if (type.length === 0) continue;
+    parsed.messages.push({
+      wamid,
+      from,
+      timestamp: asEpochSeconds(message["timestamp"]),
+      messageType: type,
+      content: extractContent(type, message[type]),
+    });
+  }
+}
+
+function collectEchoes(
+  body: Record<string, unknown>,
+  parsed: ParsedWebhook,
+): void {
+  const echoes = body["message_echoes"];
+  if (!Array.isArray(echoes)) return;
+  for (const raw of echoes) {
+    if (typeof raw !== "object" || raw == null) continue;
+    const echo = raw as Record<string, unknown>;
+    const wamid = asString(echo["id"]);
+    // `to` is the WhatsApp user the business wrote to — not `from`, which is
+    // our own number here.
+    const contact = onlyDigits(asString(echo["to"]));
+    if (wamid.length === 0 || contact.length === 0) continue;
+    const type = asString(echo["type"]);
+    if (type.length === 0) continue;
+    parsed.echoes.push({
+      wamid,
+      contact,
+      timestamp: asEpochSeconds(echo["timestamp"]),
+      messageType: type,
+      content: extractContent(type, echo[type]),
+    });
+  }
+}
+
+function collectHistory(
+  body: Record<string, unknown>,
+  parsed: ParsedWebhook,
+): void {
+  const history = body["history"];
+  if (!Array.isArray(history)) return;
+  const businessNumber = onlyDigits(
+    asString((body["metadata"] as Record<string, unknown> | undefined)?.[
+      "display_phone_number"
+    ]),
+  );
+
+  for (const rawChunk of history) {
+    if (typeof rawChunk !== "object" || rawChunk == null) continue;
+    const threads = (rawChunk as Record<string, unknown>)["threads"];
+    if (!Array.isArray(threads)) continue;
+    for (const rawThread of threads) {
+      if (typeof rawThread !== "object" || rawThread == null) continue;
+      const thread = rawThread as Record<string, unknown>;
+      // A thread id IS the WhatsApp user phone number of the counterpart.
+      const threadContact = onlyDigits(asString(thread["id"]));
+      const threadMessages = thread["messages"];
+      if (!Array.isArray(threadMessages)) continue;
+      for (const rawMessage of threadMessages) {
+        if (typeof rawMessage !== "object" || rawMessage == null) continue;
+        const message = rawMessage as Record<string, unknown>;
+        const wamid = asString(message["id"]);
+        if (wamid.length === 0) continue;
+        const type = asString(message["type"]);
         if (type.length === 0) continue;
-        result.push({
+        const from = onlyDigits(asString(message["from"]));
+        const to = onlyDigits(asString(message["to"]));
+        // Presence of `to` is Meta's own signal for an SMB echo; otherwise the
+        // business number as `from` means we sent it.
+        const isOutbound = to.length > 0 ||
+          (businessNumber.length > 0 && from === businessNumber);
+        const contact = isOutbound
+          ? (to.length > 0 ? to : threadContact)
+          : (from.length > 0 ? from : threadContact);
+        if (contact.length === 0) continue;
+        parsed.history.push({
           wamid,
-          from,
-          timestamp: typeof message["timestamp"] === "string"
-            ? parseIntSafe(message["timestamp"] as string)
-            : null,
+          contact,
+          direction: isOutbound ? "outbound" : "inbound",
+          timestamp: asEpochSeconds(message["timestamp"]),
           messageType: type,
           content: extractContent(type, message[type]),
         });
       }
     }
   }
-  return result;
+}
+
+function collectContacts(
+  body: Record<string, unknown>,
+  parsed: ParsedWebhook,
+): void {
+  const stateSync = body["state_sync"];
+  if (!Array.isArray(stateSync)) return;
+  for (const raw of stateSync) {
+    if (typeof raw !== "object" || raw == null) continue;
+    const entry = raw as Record<string, unknown>;
+    if (asString(entry["type"]) !== "contact") continue;
+    const contact = entry["contact"];
+    if (typeof contact !== "object" || contact == null) continue;
+    const record = contact as Record<string, unknown>;
+    const phoneNumber = onlyDigits(asString(record["phone_number"]));
+    if (phoneNumber.length === 0) continue;
+    const action = asString(entry["action"]) === "remove" ? "remove" : "add";
+    parsed.contacts.push({
+      phoneNumber,
+      fullName: action === "remove" ? null : asNullableString(record["full_name"]),
+      firstName: action === "remove"
+        ? null
+        : asNullableString(record["first_name"]),
+      action,
+    });
+  }
+}
+
+function collectAccountEvents(
+  body: Record<string, unknown>,
+  parsed: ParsedWebhook,
+): void {
+  const event = asNullableString(body["event"]);
+  if (event == null) return;
+  parsed.accountEvents.push({
+    phoneNumber: asNullableString(body["phone_number"]),
+    event,
+  });
+}
+
+function asString(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function asNullableString(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function asEpochSeconds(value: unknown): number | null {
+  if (typeof value !== "string") return null;
+  return parseIntSafe(value);
+}
+
+/// Digits only, so `5511999998888`, `+55 11 99999-8888` and
+/// `5511999998888@s.whatsapp.net` all compare equal against the ERP records.
+function onlyDigits(value: string): string {
+  return value.replace(/[^0-9]/g, "");
 }
 
 function extractContent(type: string, raw: unknown): string | null {
@@ -534,6 +961,48 @@ async function handleInbox(
 }
 
 // -------------------------------------------------------------------- reply
+
+/// Records a reply attempt the relay could not confirm, so an upstream failure
+/// leaves an auditable row instead of living only in a log line. The row is
+/// `failed` — never `sent` — and `GET /inbox` ignores it by construction (that
+/// query filters `direction=inbound&status=pending`).
+///
+/// Persistence is best-effort: the caller already holds a truthful 5xx to
+/// return, and a broken store must not replace that answer with a different
+/// one. Losing the record is reported in the log, never swallowed silently.
+async function recordFailedReply(
+  deps: Required<Pick<WhatsappBridgeHandlerDeps, "store" | "newId" | "now">>,
+  recipient: string,
+  text: string,
+): Promise<void> {
+  try {
+    const failedAt = deps.now();
+    const conversationId = await deps.store.createConversationIfMissing(
+      recipient,
+    );
+    await deps.store.insertOutbound({
+      id: deps.newId(),
+      conversationId,
+      // Local placeholder: Meta returned no id, so there is nothing to match a
+      // future status webhook against, and nothing that can collide with one.
+      wamid: `out-${failedAt}-${deps.newId()}`,
+      direction: "outbound",
+      messageType: "text",
+      content: text,
+      from: null,
+      timestamp: failedAt,
+      status: "failed",
+      processedAt: null,
+      createdAt: failedAt,
+    });
+  } catch (error) {
+    console.log(
+      `[whatsapp-bridge] failed-reply record skipped (${
+        error instanceof Error ? error.name : "unknown"
+      })`,
+    );
+  }
+}
 
 async function handleReply(
   req: Request,
@@ -599,6 +1068,7 @@ async function handleReply(
     console.log(
       `[whatsapp-bridge] reply upstream failure (${error instanceof Error ? error.name : "unknown"})`,
     );
+    await recordFailedReply(deps, recipient, replyText);
     return json(
       {
         error: {
@@ -616,6 +1086,7 @@ async function handleReply(
     console.log(
       `[whatsapp-bridge] reply upstream status=${upstream.status}`,
     );
+    await recordFailedReply(deps, recipient, replyText);
     return json(
       {
         error: {
@@ -633,11 +1104,60 @@ async function handleReply(
     );
   }
 
+  // A 2xx alone is NOT proof of sending: Meta answers 200 even when the payload
+  // carries nothing usable. Consume the body (which also releases the stream)
+  // and require the returned message id before claiming success.
+  const confirmedWamid = extractConfirmedWamid(
+    await upstream.text().catch(() => ""),
+  );
+
   const sentAt = deps.now();
+  const conversationId = await store.createConversationIfMissing(recipient);
+
+  if (confirmedWamid == null) {
+    // We genuinely do not know whether this went out. Recording it as `sent`
+    // would show a delivery that was never verified, so it is recorded as
+    // `failed` — the relay's vocabulary has no "unknown", and `failed` is the
+    // only value that stops anything downstream from treating it as delivered.
+    // The reply is NOT retried automatically: the app is told the truth and
+    // decides what to do.
+    await store.insertOutbound({
+      id: deps.newId(),
+      conversationId,
+      wamid: `out-${sentAt}-${deps.newId()}`,
+      direction: "outbound",
+      messageType: "text",
+      content: replyText,
+      from: null,
+      timestamp: sentAt,
+      status: "failed",
+      processedAt: null,
+      createdAt: sentAt,
+    });
+    console.log(
+      `[whatsapp-bridge] reply unconfirmed to=${maskPhone(recipient)}`,
+    );
+    return json(
+      {
+        ok: false,
+        sent: false,
+        error: {
+          code: "unconfirmed",
+          message: "Meta did not confirm the send.",
+        },
+      },
+      200,
+      headers,
+    );
+  }
+
   await store.insertOutbound({
     id: deps.newId(),
-    conversationId: await store.createConversationIfMissing(recipient),
-    wamid: `out-${sentAt}-${deps.newId()}`,
+    conversationId,
+    // The REAL Meta id, not a local placeholder: it is the key that makes a
+    // status webhook (`sent`/`delivered`/`read`) match this row, and the key
+    // that keeps a redelivery from duplicating it.
+    wamid: confirmedWamid,
     direction: "outbound",
     messageType: "text",
     content: replyText,
@@ -649,7 +1169,38 @@ async function handleReply(
   });
 
   console.log(`[whatsapp-bridge] reply sent to=${maskPhone(recipient)}`);
-  return json({ ok: true, sent: true }, 200, headers);
+  return json({ ok: true, sent: true, wamid: confirmedWamid }, 200, headers);
+}
+
+/// Extracts the Meta message id from a send response, or `null` when the send
+/// was not confirmed. `null` covers every unusable shape: empty body, non-JSON,
+/// a JSON payload without `messages`, an empty array, a non-string id, a blank
+/// id, and an id that is not `wamid.`-prefixed.
+///
+/// The `wamid.` prefix is required on purpose. A false NEGATIVE (reporting
+/// `unconfirmed` for a send that actually succeeded) is the safe direction: it
+/// is visible and never retried automatically, whereas a false POSITIVE would
+/// display a delivery that never happened. Exported so the contract can be
+/// tested directly.
+export function extractConfirmedWamid(rawBody: string): string | null {
+  let payload: unknown;
+  try {
+    payload = JSON.parse(rawBody);
+  } catch {
+    return null;
+  }
+  if (typeof payload !== "object" || payload == null) return null;
+  const messages = (payload as Record<string, unknown>)["messages"];
+  if (!Array.isArray(messages) || messages.length === 0) return null;
+  const first = messages[0];
+  if (typeof first !== "object" || first == null) return null;
+  const id = (first as Record<string, unknown>)["id"];
+  if (typeof id !== "string") return null;
+  const wamid = id.trim();
+  if (wamid.length === 0 || wamid.length > 512) return null;
+  if (/\s/.test(wamid)) return null;
+  if (!wamid.startsWith("wamid.")) return null;
+  return wamid;
 }
 
 interface ParsedReply {
@@ -979,6 +1530,24 @@ function methodNotAllowed(headers: Record<string, string>): Response {
   return json(
     { error: { code: "method_not_allowed", message: "Use a supported method." } },
     405,
+    headers,
+  );
+}
+
+// The relay inbox lives in Supabase, so every route except webhook verification
+// needs the store. When `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` are absent the
+// function is deployed but inert: without this guard the handlers would throw a
+// TypeError and answer an opaque 500. The 503 is the deterministic answer the
+// app already maps to `notConfigured` (see WhatsAppBridgeFailure.notConfigured).
+function notConfigured(headers: Record<string, string>): Response {
+  return json(
+    {
+      error: {
+        code: "not_configured",
+        message: "Relay inbox is not configured on this backend.",
+      },
+    },
+    503,
     headers,
   );
 }

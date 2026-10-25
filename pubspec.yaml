@@ -97,14 +97,38 @@ flutter:
     - family: Playfair Display
       fonts:
         - asset: assets/fonts/PlayfairDisplay.ttf
+    # Assinatura MANUSCRITA da Agenda (tecla "Hoje" e acentos caligráficos da
+    # referência aprovada). Great Vibes — SIL Open Font License.
+    - family: Great Vibes
+      fonts:
+        - asset: assets/fonts/GreatVibes-Regular.ttf
 
 
   assets:
     - assets/branding/eventpro_logo.png
-    # OPPERAI — identidade oficial vigente.
-    # Derivados dos masters `Opperai.png` e `Icone Opperai.png` (fundo removido,
-    # mesmos pixels/cores do original): lockup completo e wordmark para espaços
-    # horizontais compactos.
+    # OPPER PRO — identidade oficial do produto.
+    # Derivados dos masters aprovados `01_OPPER_PRO_LOGO_MASTER.png` (2172x724)
+    # e `02_OPPER_PRO_ICONE_MASTER.png` (1254x1254): lockup completo, wordmark
+    # para espaços horizontais compactos e emblema para áreas quadradas.
+    #
+    # Marca interna da Visão Geral: logo completa oficial (símbolo + lettering
+    # + slogan), derivada do arquivo aprovado da Mesa
+    # `Logo OPPERPRO em Prata e Ouro.png` — apenas margens recortadas.
+    - assets/branding/opper_pro/opper_pro_logo_visao_geral.png
+    - assets/branding/opper_pro/opper_pro_wordmark.png
+    - assets/branding/opper_pro/opper_pro_lockup.png
+    # Marca oficial aprovada por Marcelo (símbolo + lettering + assinatura),
+    # cópia byte a byte do master `Logo corporativo OPPER PRO em metal e ouro.png`
+    # (2172x724), sem a caixa de fundo do asset anterior.
+    - assets/branding/opper_pro/opper_pro_lockup_oficial.png
+    # Marca aprovada com brilho (símbolo + lettering + assinatura), cópia bit a
+    # bit do master `Logo com brilho.png` (2172x724) da Mesa.
+    - assets/branding/opper_pro/opper_pro_lockup_glow.png
+    - assets/branding/opper_pro/opper_pro_emblem.png
+    # Composição aprovada da tela de inicialização (símbolo + nome + assinatura).
+    # Cópia bit a bit do master `Logo OPPERPRO em Prata e Ouro.png` (1586x992).
+    - assets/branding/opper_pro/opper_pro_splash.png
+    # OPPERAI — identidade anterior, mantida apenas para histórico/rollback.
     - assets/branding/operai/operai_logo_master.png
     - assets/branding/operai/operai_wordmark.png
     # PPX ONE — identidade anterior, mantida apenas para histórico/rollback.
@@ -117,6 +141,7 @@ flutter:
     - assets/fonts/Inter-Regular.ttf
     - assets/fonts/Inter-SemiBold.ttf
     - assets/fonts/PlayfairDisplay.ttf
+    - assets/fonts/GreatVibes-Regular.ttf
     - assets/fonts/OFL.txt
 
   # An image asset can refer to one or more resolution-specific "variants", see

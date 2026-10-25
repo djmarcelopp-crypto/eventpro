@@ -16,6 +16,9 @@ class DemoSeedManifest {
     this.financialCategoryIds = const [],
     this.financialEntryIds = const [],
     this.agendaBlockIds = const [],
+    // Verdadeiro somente quando o seeder CRIOU o perfil de empresa demo (não
+    // havia perfil antes). Garante que `clear()` nunca apague um perfil real.
+    this.companyProfileSeeded = false,
     this.seededAt,
   });
 
@@ -34,9 +37,11 @@ class DemoSeedManifest {
   final List<String> financialCategoryIds;
   final List<String> financialEntryIds;
   final List<String> agendaBlockIds;
+  final bool companyProfileSeeded;
   final DateTime? seededAt;
 
   bool get isEmpty =>
+      !companyProfileSeeded &&
       clientIds.isEmpty &&
       quoteIds.isEmpty &&
       contractIds.isEmpty &&
@@ -63,6 +68,7 @@ class DemoSeedManifest {
     'financialCategoryIds': financialCategoryIds,
     'financialEntryIds': financialEntryIds,
     'agendaBlockIds': agendaBlockIds,
+    'companyProfileSeeded': companyProfileSeeded,
     'seededAt': seededAt?.toIso8601String(),
   };
 
@@ -101,6 +107,7 @@ class DemoSeedManifest {
       financialCategoryIds: read('financialCategoryIds'),
       financialEntryIds: read('financialEntryIds'),
       agendaBlockIds: read('agendaBlockIds'),
+      companyProfileSeeded: json['companyProfileSeeded'] == true,
       seededAt: seededAt,
     );
   }

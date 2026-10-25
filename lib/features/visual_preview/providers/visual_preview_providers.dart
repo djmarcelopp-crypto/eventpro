@@ -3,15 +3,22 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../equipment/models/equipment.dart';
+import '../../assistant/domain/play_generated_image/play_generated_image_saver.dart';
 import '../../equipment/models/equipment_category.dart';
 import '../../equipment/providers/equipment_category_provider.dart';
 import '../../equipment/providers/equipment_provider.dart';
 import '../../equipment/providers/quote_equipment_provider.dart';
 import '../../quotes/providers/quotes_provider.dart';
+import '../data/alibaba_cloud_cost_authorization.dart';
 import '../data/alibaba_cloud_secret_provider.dart';
 import '../data/alibaba_cloud_visual_config.dart';
 import '../data/alibaba_cloud_visual_render_provider.dart';
+import '../data/image_backend_secret_provider.dart';
+import '../data/image_generation_settings.dart';
 import '../data/mock_visual_render_provider.dart';
+import '../data/openai_image_render_provider.dart';
+import '../data/play_generated_image_saver_adapter.dart';
+import '../data/play_image_generation_port_adapter.dart';
 import '../data/visual_preview_image_exporter.dart';
 import '../domain/visual_render_provider.dart';
 import '../models/visual_brief.dart';
@@ -35,10 +42,24 @@ final alibabaCloudSecretProviderProvider = Provider<AlibabaCloudSecretProvider>(
   },
 );
 
+/// Autorização explícita de custo para a geração paga.
+///
+/// Sem `--dart-define=ALIBABA_CLOUD_PAID_GENERATION=true` (ou o mesmo campo em
+/// `env.alibaba.json`) a autorização é negada e o provedor real nunca é
+/// selecionado — mesmo com workspace e chave presentes.
+final alibabaCloudCostAuthorizationProvider =
+    Provider<AlibabaCloudCostAuthorization>((ref) {
+      return const EnvAlibabaCloudCostAuthorization();
+    });
+
 /// Adapter real do Alibaba Cloud Model Studio (`wan2.7-image-pro`).
 ///
 /// Só é usado quando a configuração (workspace) está presente na seleção
 /// abaixo — nenhuma outra camada conhece esta classe.
+///
+/// Mantido **isolado e funcional**: com a chegada do provedor OpenAI ele deixa
+/// de ser o caminho principal, mas continua operável por builds que o
+/// selecionam explicitamente, sem alteração de contrato.
 final alibabaCloudVisualRenderProvider = Provider<VisualRenderProvider>((ref) {
   return AlibabaCloudVisualRenderProvider(
     client: ref.watch(httpClientProvider),
@@ -47,24 +68,93 @@ final alibabaCloudVisualRenderProvider = Provider<VisualRenderProvider>((ref) {
   );
 });
 
-/// Proveedor da interface de renderização visual.
+/// Fonte da configuração da feature de geração de imagem (provedor + custo).
+final imageGenerationSettingsResolverProvider =
+    Provider<ImageGenerationSettingsResolver>((ref) {
+      return const EnvImageGenerationSettingsResolver();
+    });
+
+/// Configuração resolvida da feature (lida das variáveis de build).
+final imageGenerationSettingsProvider = Provider<ImageGenerationSettings>((ref) {
+  return ref.watch(imageGenerationSettingsResolverProvider).resolve();
+});
+
+/// Fonte do token de aplicação que autentica o backend seguro de imagem.
+final imageBackendSecretProviderProvider = Provider<ImageBackendSecretProvider>(
+  (ref) {
+    return const LocalImageBackendSecretProvider();
+  },
+);
+
+/// Adapter dos modelos GPT Image da OpenAI, **atrás do backend seguro**.
 ///
-/// Seleciona o adapter Alibaba Cloud quando workspace **e** API key estão
-/// configurados no build; caso contrário mantém o [MockVisualRenderProvider]
-/// para que a experiência continue funcional sem credenciais reais.
+/// O adapter nunca fala com `api.openai.com` nem carrega a chave da OpenAI:
+/// ele envia o prompt ao backend `djproai-image`, que guarda a credencial e o
+/// gate de custo autoritativo.
+final openAiImageRenderProvider = Provider<VisualRenderProvider>((ref) {
+  final settings = ref.watch(imageGenerationSettingsProvider);
+  return OpenAiImageRenderProvider(
+    client: ref.watch(httpClientProvider),
+    endpoint: settings.openAiEndpoint!,
+    secretProvider: ref.watch(imageBackendSecretProviderProvider),
+    model: settings.openAiModel,
+    quality: settings.openAiQuality,
+  );
+});
+
+/// Provedor da interface de renderização visual.
+///
+/// A escolha é **explícita** (`IMAGE_PROVIDER`) e nunca silenciosa:
+///
+/// * `openai` — exige endpoint de backend configurado **e** custo autorizado.
+///   Se faltar qualquer um dos dois, cai no preview conceitual
+///   ([MockVisualRenderProvider]). Em nenhuma hipótese o pedido é desviado para
+///   o Alibaba: um provedor diferente do escolhido não pode assumir o gasto.
+///   Um erro do provedor escolhido é **reportado** ao usuário.
+/// * `alibaba` — segue a seleção histórica abaixo (workspace + chave + custo).
+/// * ausente/`none` — mantém a seleção histórica do Alibaba, preservando o
+///   comportamento de builds anteriores que já apontavam para o Alibaba sem
+///   declarar um provedor. OpenAI, por ser o provedor de maior custo por
+///   imagem, **exige declaração explícita**.
 final visualRenderProvider = Provider<VisualRenderProvider>((ref) {
+  final settings = ref.watch(imageGenerationSettingsProvider);
+
+  if (settings.provider == ImageGenerationProviderId.openai) {
+    final credential = ref.watch(imageBackendSecretProviderProvider).resolve();
+    final authorized = settings.paidGenerationAuthorized;
+    final useReal =
+        settings.isOpenAiConfigured &&
+        authorized &&
+        credential != null &&
+        credential.isUsable;
+    // Diagnóstico permanente e sem segredo: presença booleana, nunca valores.
+    debugPrint(
+      '[OpenAI render] endpoint=${settings.openAiEndpoint != null ? "SIM" : "NAO"} '
+      'backend_token=${credential != null && credential.isUsable ? "SIM" : "NAO"} '
+      'custo_autorizado=${authorized ? "SIM" : "NAO"} '
+      'provider=${useReal ? "OPENAI_REAL" : "MOCK"}',
+    );
+    if (useReal) {
+      return ref.watch(openAiImageRenderProvider);
+    }
+    return const MockVisualRenderProvider();
+  }
+
   final config = ref.watch(alibabaCloudVisualConfigResolverProvider).resolve();
   final credential = ref.watch(alibabaCloudSecretProviderProvider).resolve();
-  // Diagnóstico temporário (FASE 2) — nunca imprime a chave, apenas presença.
+  final authorized = ref
+      .watch(alibabaCloudCostAuthorizationProvider)
+      .isAuthorized;
   final keyConfigured = credential != null && credential.isUsable;
+  final useReal = keyConfigured && config != null && authorized;
+  // Diagnóstico permanente e sem segredo: só presença booleana, nunca a chave.
   debugPrint(
     '[Alibaba render] api_key=${keyConfigured ? "SIM" : "NAO"} '
-    'workspace=${config?.workspaceId ?? "VAZIO"} '
-    'regiao=${config?.region ?? "N/A"} '
-    'modelo=${config?.modelId ?? "N/A"} '
-    'provider=${keyConfigured && config != null ? "ALIBABA_REAL" : "MOCK"}',
+    'workspace=${config != null ? "SIM" : "NAO"} '
+    'custo_autorizado=${authorized ? "SIM" : "NAO"} '
+    'provider=${useReal ? "ALIBABA_REAL" : "MOCK"}',
   );
-  if (config != null && credential != null && credential.isUsable) {
+  if (useReal) {
     return ref.watch(alibabaCloudVisualRenderProvider);
   }
   return const MockVisualRenderProvider();
@@ -76,6 +166,28 @@ final visualPreviewImageExporterProvider = Provider<VisualPreviewImageExporter>(
     return const PlatformVisualPreviewImageExporter();
   },
 );
+
+/// IMG-1 — gravação da imagem gerada **no chat**, com a mesma infraestrutura
+/// de arquivo da visualização premium (um único comportamento por plataforma).
+final playGeneratedImageSaverProvider = Provider<PlayGeneratedImageSaver>((ref) {
+  return PlayGeneratedImageSaverAdapter(
+    exporter: ref.watch(visualPreviewImageExporterProvider),
+  );
+});
+
+/// IMG-1 — porta de geração de imagem do chat, implementada pelo módulo de
+/// imagem e consumida pelo Agent Core.
+///
+/// Observa `imageGenerationSettingsProvider`, então trocar a configuração
+/// (provedor, endpoint, custo) troca o adapter sem reiniciar o app.
+final playImageGenerationPortAdapterProvider =
+    Provider<PlayImageGenerationPortAdapter>((ref) {
+      return PlayImageGenerationPortAdapter(
+        client: ref.watch(httpClientProvider),
+        settings: ref.watch(imageGenerationSettingsProvider),
+        secretProvider: ref.watch(imageBackendSecretProviderProvider),
+      );
+    });
 
 final visualSceneBuilderProvider = Provider<VisualSceneBuilder>((ref) {
   return const VisualSceneBuilder();

@@ -33,14 +33,11 @@ void main() {
         findsOneWidget,
       );
       // Pessoais AUSENTES em OPERAÇÃO.
-      expect(
-        inAgendaDayPanel(find.text('Buscar Ana na escola')),
-        findsNothing,
-      );
+      expect(inAgendaDayPanel(find.text('Buscar Ana na escola')), findsNothing);
       expect(inAgendaDayPanel(find.text('Academia')), findsNothing);
       expect(inAgendaDayPanel(find.text('Jantar da família')), findsNothing);
       // Contador reflete a coleção filtrada (3 comerciais).
-      expect(find.text('3 compromisso(s) neste dia'), findsOneWidget);
+      expect(find.text('3 eventos'), findsOneWidget);
     });
 
     testWidgets('LIFE inclui compromissos pessoais + comerciais', (
@@ -105,7 +102,7 @@ void main() {
       await pumpAgendaApp(tester, commercialMode: true);
 
       // 08/08 tem 3 comerciais.
-      expect(find.text('3 compromisso(s) neste dia'), findsOneWidget);
+      expect(find.text('3 eventos'), findsOneWidget);
 
       // Seleciona 09/08 (dia sem comerciais) no calendário.
       await tester.ensureVisible(
@@ -116,9 +113,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Agenda atualiza: nenhum compromisso comercial em 09/08.
-      expect(find.text('Nenhum compromisso neste dia.'), findsOneWidget);
-      // Contador do dia atualiza (formato vazio não lista "0 compromisso(s)").
-      expect(find.text('3 compromisso(s) neste dia'), findsNothing);
+      expect(find.text('DIA LIVRE'), findsOneWidget);
+      // Contador do dia atualiza (o dia vazio não exibe contador).
+      expect(find.text('3 eventos'), findsNothing);
     });
   });
 

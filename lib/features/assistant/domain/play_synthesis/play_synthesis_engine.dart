@@ -110,7 +110,7 @@ class LocalPlaySynthesisEngine implements PlaySynthesisEngine {
     kind: PlaySynthesisKind.unsupported,
     summary:
         input.summary?.trim() ??
-        'Ainda não consigo executar essa solicitação. Posso consultar dados do OPPERAI para você — por exemplo, agenda, orçamentos, clientes e catálogo.',
+        'Ainda não consigo executar essa solicitação. Posso consultar dados do OPPER PRO para você — por exemplo, agenda, orçamentos, clientes e catálogo.',
   );
 
   PlaySynthesisResponse _error(PlaySynthesisInput input) =>

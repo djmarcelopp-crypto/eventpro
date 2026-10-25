@@ -9,9 +9,12 @@ class AgendaBlockValidationResult {
 }
 
 abstract class AgendaBlockValidator {
-  static const titleRequiredError = 'Informe um título para o bloqueio';
-  static const startRequiredError = 'Informe o início do bloqueio';
-  static const endRequiredError = 'Informe o fim do bloqueio';
+  // Mensagens neutras: o mesmo formulário cria evento real e bloqueio de
+  // disponibilidade. Dizer "do bloqueio" faria um evento ser tratado como
+  // bloqueio logo na primeira mensagem de erro.
+  static const titleRequiredError = 'Informe um título para o compromisso';
+  static const startRequiredError = 'Informe o início do compromisso';
+  static const endRequiredError = 'Informe o fim do compromisso';
   static const endAfterStartError = 'O fim deve ser posterior ao início';
 
   static AgendaBlockValidationResult validateFields({

@@ -66,12 +66,28 @@ class DeterministicAgentReasoner implements AgentReasoner {
   final AgentErpWriteParser _writeParser = const AgentErpWriteParser();
   int _seq = 0;
 
+  /// The message carrying the conversational outcome: the last one that is not a
+  /// system note. Anchoring facts about a verified write are appended as system
+  /// messages, so the outcome can no longer be assumed to be at the very end.
+  static AgentMessage? _outcomeMessage(List<AgentMessage> messages) {
+    for (final message in messages.reversed) {
+      if (message.role != AgentRole.system) return message;
+    }
+    return null;
+  }
+
   @override
   Future<AgentReasonerResponse> complete(AgentReasonerRequest request) async {
     final memory = request.memory ?? AgentIntentMemory();
     final messages = request.messages;
 
-    if (messages.isNotEmpty && messages.last.role.isTool) {
+    // O desfecho conversacional é a última mensagem que NÃO é uma nota de
+    // sistema. Fatos de ancoragem de uma escrita verificada são anexados como
+    // mensagens de sistema, e uma delas ao final não pode esconder o resultado
+    // da ferramenta que diz o que realmente aconteceu — sem isso o turno volta a
+    // planejar do zero e pergunta de novo por dados que já foram gravados.
+    final outcome = _outcomeMessage(messages);
+    if (outcome != null && outcome.role.isTool) {
       // FASE 4A — the open read-only mission owns the next step.
       final open = request.mission;
       if (open != null && open.isOpen) {
@@ -85,7 +101,7 @@ class DeterministicAgentReasoner implements AgentReasoner {
       }
       final write = _afterErpWrite(request, memory);
       if (write != null) return write;
-      return _afterToolResult(messages.last, memory);
+      return _afterToolResult(outcome, memory);
     }
 
     final writeStep = _erpWriteStep(request, memory);
@@ -272,7 +288,7 @@ class DeterministicAgentReasoner implements AgentReasoner {
     AgentReasonerRequest request,
     AgentIntentMemory memory,
   ) {
-    final last = request.messages.last;
+    final last = _outcomeMessage(request.messages) ?? request.messages.last;
     final tool = last.name ?? '';
     final envelope = _decode(last.content);
     final data = envelope['data'];
@@ -734,7 +750,7 @@ class DeterministicAgentReasoner implements AgentReasoner {
         if (names.isNotEmpty) return 'Encontrei: ${names.join(', ')}.';
       }
     }
-    return 'Consultei o OPPERAI e não encontrei registros para isso.';
+    return 'Consultei o OPPER PRO e não encontrei registros para isso.';
   }
 
   String _summaryOf(Object? payload) {

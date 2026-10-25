@@ -15,7 +15,7 @@ import 'agenda_test_helpers.dart';
 /// seleção com contorno dourado (§7). Fora do calendário, a composição da
 /// tela permanece a mesma.
 ///
-/// RE-BASELINE 2 (CORREÇÃO VISUAL MASTER — `agenda opperai.png`): a composição
+/// RE-BASELINE 2 (CORREÇÃO VISUAL MASTER — `Mockup da Agenda OPPER PRO.png`): a composição
 /// da tela foi RE-MEDIDA na referência visual oficial e reconstruída sobre ela
 /// (vão 18px, colunas 944/544, calendário y147→545, PRÓXIMOS EVENTOS
 /// y556→820 com 3 cards, DJ PRO AI y831→971 encostado no rodapé). O Golden de
@@ -27,6 +27,18 @@ import 'agenda_test_helpers.dart';
 /// ("Pergunte sobre sua agenda...", 56px) e o CALENDÁRIO passou a absorver toda
 /// a sobra vertical da coluna. A tela foi regerada a partir dessa composição —
 /// este teste continua sendo o GUARDA de regressão visual da tela inteira.
+///
+/// RE-BASELINE 4 (AGENDA INTELIGENTE EM PRETO E DOURADO): a composição da tela
+/// foi substituída pela REFERÊNCIA APROVADA — calendário/clima/próximos eventos
+/// na coluna esquerda e a FOLHA DO DIA (caderno preto com argolas douradas) na
+/// direita, sob uma barra superior única. O motivo do golden permanece: guardar
+/// a TELA INTEIRA contra regressões visuais, agora nesta composição.
+///
+/// RE-BASELINE 5 (REFINAMENTO FINAL DA AGENDA — `Mockup da Agenda OPPER PRO`):
+/// cartão de CLIMA condensado em ~38% (136px), PRÓXIMOS EVENTOS absorvendo a
+/// sobra (quatro cards inteiros, sem corte) e argolas da encadernação menores,
+/// mais finas e com brilho contido. Mudança visual APROVADA; o master anterior
+/// está em `.backups_eventpro/agenda_refino_20261021/`.
 ///
 /// Mede-se a divergência pelo comparador OFICIAL do Flutter
 /// ([ComparisonResult.diffPercent]) e o teste exige percentual < 6%. O
@@ -44,6 +56,15 @@ void main() {
     final serif = FontLoader('Playfair Display')
       ..addFont(rootBundle.load('assets/fonts/PlayfairDisplay.ttf'));
     await serif.load();
+
+    // Sem família explícita o Material cai em "Roboto"; no harness de teste a
+    // única fonte disponível é a Ahem (retângulos no lugar das letras). O
+    // export de evidência registra Inter também como Roboto — os dois harnesses
+    // precisam rasterizar a MESMA tipografia, senão o diff vira ruído de fonte.
+    final roboto = FontLoader('Roboto')
+      ..addFont(rootBundle.load('assets/fonts/Inter-Regular.ttf'))
+      ..addFont(rootBundle.load('assets/fonts/Inter-SemiBold.ttf'));
+    await roboto.load();
 
     // Comparador que usa a MASTER em arquivo e aplica a tolerância exclusiva
     // para anti-aliasing/rasterização de fontes (estrutura continua a ser
@@ -67,8 +88,20 @@ void main() {
     await pumpAgendaApp(tester, commercialMode: true, settleAfterPump: true);
 
     // Asserções estruturais de conteúdo (rígidas).
-    expect(find.text('Sábado, 8 de agosto de 2026'), findsOneWidget);
-    expect(find.text('3 compromisso(s) neste dia'), findsOneWidget);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('agenda_notebook_day_number')))
+          .data,
+      '08',
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('agenda_day_details')),
+        matching: find.text('Sábado'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('3 eventos'), findsOneWidget);
     // Os mesmos eventos aparecem na AGENDA DO DIA e em PRÓXIMOS EVENTOS
     // (bloco novo, abaixo do calendário) — a asserção é escopada ao painel do
     // dia para continuar rígida sobre a coluna esquerda.

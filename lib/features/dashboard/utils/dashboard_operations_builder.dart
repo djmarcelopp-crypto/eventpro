@@ -47,7 +47,10 @@ abstract class DashboardOperationsBuilder {
         .where(
           (item) =>
               item.kind == AgendaOccupancyKind.confirmed ||
-              item.kind == AgendaOccupancyKind.proposal,
+              item.kind == AgendaOccupancyKind.proposal ||
+              // Evento real independente de orçamento também é operação: é
+              // trabalho a executar, mesmo sem proposta/contrato.
+              item.kind == AgendaOccupancyKind.event,
         )
         .toList(growable: false);
 

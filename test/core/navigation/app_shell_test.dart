@@ -22,6 +22,13 @@ void main() {
             builder: (context, state, child) => AppShell(child: child),
             routes: [
               GoRoute(
+                path: AppRoutes.splash,
+                builder: (context, state) => const Scaffold(
+                  appBar: AppPageHeader(title: 'Raiz'),
+                  body: Text('ROOT_BODY'),
+                ),
+              ),
+              GoRoute(
                 path: AppRoutes.dashboard,
                 builder: (context, state) => const Scaffold(
                   appBar: AppPageHeader(title: 'Centro de Operações'),
@@ -34,8 +41,10 @@ void main() {
               ),
               GoRoute(
                 path: AppRoutes.clients,
-                builder: (context, state) =>
-                    const Scaffold(body: Text('CLIENTS_BODY')),
+                builder: (context, state) => const Scaffold(
+                  appBar: AppPageHeader(title: 'Clientes'),
+                  body: Text('CLIENTS_BODY'),
+                ),
               ),
               GoRoute(
                 path: AppRoutes.agenda,
@@ -59,7 +68,9 @@ void main() {
         await tester.binding.setSurfaceSize(null);
       });
 
-      await tester.pumpWidget(buildApp(size: const Size(1100, 800)));
+      await tester.pumpWidget(
+        buildApp(size: const Size(1100, 800), initial: AppRoutes.clients),
+      );
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('app_shell_rail')), findsOneWidget);
@@ -91,7 +102,9 @@ void main() {
         await tester.binding.setSurfaceSize(null);
       });
 
-      await tester.pumpWidget(buildApp(size: const Size(1100, 800)));
+      await tester.pumpWidget(
+        buildApp(size: const Size(1100, 800), initial: AppRoutes.splash),
+      );
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('app_shell_rail')), findsOneWidget);
@@ -122,6 +135,39 @@ void main() {
       expect(find.byKey(const Key('app_shell_rail')), findsNothing);
     });
 
+    testWidgets(
+      'Visão Geral preserva o menu lateral original do OPPER PRO',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(1100, 800));
+        addTearDown(() async {
+          await tester.binding.setSurfaceSize(null);
+        });
+
+        await tester.pumpWidget(
+          buildApp(size: const Size(1100, 800), initial: AppRoutes.dashboard),
+        );
+        await tester.pumpAndSettle();
+
+        // O menu lateral é o original: navegação, dimensões e comportamento.
+        expect(find.text('DASHBOARD_BODY'), findsOneWidget);
+        expect(find.byKey(const Key('app_shell_rail')), findsOneWidget);
+
+        final rail = tester.widget<NavigationRail>(
+          find.byKey(const Key('app_shell_rail')),
+        );
+        expect(rail.selectedIndex, 0, reason: 'Visão Geral é a 1ª entrada');
+        expect(rail.destinations.length, appShellDestinations.length);
+
+        // O controle do cabeçalho continua recolhendo/restaurando o menu.
+        await tester.tap(find.byKey(const Key('app_page_menu_button')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('app_shell_rail')), findsNothing);
+        await tester.tap(find.byKey(const Key('app_page_menu_button')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('app_shell_rail')), findsOneWidget);
+      },
+    );
+
     testWidgets('as demais telas continuam com o menu lateral', (tester) async {
       await tester.binding.setSurfaceSize(const Size(1100, 800));
       addTearDown(() async {
@@ -151,7 +197,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('app_page_menu_button')));
       await tester.pumpAndSettle();
-      expect(find.text('OPPERAI'), findsOneWidget);
+      expect(find.text('OPPER PRO'), findsOneWidget);
     });
 
     test('DJ PRO AI destination exists and maps to /assistant', () {
@@ -219,7 +265,7 @@ void main() {
 
       expect(find.byType(PlayPage), findsOneWidget);
       expect(find.text('DJ PRO AI'), findsWidgets);
-      expect(find.text('Inteligência integrada à OPPERAI'), findsWidgets);
+      expect(find.text('Inteligência integrada à OPPER PRO'), findsWidgets);
 
       final rail = tester.widget<NavigationRail>(
         find.byKey(const Key('app_shell_rail')),

@@ -135,3 +135,26 @@ tratado — solução exigiria truncar/limitar texto (decisão de produto).
 **Alterado:** apenas a renderização da seção Garantias no PDF (1 arquivo de produção).
 **Não alterado:** textos, cores, ícones, layout por estilo, demais seções, dados, banco, schema,
 regras de negócio, `quote_guarantees.dart` (fonte única das garantias).
+
+---
+
+## 9. Homologação dirigida — Lote Beta +11 (09/10/2026)
+
+Correção empacotada no Beta `0.3.8+11` (bundle isolado `com.example.eventpro.beta11`), a partir
+do HEAD `32cf3a8`. Resultados reais (nenhum commit, push ou alteração do Official/banco real):
+
+| Verificação | Resultado |
+|---|---|
+| `quote_pdf_guarantees_overflow_test.dart` (canônico: 20/30/40/45/60 × 4 estilos) | **8/8 PASSED** |
+| `test/homologation/quote_pdf_guarantees_20_30_40_test.dart` (dirigido: 20/30/40 × 4 estilos) | **13/13 PASSED** |
+| `quote_pdf_styles_guarantees_test.dart` (invariante BUG #02) | **PASSED** |
+| `flutter test` (suíte completa) | **6369 PASSED · 14 skipped · 0 falhas** |
+| `flutter analyze` | **0 erros** |
+| Smoke launch do bundle Beta +11 | **OK** — container isolado, Official intacto |
+
+Os quatro estilos (`white`/Básico, `darkPremium`/Premium, `letterhead`/Timbrado,
+`executive`/Executive) geram documentos com 20, 30 e 40 linhas **sem exceção**, **sem perder
+nenhuma linha** e com a seção "Garantias" presente. A limitação residual da seção 7 (uma única
+linha gigantesca) permanece, inalterada.
+
+Evidência: `~/Desktop/OPPERAI — ARQUIVOS/BETAS/OPPERAI-Beta-0.3.8+11-MULTI-DAY-AGENDA-PDF-FIX/EVIDENCIA-HOMOLOGACAO/`.

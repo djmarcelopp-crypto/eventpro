@@ -69,9 +69,9 @@ void main() {
       });
     });
 
-    test('greeting informa que o atendimento OPPERAI está disponível', () {
+    test('greeting informa que o atendimento OPPER PRO está disponível', () {
       final text = _builder.greeting();
-      expect(text, contains('OPPERAI'));
+      expect(text, contains('OPPER PRO'));
       expect(text, contains('orçamento'));
     });
 

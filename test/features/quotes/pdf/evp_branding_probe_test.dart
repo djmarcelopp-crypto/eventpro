@@ -32,7 +32,7 @@ void main() {
     await output.writeAsBytes(bytes, flush: true);
   }
 
-  group('EVP branding — arquitetura oficial (OPPERAI principal)', () {
+  group('EVP branding — arquitetura oficial (OPPER PRO principal)', () {
     for (final backgroundType in QuotePdfBackgroundType.values) {
       test('gera rendering do template ${backgroundType.name}', () async {
         final fonts = await loadQuotePdfTestFonts();

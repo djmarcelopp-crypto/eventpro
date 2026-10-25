@@ -7,7 +7,7 @@ import '../services/whatsapp_auto_sync.dart';
 
 /// D1 — hospeda o timer de sincronização automática do WhatsApp.
 ///
-/// Vive no shell da aplicação para que os ciclos rodem enquanto o OPPERAI
+/// Vive no shell da aplicação para que os ciclos rodem enquanto o OPPER PRO
 /// estiver aberto, em qualquer tela: o atendimento automático não pode
 /// depender de o operador estar parado na tela do WhatsApp.
 ///

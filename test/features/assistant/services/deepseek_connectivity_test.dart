@@ -6,7 +6,7 @@ import 'package:eventpro/features/assistant/services/local_assistant_secret_prov
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
-// C5.2 — real connectivity probe against the secure OPPERAI backend (Edge
+// C5.2 — real connectivity probe against the secure OPPER PRO backend (Edge
 // Function `djproai-model`), which owns the DeepSeek key. This test is
 // intentionally separate from the deterministic suite and never depends on a
 // versioned credential.
@@ -24,7 +24,7 @@ void main() {
   test(
     'conversa real DeepSeek via backend seguro (2 mensagens sintéticas)',
     () async {
-      const endpoint = String.fromEnvironment('DJPROAI_TEST_ENDPOINT');
+      const endpoint = _testEndpoint;
 
       final port = DeepSeekAssistantModelProvider(
         client: http.Client(),
@@ -92,8 +92,18 @@ void main() {
   );
 }
 
+/// Endpoint da Edge Function `djproai-model` usado pelos testes de rede.
+///
+/// O nome dedicado (`DJPROAI_TEST_ENDPOINT`) continua valendo; o fallback
+/// cobre o nome já adotado pela configuração local (`env.beta.json` →
+/// `DJPROAI_ENDPOINT`). Sem o fallback, este teste ficava permanentemente
+/// "skipado" por configuração — aparência de cobertura sem executar nada.
+const String _testEndpoint = String.fromEnvironment(
+  'DJPROAI_TEST_ENDPOINT',
+  defaultValue: String.fromEnvironment('DJPROAI_ENDPOINT'),
+);
+
 bool _environmentPrepared() {
-  const endpoint = String.fromEnvironment('DJPROAI_TEST_ENDPOINT');
   const secret = String.fromEnvironment('DJPROAI_SECRET');
-  return endpoint.isNotEmpty && secret.isNotEmpty;
+  return _testEndpoint.isNotEmpty && secret.isNotEmpty;
 }

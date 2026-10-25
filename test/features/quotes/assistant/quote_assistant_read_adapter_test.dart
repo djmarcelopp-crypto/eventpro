@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:eventpro/features/assistant/models/assistant_module_data_source.dart';
 import 'package:eventpro/features/assistant/models/assistant_read_filter.dart';
 import 'package:eventpro/features/assistant/models/assistant_read_pagination.dart';
@@ -126,8 +128,7 @@ void main() {
       expect(page.metadata.totalMatched, 3);
     });
 
-    test('RC-FIX-003 expose event/item allowlist attributes', () async {
-      await repository.insert(
+    test('RC-FIX-003 expose event/item allowlist attributes', () async {      await repository.insert(
         sampleQuoteDraft(
           id: 'q-attrs',
           createdAt: DateTime(2026, 3, 1),
@@ -238,6 +239,130 @@ void main() {
       );
       expect(low['totalBRL'], 'R\$ 980,00');
       expect(high['totalBRL'], 'R\$ 12.000,00');
+    });
+  });
+
+  // OMO-1 — o agente precisa dos preços unitários reais para repetir um
+  // orçamento. Antes, o adapter publicava no máximo 5 itens, só nome e
+  // quantidade, e nenhum valor de linha: era impossível recuperar os preços.
+  group('OMO-1 preços de item', () {
+    final now = DateTime.utc(2026, 10, 16, 12);
+    late FakeQuoteRepository repository;
+    late QuoteAssistantReadAdapter adapter;
+
+    setUp(() {
+      repository = FakeQuoteRepository(
+        initialQuotes: [sampleQuote006(createdAt: DateTime(2026, 8, 1))],
+      );
+      adapter = QuoteAssistantReadAdapter(
+        QuoteQueryService(repository),
+        clock: () => now,
+        dataSource: AssistantModuleDataSource.test,
+      );
+    });
+
+    AssistantReadQuery query({
+      List<AssistantReadFilter> filters = const [],
+      int limit = 10,
+    }) {
+      return AssistantReadQuery(
+        id: 'rq-omo-1',
+        requestId: 'req-omo-1',
+        module: AssistantReadModules.quote,
+        filters: filters,
+        pagination: AssistantReadPagination(limit: limit),
+      );
+    }
+
+    Future<Map<String, String>> attributesByExactNumber() async {
+      final result = await adapter.execute(
+        query(
+          filters: const [
+            AssistantReadFilter(
+              field: 'number',
+              operator: 'eq',
+              value: 'ORC-2026-0006',
+            ),
+          ],
+        ),
+      );
+      return result.records.single.attributes;
+    }
+
+    test('consulta por número devolve os 8 itens com preço unitário', () async {
+      final attrs = await attributesByExactNumber();
+
+      expect(attrs['itemsCount'], '8');
+      // Sem teto silencioso: os oito itens chegam, não apenas cinco.
+      expect(attrs.containsKey('itemsTruncated'), isFalse);
+
+      final items = (jsonDecode(attrs['itemsSummary']!) as List)
+          .cast<Map<String, Object?>>();
+      expect(items, hasLength(8));
+
+      const expected = <String, (num, int, int)>{
+        'DJ': (1, 40000, 40000),
+        'KIT ILUMINAÇÃO CÊNICA': (1, 100000, 100000),
+        'KIT PAINEL DE LED P3.9 2X3': (1, 190000, 190000),
+        'PRATICÁVEL': (4, 20000, 80000),
+        'PAR LED 18X15': (10, 5000, 50000),
+        'RIDER BANDA SIMPLIFICADO': (1, 300000, 300000),
+        'STROOBO 1000w': (6, 10000, 60000),
+        'MOVING HEAD 9R': (6, 10000, 60000),
+      };
+      for (final item in items) {
+        final tuple = expected[item['name']];
+        expect(tuple, isNotNull, reason: 'item inesperado: ${item['name']}');
+        expect(item['quantity'], tuple!.$1);
+        expect(item['unitPriceCents'], tuple.$2);
+        expect(item['lineTotalCents'], tuple.$3);
+        expect(item['unit'], isNotEmpty);
+      }
+    });
+
+    test('explica o total: subtotal, desconto e soma dos itens', () async {
+      final attrs = await attributesByExactNumber();
+
+      expect(attrs['itemsSubtotalCents'], '880000');
+      expect(attrs['subtotalCents'], '880000');
+      expect(attrs['subtotalBRL'], 'R\$ 8.800,00');
+      expect(attrs['discountCents'], '280000');
+      expect(attrs['discountBRL'], 'R\$ 2.800,00');
+      expect(attrs['freightCents'], '0');
+      expect(attrs['totalCents'], '600000');
+      expect(attrs['totalBRL'], 'R\$ 6.000,00');
+
+      // A conta fecha exatamente como `create_quote` calcula.
+      expect(
+        int.parse(attrs['subtotalCents']!) -
+            int.parse(attrs['discountCents']!) +
+            int.parse(attrs['freightCents']!),
+        int.parse(attrs['totalCents']!),
+      );
+    });
+
+    test('mantém a projeção legada de 5 itens para o resumo determinístico',
+        () async {
+      final attrs = await attributesByExactNumber();
+
+      // `PlayQuoteSummaryProjection` lê exatamente estes cinco slots.
+      expect(attrs['item0Name'], 'DJ');
+      expect(attrs['item0Quantity'], '1');
+      expect(attrs['item4Name'], 'PAR LED 18X15');
+      expect(attrs['item4Quantity'], '10');
+      expect(attrs.containsKey('item5Name'), isFalse);
+    });
+
+    test('listagem continua leve: sem detalhe de linha', () async {
+      final listing = await adapter.execute(query());
+      final attrs = listing.records.single.attributes;
+
+      // Buscar por lista não é "abrir um orçamento": o detalhamento de linha
+      // (que multiplica o prompt por orçamento) fica de fora de propósito.
+      expect(attrs.containsKey('itemsSummary'), isFalse);
+      expect(attrs['itemsCount'], '8');
+      expect(attrs['discountCents'], '280000');
+      expect(attrs['totalCents'], '600000');
     });
   });
 }

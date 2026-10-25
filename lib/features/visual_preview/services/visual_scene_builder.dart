@@ -8,7 +8,7 @@ import '../models/visual_scene.dart';
 import '../models/visual_scene_element.dart';
 import 'visual_element_classifier.dart';
 
-/// Transforma dados reais do OPPERAI em uma [VisualScene] estruturada.
+/// Transforma dados reais do OPPER PRO em uma [VisualScene] estruturada.
 ///
 /// A cena é construída a partir de um [Quote] (evento, cliente, itens) e, quando
 /// disponíveis, dos equipamentos planejados no orçamento. Nenhum dado é

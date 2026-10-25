@@ -21,7 +21,7 @@ import 'package:eventpro/features/assistant/services/local_play_model_orchestrat
 // It proves, through the full PLAY pipeline:
 //   1. "Olá" is answered naturally by the real DeepSeek (no mock echo).
 //   2. "Quais compromissos tenho amanhã?" uses the allowlisted SYNTHETIC
-//      OPPERAI context (no real ERP data, no PII) on the wire.
+//      OPPER PRO context (no real ERP data, no PII) on the wire.
 // All records below are fictional — never real ERP data.
 
 class _SyntheticModuleQueryPort implements PlayModuleQueryPort {
@@ -125,7 +125,7 @@ void main() {
   test(
     'PLAY real: "Olá" respondido pelo DeepSeek no chatbox (sem eco local)',
     () async {
-      const endpoint = String.fromEnvironment('DJPROAI_TEST_ENDPOINT');
+      const endpoint = _testEndpoint;
       final recording = _RecordingPort(
         DeepSeekAssistantModelProvider(
           client: http.Client(),
@@ -181,7 +181,7 @@ void main() {
     'PLAY real: "Quais compromissos tenho amanhã?" usa o contexto sintético '
     'allowlisted (sem PII no request)',
     () async {
-      const endpoint = String.fromEnvironment('DJPROAI_TEST_ENDPOINT');
+      const endpoint = _testEndpoint;
       final recording = _RecordingPort(
         DeepSeekAssistantModelProvider(
           client: http.Client(),
@@ -263,8 +263,18 @@ void main() {
   );
 }
 
+/// Endpoint da Edge Function `djproai-model` usado pelos testes de rede.
+///
+/// O nome dedicado (`DJPROAI_TEST_ENDPOINT`) continua valendo; o fallback
+/// cobre o nome já adotado pela configuração local (`env.beta.json` →
+/// `DJPROAI_ENDPOINT`). Sem o fallback, estes testes ficavam permanentemente
+/// "skipados" por configuração — aparência de cobertura sem executar nada.
+const String _testEndpoint = String.fromEnvironment(
+  'DJPROAI_TEST_ENDPOINT',
+  defaultValue: String.fromEnvironment('DJPROAI_ENDPOINT'),
+);
+
 bool _environmentPrepared() {
-  const endpoint = String.fromEnvironment('DJPROAI_TEST_ENDPOINT');
   const secret = String.fromEnvironment('DJPROAI_SECRET');
-  return endpoint.isNotEmpty && secret.isNotEmpty;
+  return _testEndpoint.isNotEmpty && secret.isNotEmpty;
 }

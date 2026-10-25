@@ -72,10 +72,10 @@ class LocalPlaySynthesisFacade {
         response: const PlaySynthesisResponse(
           kind: PlaySynthesisKind.unsupported,
           summary:
-              'Ainda não consigo executar essa solicitação. Posso consultar dados do OPPERAI para você.',
+              'Ainda não consigo executar essa solicitação. Posso consultar dados do OPPER PRO para você.',
         ),
         replyText:
-            'Ainda não consigo executar essa solicitação. Posso consultar dados do OPPERAI para você.',
+            'Ainda não consigo executar essa solicitação. Posso consultar dados do OPPER PRO para você.',
         observation: observation,
       );
     }

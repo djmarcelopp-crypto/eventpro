@@ -56,36 +56,34 @@ Future<void> _pump(
   );
 }
 
-Rect _blockRect(WidgetTester tester, String id) => tester.getRect(
-  find.byKey(Key('agenda_occupancy_item_block-$id')),
-);
+Rect _blockRect(WidgetTester tester, String id) =>
+    tester.getRect(find.byKey(Key('agenda_occupancy_item_block-$id')));
 
 double _hourRuleY(WidgetTester tester, int hour) =>
     tester.getRect(find.byKey(Key('agenda_sheet_hour_$hour'))).center.dy;
 
 void main() {
   group('folha do dia — dia LIVRE', () {
-    testWidgets('0 compromissos: a folha continua uma folha, não um card vazio', (
-      tester,
-    ) async {
-      await _pump(tester);
+    testWidgets(
+      '0 compromissos: a folha continua uma folha, não um card vazio',
+      (tester) async {
+        await _pump(tester);
 
-      // A régua do dia de operação está desenhada (estrutura, não vazio)…
-      for (final hour in const [9, 12, 15, 19]) {
-        expect(
-          find.byKey(Key('agenda_sheet_hour_$hour')),
-          findsOneWidget,
-          reason: 'a régua de $hour:00 faz parte da folha',
-        );
-      }
-      // …o dia livre é dito com todas as letras…
-      expect(find.text('Nenhum compromisso neste dia.'), findsOneWidget);
-      expect(find.text('DIA LIVRE'), findsOneWidget);
-      // …e a ação de criar continua disponível.
-      expect(find.text('Adicionar compromisso'), findsOneWidget);
-      expect(find.byKey(const Key('agenda_day_sheet_date')), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        // A régua do dia de operação está desenhada (estrutura, não vazio)…
+        for (final hour in const [9, 12, 15, 19]) {
+          expect(
+            find.byKey(Key('agenda_sheet_hour_$hour')),
+            findsOneWidget,
+            reason: 'a régua de $hour:00 faz parte da folha',
+          );
+        }
+        // …o dia livre é dito com todas as letras (overline da folha)…
+        expect(find.text('DIA LIVRE'), findsOneWidget);
+        // …e a ação de criar continua disponível.
+        expect(find.text('Adicionar compromisso'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('linha AGORA só aparece quando o dia exibido é hoje', (
       tester,
@@ -95,14 +93,15 @@ void main() {
         tester,
         now: DateTime(2026, 9, 26, 14),
         blocks: [
-          _block('e1', 'MONTAGEM DE PALCO', DateTime(2026, 9, 26, 12),
-              const Duration(hours: 4)),
+          _block(
+            'e1',
+            'MONTAGEM DE PALCO',
+            DateTime(2026, 9, 26, 12),
+            const Duration(hours: 4),
+          ),
         ],
       );
-      expect(
-        find.byKey(const Key('agenda_sheet_now_rule')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('agenda_sheet_now_rule')), findsOneWidget);
       // Fora da janela (dia livre, relógio fora do dia de operação) não há
       // linha: a folha não inventa um "agora" que não está na régua.
       await _pump(tester, now: DateTime(2026, 9, 26, 5));
@@ -157,14 +156,30 @@ void main() {
       await _pump(
         tester,
         blocks: [
-          _block('e1', 'MONTAGEM DE PALCO', DateTime(2026, 9, 26, 8),
-              const Duration(hours: 2)),
-          _block('e2', 'REUNIÃO COM CLIENTE', DateTime(2026, 9, 26, 11),
-              const Duration(hours: 1, minutes: 30)),
-          _block('e3', 'LEILÃO ZEBU', DateTime(2026, 9, 26, 14),
-              const Duration(hours: 4)),
-          _block('e4', 'ANIVERSÁRIO', DateTime(2026, 9, 26, 19),
-              const Duration(hours: 4)),
+          _block(
+            'e1',
+            'MONTAGEM DE PALCO',
+            DateTime(2026, 9, 26, 8),
+            const Duration(hours: 2),
+          ),
+          _block(
+            'e2',
+            'REUNIÃO COM CLIENTE',
+            DateTime(2026, 9, 26, 11),
+            const Duration(hours: 1, minutes: 30),
+          ),
+          _block(
+            'e3',
+            'LEILÃO ZEBU',
+            DateTime(2026, 9, 26, 14),
+            const Duration(hours: 4),
+          ),
+          _block(
+            'e4',
+            'ANIVERSÁRIO',
+            DateTime(2026, 9, 26, 19),
+            const Duration(hours: 4),
+          ),
         ],
       );
 
@@ -193,8 +208,12 @@ void main() {
         await _pump(
           tester,
           blocks: [
-            _block('cedo', 'BUSCA NA ESCOLA', DateTime(2026, 9, 26, 6, 30),
-                const Duration(hours: 1)),
+            _block(
+              'cedo',
+              'BUSCA NA ESCOLA',
+              DateTime(2026, 9, 26, 6, 30),
+              const Duration(hours: 1),
+            ),
           ],
         );
 
@@ -217,10 +236,18 @@ void main() {
       await _pump(
         tester,
         blocks: [
-          _block('e1', 'CASAMENTO CASA PETRA', DateTime(2026, 9, 26, 18),
-              const Duration(hours: 5)),
-          _block('e2', 'SOM DJ UFMS', DateTime(2026, 9, 26, 18, 30),
-              const Duration(hours: 4)),
+          _block(
+            'e1',
+            'CASAMENTO CASA PETRA',
+            DateTime(2026, 9, 26, 18),
+            const Duration(hours: 5),
+          ),
+          _block(
+            'e2',
+            'SOM DJ UFMS',
+            DateTime(2026, 9, 26, 18, 30),
+            const Duration(hours: 4),
+          ),
         ],
       );
 
@@ -237,10 +264,7 @@ void main() {
       // Cada metade da largura útil (2 lanes).
       expect(r1.width, closeTo(r2.width, 1.0));
       // O conflito continua IDENTIFICADO na folha.
-      expect(
-        inAgendaDayPanel(find.text('CONFLITO')),
-        findsNWidgets(2),
-      );
+      expect(inAgendaDayPanel(find.text('CONFLITO')), findsNWidgets(2));
       expect(tester.takeException(), isNull);
     });
   });
@@ -250,8 +274,12 @@ void main() {
       await _pump(
         tester,
         blocks: [
-          _block('e1', 'MONTAGEM DE PALCO', DateTime(2026, 9, 26, 14),
-              const Duration(hours: 2)),
+          _block(
+            'e1',
+            'MONTAGEM DE PALCO',
+            DateTime(2026, 9, 26, 14),
+            const Duration(hours: 2),
+          ),
         ],
       );
 
@@ -280,12 +308,26 @@ void main() {
             tester,
             size: size,
             blocks: [
-              _block('e1', 'MONTAGEM DE PALCO', DateTime(2026, 9, 26, 8),
-                  const Duration(hours: 2), notes: 'Equipe A'),
-              _block('e2', 'LEILÃO ZEBU', DateTime(2026, 9, 26, 14),
-                  const Duration(hours: 4)),
-              _block('e3', 'ANIVERSÁRIO', DateTime(2026, 9, 26, 19),
-                  const Duration(hours: 4), notes: 'Open Cooler'),
+              _block(
+                'e1',
+                'MONTAGEM DE PALCO',
+                DateTime(2026, 9, 26, 8),
+                const Duration(hours: 2),
+                notes: 'Equipe A',
+              ),
+              _block(
+                'e2',
+                'LEILÃO ZEBU',
+                DateTime(2026, 9, 26, 14),
+                const Duration(hours: 4),
+              ),
+              _block(
+                'e3',
+                'ANIVERSÁRIO',
+                DateTime(2026, 9, 26, 19),
+                const Duration(hours: 4),
+                notes: 'Open Cooler',
+              ),
             ],
           );
 
@@ -314,7 +356,7 @@ void main() {
           end: start.add(d),
         );
 
-    test('dia livre abre a janela de operação (09–19)', () {
+    test('dia livre abre a janela de operação (08–22)', () {
       final layout = AgendaDaySheetLayout.compute(
         items: const [],
         day: _day,
@@ -336,8 +378,10 @@ void main() {
       final span = (layout.lastHour - layout.firstHour) * 60;
       expect(layout.pixelsPerMinute * span, closeTo(360, 0.001));
       // Um compromisso NO MEIO do dia útil não encolhe a janela para 3h.
-      expect(layout.lastHour - layout.firstHour,
-          greaterThanOrEqualTo(AgendaDaySheet.minWindowHours));
+      expect(
+        layout.lastHour - layout.firstHour,
+        greaterThanOrEqualTo(AgendaDaySheet.minWindowHours),
+      );
     });
 
     test('sobrepostos recebem lanes distintas; solitário usa a lane toda', () {

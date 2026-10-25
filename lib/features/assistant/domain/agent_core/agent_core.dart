@@ -32,3 +32,4 @@ export 'agent_tool_result.dart';
 export 'agent_turn.dart';
 export 'agent_write_port.dart';
 export 'agent_write_preview.dart';
+export 'verified_write_reconciliation.dart';

@@ -44,6 +44,60 @@ final _futureEvent = _block(
   start: DateTime(2026, 9, 28, 18),
 );
 
+/// Cabeçalho da FOLHA DO DIA (caderno) — a data em foco é lida em três partes:
+/// o dia em corpo grande, o dia da semana e o mês/ano. Substitui a antiga data
+/// longa do cabeçalho editorial da composição anterior.
+void expectNotebookDay(WidgetTester tester, DateTime day) {
+  const weekdays = [
+    'Segunda-feira',
+    'Terça-feira',
+    'Quarta-feira',
+    'Quinta-feira',
+    'Sexta-feira',
+    'Sábado',
+    'Domingo',
+  ];
+  const months = [
+    'janeiro',
+    'fevereiro',
+    'março',
+    'abril',
+    'maio',
+    'junho',
+    'julho',
+    'agosto',
+    'setembro',
+    'outubro',
+    'novembro',
+    'dezembro',
+  ];
+  final panel = find.byKey(const Key('agenda_day_details'));
+  expect(
+    tester
+        .widget<Text>(find.byKey(const Key('agenda_notebook_day_number')))
+        .data,
+    day.day.toString().padLeft(2, '0'),
+    reason: 'dia em foco na folha',
+  );
+  expect(
+    find.descendant(of: panel, matching: find.text(weekdays[day.weekday - 1])),
+    findsOneWidget,
+    reason: 'dia da semana da folha',
+  );
+  expect(
+    find.descendant(
+      of: panel,
+      matching: find.text(
+        // Referência aprovada: o mês abre em CAIXA ALTA ("Setembro de 2026").
+        '${months[day.month - 1][0].toUpperCase()}'
+        '${months[day.month - 1].substring(1)} de ${day.year}',
+      ),
+    ),
+    findsOneWidget,
+    reason: 'mês/ano da folha',
+  );
+}
+
 void main() {
   group('§1 — Data inicial', () {
     testWidgets('abre na DATA ATUAL do sistema, não no primeiro compromisso', (
@@ -86,7 +140,7 @@ void main() {
         reason: 'abrir no primeiro evento cadastrado é proibido',
       );
       // E a Agenda do Dia confirma o dia de hoje, vazio.
-      expect(find.text('Nenhum compromisso neste dia.'), findsOneWidget);
+      expect(find.text('DIA LIVRE'), findsOneWidget);
       expect(inAgendaDayPanel(find.text('Evento de outro dia')), findsNothing);
     });
 
@@ -97,9 +151,9 @@ void main() {
         today: _fixedToday,
       );
 
-      // Data longa do dia selecionado (25/09/2026 é sexta-feira).
-      expect(find.text('Sexta-feira, 25 de setembro de 2026'), findsOneWidget);
-      expect(find.text('1 compromisso(s) neste dia'), findsOneWidget);
+      // Data em foco na folha do dia (25/09/2026 é sexta-feira).
+      expectNotebookDay(tester, _today);
+      expect(find.text('1 evento'), findsOneWidget);
       expect(
         inAgendaDayPanel(find.text('Casamento de Wania & Kayque')),
         findsOneWidget,
@@ -147,11 +201,13 @@ void main() {
       await tester.tap(day28);
       await tester.pumpAndSettle();
 
-      // A Agenda do Dia acompanha a seleção (o painel passa a listar o dia
-      // clicado). O cabeçalho continua ancorado em HOJE — a data hero é a
-      // assinatura da tela e não muda com a seleção (PLAY 022).
-      expect(inAgendaDayPanel(find.text('Evento de outro dia')), findsOneWidget);
-      expect(find.text('Sexta-feira, 25 de setembro de 2026'), findsOneWidget);
+      // A Agenda do Dia acompanha a seleção (a folha passa a listar o dia
+      // clicado e o cabeçalho do caderno mostra ESSA data — a folha é o dia).
+      expect(
+        inAgendaDayPanel(find.text('Evento de outro dia')),
+        findsOneWidget,
+      );
+      expectNotebookDay(tester, DateTime(2026, 9, 28));
       expect(
         inAgendaDayPanel(find.text('Casamento de Wania & Kayque')),
         findsNothing,
@@ -161,11 +217,7 @@ void main() {
     testWidgets('clicar num dia VAZIO mostra a mensagem de dia sem eventos', (
       tester,
     ) async {
-      await pumpAgendaApp(
-        tester,
-        blocks: [_todayEvent],
-        today: _fixedToday,
-      );
+      await pumpAgendaApp(tester, blocks: [_todayEvent], today: _fixedToday);
 
       final day28 = find.byKey(const Key('agenda_day_2026-09-28'));
       await tester.ensureVisible(day28);
@@ -173,9 +225,9 @@ void main() {
       await tester.tap(day28);
       await tester.pumpAndSettle();
 
-      expect(find.text('Nenhum compromisso neste dia.'), findsOneWidget);
-      // Cabeçalho estável em HOJE mesmo após navegar para outro dia.
-      expect(find.text('Sexta-feira, 25 de setembro de 2026'), findsOneWidget);
+      expect(find.text('DIA LIVRE'), findsOneWidget);
+      // A folha acompanha o dia clicado (vazio).
+      expectNotebookDay(tester, DateTime(2026, 9, 28));
     });
 
     testWidgets('NÃO abre nova tela — a própria Agenda é atualizada', (
@@ -227,11 +279,8 @@ void main() {
       await tester.tap(todayButton);
       await tester.pumpAndSettle();
 
-      expect(
-        container.read(agendaproViewStateProvider).selectedDay,
-        _today,
-      );
-      expect(find.text('Sexta-feira, 25 de setembro de 2026'), findsOneWidget);
+      expect(container.read(agendaproViewStateProvider).selectedDay, _today);
+      expectNotebookDay(tester, _today);
     });
 
     testWidgets('funciona mesmo depois de navegar para OUTRO MÊS', (
@@ -243,10 +292,13 @@ void main() {
         today: _fixedToday,
       );
 
-      // Avança dois meses no calendário.
-      await tester.tap(find.byKey(const Key('agenda_next_month_button')));
+      // Avança dois meses no calendário (navegação vive no visor do mês).
+      final nextMonth = find.byKey(const Key('agenda_calendar_next_month'));
+      await tester.ensureVisible(nextMonth);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('agenda_next_month_button')));
+      await tester.tap(nextMonth);
+      await tester.pumpAndSettle();
+      await tester.tap(nextMonth);
       await tester.pumpAndSettle();
       expect(
         container.read(agendaproViewStateProvider).visibleMonth,
@@ -273,11 +325,7 @@ void main() {
     testWidgets('abre o painel de detalhes já existente, sem tela nova', (
       tester,
     ) async {
-      await pumpAgendaApp(
-        tester,
-        blocks: [_todayEvent],
-        today: _fixedToday,
-      );
+      await pumpAgendaApp(tester, blocks: [_todayEvent], today: _fixedToday);
 
       final card = inAgendaDayPanel(find.text('Casamento de Wania & Kayque'));
       await tester.ensureVisible(card);
@@ -302,7 +350,12 @@ void main() {
         today: _fixedToday,
       );
 
-      await tester.tap(find.byKey(const Key('agenda_previous_month_button')));
+      final previousMonth = find.byKey(
+        const Key('agenda_calendar_previous_month'),
+      );
+      await tester.ensureVisible(previousMonth);
+      await tester.pumpAndSettle();
+      await tester.tap(previousMonth);
       await tester.pumpAndSettle();
 
       final state = container.read(agendaproViewStateProvider);
@@ -320,26 +373,24 @@ void main() {
   });
 
   group('§2 — Próximos Eventos não altera a data principal', () {
-    testWidgets('o bloco existe, lista o próximo compromisso e não move a seleção', (
-      tester,
-    ) async {
-      final container = await pumpAgendaApp(
-        tester,
-        blocks: [_todayEvent, _futureEvent],
-        today: _fixedToday,
-      );
+    testWidgets(
+      'o bloco existe, lista o próximo compromisso e não move a seleção',
+      (tester) async {
+        final container = await pumpAgendaApp(
+          tester,
+          blocks: [_todayEvent, _futureEvent],
+          today: _fixedToday,
+        );
 
-      // O bloco PRÓXIMOS EVENTOS EXISTE na Agenda (coluna direita, abaixo do
-      // calendário) e mostra o compromisso futuro real. Ler o bloco não pode
-      // alterar a data principal: nada além do calendário e do botão "Hoje"
-      // move a seleção.
-      expect(find.text('PRÓXIMOS EVENTOS'), findsOneWidget);
-      expect(find.byKey(const Key('agenda_upcoming_events')), findsOneWidget);
-      expect(find.text('Evento de outro dia'), findsOneWidget);
-      expect(
-        container.read(agendaproViewStateProvider).selectedDay,
-        _today,
-      );
-    });
+        // O bloco PRÓXIMOS EVENTOS EXISTE na Agenda (coluna direita, abaixo do
+        // calendário) e mostra o compromisso futuro real. Ler o bloco não pode
+        // alterar a data principal: nada além do calendário e do botão "Hoje"
+        // move a seleção.
+        expect(find.text('PRÓXIMOS EVENTOS'), findsOneWidget);
+        expect(find.byKey(const Key('agenda_upcoming_events')), findsOneWidget);
+        expect(find.text('Evento de outro dia'), findsOneWidget);
+        expect(container.read(agendaproViewStateProvider).selectedDay, _today);
+      },
+    );
   });
 }

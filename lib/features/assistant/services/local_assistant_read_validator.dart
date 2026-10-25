@@ -18,6 +18,9 @@ class LocalAssistantReadValidator implements AssistantReadValidator {
       // the query through, and no lot/vehicle mutation path exists.
       AssistantReadModules.operationalLot,
       AssistantReadModules.vehicle,
+      // OMO-1 — Catálogo. Read-only: o catálogo é a única fonte de preço
+      // unitário do ERP e nenhum caminho de escrita o consome.
+      AssistantReadModules.catalog,
     },
   });
 

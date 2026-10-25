@@ -22,4 +22,25 @@ else
   echo "Aviso: env.beta.json ausente — PLAY sem modelo real (fallback local)."
 fi
 
+# Geração de imagem (Alibaba Cloud) — adapter mantido isolado. Arquivo separado
+# e NÃO versionado:
+#   cp env.alibaba.json.example env.alibaba.json   # e preencha a chave local
+# A geração paga só é habilitada com ALIBABA_CLOUD_PAID_GENERATION=true.
+if [[ -f env.alibaba.json ]]; then
+  ARGS+=(--dart-define-from-file=env.alibaba.json)
+  echo "Alibaba configurado via env.alibaba.json (custo conforme a flag)."
+fi
+
+# Geração de imagem (provedor + custo). PRIMÁRIO: OpenAI via backend seguro.
+# Este arquivo NÃO contém chave de fornecedor — a chave da OpenAI vive só no
+# backend (Edge Function djproai-image). Arquivo NÃO versionado:
+#   cp env.image.json.example env.image.json
+# Sem IMAGE_PAID_GENERATION=true o app usa o preview conceitual (sem custo).
+if [[ -f env.image.json ]]; then
+  ARGS+=(--dart-define-from-file=env.image.json)
+  echo "Geração de imagem configurada via env.image.json (custo conforme a flag)."
+else
+  echo "Aviso: env.image.json ausente — imagem em modo conceitual (sem custo)."
+fi
+
 exec flutter run "${ARGS[@]}"

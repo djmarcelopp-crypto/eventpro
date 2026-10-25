@@ -21,7 +21,7 @@ void main() {
       calls++;
       if (calls == 1) {
         return 'Para verificar os equipamentos em manutenção, eu precisaria '
-            'acessar o módulo de equipamentos do OPPERAI. Se você me '
+            'acessar o módulo de equipamentos do OPPER PRO. Se você me '
             'autorizar, posso buscar esses dados. Quer que eu faça essa '
             'consulta?';
       }
@@ -197,7 +197,7 @@ void main() {
               'leitura automatizada habilitada para esse módulo no '
               'assistente.';
         }
-        return 'Consultei os dados do OPPERAI para você.';
+        return 'Consultei os dados do OPPER PRO para você.';
       });
       final modulePort = _SyntheticModuleQueryPort();
       final pipeline = PlayLocalPipeline(

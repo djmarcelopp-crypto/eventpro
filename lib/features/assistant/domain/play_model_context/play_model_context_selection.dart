@@ -30,7 +30,7 @@ class PlayModelContextEntry {
 /// Only modules the C3 planner queried and that returned records are present
 /// in [entries]. The [moduleStates] carry the semantic outcome of each queried
 /// module (found / empty / capability missing / error) so the LLM knows what
-/// OPPERAI actually did. Truncation and PII filtering are surfaced
+/// OPPER PRO actually did. Truncation and PII filtering are surfaced
 /// deterministically.
 class PlayModelContextSelection {
   const PlayModelContextSelection({

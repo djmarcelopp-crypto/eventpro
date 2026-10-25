@@ -6,6 +6,7 @@ import 'package:eventpro/features/financial/models/financial_entry.dart';
 import 'package:eventpro/features/financial/models/financial_entry_status.dart';
 import 'package:eventpro/features/financial/models/financial_flow_kind.dart';
 import 'package:eventpro/features/financial/utils/financial_entry_service.dart';
+import 'package:eventpro/features/financial/utils/financial_receipt_service.dart';
 import 'package:uuid/uuid.dart';
 
 import '../data/repositories/invoice_repository.dart';
@@ -42,12 +43,14 @@ class InvoiceReversalService {
     required FinancialCategoryRepository categoryRepository,
     required FinancialEntryRepository entryRepository,
     required AppDatabase database,
+    FinancialReceiptService? receiptService,
     DateTime Function()? clock,
   }) : _invoiceRepository = invoiceRepository,
        _entryService = entryService,
        _categoryRepository = categoryRepository,
        _entryRepository = entryRepository,
        _database = database,
+       _receiptService = receiptService,
        _clock = clock ?? DateTime.now;
 
   static const _uuid = Uuid();
@@ -60,6 +63,12 @@ class InvoiceReversalService {
   final FinancialCategoryRepository _categoryRepository;
   final FinancialEntryRepository _entryRepository;
   final AppDatabase _database;
+
+  /// Opcional para não quebrar chamadas legadas/testes; o provider de produção
+  /// sempre injeta. Quando presente, um estorno cancela os recibos ativos da
+  /// receita original — o documento continua no histórico, marcado como
+  /// cancelado, e nunca mais é reimpresso como válido.
+  final FinancialReceiptService? _receiptService;
 
   /// Reserved system category name for reversal compensations (kind expense).
   /// Never guessed from the user's categories — ensured idempotently when the
@@ -140,6 +149,15 @@ class InvoiceReversalService {
         }
 
         await _invoiceRepository.update(updated);
+
+        // Recibos já emitidos sobre a receita estornada: cancelamento lógico,
+        // dentro da mesma transação. O recibo não é apagado e o lançamento
+        // original continua intocado.
+        await _receiptService?.cancelActiveForEntry(
+          original.id,
+          reason: 'Estorno da fatura ${invoice.invoiceNumber}',
+        );
+
         return InvoiceOperationResult.success(updated);
       });
     } catch (_) {

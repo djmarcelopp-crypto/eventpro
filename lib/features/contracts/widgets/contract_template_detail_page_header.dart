@@ -5,7 +5,7 @@ import '../../../core/theme/app_text_styles.dart';
 
 /// Page header for the contract template detail/editor: "← Modelos" back
 /// breadcrumb, "JURÍDICO" eyebrow and "MODELO DE CONTRATO" title, with the
-/// OPPERAI brand on the right.
+/// OPPER PRO brand on the right.
 class ContractTemplateDetailPageHeader extends StatelessWidget
     implements PreferredSizeWidget {
   const ContractTemplateDetailPageHeader({
@@ -85,7 +85,7 @@ class ContractTemplateDetailPageHeader extends StatelessWidget
                     vertical: 2,
                   ),
                   child: Text(
-                    'OPPERAI',
+                    'OPPER PRO',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.primary,
                       fontSize: 13,

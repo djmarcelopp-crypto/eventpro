@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Padrão oficial de navegação de retorno do OPPERAI (PLAY 024).
+/// Padrão oficial de navegação de retorno do OPPER PRO (PLAY 024).
 ///
 /// Chevron discreto (←) no canto superior esquerdo das telas internas, sem
 /// texto "Voltar", com hover dourado. Reutilizado por todas as telas que

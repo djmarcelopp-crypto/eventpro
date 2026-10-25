@@ -67,7 +67,7 @@ class AgendaSourceToggle extends StatelessWidget {
           duration: AgendaProTokens.microInteractionDuration,
           curve: AgendaProTokens.microInteractionCurve,
           padding: const EdgeInsets.symmetric(
-            horizontal: AgendaProTokens.spaceSm + 2,
+            horizontal: AgendaProTokens.spaceSm - 2,
             vertical: 4,
           ),
           decoration: BoxDecoration(

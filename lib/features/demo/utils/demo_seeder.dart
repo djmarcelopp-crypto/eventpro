@@ -41,10 +41,16 @@ import 'package:eventpro/features/logistics/data/repositories/vehicle_type_repos
 import 'package:eventpro/features/quotes/data/repositories/quote_repository.dart';
 import 'package:eventpro/features/quotes/models/quote.dart';
 import 'package:eventpro/features/quotes/models/quote_client_snapshot.dart';
+import 'package:eventpro/features/quotes/models/quote_company_snapshot.dart';
 import 'package:eventpro/features/quotes/models/quote_event_snapshot.dart';
 import 'package:eventpro/features/quotes/models/quote_line_item.dart';
 import 'package:eventpro/features/quotes/models/quote_status.dart';
 import 'package:eventpro/features/quotes/models/quote_status_history_entry.dart';
+import 'package:eventpro/features/quotes/utils/quote_company_snapshot_builder.dart';
+import 'package:eventpro/features/settings/data/repositories/company_profile_repository.dart';
+import 'package:eventpro/features/settings/models/company_address.dart';
+import 'package:eventpro/features/settings/models/company_profile.dart';
+import 'package:eventpro/features/settings/models/legal_representative.dart';
 import 'package:eventpro/features/team/models/team_member.dart';
 import 'package:eventpro/features/team/models/team_member_status.dart';
 import 'package:eventpro/features/team/models/team_role.dart';
@@ -86,6 +92,7 @@ class DemoSeeder {
     required FinancialCategoryRepository financialCategoryRepository,
     required FinancialEntryRepository financialEntryRepository,
     required AgendaBlockRepository agendaBlockRepository,
+    required CompanyProfileRepository companyProfileRepository,
     DemoManifestStore? manifestStore,
     DateTime Function()? clock,
   }) : _database = database,
@@ -113,6 +120,7 @@ class DemoSeeder {
        _financialCategoryRepository = financialCategoryRepository,
        _financialEntryRepository = financialEntryRepository,
        _agendaBlockRepository = agendaBlockRepository,
+       _companyProfileRepository = companyProfileRepository,
        _manifestStore = manifestStore ?? DemoManifestStore(),
        _clock = clock ?? DateTime.now;
 
@@ -141,6 +149,7 @@ class DemoSeeder {
   final FinancialCategoryRepository _financialCategoryRepository;
   final FinancialEntryRepository _financialEntryRepository;
   final AgendaBlockRepository _agendaBlockRepository;
+  final CompanyProfileRepository _companyProfileRepository;
   final DemoManifestStore _manifestStore;
   final DateTime Function() _clock;
 
@@ -155,6 +164,24 @@ class DemoSeeder {
     final tracker = _DemoIdTracker();
 
     try {
+      // Empresa emissora: reaproveita o perfil real quando já existe; caso
+      // contrário cria um perfil DEMO completo para que os orçamentos demo
+      // recebam o snapshot congelado e possam gerar PDF. Nunca sobrescreve um
+      // perfil existente do usuário.
+      final existingProfile = await _companyProfileRepository.get();
+      final CompanyProfile profile;
+      if (existingProfile != null) {
+        profile = existingProfile;
+      } else {
+        profile = _demoCompanyProfile(now);
+        await _companyProfileRepository.upsert(profile);
+        tracker.companyProfileSeeded = true;
+      }
+      final companySnapshot = QuoteCompanySnapshotBuilder.fromProfile(
+        profile: profile,
+        capturedAt: now,
+      );
+
       final client = Client.fromForm(
         id: 'demo-client-1',
         createdAt: now,
@@ -179,6 +206,7 @@ class DemoSeeder {
         eventDate: DateTime(now.year, now.month, now.day, 18),
         totalCents: 850000,
         now: now,
+        companySnapshot: companySnapshot,
       );
       tracker.quoteIds.add(quoteToday.id);
       final quoteWeek = await _insertQuote(
@@ -190,6 +218,7 @@ class DemoSeeder {
         eventDate: now.add(const Duration(days: 3)),
         totalCents: 420000,
         now: now,
+        companySnapshot: companySnapshot,
       );
       tracker.quoteIds.add(quoteWeek.id);
 
@@ -511,6 +540,11 @@ class DemoSeeder {
     for (final id in _usableIds(manifest.financialCategoryIds)) {
       await _safe(() => _financialCategoryRepository.delete(id));
     }
+    // Remove o perfil de empresa SOMENTE quando o próprio seeder o criou.
+    // Um perfil real do usuário jamais é tocado.
+    if (manifest.companyProfileSeeded) {
+      await _safe(() => _database.companyProfilesDao.deleteSingleton());
+    }
   }
 
   List<String> _usableIds(List<String> ids) {
@@ -529,6 +563,7 @@ class DemoSeeder {
     required DateTime eventDate,
     required int totalCents,
     required DateTime now,
+    QuoteCompanySnapshot? companySnapshot,
   }) {
     return _quoteRepository.insert(
       Quote(
@@ -566,7 +601,40 @@ class DemoSeeder {
         approvedAt: status == QuoteStatus.approved ? now : null,
         notes: 'Orçamento demonstrativo',
         internalNotes: 'demo',
+        companySnapshot: companySnapshot,
       ),
+    );
+  }
+
+  /// Empresa emissora fictícia do ambiente demo.
+  ///
+  /// Dados claramente identificados como demonstração (não representam nenhuma
+  /// empresa real do usuário). Completa o suficiente para o snapshot ficar
+  /// `configured`, permitindo gerar o PDF de homologação.
+  static CompanyProfile _demoCompanyProfile(DateTime now) {
+    return CompanyProfile(
+      tradeName: 'Empresa Demonstração',
+      legalName: 'Empresa Demonstração LTDA',
+      cnpjDigits: '11222333000181',
+      stateRegistration: 'ISENTO',
+      phoneDigits: '6733334444',
+      whatsAppDigits: '6799990000',
+      email: 'contato@demonstracao.example',
+      address: const CompanyAddress(
+        postalCode: '79002010',
+        street: 'Avenida da Demonstração',
+        number: '100',
+        neighborhood: 'Centro',
+        city: 'Campo Grande',
+        state: 'MS',
+      ),
+      legalRepresentative: const LegalRepresentative(
+        fullName: 'Representante Demonstração',
+        cpfDigits: '52998224725',
+        role: 'Sócio administrador',
+      ),
+      createdAt: now,
+      updatedAt: now,
     );
   }
 
@@ -680,6 +748,7 @@ class _DemoIdTracker {
   final List<String> financialCategoryIds = [];
   final List<String> financialEntryIds = [];
   final List<String> agendaBlockIds = [];
+  bool companyProfileSeeded = false;
 
   DemoSeedManifest toManifest({required DateTime seededAt}) {
     return DemoSeedManifest(
@@ -698,6 +767,7 @@ class _DemoIdTracker {
       financialCategoryIds: List.unmodifiable(financialCategoryIds),
       financialEntryIds: List.unmodifiable(financialEntryIds),
       agendaBlockIds: List.unmodifiable(agendaBlockIds),
+      companyProfileSeeded: companyProfileSeeded,
       seededAt: seededAt,
     );
   }

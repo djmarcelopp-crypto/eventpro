@@ -174,7 +174,34 @@ void main() {
     test('não inventa tools fora do catálogo', () {
       const registry = AgentToolRegistry();
       expect(registry.byName('drop_database'), isNull);
-      expect(registry.byName('create_quote'), isNull);
+      expect(registry.byName('email_everyone'), isNull);
+    });
+
+    test('create_quote existe no catálogo, mas só é oferecida com a capability',
+        () {
+      const registry = AgentToolRegistry();
+      final tool = registry.byName('create_quote')!;
+      expect(tool.kind, AgentToolKind.write);
+      expect(registry.isWrite('create_quote'), isTrue);
+      expect((tool.parameters['properties']! as Map).keys, contains('items'));
+
+      final withoutCapability = registry.enabled(
+        capabilities: AssistantCapabilities.localPlayUi(),
+      );
+      expect(
+        withoutCapability.map((entry) => entry.name),
+        isNot(contains('create_quote')),
+      );
+
+      final withCapability = registry.enabled(
+        capabilities: AssistantCapabilities.localPlayUi().copyWith(
+          canExecuteCreateQuote: true,
+        ),
+      );
+      expect(
+        withCapability.map((entry) => entry.name),
+        contains('create_quote'),
+      );
     });
 
     test('create_event é write e traz o schema do catálogo', () {

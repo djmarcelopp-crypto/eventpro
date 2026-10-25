@@ -196,6 +196,161 @@ class PlayToolRegistry {
           'estoque, localizado por id ou nome. Executada somente após '
           'confirmação e verificada por leitura de volta.',
     ),
+    // FASE 3 — escrita do módulo de Orçamentos: rascunho apenas. Keywords
+    // vazias de propósito (mesma regra dos demais writes): quem escolhe a
+    // ferramenta é o reasoner, e toda execução passa pelo Write Guard
+    // (confirmação) + leitura de volta antes de reportar sucesso.
+    PlayToolDefinition(
+      id: 'quote.createQuote',
+      wireName: 'create_quote',
+      module: PlayModule.quote,
+      kind: PlayToolKind.write,
+      capability: PlayToolCapability.createQuote,
+      abilityPhrase: 'criar um orçamento',
+      keywords: [],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'clientDisplayName': {'type': 'string'},
+          'clientType': {
+            'type': 'string',
+            'enum': ['individual', 'company'],
+          },
+          'eventName': {'type': 'string'},
+          'eventType': {'type': 'string'},
+          'eventDate': {'type': 'string', 'format': 'date'},
+          'guestCount': {'type': 'integer'},
+          'items': {
+            'type': 'array',
+            'items': {
+              'type': 'object',
+              'properties': {
+                'name': {'type': 'string'},
+                'catalogItemId': {
+                  'type': 'string',
+                  'description':
+                      'ID do item no catálogo, exatamente como devolvido pela '
+                      'leitura: o campo `id` de search_catalog ou o '
+                      '`catalogItemId` de list_quote_equipment. Preserva o '
+                      'vínculo comercial ao reproduzir um orçamento. Nunca '
+                      'invente nem altere o id; se não houver, omita.',
+                },
+                'description': {'type': 'string'},
+                'unit': {'type': 'string'},
+                'quantity': {'type': 'number'},
+                'unitPriceCents': {
+                  'type': 'integer',
+                  'description':
+                      'Preço unitário em CENTAVOS (40000 = R\$ 400,00). '
+                      'OBRIGATÓRIO: se você não sabe o preço, não chame esta '
+                      'ferramenta — leia o orçamento de origem ou pergunte ao '
+                      'usuário. Item sem preço é recusado.',
+                },
+                'packageComponents': {
+                  'type': 'array',
+                  'description':
+                      'Somente para itens que são PACOTE: a composição exata '
+                      'devolvida por list_quote_equipment (`components`). '
+                      'Repassar a composição mantém a hierarquia item → '
+                      'pacote → componentes igual à do orçamento de origem. '
+                      'Não preencha para itens simples.',
+                  'items': {
+                    'type': 'object',
+                    'properties': {
+                      'name': {'type': 'string'},
+                      'catalogItemId': {'type': 'string'},
+                      'unit': {'type': 'string'},
+                      'typeLabel': {'type': 'string'},
+                      'categoryLabel': {'type': 'string'},
+                      'quantityPerPackage': {'type': 'number'},
+                    },
+                    'required': ['name', 'quantityPerPackage'],
+                  },
+                },
+              },
+              'required': ['name', 'unitPriceCents'],
+            },
+          },
+          'discountCents': {'type': 'integer'},
+          'freightCents': {'type': 'integer'},
+          'notes': {'type': 'string'},
+          // Identidade explícita da operação. Quando informada, nomeia a
+          // operação: repetir o mesmo valor retoma o MESMO rascunho, e dois
+          // valores diferentes criam propostas independentes mesmo que todos os
+          // campos comerciais sejam idênticos. Ausente, a identidade é derivada
+          // da proposta inteira (sem o dia do relógio). Obrigatória, na prática,
+          // para CLONAGEM: uma cópia deliberada é uma operação nova, mesmo que
+          // o conteúdo seja igual ao de um orçamento já existente.
+          'operationId': {
+            'type': 'string',
+            'description':
+                'Nome estável da operação. Use um valor novo e único quando o '
+                'usuário pedir para COPIAR/DUPLICAR um orçamento existente '
+                '(ex.: "copy-<numero-do-orcamento>"), para que a cópia não seja '
+                'confundida com uma repetição da proposta original. Repita o '
+                'mesmo valor apenas ao retomar a mesma operação.',
+          },
+        },
+        'required': ['clientDisplayName', 'items'],
+      },
+      description:
+          'Cria um orçamento em rascunho para um cliente (com ou sem cadastro '
+          'fiscal), com itens e valores. Cada item de `items` exige `name`, '
+          '`quantity` e `unitPriceCents` (inteiro em CENTAVOS), além de `unit`. '
+          'O total NÃO é informado: é calculado como `Σ (quantity × '
+          'unitPriceCents) − discountCents + freightCents`. Para repetir um '
+          'orçamento existente, leia primeiro os itens e o desconto reais '
+          '(get_quote ou list_quote_equipment) e reenvie os mesmos itens '
+          'discriminados com o mesmo `discountCents` — é assim, e só assim, que '
+          'o total coincide. Ao reproduzir, repasse também `catalogItemId` e, '
+          'nos pacotes, `packageComponents` exatamente como foram lidos: a '
+          'cópia precisa continuar sendo o mesmo item do catálogo, com a mesma '
+          'composição, e não um item de nome livre. '
+          'NUNCA chame esta ferramenta com itens sem preço: '
+          'um `unitPriceCents` ausente é recusado, porque gravaria um orçamento '
+          'de R\$ 0,00. Se não souber um preço, leia o orçamento de origem ou '
+          'pergunte ao usuário — não invente. Nunca distribua um total '
+          'arbitrário entre itens nem reduza vários itens a um item fechado sem '
+          'o usuário pedir isso expressamente. Executada somente após '
+          'confirmação e verificada por leitura de volta. Nunca aprova, envia '
+          'ou fatura.',
+    ),
+    // IMG-1 — geração de imagem no chat. Keywords vazias de propósito: quem
+    // escolhe a ferramenta é o reasoner (mesma regra dos demais writes).
+    //
+    // `module` é `quote` de propósito. O catálogo exige um módulo do ERP, e a
+    // geração de imagem **não** toca nenhum: inventar um módulo "visual" criaria
+    // um valor de enum sem dados por trás, só para satisfazer o modelo. O
+    // conceito visual é um artefato do orçamento (é o que o módulo de
+    // visualização já renderiza), então é ali que ele é declarado.
+    PlayToolDefinition(
+      id: 'visual.generateImage',
+      wireName: 'generate_image',
+      module: PlayModule.quote,
+      kind: PlayToolKind.write,
+      capability: PlayToolCapability.generateImage,
+      abilityPhrase: 'gerar uma imagem',
+      keywords: [],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'prompt': {
+            'type': 'string',
+            'description':
+                'Descrição visual completa e autossuficiente do que deve '
+                'aparecer na imagem (cena, ambiente, iluminação, paleta, '
+                'estilo). Escreva em português; detalhe é bem-vindo.',
+          },
+        },
+        'required': ['prompt'],
+      },
+      description:
+          'Gera uma IMAGEM a partir de uma descrição textual e a exibe na '
+          'conversa. Use SOMENTE quando o usuário pedir uma imagem, uma arte, '
+          'um mockup, um conceito visual ou "como ficaria". NÃO gera imagem de '
+          'relatório, tabela ou documento — para esses, responda em texto. '
+          'Executada somente após confirmação explícita do custo.',
+    ),
     PlayToolDefinition(
       id: 'quote.searchQuotes',
       wireName: 'search_quotes',
@@ -249,7 +404,11 @@ class PlayToolRegistry {
           'de número, status, cliente, nome e data do evento. Use estes valores '
           'para responder perguntas ANALÍTICAS sobre os orçamentos retornados '
           '— maior valor, menor valor, comparações, ranking e somas. Compare '
-          '`totalCents` como número, nunca como texto.',
+          '`totalCents` como número, nunca como texto. Cada registro traz '
+          'também `subtotalCents`, `discountCents` e `freightCents` (centavos) '
+          'e a contagem de itens em `itemsCount`. Esta listagem NÃO traz o '
+          'detalhamento de linha: para os itens com preço unitário de um '
+          'orçamento específico, use get_quote ou list_quote_equipment.',
     ),
     PlayToolDefinition(
       id: 'quote.getQuote',
@@ -268,8 +427,16 @@ class PlayToolRegistry {
       },
       description:
           'Resumo estruturado de um orçamento pelo número público '
-          '(ORC-AAAA-NNNN) informado pelo usuário. Quando o usuário não citou o '
-          'número, use search_quotes ou find_quote primeiro.',
+          '(ORC-AAAA-NNNN) informado pelo usuário. Além do número, status, '
+          'cliente, evento e `totalCents`/`totalBRL`, devolve o detalhamento '
+          'monetário do orçamento (`subtotalCents`, `discountCents`, '
+          '`freightCents`, `itemsSubtotalCents` — inteiros em centavos) e, por '
+          'ser uma consulta de um único orçamento, a lista completa de itens em '
+          '`itemsSummary` (JSON com nome, unidade, quantidade, `unitPriceCents` '
+          'e `lineTotalCents` de cada item). Use esta ferramenta para obter os '
+          'valores reais de um orçamento — inclusive para repeti-lo ou conferir '
+          'somas — sem pedir que o usuário digite preços. Quando o usuário não '
+          'citou o número, use search_quotes ou find_quote primeiro.',
     ),
     // FASE 2 — missão cross-module. Keyword vazia de propósito: a seleção
     // determinística legada não deve capturar estes turnos; quem escolhe a
@@ -314,7 +481,11 @@ class PlayToolRegistry {
           'Localiza orçamentos por cliente, nome do evento, número público, '
           'status ou data do evento. Aceita a frase do usuário como referência '
           '(ex.: "casamento de sábado"). Devolve o número público usado pelas '
-          'outras ferramentas de missão.',
+          'outras ferramentas de missão, além de `subtotalCents`, '
+          '`discountCents`, `freightCents` e `totalCents` (centavos) por '
+          'orçamento — o suficiente para saber que existe desconto. Para os '
+          'itens e seus preços unitários, use get_quote (um orçamento) ou '
+          'list_quote_equipment.',
     ),
     PlayToolDefinition(
       id: 'client.searchClient',
@@ -370,6 +541,49 @@ class PlayToolRegistry {
       },
       description: 'Equipamentos por status, manutenção ou nome.',
     ),
+    // OMO-1 — Catálogo comercial, somente LEITURA.
+    //
+    // É a única fonte de preço unitário do ERP: o estoque guarda
+    // disponibilidade, nunca preço. Sem esta tool o agente não tinha como
+    // descobrir quanto cobrar e gravava R$ 0,00 no orçamento.
+    PlayToolDefinition(
+      id: 'catalog.searchCatalog',
+      wireName: 'search_catalog',
+      module: PlayModule.catalog,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredCatalogRead,
+      abilityPhrase: 'consultar seu catálogo e os preços cadastrados',
+      keywords: [
+        'catalogo',
+        'catálogo',
+        'tabela de precos',
+        'tabela de preços',
+        'quanto custa',
+        'quanto cobrar',
+        'valor unitario',
+        'valor unitário',
+        'preco cadastrado',
+        'preço cadastrado',
+        'preco de tabela',
+        'preço de tabela',
+        'item de catalogo',
+        'item de catálogo',
+      ],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'nameContains': {'type': 'string'},
+          'type': {'type': 'string'},
+          'active': {'type': 'boolean'},
+          'limit': {'type': 'integer'},
+        },
+      },
+      description:
+          'Itens e pacotes do catálogo com preço unitário cadastrado '
+          '(priceCents). Use antes de montar orçamento. priceStatus=missing '
+          'significa preço não cadastrado: pergunte ao usuário, nunca assuma '
+          'R\$ 0,00.',
+    ),
     // FASE 2 — missão cross-module (Estoque). Keyword vazia: a seleção
     // determinística legada não deve capturar estes turnos.
     PlayToolDefinition(
@@ -390,13 +604,20 @@ class PlayToolRegistry {
       description:
           'Lista os itens reais de um orçamento (o mesmo conteúdo de "Itens do '
           'orçamento" mostrado na tela), pelo número público ou id. Cada item '
-          'traz nome, quantidade e unidade; itens do tipo pacote trazem também '
-          '`isPackage: true` e a lista `components` com os itens incluídos no '
-          'pacote (nome, quantidade por pacote e quantidade total). Use sempre '
-          'que o usuário perguntar quais itens, equipamentos ou pacotes estão '
-          'em um orçamento ou evento. Nunca responda que o orçamento não tem '
-          'itens sem antes chamar esta ferramenta: `totalItems` é a contagem '
-          'real de itens.',
+          'traz nome, quantidade, unidade, o preço unitário em `unitPriceCents` '
+          'e o total da linha em `lineTotalCents` (inteiros em CENTAVOS: 40000 '
+          '= R\$ 400,00); itens do tipo pacote trazem também `isPackage: true` '
+          'e a lista `components` com os itens incluídos no pacote (nome, '
+          'quantidade por pacote e quantidade total — o preço do pacote fica '
+          'na própria linha). A resposta inclui ainda o resumo monetário do '
+          'orçamento: `subtotalCents` e `discountCents` (o abatimento '
+          'aplicado) e `totalCents`. Use sempre que o usuário perguntar quais '
+          'itens, equipamentos ou pacotes estão em um orçamento ou evento, e '
+          'sempre que precisar dos preços para repetir, copiar ou conferir um '
+          'orçamento: estes valores vêm do banco, nunca precisam ser '
+          'perguntados ao usuário nem estimados. Nunca responda que o orçamento '
+          'não tem itens sem antes chamar esta ferramenta: `totalItems` é a '
+          'contagem real de itens.',
     ),
     PlayToolDefinition(
       id: 'equipment.checkAvailability',
@@ -686,7 +907,6 @@ class PlayToolRegistry {
       'cobrança',
     ],
     PlayModule.team: ['equipe', 'time', 'equipes', 'quem vai trabalhar'],
-    PlayModule.catalog: ['catalogo', 'catálogo', 'item de catalogo'],
   };
 
   /// Tools currently enabled by [capabilities].

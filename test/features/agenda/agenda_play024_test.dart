@@ -5,7 +5,6 @@ import 'package:eventpro/features/agenda/models/agenda_block.dart';
 import 'package:eventpro/features/agenda/providers/agenda_blocks_provider.dart';
 import 'package:eventpro/features/agenda/providers/agenda_quick_note_repository_provider.dart';
 import 'package:eventpro/features/agenda/providers/agenda_quick_notes_provider.dart';
-import 'package:eventpro/features/agenda/widgets/agenda_quick_ask_bar.dart';
 
 import 'agenda_test_helpers.dart';
 import 'fakes/fake_agenda_quick_note_repository.dart';
@@ -129,49 +128,53 @@ void main() {
     });
   });
 
-  group('PLAY 024 §5 — intenção fora da Agenda é encaminhada (AJUSTE FINAL)', () {
-    // A caixa da Agenda é PESQUISA RÁPIDA: ela só responde leitura da Agenda.
-    // Uma intenção de escrita (nota rápida) ou de outro módulo não é executada
-    // ali — o turno é entregue à tela completa do DJ PRO AI, que já sabe
-    // conduzir a ação. Nada é gravado pela caixa.
-    testWidgets('"me lembra de abastecer" abre o DJ PRO AI sem gravar nada', (
-      tester,
-    ) async {
-      final repo = FakeAgendaQuickNoteRepository();
-      await pumpAgendaApp(
+  group(
+    'PLAY 024 §5 — intenção fora da Agenda é encaminhada (AJUSTE FINAL)',
+    () {
+      // A caixa da Agenda é PESQUISA RÁPIDA: ela só responde leitura da Agenda.
+      // Uma intenção de escrita (nota rápida) ou de outro módulo não é executada
+      // ali — o turno é entregue à tela completa do DJ PRO AI, que já sabe
+      // conduzir a ação. Nada é gravado pela caixa.
+      testWidgets('"me lembra de abastecer" abre o DJ PRO AI sem gravar nada', (
         tester,
-        extraOverrides: [
-          agendaQuickNoteRepositoryProvider.overrideWithValue(repo),
-        ],
+      ) async {
+        final repo = FakeAgendaQuickNoteRepository();
+        await pumpAgendaApp(
+          tester,
+          extraOverrides: [
+            agendaQuickNoteRepositoryProvider.overrideWithValue(repo),
+          ],
+        );
+
+        await sendQuery(tester, 'me lembra de abastecer');
+
+        // A Agenda não inventa uma resposta de conversa: encaminha.
+        expect(find.byKey(const Key('agenda_query_response')), findsNothing);
+        expect(find.text('assistant-placeholder'), findsOneWidget);
+
+        // A caixa é estritamente de leitura — nenhuma nota foi criada por ela.
+        expect(await repo.listAll(), isEmpty);
+      });
+
+      testWidgets(
+        '"comprar gelo" abre o DJ PRO AI sem criar nota no formulário',
+        (tester) async {
+          final repo = FakeAgendaQuickNoteRepository();
+          await pumpAgendaApp(
+            tester,
+            extraOverrides: [
+              agendaQuickNoteRepositoryProvider.overrideWithValue(repo),
+            ],
+          );
+
+          await sendQuery(tester, 'comprar gelo');
+
+          expect(find.text('assistant-placeholder'), findsOneWidget);
+          expect(await repo.listAll(), isEmpty);
+        },
       );
-
-      await sendQuery(tester, 'me lembra de abastecer');
-
-      // A Agenda não inventa uma resposta de conversa: encaminha.
-      expect(find.byKey(const Key('agenda_query_response')), findsNothing);
-      expect(find.text('assistant-placeholder'), findsOneWidget);
-
-      // A caixa é estritamente de leitura — nenhuma nota foi criada por ela.
-      expect(await repo.listAll(), isEmpty);
-    });
-
-    testWidgets('"comprar gelo" abre o DJ PRO AI sem criar nota no formulário', (
-      tester,
-    ) async {
-      final repo = FakeAgendaQuickNoteRepository();
-      await pumpAgendaApp(
-        tester,
-        extraOverrides: [
-          agendaQuickNoteRepositoryProvider.overrideWithValue(repo),
-        ],
-      );
-
-      await sendQuery(tester, 'comprar gelo');
-
-      expect(find.text('assistant-placeholder'), findsOneWidget);
-      expect(await repo.listAll(), isEmpty);
-    });
-  });
+    },
+  );
 
   group('PLAY 024 §10 — Contadores discretos OPERAÇÃO/LIFE', () {
     testWidgets('refletem a quantidade real de compromissos do dia em foco', (
@@ -286,8 +289,8 @@ void main() {
     ) async {
       await pumpAgendaApp(tester, commercialMode: true);
 
-      // AJUSTE FINAL DA AGENDA — placeholder curto e objetivo.
-      expect(find.text('Pergunte sobre sua agenda...'), findsOneWidget);
+      // AJUSTE FINAL DA AGENDA — o campo carrega a busca da referência.
+      expect(find.text('Buscar eventos, clientes, locais...'), findsOneWidget);
       // A identidade do DJ permanece como marca discreta na faixa.
       expect(find.byKey(const Key('agenda_quick_ask_mark')), findsOneWidget);
     });
@@ -299,7 +302,10 @@ void main() {
       // O que saiu da Agenda quando o card virou faixa compacta: microfone,
       // avatar 3D e saudação conversacional. Tudo isso vive em `/assistant`.
       expect(find.byKey(const Key('agenda_mic_button')), findsNothing);
-      expect(find.byKey(const Key('agenda_intelligence_greeting')), findsNothing);
+      expect(
+        find.byKey(const Key('agenda_intelligence_greeting')),
+        findsNothing,
+      );
       expect(find.text('Bom dia, Marcelo.'), findsNothing);
       expect(find.text('Sua agenda está pronta.'), findsNothing);
     });
@@ -309,7 +315,8 @@ void main() {
     ) async {
       await pumpAgendaApp(tester, commercialMode: true);
 
-      final before = tester.getRect(find.byType(AgendaQuickAskBar));
+      final bar = find.byKey(const Key('agenda_quick_ask'));
+      final before = tester.getRect(bar);
 
       await tester.ensureVisible(find.byKey(const Key('agenda_query_field')));
       await tester.pumpAndSettle();
@@ -321,10 +328,7 @@ void main() {
       );
       expect(field.focusNode!.hasFocus, isTrue);
       // Sem saudação, sem avatar, sem expansão: continua uma faixa compacta.
-      expect(
-        tester.getRect(find.byType(AgendaQuickAskBar)).height,
-        before.height,
-      );
+      expect(tester.getRect(bar).height, before.height);
       expect(tester.takeException(), isNull);
     });
   });
@@ -488,7 +492,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.text('Este compromisso faz parte da demonstração do OPPERAI.'),
+          find.text('Este compromisso faz parte da demonstração do OPPER PRO.'),
           findsOneWidget,
         );
         // Não há Editar/Excluir (a MASTER não é modificável).

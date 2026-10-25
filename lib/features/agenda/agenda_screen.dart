@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../settings/providers/company_profile_provider.dart';
 import 'agenda_block_feedback.dart';
 import 'agendapro_tokens.dart';
 import 'models/agenda_block.dart';
@@ -18,17 +19,21 @@ import 'providers/agenda_occupancy_provider.dart';
 import 'providers/agendapro_demo_provider.dart';
 import 'providers/agendapro_view_state_provider.dart';
 import 'utils/agenda_calendar_builder.dart';
+import 'utils/agenda_occupancy_presenter.dart';
+import 'utils/agenda_operator_initials.dart';
 import 'utils/agenda_upcoming_events.dart';
 import 'widgets/agenda_ambient_rings.dart';
-import 'widgets/agenda_day_sheet.dart';
 import 'widgets/agenda_empty_state.dart';
 import 'widgets/agenda_list_view.dart';
 import 'widgets/agenda_month_view.dart';
+import 'widgets/agenda_notebook_day_panel.dart';
+import 'widgets/agenda_scope_controls.dart';
 import 'widgets/agenda_occupancy_detail_sheet.dart';
-import 'widgets/agenda_pro_header.dart';
-import 'widgets/agenda_quick_ask_bar.dart';
+import 'widgets/agenda_top_bar.dart';
 import 'widgets/agenda_upcoming_events_card.dart';
 import 'widgets/agenda_view_mode_toggle.dart';
+import 'widgets/agenda_weather_card.dart';
+import 'widgets/agenda_week_view.dart';
 
 class AgendaScreen extends ConsumerStatefulWidget {
   const AgendaScreen({super.key});
@@ -38,59 +43,24 @@ class AgendaScreen extends ConsumerStatefulWidget {
 }
 
 class _AgendaScreenState extends ConsumerState<AgendaScreen> {
-  static const _maxContentWidth = 1560.0;
+  static const _maxContentWidth = 1840.0;
 
-  /// MASTER REFERENCE — CAIXA DE CONTEÚDO medida em `agenda opperai.png`
+  /// MASTER REFERENCE — CAIXA DE CONTEÚDO medida em `Mockup da Agenda OPPER PRO.png`
   /// (1586×992): o conteúdo começa em x46 e termina em x1553 (1507px) e vai de
   /// y14 a y971 (957px).
   ///
-  /// A caixa continua limitada em LARGURA (1560px) para não esticar as colunas
-  /// numa janela muito larga. A ALTURA, porém, é reduzida apenas o suficiente
-  /// para a composição não virar uma torre: a RECOMPOSIÇÃO empilha QUATRO
-  /// painéis em duas colunas (Agenda do Dia + Próximos Eventos à esquerda;
-  /// Calendário + DJ PRO AI à direita), então a vertical é o recurso escasso —
-  /// travar a altura na proporção de 3 painéis custaria, numa janela de 982px,
-  /// os ~40px que faltam para o terceiro compromisso aparecer inteiro. Daí a
-  /// razão ser mais generosa (1560×1083), preservando o teto que evita o vazio
-  /// interno numa janela muito alta.
-  static const double _masterContentAspect = 1560 / 1083;
-  // MASTER REFERENCE FINAL v1.0 — cores dos estados dos cards.
-  static const _proposalColor = Color(0xFFD4AF37); // âmbar (proposta)
-  static const _confirmedColor = Color(0xFF34C759); // verde
-  static const _blockColor = Color(0xFF8E8E8E); // cinza
+  /// A caixa é limitada em LARGURA (1560px) para não esticar as colunas numa
+  /// janela muito larga; a ALTURA acompanha a janela (a composição é fluida e
+  /// os dois painéis fecham na mesma linha de base).
 
-  /// RECOMPOSIÇÃO VISUAL (homologação pela MASTER `agenda opperai.png`):
+  /// RECOMPOSIÇÃO VISUAL — composição da referência aprovada
+  /// ("Agenda Inteligente em Preto e Dourado"):
   ///
-  ///   ESQUERDA → AGENDA DO DIA (topo) + PRÓXIMOS EVENTOS (base)
-  ///   DIREITA  → CALENDÁRIO grande + DJ PRO AI COMPLETA
+  ///   ESQUERDA (estreita) → CALENDÁRIO mensal, CLIMA, PRÓXIMOS EVENTOS
+  ///   DIREITA  (larga)    → FOLHA DO DIA em caderno preto com argolas
   ///
-  /// A largura da DIREITA é DERIVADA — não arbitrada em porcentagem — para o
-  /// calendário ter presença de elemento protagonista (coluna >= 560px, com
-  /// células de ~62-80px, contra 66px da referência) e para o DJ PRO AI
-  /// respirar. A ESQUERDA recebe todo o restante, mantendo Agenda do Dia e
-  /// Próximos Eventos largos. Abaixo de 860px recompõe empilhando.
-  static const double _rightColumnShare = 0.42;
-  static const double _rightColumnMin = 560.0;
-  static const double _rightColumnMax = 720.0;
-  static const double _columnGapWide = 18.0;
-  static const double _columnGapMedium = 16.0;
-
-  /// Larguras MEDIDAS (px) das duas colunas: (esquerda, direita, vão).
-  /// (0, 0, 0) na composição empilhada.
-  static (double, double, double) _splitFor(double width) {
-    if (width < 860) return (0, 0, 0);
-    var right = (width * _rightColumnShare)
-        .clamp(_rightColumnMin, _rightColumnMax)
-        .toDouble();
-    final gap = width >= 1220 ? _columnGapWide : _columnGapMedium;
-    // Proteção da ÁREA PRINCIPAL: em janelas estreitas o piso da coluna de
-    // controle (560px, necessário para o calendário protagonista) poderia
-    // deixar a ESQUERDA menor que ela — o inverso da composição. Nesses casos
-    // as duas colunas dividem o espaço (a ESQUERDA nunca fica menor); em
-    // 1280px ou mais o piso continua valendo e o calendário mantém o tamanho.
-    right = math.min(right, (width - gap) * 0.5);
-    return (width - right - gap, right, gap);
-  }
+  /// A divisão vive em [_notebookSplitFor]; abaixo de [_wideBreakpoint] a tela
+  /// empilha e rola como página.
 
   Future<void> _openNewBlock() async {
     final created = await _pushNewBlockRoute();
@@ -241,9 +211,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
 
   /// Abre o formulário de criação (rota já existente) e devolve o resultado
   /// tipado — ou `null` quando o usuário volta sem salvar.
-  Future<AgendaBlockCreationResult?> _pushNewBlockRoute({
-    Object? extra,
-  }) {
+  Future<AgendaBlockCreationResult?> _pushNewBlockRoute({Object? extra}) {
     return context.push<AgendaBlockCreationResult>(
       AppRoutes.agendaNew,
       extra: extra,
@@ -261,7 +229,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
           AgendaBlock(
             id: '',
             title: occupancy.title,
-            notes: 'Adicionado a partir da demonstração do OPPERAI.',
+            notes: 'Adicionado a partir da demonstração do OPPER PRO.',
             start: occupancy.start,
             end: occupancy.end,
             createdAt: now,
@@ -407,13 +375,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     return item.kind == AgendaOccupancyKind.proposal;
   }
 
-  Color _colorFor(AgendaOccupancyKind kind) {
-    return switch (kind) {
-      AgendaOccupancyKind.proposal => _proposalColor,
-      AgendaOccupancyKind.confirmed => _confirmedColor,
-      AgendaOccupancyKind.block => _blockColor,
-    };
-  }
+  Color _colorFor(AgendaOccupancyKind kind) => kind.color;
 
   @override
   Widget build(BuildContext context) {
@@ -458,16 +420,17 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
             return LayoutBuilder(
               builder: (context, constraints) {
                 // MASTER REFERENCE — margens MEDIDAS na referência
-                // (agenda opperai.png, 1586×992): o conteúdo começa em x46 e
+                // (Mockup da Agenda OPPER PRO.png, 1586×992): o conteúdo começa em x46 e
                 // termina em x1552 (margem esquerda 46, direita 34), com o
                 // topo em y14 e o rodapé em y971 (margem inferior 21).
-                const padding = EdgeInsets.fromLTRB(46, 14, 34, 21);
-                // A composição é reproduzida na PROPORÇÃO da MASTER: a largura
-                // cresce até 1560px e a altura acompanha a MESMA razão
-                // (1,575). Numa janela mais alta do que a proporção permite, a
-                // caixa é CENTRADA — nunca esticada (é o que mantém o
-                // calendário, o painel do dia e os três blocos da direita nas
-                // medidas da referência em qualquer tamanho de janela).
+                // MEDIDO na referência: conteúdo de x32 a x1557 (margem
+                // esquerda 32 / direita 29), topo y14 e rodapé y970 (22).
+                const padding = EdgeInsets.fromLTRB(32, 14, 29, 22);
+                // A composição PREENCHE a área útil — sem caixa de proporção
+                // fixa. Na referência (1586×992) a coluna de contexto ocupa
+                // 28,46% da largura e a folha do dia recebe o resto ATÉ A
+                // MARGEM DE 29px: travar a razão 1525/956 encolhia a caixa e
+                // deixava uma faixa preta à direita, que a referência não tem.
                 final availWidth = math.max(
                   constraints.maxWidth - padding.horizontal,
                   0.0,
@@ -477,10 +440,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                   0.0,
                 );
                 final contentWidth = math.min(availWidth, _maxContentWidth);
-                final contentHeight = math.min(
-                  availHeight,
-                  contentWidth / _masterContentAspect,
-                );
+                final contentHeight = availHeight;
                 return Padding(
                   padding: padding,
                   child: Center(
@@ -543,6 +503,9 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     List<AgendaOccupancy> selectedItems,
     List<AgendaOccupancy> combined,
   ) {
+    // PERFIL da empresa (mesmo dado de Configurações): as iniciais do botão
+    // vêm do trade name e nunca de um nome fixo.
+    final companyProfile = ref.watch(companyProfileProvider);
     // PRÓXIMOS EVENTOS — a fonte é a COLEÇÃO ATIVA da tela ([merged]):
     //   • fonte REAL (default de produção) → apenas dados PERSISTIDOS
     //     (orçamentos reais + blocos do banco). Nada é inventado: em REAL o
@@ -574,21 +537,16 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         // da faixa B do cabeçalho (que termina em y149). Em telas largas o
         // corpo encosta no cabeçalho (vão 0); na composição empilhada os 18px
         // continuam separando o cabeçalho do conteúdo.
-        final wide = outer.maxWidth >= 860;
-        final (_, rightColumnWidth, _) = _splitFor(outer.maxWidth);
+        final wide = outer.maxWidth >= _wideBreakpoint;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AgendaProHeader(
-              monthLabel: _monthLabel(_effectiveVisibleMonth()),
-              // HOJE (PLAY 022): a data do cabeçalho vem de [today], estável e
-              // independente da seleção do dia e da navegação de meses.
-              date: _effectiveToday(),
-              onPreviousMonth: () => _ctrl().changeMonth(-1),
-              onNextMonth: () => _ctrl().changeMonth(1),
-              // §6 — botão "Hoje": devolve a seleção à DATA ATUAL do sistema,
-              // funcionando mesmo após navegar para outro mês/data.
-              onToday: () => _ctrl().selectToday(),
+            // BARRA SUPERIOR da referência aprovada: marca + abas + busca +
+            // ações + conta. A data por extenso NÃO vive aqui: ela pertence à
+            // folha do dia (coluna direita), como no caderno aprovado.
+            AgendaTopBar(
+              viewMode: _view().viewMode,
+              onViewModeChanged: _ctrl().setViewMode,
               onNewEvent: _openNewBlock,
               onBack: () {
                 if (context.canPop()) {
@@ -598,33 +556,21 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                 }
               },
               // PLAY 024 §1 — padrão oficial de navegação: chevron (←) discreto
-              // no canto superior esquerdo (EventProBackButton), hover dourado,
-              // sem texto "Voltar". O clique retorna às Operações (Dashboard).
+              // ao lado da marca. O clique retorna às Operações (Dashboard).
               shouldShowBack: true,
-              // PLAY 025: Power Mode (OPERAÇÃO/LIFE) e Dia/Mês/Lista são
-              // FUNCIONAIS — conectados ao estado central único. Operação = só
-              // comerciais; Life = comerciais + pessoais. Todos os widgets
-              // consomem a MESMA coleção filtrada.
-              powerModeOn: _view().scope == AgendaScope.life,
-              onPowerModeChanged: (life) => _ctrl().setScope(
-                life ? AgendaScope.life : AgendaScope.commercial,
+              // A busca da barra superior usa o MESMO relógio da Agenda: sem
+              // isso, frases relativas ("hoje", "depois das 20h") seriam
+              // respondidas contra a data real da máquina.
+              today: _effectiveSelectedDay(),
+              clock: ref.read(agendaBlockClockProvider),
+              operatorInitials: operatorInitialsFromTradeName(
+                companyProfile?.tradeName,
               ),
-              powerReadOnly: false,
-              // PLAY 024 §10 — contadores discretos no seletor Operação/Life.
-              commercialCount: commercialCount,
-              lifeCount: lifeCount,
-              viewMode: _view().viewMode,
-              onViewModeChanged: _ctrl().setViewMode,
-              // Fonte de dados: REAL (default) x MASTER demonstrativo. Reativo.
-              commercialSource: ref.watch(agendaCommercialModeProvider),
-              onSourceChanged: (commercial) => ref
-                  .read(agendaCommercialModeProvider.notifier)
-                  .setCommercial(commercial),
-              // A navegação de mês da faixa B nasce na COLUNA DO CALENDÁRIO —
-              // por isso o cabeçalho recebe a MESMA largura calculada para ela.
-              rightColumnWidth: wide ? rightColumnWidth : null,
+              onProfile: () => context.push(AppRoutes.settingsCompany),
             ),
-            SizedBox(height: wide ? _bodyGapWide : 18),
+            // MEDIDO na referência: a folha do dia nasce em y119, ou seja,
+            // 29px abaixo da faixa de comando (que termina em y90).
+            SizedBox(height: wide ? 29 : 16),
             // O CORPO consome exatamente o espaço que sobrou do cabeçalho — é o
             // que faz as DUAS colunas preencherem a vertical da página.
             Expanded(
@@ -632,10 +578,6 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                 builder: (context, constraints) {
                   final w = constraints.maxWidth;
                   final h = constraints.maxHeight;
-                  final (leftWidth, rightColumnWidth, gap) = _splitFor(w);
-                  // PLAY 025 — Dia/Mês/Lista: em modo "Mês", a vista mensal
-                  // protagoniza; em "Lista", a visão cronológica. O modo "Dia"
-                  // preserva a composição MASTER (Agenda + Calendário + IA).
                   final viewMode = _view().viewMode;
                   // O ESTADO VAZIO vive DENTRO da área rolável (abaixo da
                   // coluna esquerda): assim ele nunca disputa altura com o
@@ -647,43 +589,78 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                         ]
                       : const <Widget>[];
                   if (viewMode == AgendaViewMode.month ||
-                      viewMode == AgendaViewMode.list) {
+                      viewMode == AgendaViewMode.list ||
+                      viewMode == AgendaViewMode.week) {
                     return SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          viewMode == AgendaViewMode.month
-                              ? _buildMonthView(merged)
-                              : _buildListView(merged),
-                          ...emptyState,
-                        ],
+                      child: ConstrainedBox(
+                        // A vista ocupa a ALTURA DO CORPO mesmo com poucos
+                        // registros: o painel (semana/mês/lista) é a superfície
+                        // principal, nunca uma faixa solta no topo da página.
+                        constraints: BoxConstraints(minHeight: h),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            switch (viewMode) {
+                              AgendaViewMode.month => _buildMonthView(
+                                merged,
+                                height: h,
+                                scopeControls: _scopeControls(
+                                  commercialCount: commercialCount,
+                                  lifeCount: lifeCount,
+                                ),
+                              ),
+                              AgendaViewMode.week => _buildWeekView(
+                                merged,
+                                height: h,
+                                scopeControls: _scopeControls(
+                                  commercialCount: commercialCount,
+                                  lifeCount: lifeCount,
+                                ),
+                              ),
+                              _ => _buildListView(
+                                merged,
+                                height: h,
+                                scopeControls: _scopeControls(
+                                  commercialCount: commercialCount,
+                                  lifeCount: lifeCount,
+                                ),
+                              ),
+                            },
+                            ...emptyState,
+                          ],
+                        ),
                       ),
                     );
                   }
 
-                  if (leftWidth <= 0) {
-                    // Composição empilhada (telas estreitas): AGENDA DO DIA →
-                    // PRÓXIMOS EVENTOS → CALENDÁRIO → DJ PRO AI, rolando como
-                    // uma página. Nada é reduzido nem removido.
+                  if (!wide) {
+                    // Composição empilhada (telas estreitas): FOLHA DO DIA →
+                    // CALENDÁRIO → CLIMA → PRÓXIMOS EVENTOS, rolando como uma
+                    // página. Nada é reduzido nem removido.
                     return SingleChildScrollView(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _buildDaySection(merged, selectedItems),
-                          const SizedBox(height: 18),
+                          _buildNotebookDay(
+                            merged,
+                            selectedItems,
+                            scopeControls: _scopeControls(
+                              commercialCount: commercialCount,
+                              lifeCount: lifeCount,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          _buildCalendarPanel(merged),
+                          const SizedBox(height: 16),
+                          AgendaWeatherCard(
+                            clock: ref.read(agendaBlockClockProvider),
+                          ),
+                          const SizedBox(height: 16),
                           AgendaUpcomingEventsCard(
                             events: upcomingEvents,
                             onTapEvent: _openOccupancy,
-                            onViewAll: () => _ctrl().setViewMode(
-                              AgendaViewMode.list,
-                            ),
-                          ),
-                          const SizedBox(height: 18),
-                          _buildCalendarPanel(merged),
-                          const SizedBox(height: 18),
-                          AgendaQuickAskBar(
-                            clock: ref.read(agendaBlockClockProvider),
-                            fallbackDay: _effectiveSelectedDay(),
+                            onViewAll: () =>
+                                _ctrl().setViewMode(AgendaViewMode.list),
                           ),
                           ...emptyState,
                         ],
@@ -691,35 +668,47 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                     );
                   }
 
-                  // DUAS COLUNAS (desktop) — a composição da homologação:
+                  // DUAS COLUNAS — composição da REFERÊNCIA APROVADA
+                  // ("Agenda Inteligente em Preto e Dourado"):
                   //
-                  //   ESQUERDA  AGENDA DO DIA (topo) + PRÓXIMOS EVENTOS (base)
-                  //   DIREITA   CALENDÁRIO grande + DJ PRO AI completa
+                  //   ESQUERDA (coluna estreita)  CALENDÁRIO mensal → CLIMA →
+                  //                               PRÓXIMOS EVENTOS
+                  //   DIREITA  (coluna larga)      FOLHA DO DIA — caderno
+                  //                                preto com argolas douradas
                   //
-                  // Cada coluna consome EXATAMENTE a altura disponível: a
-                  // esquerda distribui Agenda do Dia e Próximos Eventos (é o
-                  // próximo que absorve a sobra, no lugar do vazio que existia);
-                  // a direita dá ao calendário a maior parte da coluna e à IA a
-                  // área que sobra — com a IA crescendo quando a resposta é
-                  // longa, sem cortar nada.
+                  // A folha do dia é a protagonista: recebe a maior largura e
+                  // toda a altura, e é ela que converte horário em posição
+                  // vertical. A coluna esquerda é o contexto (quando, que tempo
+                  // faz, o que vem depois).
+                  final (leftWidth, gap) = _notebookSplitFor(w);
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(
-                        child: _buildLeftColumn(
+                      SizedBox(
+                        width: leftWidth,
+                        // MEDIDO: a coluna de contexto nasce 18px abaixo da
+                        // folha (y137 contra y119 na referência).
+                        child: _buildReferenceLeftColumn(
                           merged,
-                          selectedItems,
                           upcomingEvents,
                           availableHeight: h,
+                          availableWidth: leftWidth,
                         ),
                       ),
                       SizedBox(width: gap),
-                      SizedBox(
-                        width: rightColumnWidth,
-                        child: _buildRightModule(
+                      Expanded(
+                        // PROPORÇÃO DA FOLHA (referência 1586×992): a página
+                        // nasce no TOPO do corpo (y119, 18px acima do painel
+                        // do calendário) e termina na MESMA linha de base da
+                        // coluna de contexto (y970) — as duas colunas fecham
+                        // juntas, sem faixa morta no rodapé.
+                        child: _buildNotebookDay(
                           merged,
-                          availableHeight: h,
-                          availableWidth: rightColumnWidth,
+                          selectedItems,
+                          scopeControls: _scopeControls(
+                            commercialCount: commercialCount,
+                            lifeCount: lifeCount,
+                          ),
                         ),
                       ),
                     ],
@@ -733,9 +722,240 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     );
   }
 
-  /// Vão entre o cabeçalho e o corpo na composição wide. A MASTER encosta o
-  /// painel do calendário (y147) no fim da faixa B (y149): vão zero.
-  static const double _bodyGapWide = 0.0;
+  // =========================================================================
+  // COMPOSIÇÃO DA REFERÊNCIA APROVADA — "Agenda Inteligente em Preto e Dourado"
+  // =========================================================================
+
+  /// Breakpoint da composição em duas colunas (calendário à esquerda, folha do
+  /// dia à direita). Abaixo disto a tela empilha e rola como página.
+  static const double _wideBreakpoint = 980.0;
+
+  /// Divisão horizontal da referência: a coluna do calendário ocupa ~30% da
+  /// largura útil e o vão é proporcional (~5%, limitado para não abrir um
+  /// deserto em janelas muito largas). A folha do dia fica com todo o resto —
+  /// é ela a protagonista da composição.
+  static (double, double) _notebookSplitFor(double width) {
+    // MEDIDO na referência (1584 de largura útil): coluna do calendário em
+    // 451px (28,5%) e vão de 30px (1,9%) até a lombada da folha. O teto de
+    // 470px evita que o calendário vire uma faixa larga em monitores grandes.
+    // MEDIDO (1586): coluna esquerda 32→466 (434px de 1525 = 28,5%) e vão de
+    // 44px até a lombada da folha. A folha fica com todo o resto.
+    final left = (width * 0.2846).clamp(300.0, 470.0).toDouble();
+    final gap = (width * 0.0289).clamp(24.0, 48.0).toDouble();
+    return (left, gap);
+  }
+
+  /// COLUNA ESQUERDA da referência: CALENDÁRIO mensal, CLIMA e PRÓXIMOS
+  /// EVENTOS, nessa ordem. A coluna é de CONTEXTO — quem, quando, que tempo
+  /// faz e o que vem depois —, por isso é estreita e tranquila.
+  Widget _buildReferenceLeftColumn(
+    List<AgendaOccupancy> merged,
+    List<AgendaOccupancy> upcomingEvents, {
+    required double availableHeight,
+    required double availableWidth,
+  }) {
+    final metrics = _calendarMetrics(math.max(availableWidth - 18, 0));
+    final rows = _calendarWeekRows();
+
+    // ── ORÇAMENTO VERTICAL DA COLUNA (MEDIDO NA REFERÊNCIA) ──────────────
+    // Na referência as seções empilham de y137 a y970 (833px):
+    //   CALENDÁRIO      137→457 (320px, 38,4%)
+    //   CLIMA           466→754 (288px, 34,6%)
+    //   PRÓXIMOS EVENTOS 763→970 (207px, o que sobra)
+    // Os vãos entre cartões são de 9px. O orçamento é recalculado para a
+    // altura real da janela mantendo as MESMAS proporções — é o que faz a
+    // coluna fechar na linha de base da folha do dia.
+    //
+    // Altura do painel = moldura externa (recuo 8 + borda 1 = 18) + interior
+    // do calendário (`metrics.chrome` = recuos + visor + linha dos dias) +
+    // linhas do grid. A conta é FECHADA: é ela que impede o RenderFlex de
+    // estourar 8px no rodapé do painel.
+    const panelChrome = 18.0;
+    // A coluna começa 18px abaixo do topo do corpo (o calendário alinha com o
+    // cabeçalho da folha do dia) — esse recuo faz parte do orçamento.
+    const topInset = 18.0;
+    final columnHeight = math.max(availableHeight - topInset, 0.0);
+    final calendarBudget = (columnHeight * 0.384).clamp(250.0, 420.0);
+    final cell = ((calendarBudget - metrics.chrome - panelChrome - (rows - 1) * 6) /
+            rows)
+        .clamp(26.0, 56.0);
+    final calendarHeight =
+        metrics.chrome + panelChrome + rows * cell + (rows - 1) * 6;
+
+    const gapCalendarWeather = 8.0;
+    const gapWeatherUpcoming = 8.0;
+
+    // CLIMA — faixa MEDIDA na referência: 288px de 833px de coluna (34,6%),
+    // recalibrada para a altura real da janela. O cartão dentro dela mantém a
+    // anatomia do mockup (selo, temperatura, 8 horas, indicadores) e é ele que
+    // devolve à composição a proporção original do bloco.
+    final weatherHeight = AgendaWeatherCard.bandHeight(columnHeight);
+
+    // LEGENDA — removida da composição visual (a referência não a tem). O
+    // widget e a chave semântica continuam no código, desligados: nenhum
+    // estado, cor ou regra de evento foi alterado.
+    const showLegend = false;
+    final gapUpcomingLegend = showLegend ? 6.0 : 0.0;
+    final legendHeight = showLegend ? 22.0 : 0.0;
+
+    final chrome = calendarHeight +
+        gapCalendarWeather +
+        weatherHeight +
+        gapWeatherUpcoming +
+        gapUpcomingLegend +
+        legendHeight;
+
+    // Piso de PRÓXIMOS EVENTOS: UM card (abaixo disso a coluna rola inteira).
+    final minUpcoming =
+        AgendaUpcomingEventsCard.rowHeight +
+        AgendaUpcomingEventsCard.chromeHeight;
+
+    // Janela baixa: a coluna rola inteira. Nada é cortado nem espremido.
+    if (chrome + minUpcoming > columnHeight) {
+      return SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildCalendarPanel(merged, cellHeight: cell),
+            const SizedBox(height: gapCalendarWeather),
+            AgendaWeatherCard(clock: ref.read(agendaBlockClockProvider)),
+            const SizedBox(height: gapWeatherUpcoming),
+            AgendaUpcomingEventsCard(
+              events: upcomingEvents,
+              onTapEvent: _openOccupancy,
+              onViewAll: () => _ctrl().setViewMode(AgendaViewMode.list),
+              limited: true,
+            ),
+            if (showLegend) ...[
+              SizedBox(height: gapUpcomingLegend),
+              SizedBox(height: legendHeight, child: _buildLegend()),
+            ],
+          ],
+        ),
+      );
+    }
+
+    // A sobra vertical fica com PRÓXIMOS EVENTOS: é a lista que cresce com a
+    // janela, enquanto calendário e clima mantêm tamanho fixo.
+    final upcomingBudget = math.max(columnHeight - chrome, minUpcoming);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: topInset),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: calendarHeight,
+            child: _buildCalendarPanel(merged, cellHeight: cell),
+          ),
+          const SizedBox(height: gapCalendarWeather),
+          SizedBox(
+            height: weatherHeight,
+            child: AgendaWeatherCard(
+              clock: ref.read(agendaBlockClockProvider),
+              height: weatherHeight,
+            ),
+          ),
+          const SizedBox(height: gapWeatherUpcoming),
+          SizedBox(
+            height: upcomingBudget,
+            child: AgendaUpcomingEventsCard(
+              events: upcomingEvents,
+              onTapEvent: _openOccupancy,
+              onViewAll: () => _ctrl().setViewMode(AgendaViewMode.list),
+              limited: true,
+              height: upcomingBudget,
+            ),
+          ),
+          if (showLegend) ...[
+            SizedBox(height: gapUpcomingLegend),
+            SizedBox(height: legendHeight, child: _buildLegend()),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Seletor de OPERAÇÃO/LIFE + REAL/MASTER. Na referência ele não existe na
+  /// faixa de comando; por isso é entregue ao cabeçalho da vista ativa, onde a
+  /// composição deixa espaço livre.
+  Widget _scopeControls({int? commercialCount, int? lifeCount}) {
+    return AgendaScopeControls(
+      powerModeOn: _view().scope == AgendaScope.life,
+      powerReadOnly: false,
+      onPowerModeChanged: (life) =>
+          _ctrl().setScope(life ? AgendaScope.life : AgendaScope.commercial),
+      commercialCount: commercialCount,
+      lifeCount: lifeCount,
+      commercialSource: ref.watch(agendaCommercialModeProvider),
+      onSourceChanged: (commercial) =>
+          ref.read(agendaCommercialModeProvider.notifier).setCommercial(commercial),
+    );
+  }
+
+  /// COLUNA DIREITA — a FOLHA DO DIA em formato de caderno preto com argolas
+  /// douradas. Recebe os MESMOS compromissos reais e o MESMO relógio da tela.
+  Widget _buildNotebookDay(
+    List<AgendaOccupancy> merged,
+    List<AgendaOccupancy> selectedItems, {
+    Widget? scopeControls,
+  }) {
+    final selectedDay = _effectiveSelectedDay();
+    final allDayItems = _itemsForDay(selectedDay, merged);
+    final conflictIds = <String>{
+      for (final item in selectedItems)
+        if (_isConflicting(item, allDayItems) ||
+            _commercialReferenceConflict(item))
+          item.id,
+    };
+
+    return AgendaNotebookDayPanel(
+      day: selectedDay,
+      items: selectedItems,
+      conflictIds: conflictIds,
+      onTapEvent: _openOccupancy,
+      onPreviousDay: () =>
+          _ctrl().selectDay(selectedDay.subtract(const Duration(days: 1))),
+      onNextDay: () =>
+          _ctrl().selectDay(selectedDay.add(const Duration(days: 1))),
+      onToday: () => _ctrl().selectToday(),
+      now: ref.read(agendaBlockClockProvider)(),
+      eventCountLabel: selectedItems.isEmpty
+          ? 'Nenhum evento'
+          : _eventCountLabel(selectedItems.length),
+      scopeControls: scopeControls,
+      emptyAction: OutlinedButton.icon(
+        onPressed: _openNewBlock,
+        icon: const Icon(Icons.add),
+        label: const Text('Adicionar compromisso'),
+      ),
+    );
+  }
+
+  /// ABA SEMANA — sete dias do período visível, lado a lado, com os MESMOS
+  /// cards da Agenda do Dia. Cada coluna é a semana de Domingo a Sábado, a
+  /// mesma ordem oficial do calendário.
+  Widget _buildWeekView(
+    List<AgendaOccupancy> occupancies, {
+    double? height,
+    Widget? scopeControls,
+  }) {
+    return AgendaWeekView(
+      day: _effectiveSelectedDay(),
+      occupancies: occupancies,
+      height: height,
+      scopeControls: scopeControls,
+      onSelectDay: _ctrl().selectDay,
+      onTapOccupancy: _openOccupancy,
+      onPreviousWeek: () => _ctrl().changeWeek(-1),
+      onNextWeek: () => _ctrl().changeWeek(1),
+      onToday: _ctrl().selectToday,
+      onOpenDay: (day) {
+        _ctrl().selectDay(day);
+        _ctrl().setViewMode(AgendaViewMode.day);
+      },
+    );
+  }
 
   /// Métricas do painel do CALENDÁRIO derivadas da LARGURA da trilha do grid.
   ///
@@ -761,8 +981,9 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
   _calendarMetrics(double track) {
     final spacing = track < 300 ? 4.0 : 7.0;
     final columnWidth = math.max((track - spacing * 6) / 7, 0.0);
-    final monthFont = ((track + 20) / 26).clamp(19.0, 26.0);
-    final monthBox = (monthFont * 1.6).clamp(27.0, 40.0);
+    // Visor do mês: 13px em caixa alta (MASTER); o visor tem 30px de altura.
+    final monthFont = ((track + 20) / 34).clamp(12.0, 14.0);
+    const monthBox = 30.0;
     final weekdayFont = (columnWidth / 5.6).clamp(12.0, 15.0);
     // Recuos (10 topo + 4 base) + visor + vão 15 + linha Dom→Sáb (22) + vão 4.
     final chrome = 55.0 + monthBox;
@@ -774,6 +995,17 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
       columnWidth: columnWidth,
       chrome: chrome,
     );
+  }
+
+  /// Quantidade de semanas (linhas) do mês VISÍVEL no calendário da coluna
+  /// esquerda. Meses que começam no sábado pedem 6 linhas; a maioria pede 5.
+  int _calendarWeekRows() {
+    final month = _effectiveVisibleMonth();
+    final gridStart = AgendaCalendarBuilder.gridStartFor(month);
+    final firstOfMonth = DateTime(month.year, month.month, 1);
+    final lead = gridStart.difference(firstOfMonth).inDays.abs();
+    final daysInMonth = DateUtils.getDaysInMonth(month.year, month.month);
+    return ((lead + daysInMonth) / 7).ceil();
   }
 
   Widget _buildCalendar(
@@ -796,7 +1028,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         // Capô interno do painel único (P4): superfície de display recuada
         // dentro da fascia, SEM moldura dupla e SEM profundidade própria —
         // a profundidade pertence ao painel usinado que a contém.
-        color: const Color(0xFF1C1C1C),
+        color: const Color(0xFF0A0A0A),
         borderRadius: BorderRadius.circular(AgendaProTokens.radiusMachine),
       ),
       child: LayoutBuilder(
@@ -847,7 +1079,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                itemCount: 42,
+                itemCount: 7 * _calendarWeekRows(),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 7,
                   crossAxisSpacing: metrics.spacing,
@@ -858,12 +1090,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                 ),
                 itemBuilder: (context, index) {
                   final day = gridStart.add(Duration(days: index));
-                  return _buildDayCell(
-                    day,
-                    month,
-                    occupancies,
-                    cellExtent,
-                  );
+                  return _buildDayCell(day, month, occupancies, cellExtent);
                 },
               ),
             ],
@@ -895,31 +1122,32 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         decoration: AgendaProTokens.glassInsert(
           radius: AgendaProTokens.radiusMachine,
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         child: Row(
           children: [
+            Expanded(
+              child: Text(
+                // MASTER: o visor do mês é CAIXA ALTA DOURADA, com
+                // espacejamento de rótulo ("DE SETEMBRO 2026"), alinhado à
+                // esquerda — os chevrons ficam agrupados à direita.
+                'DE ${_monthLabel(month)}'.toUpperCase(),
+                textAlign: TextAlign.left,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AgendaProTokens.typoOverline.copyWith(
+                  color: AgendaProTokens.primaryAction,
+                  fontSize: metrics.monthFont,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.6,
+                  height: 1.35,
+                ),
+              ),
+            ),
             _calendarNavButton(
               key: const Key('agenda_calendar_previous_month'),
               icon: Icons.chevron_left,
               tooltip: 'Mês anterior',
               onPressed: () => _ctrl().changeMonth(-1),
-            ),
-            Expanded(
-              child: Text(
-                // MASTER: o display do mês é CAIXA MISTA ("Novembro 2026") e o
-                // segundo maior texto do painel — centralizado no visor.
-                _monthLabel(month),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AgendaProTokens.typoOverline.copyWith(
-                  color: AppColors.secondaryText,
-                  fontSize: metrics.monthFont,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0.4,
-                  height: 1.35,
-                ),
-              ),
             ),
             _calendarNavButton(
               key: const Key('agenda_calendar_next_month'),
@@ -952,11 +1180,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
           child: SizedBox(
             width: 32,
             height: 32,
-            child: Icon(
-              icon,
-              size: 20,
-              color: AgendaProTokens.primaryAction,
-            ),
+            child: Icon(icon, size: 20, color: AgendaProTokens.primaryAction),
           ),
         ),
       ),
@@ -998,14 +1222,14 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     // legível (número de 11,5px numa célula de 44px da referência; até ~18px
     // numa célula de 90px) em vez de um grid de células grandes com tinta
     // minúscula.
-    final discSize = (cellExtent * 0.42).clamp(20.0, 34.0);
-    final numberSize = (discSize * 0.58).clamp(11.5, 18.5);
+    final discSize = (cellExtent * 0.44).clamp(21.0, 34.0);
+    final numberSize = (discSize * 0.62).clamp(12.0, 18.5);
     final pilotsGap = cellExtent >= 70 ? 7.0 : 5.0;
     final narrow = cellExtent < 46;
 
     // Anel fino: Hoje = ouro; Selecionado = cyan (só interação/foco). Ambos
     // exclusivos — cyan vence quando o dia selecionado também é hoje.
-    // §7 — SELECIONADO = contorno DOURADO discreto (padrão OPPERAI), evitando
+    // §7 — SELECIONADO = contorno DOURADO discreto (padrão OPPER PRO), evitando
     // círculos gigantes/efeitos exagerados. HOJE, quando não selecionado,
     // mantém um anel dourado mais fino para não competir com a seleção.
     final BorderSide? ringSide;
@@ -1034,7 +1258,9 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         : AgendaProTokens.textSecondary;
 
     return Material(
-      color: inMonth ? AgendaProTokens.surfaceVariant : Colors.transparent,
+      // MOCKUP: o grid do mês é uma SUPERFÍCIE PLANA — as células não são
+      // módulos usinados. Só o dia selecionado/hoje ganha contorno dourado.
+      color: Colors.transparent,
       // Sem elevação de Material; profundidade vem do acabamento de módulo.
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -1053,37 +1279,30 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
           borderRadius: BorderRadius.circular(AgendaProTokens.radiusMachine),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              // Corpo de METAL do módulo: mesmo material usinado das células
-              // da Agenda do Dia e da IA (fabricado junto — coesão PLAY 031).
-              gradient: inMonth ? AgendaProTokens.brushedMetalSheen : null,
-              // Seleção traz um leve tint de interação por cima do metal,
-              // mantendo o material como base (cyan é interação/foco).
+              // MOCKUP: sem corpo de metal por célula. Um dia de outro mês
+              // continua visivelmente mais apagado (pela cor do número) e o
+              // dia em foco recebe apenas o realce da seleção.
+              gradient: null,
               color: inMonth && selected
-                  ? AgendaProTokens.primaryAction.withValues(alpha: 0.10)
+                  ? AgendaProTokens.primaryAction.withValues(alpha: 0.06)
                   : null,
               // Borda uniforme (uniform colors p/ borderRadius válido).
-              border: inMonth
+              border: inMonth && (today || selected)
                   ? Border.all(
                       color: today
                           ? AgendaProTokens.primaryAction.withValues(
                               alpha: 0.55,
                             )
-                          : selected
-                          ? AgendaProTokens.primaryAction
-                          : AgendaProTokens.border,
+                          : AgendaProTokens.primaryAction,
                     )
                   : null,
-              boxShadow: inMonth
-                  ? [
-                      ...AgendaProTokens.glassTopSheen(),
-                      ...AgendaProTokens.hardwareDepth(stacks: 1),
-                    ]
-                  : null,
+              boxShadow: null,
             ),
             child: Stack(
               children: [
-                // Bisel superior de módulo (cabeçote iluminado) — 1px overlay.
-                if (inMonth)
+                // Bisel/recesso ficam restritos ao dia em foco: o grid limpo é
+                // a leitura do mockup.
+                if (inMonth && (today || selected))
                   Positioned(
                     top: 0,
                     left: 0,
@@ -1096,7 +1315,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                     ),
                   ),
                 // Recesso inferior (base mais escura que aprofunda o módulo).
-                if (inMonth)
+                if (inMonth && (today || selected))
                   Positioned(
                     bottom: 0,
                     left: 0,
@@ -1152,8 +1371,10 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                           alignment: Alignment.center,
                           decoration: today
                               ? BoxDecoration(
-                                  shape: BoxShape.circle,
+                                  // MOCKUP: o dia de hoje é um QUADRADO
+                                  // dourado de cantos suaves (não um círculo).
                                   color: AgendaProTokens.primaryAction,
+                                  borderRadius: BorderRadius.circular(6),
                                   boxShadow: AgendaProTokens.ledEmission(
                                     AgendaProTokens.primaryAction,
                                   ),
@@ -1217,165 +1438,9 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     );
   }
 
-  Widget _buildDayDetails(
-    List<AgendaOccupancy> allOccupancies,
-    List<AgendaOccupancy> items, {
-    double? maxHeight,
-  }) {
-    final selectedDay = _effectiveSelectedDay();
-    final allDayItems = _itemsForDay(selectedDay, allOccupancies);
-    // Conflito é decisão da TELA (regra de apresentação já existente); a folha
-    // só recebe QUEM deve exibir a tag — ela não julga sobreposição.
-    final conflictIds = <String>{
-      for (final item in items)
-        if (_isConflicting(item, allDayItems) ||
-            _commercialReferenceConflict(item))
-          item.id,
-    };
-    // A FOLHA em si: apresentação pura — recebe os compromissos do dia, quem
-    // tem CONFLITO, o relógio da tela e a ação do dia livre.
-    final sheet = AgendaDaySheet(
-      day: selectedDay,
-      items: items,
-      conflictIds: conflictIds,
-      onTapEvent: _openOccupancy,
-      now: ref.read(agendaBlockClockProvider)(),
-      emptyAction: OutlinedButton.icon(
-        onPressed: _openNewBlock,
-        icon: const Icon(Icons.add),
-        label: const Text('Adicionar compromisso'),
-      ),
-    );
-    final body = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [        // Faixa de título do painel: AGENDA DO DIA à esquerda e, à direita, a
-        // DATA da folha + a contagem (a data é o timbre da agenda do dia; a
-        // contagem é do painel, não um subtítulo — a data por extenso vive no
-        // cabeçalho).
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // MASTER: cada painel abre com o selo dourado de 27×27 (x73→99)
-            // e o título começa 21px depois dele (x121).
-            AgendaProTokens.panelGlyph(Icons.event_note),
-            const SizedBox(width: 21),
-            // Título e contagem ELIPSAM em vez de estourar quando a coluna
-            // esquerda é estreita (janela pequena ou fonte resolvida larga): a
-            // faixa de título nunca quebra o painel.
-            const Expanded(
-              child: Text(
-                'AGENDA DO DIA',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AgendaProTokens.typoPanelTitle,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Flexible(
-              child: Text(
-                _sheetDateLabel(selectedDay),
-                key: const Key('agenda_day_sheet_date'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.right,
-                style: AgendaProTokens.typoSheetDate,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Container(
-              width: 3,
-              height: 3,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: AgendaProTokens.textMuted,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Flexible(
-              child: Text(
-                items.isEmpty ? 'Nenhum evento' : _eventCountLabel(items.length),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.right,
-                style: AgendaProTokens.typoPanelCounter,
-              ),
-            ),
-          ],
-        ),
-        // MASTER: do título (y253) ao topo do primeiro card (y292) são 39px —
-        // recozido na RECOMPOSIÇÃO para a folha começar logo abaixo do título.
-        const SizedBox(height: 18),
-        // A FOLHA DO DIA é a área de trabalho: recebe TODO o espaço que resta
-        // no painel depois do cabeçalho e converte horário em posição vertical.
-        // Sem teto (composição empilhada) usa a altura de fallback — a folha
-        // nunca fica com altura indefinida.
-        if (maxHeight == null)
-          SizedBox(height: AgendaDaySheet.fallbackHeight, child: sheet)
-        else
-          Expanded(child: sheet),
-        if (allOccupancies.isEmpty) ...[
-          const SizedBox(height: 12),
-          Text(
-            'A agenda será preenchida automaticamente com propostas e eventos confirmados.',
-            style: AppTextStyles.caption.copyWith(
-              color: AppColors.secondaryText,
-            ),
-          ),
-        ],
-      ],
-    );
-    final panel = Container(
-      key: const Key('agenda_day_details'),
-      // Recuos MEDIDOS na MASTER (topo do painel y209 → tinta do título y242 =
-      // 33px; último card y617 → rodapé y646 = 29px), recozidos na
-      // RECOMPOSIÇÃO para os três compromissos caberem junto de PRÓXIMOS
-      // EVENTOS sem cortar nenhum.
-      padding: const EdgeInsets.fromLTRB(
-        _dayPanelPadding,
-        22,
-        _dayPanelPadding,
-        22,
-      ),
-      decoration: AgendaProTokens.machineChassis(
-        fill: AgendaProTokens.surface,
-        radius: AgendaProTokens.radiusChassis,
-        shadows: [
-          ...AgendaProTokens.metalBezel(),
-          ...AgendaProTokens.hardwareDepth(),
-        ],
-      ),
-      child: body,
-    );
-    if (maxHeight == null) return panel;
-    // Altura EXATA: é ela que dá à folha a régua completa do dia sem sobra.
-    return SizedBox(height: maxHeight, child: panel);
-  }
-
   /// Contagem do painel na forma da MASTER ("2 eventos", nunca "2 evento(s)").
   static String _eventCountLabel(int count) =>
       count == 1 ? '1 evento' : '$count eventos';
-
-  /// Timbre da folha: "26 SET 2026" (dia + mês curto + ano) — a data do dia
-  /// que está aberto, discreta, no cabeçalho da AGENDA DO DIA.
-  static String _sheetDateLabel(DateTime day) {
-    const months = [
-      'JAN',
-      'FEV',
-      'MAR',
-      'ABR',
-      'MAI',
-      'JUN',
-      'JUL',
-      'AGO',
-      'SET',
-      'OUT',
-      'NOV',
-      'DEZ',
-    ];
-    final d = day.day.toString().padLeft(2, '0');
-    return '$d ${months[day.month - 1]} ${day.year}';
-  }
 
   Widget _buildLegend() {
     Widget item(String label, Color color, {IconData? icon}) {
@@ -1384,23 +1449,30 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         children: [
           // Marcadores de legenda: pilot lights circulares (facelift de
           // hardware via cor semântica; mantém o ícone para testes).
-          Icon(icon ?? Icons.circle, size: 13, color: color),
-          const SizedBox(width: 6),
+          Icon(icon ?? Icons.circle, size: 11, color: color),
+          const SizedBox(width: 5),
           Text(
             label,
-            style: AppTextStyles.caption.copyWith(letterSpacing: 0.2),
+            style: AppTextStyles.caption.copyWith(
+              fontSize: 10,
+              letterSpacing: 0.1,
+            ),
           ),
         ],
       );
     }
 
     return Wrap(
-      spacing: 22,
-      runSpacing: 10,
+      key: const Key('agenda_legend'),
+      // Coluna estreita da referência: a legenda é compacta e cabe em até duas
+      // linhas curtas (nunca é cortada pelo orçamento vertical da coluna).
+      spacing: 14,
+      runSpacing: 4,
       children: [
-        item('Confirmado', _confirmedColor),
-        item('Proposta pendente', _proposalColor),
-        item('Bloqueio', _blockColor),
+        item('Confirmado', AgendaOccupancyKind.confirmed.color),
+        item('Proposta pendente', AgendaOccupancyKind.proposal.color),
+        item('Evento', AgendaOccupancyKind.event.color),
+        item('Bloqueio', AgendaOccupancyKind.block.color),
         item(
           'Conflito de horários',
           AppColors.error,
@@ -1409,188 +1481,6 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
       ],
     );
   }
-
-  /// Contagem do dia + painel AGENDA DO DIA + legenda.
-  ///
-  /// É a METADE SUPERIOR da coluna esquerda na composição wide e a seção de
-  /// topo na composição empilhada — em ambos os casos é o instrumento
-  /// protagonista da área principal (a MASTER: contagem acima, painel abaixo,
-  /// legenda discreta no rodapé do bloco).
-  Widget _buildDaySection(
-    List<AgendaOccupancy> merged,
-    List<AgendaOccupancy> selectedItems,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          height: _countLineHeight,
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: Padding(
-              padding: const EdgeInsets.only(left: _chassisPadding),
-              child: Text(
-                selectedItems.isEmpty
-                    ? 'Nenhum compromisso neste dia.'
-                    : '${selectedItems.length} compromisso(s) neste dia',
-                style: AgendaProTokens.typoDayCount,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: _countToPanelGap),
-        _buildDayDetails(merged, selectedItems),
-        const SizedBox(height: _legendGap),
-        SizedBox(height: _legendHeight, child: _buildLegend()),
-      ],
-    );
-  }
-
-  /// RECOMPOSIÇÃO (homologação visual) — COLUNA ESQUERDA:
-  ///
-  ///   AGENDA DO DIA      bloco PRINCIPAL: ocupa toda a altura que sobra depois
-  ///                      do bloco secundário (≈65% ou mais da altura útil),
-  ///                      com os cards respirando para preencher o painel
-  ///   PRÓXIMOS EVENTOS   bloco SECUNDÁRIO: COMPACTO e com altura LIMITADA
-  ///                      ([AgendaUpcomingEventsCard.heightFor]) — nunca cresce
-  ///                      nem rouba altura da Agenda do Dia
-  ///
-  /// É este desenho que elimina a área preta que existia abaixo da Agenda do
-  /// Dia (o que era vazio agora é o painel de PRÓXIMOS EVENTOS) sem deixar o
-  /// bloco secundário dominar a coluna.
-  ///
-  /// Em janela BAIXA (o painel do dia não cabe inteiro no espaço que lhe
-  /// resta), só ELE rola por dentro — Próximos Eventos nunca desaparece e
-  /// nada estoura; em janela muito baixa, a coluna inteira rola.
-  Widget _buildLeftColumn(
-    List<AgendaOccupancy> merged,
-    List<AgendaOccupancy> selectedItems,
-    List<AgendaOccupancy> upcomingEvents, {
-    required double availableHeight,
-  }) {
-    // Vãos medidos da MASTER: contagem (24) + vão 38 + painel + legenda
-    // (14+22) + vão entre os dois painéis.
-    const reserved =
-        _countLineHeight +
-        _countToPanelGap +
-        _legendGap +
-        _legendHeight +
-        _sectionGap;
-    final free = math.max(availableHeight - reserved, 0.0);
-
-    // PRÓXIMOS EVENTOS — ALTURA LIMITADA: nunca passa dos três cards compactos
-    // da MASTER, seja qual for o tamanho da janela. Toda a sobra vertical da
-    // coluna pertence à Agenda do Dia (o bloco principal).
-    final upcomingHeight = AgendaUpcomingEventsCard.heightFor(
-      upcomingEvents.length,
-    );
-    // Piso do bloco principal: com a janela muito baixa os dois painéis não
-    // cabem com seus mínimos — a coluna rola como um todo (nada é cortado).
-    if (free < _minDayPanelHeight + upcomingHeight) {
-      return SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              height: _countLineHeight,
-              child: _dayCountLabel(selectedItems),
-            ),
-            const SizedBox(height: _countToPanelGap),
-            _buildDayDetails(merged, selectedItems),
-            const SizedBox(height: _legendGap),
-            SizedBox(height: _legendHeight, child: _buildLegend()),
-            const SizedBox(height: _sectionGap),
-            AgendaUpcomingEventsCard(
-              events: upcomingEvents,
-              onTapEvent: _openOccupancy,
-              onViewAll: () => _ctrl().setViewMode(AgendaViewMode.list),
-            ),
-          ],
-        ),
-      );
-    }
-
-    // A Agenda do Dia recebe TODO o restante (bloco principal): a folha
-    // converte essa altura em régua horária, então não há mais vazio no rodapé
-    // (a grade é estrutura, não sobra).
-    final dayHeight = free - upcomingHeight;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          height: _countLineHeight,
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: _dayCountLabel(selectedItems),
-          ),
-        ),
-        const SizedBox(height: _countToPanelGap),
-        // BLOCO PRINCIPAL — ocupa toda a altura que sobrar.
-        Expanded(
-          child: _buildDayDetails(
-            merged,
-            selectedItems,
-            maxHeight: dayHeight,
-          ),
-        ),
-        const SizedBox(height: _legendGap),
-        SizedBox(height: _legendHeight, child: _buildLegend()),
-        const SizedBox(height: _sectionGap),
-        // BLOCO SECUNDÁRIO — compacto e LIMITADO por construção.
-        AgendaUpcomingEventsCard(
-          events: upcomingEvents,
-          onTapEvent: _openOccupancy,
-          onViewAll: () => _ctrl().setViewMode(AgendaViewMode.list),
-          limited: true,
-        ),
-      ],
-    );
-  }
-
-  /// Contagem de compromissos do dia em foco — a linha acima do painel.
-  Widget _dayCountLabel(List<AgendaOccupancy> selectedItems) {
-    return Text(
-      selectedItems.isEmpty
-          ? 'Nenhum compromisso neste dia.'
-          : '${selectedItems.length} compromisso(s) neste dia',
-      style: AgendaProTokens.typoDayCount,
-    );
-  }
-
-  /// Vão entre a Agenda do Dia (com legenda) e PRÓXIMOS EVENTOS.
-  static const double _sectionGap = 10.0;
-
-  /// Altura mínima do painel do dia — cabeçalho + o primeiro card inteiro.
-  static const double _minDayPanelHeight = 268.0;
-
-  /// Altura reservada para a contagem de compromissos do dia (MASTER: tinta de
-  /// y158 a y179, corpo de 20px).
-  static const double _countLineHeight = 20.0;
-
-  /// Vão entre a contagem e o painel AGENDA DO DIA. Medido na MASTER: a tinta
-  /// da contagem termina em y181 e o painel começa em y209. Na RECOMPOSIÇÃO o
-  /// vão é recozido: a coluna esquerda abriga DOIS painéis (Agenda do Dia e
-  /// Próximos Eventos) e o respiro excedente da referência é devolvido aos
-  /// painéis — é o que permite os três cards do dia e os três próximos eventos
-  /// caberem juntos, sem cortar nenhum compromisso.
-  static const double _countToPanelGap = 18.0;
-
-  /// Vão entre o painel e a legenda, e altura reservada para a legenda
-  /// (MASTER: legenda de y660 a y695).
-  static const double _legendGap = 10.0;
-  static const double _legendHeight = 22.0;
-
-  /// Recuo interno do painel usinado do dia. Medido na MASTER: o painel começa
-  /// em x46 e os CARDS começam em x72 (barra de estado) — 26px dentro da fôrma.
-  /// É este recuo que dá ao painel a densidade da referência (um painel largo
-  /// com os cards ocupando quase toda a largura), NÃO os 38px do cabeçalho.
-  static const double _dayPanelPadding = 26.0;
-
-  /// Recuo do TEXTO do cabeçalho/contagem (MASTER: a data e a contagem de
-  /// compromissos começam em x85 — 39px dentro da coluna, alinhadas com o
-  /// conteúdo do painel do dia, não com a borda da fôrma).
-  static const double _chassisPadding = 38.0;
 
   /// Painel do calendário compacto (chassis) — ocupa o TOPO da coluna direita,
   /// acima da Agenda Pro Intelligence (MASTER REFERENCE FINAL v1.0).
@@ -1619,11 +1509,20 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
   /// PLAY 025 — VISTA MENSAL (modo "Mês"): calendário mensal ampliado como
   /// protagonista. Consome a MESMA coleção filtrada ([occupancies]) e a MESMA
   /// seleção ([selectedDay]); clicar num dia atualiza o estado central.
-  Widget _buildMonthView(List<AgendaOccupancy> occupancies) {
+  Widget _buildMonthView(
+    List<AgendaOccupancy> occupancies, {
+    double? height,
+    Widget? scopeControls,
+  }) {
     return AgendaMonthView(
       month: _effectiveVisibleMonth(),
       occupancies: occupancies,
       selectedDay: _effectiveSelectedDay(),
+      height: height,
+      scopeControls: scopeControls,
+      onPreviousMonth: () => _ctrl().changeMonth(-1),
+      onNextMonth: () => _ctrl().changeMonth(1),
+      onToday: _ctrl().selectToday,
       onSelectDay: (day) {
         _ctrl().selectDay(day);
         _ctrl().setViewMode(AgendaViewMode.day);
@@ -1633,104 +1532,22 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
 
   /// PLAY 025 — VISTA EM LISTA (modo "Lista"): visão cronológica dos
   /// compromissos do mês visível, com o card oficial. Mesma coleção única.
-  Widget _buildListView(List<AgendaOccupancy> occupancies) {
+  Widget _buildListView(
+    List<AgendaOccupancy> occupancies, {
+    Widget? scopeControls,
+    double? height,
+  }) {
     return AgendaListView(
       month: _effectiveVisibleMonth(),
       occupancies: occupancies,
+      scopeControls: scopeControls,
+      height: height,
       onTapOccupancy: _openOccupancy,
+      onPreviousMonth: () => _ctrl().changeMonth(-1),
+      onNextMonth: () => _ctrl().changeMonth(1),
+      onToday: _ctrl().selectToday,
     );
   }
-
-  /// RECOMPOSIÇÃO (homologação visual) — COLUNA DIREITA:
-  ///
-  ///   CALENDÁRIO   protagonista: ocupa a MAIOR parte da coluna, com células
-  ///                GRANDES (a altura da célula vem da sobra real, não de um
-  ///                teto de mini-widget) e navegação de mês INTEGRADA ao visor;
-  ///   PESQUISA     faixa COMPACTA ("Pergunte sobre sua agenda...") no rodapé:
-  ///                uma linha, sem avatar nem conversa. Quando a resposta vem,
-  ///                ela entra em até três linhas e a coluna rola, em vez de
-  ///                cortar.
-  ///
-  /// O orçamento é derivado da ALTURA e da LARGURA reais da coluna: como a
-  /// pesquisa é uma faixa de altura FIXA, o CALENDÁRIO absorve toda a sobra —
-  /// a coluna nunca termina em vazio nem espreme o calendário.
-  Widget _buildRightModule(
-    List<AgendaOccupancy> occupancies, {
-    required double availableHeight,
-    required double availableWidth,
-  }) {
-    // ---------------------------------------------------------------------
-    // ORÇAMENTO DA COLUNA DIREITA
-    // ---------------------------------------------------------------------
-    // Altura NATURAL da pesquisa rápida: a faixa compacta do rodapé (uma única
-    // linha de campo). Não cresce com a coluna — o calendário é quem absorve.
-    const quickAskHeight = AgendaQuickAskBar.barHeight;
-    // 44px é o piso REAL da célula: número (disco) + pilotos + os respiros da
-    // moldura não cabem em menos do que isso sem cortar conteúdo.
-    const minCell = 44.0;
-    // Vãos verticais entre as 6 linhas do grid (5 × 6px, medidos na MASTER).
-    const gridGaps = 30.0;
-    // Moldura do painel (8+8) + borda (1+1): o que o painel gasta FORA do
-    // calendário interno (o orçamento vertical precisa somar os dois).
-    const panelChrome = 18.0;
-
-    // Trilha do grid derivada da LARGURA da coluna (a MESMA conta usada pelo
-    // painel em [_calendarMetrics]).
-    final metrics = _calendarMetrics(math.max(availableWidth - panelChrome, 0));
-    // Teto da célula: pode crescer bastante (calendário GRANDE), mas mantém
-    // proporção com a largura da coluna para não virar uma torre. O teto é
-    // folgado o suficiente para o calendário ABSORVER o espaço que a antiga
-    // faixa do DJ PRO AI ocupava, sem deixar vazio no rodapé da coluna.
-    final maxCell = math.max(
-      math.min(metrics.columnWidth * 1.6, 150.0),
-      minCell,
-    );
-
-    // O calendário absorve TODO o espaço que sobra depois da faixa de pesquisa.
-    final chrome = metrics.chrome + panelChrome;
-    final calendarBudget = math.max(
-      availableHeight - _moduleGap - quickAskHeight,
-      minCell * 6 + gridGaps + chrome,
-    );
-    final cellHeight = ((calendarBudget - chrome - gridGaps) / 6).clamp(
-      minCell,
-      maxCell,
-    );
-    final calendarHeight = 6 * cellHeight + gridGaps + chrome;
-
-    final calendar = _buildCalendarPanel(occupancies, cellHeight: cellHeight);
-    // AJUSTE FINAL — a pesquisa rápida da Agenda: ponto de entrada curto para
-    // consultas de leitura. O DJ PRO AI completo vive na tela própria.
-    final quickAsk = AgendaQuickAskBar(
-      clock: ref.read(agendaBlockClockProvider),
-      // A frase sem data é respondida sobre o DIA EM FOCO (o que está na tela).
-      fallbackDay: _effectiveSelectedDay(),
-    );
-
-    return KeyedSubtree(
-      key: const Key('agenda_intelligent_section'),
-      // Quando o conjunto (calendário + pesquisa com a resposta aberta) excede
-      // a altura da coluna, ela ROLA como um todo: o crescimento da resposta
-      // empurra o conteúdo em vez de cortá-lo.
-      child: SingleChildScrollView(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: availableHeight),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(height: calendarHeight, child: calendar),
-              const SizedBox(height: _moduleGap),
-              quickAsk,
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Vão entre os blocos da coluna direita (MASTER: 11px entre o calendário e
-  /// o bloco seguinte).
-  static const double _moduleGap = 11.0;
 
   String _monthLabel(DateTime date) {
     const months = [

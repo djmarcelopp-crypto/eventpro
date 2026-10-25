@@ -54,7 +54,7 @@ class ContractPdfDocumentBuilder {
     final document = pw.Document(
       title: 'Contrato ${data.contractNumber}',
       author: data.company.displayName,
-      creator: 'OPPERAI',
+      creator: 'OPPER PRO',
       theme: pw.ThemeData.withFont(base: fonts.regular, bold: fonts.semiBold),
     );
     document.addPage(
@@ -1131,7 +1131,7 @@ class ContractPdfDocumentBuilder {
   pw.Widget _generatedByLine() {
     return pw.Center(
       child: pw.Text(
-        'Documento gerado por OPPERAI • Inteligência para Eventos em '
+        'Documento gerado por OPPER PRO • Inteligência para Eventos em '
         '${data.generatedAt != null ? ContractPdfFormatter.date(data.generatedAt) : ''}',
         style: pw.TextStyle(
           font: fonts.regular,

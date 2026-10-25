@@ -1,9 +1,58 @@
+import 'package:eventpro/features/agenda/models/agenda_occupancy.dart';
 import 'package:eventpro/features/dashboard/dashboard_screen.dart';
+import 'package:eventpro/features/dashboard/models/dashboard_activity_item.dart';
 import 'package:eventpro/features/dashboard/models/dashboard_operations_snapshot.dart';
 import 'package:eventpro/features/dashboard/providers/dashboard_operations_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+DashboardOperationsSnapshot _snapshot({
+  List<AgendaOccupancy> upcoming = const [],
+  List<DashboardActivityItem> activities = const [],
+}) {
+  return DashboardOperationsSnapshot(
+    eventsToday: const [],
+    eventsThisWeek: const [],
+    agendaNextDays: const [],
+    pendingQuotes: const [],
+    contractsAwaitingSignature: const [],
+    issuedInvoices: const [],
+    plannedRevenueCents: 0,
+    receivedRevenueCents: 0,
+    unavailableEquipmentCount: 0,
+    unavailableTeamCount: 0,
+    unavailableVehicleCount: 0,
+    upcomingEvents: upcoming,
+    latestContracts: const [],
+    latestInvoices: const [],
+    alerts: const [],
+    recentActivities: activities,
+  );
+}
+
+Future<void> _pumpDashboard(
+  WidgetTester tester,
+  DashboardOperationsSnapshot snapshot, {
+  Size size = const Size(1440, 1000),
+}) async {
+  await tester.binding.setSurfaceSize(size);
+  addTearDown(() async {
+    await tester.binding.setSurfaceSize(null);
+  });
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        dashboardOperationsProvider.overrideWith(
+          (ref) => AsyncValue.data(snapshot),
+        ),
+      ],
+      child: const MaterialApp(home: DashboardScreen()),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
 
 void main() {
   testWidgets('shows operations KPIs and modules first', (tester) async {
@@ -127,5 +176,87 @@ void main() {
             '${order[i - 1]} deve vir antes de ${order[i]} na leitura da grade',
       );
     }
+  });
+
+  testWidgets('módulos usam grade de 4 colunas na composição aprovada', (
+    tester,
+  ) async {
+    await _pumpDashboard(tester, DashboardOperationsSnapshot.empty);
+
+    final firstRow = ['Clientes', 'Catálogo', 'Orçamentos', 'Contratos'];
+    final dys = [
+      for (final label in firstRow) tester.getTopLeft(find.text(label)).dy,
+    ];
+    expect(
+      dys.toSet().length,
+      1,
+      reason: 'os 4 primeiros módulos na mesma linha',
+    );
+    expect(
+      tester.getTopLeft(find.text('Agenda')).dy,
+      greaterThan(dys.first),
+      reason: 'o 5º módulo inicia a segunda linha',
+    );
+  });
+
+  testWidgets('atalhos rápidos e painéis usam apenas o layout existente', (
+    tester,
+  ) async {
+    await _pumpDashboard(tester, DashboardOperationsSnapshot.empty);
+
+    for (final label in [
+      'Novo Orçamento',
+      'Novo Cliente',
+      'Novo Evento',
+      'Adicionar Equipamento',
+      'Ver Agenda',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: 'atalho $label');
+    }
+
+    expect(find.byKey(const Key('dashboard_quick_actions')), findsOneWidget);
+    expect(find.byKey(const Key('dashboard_upcoming_panel')), findsOneWidget);
+    expect(find.byKey(const Key('dashboard_activity_panel')), findsOneWidget);
+    expect(find.text('Próximos compromissos'), findsOneWidget);
+    expect(find.text('Últimas atividades'), findsOneWidget);
+    expect(find.text('Resumo do dia'), findsOneWidget);
+
+    // Estado vazio explícito — nunca dados demonstrativos.
+    expect(find.text('Nenhum compromisso agendado'), findsOneWidget);
+    expect(find.text('Nenhuma atividade recente'), findsOneWidget);
+  });
+
+  testWidgets('painéis exibem dados reais quando existem', (tester) async {
+    final snapshot = _snapshot(
+      upcoming: [
+        AgendaOccupancy(
+          id: 'occupancy-1',
+          kind: AgendaOccupancyKind.confirmed,
+          title: 'Casamento Ana & João',
+          start: DateTime(2026, 11, 14, 19),
+          end: DateTime(2026, 11, 14, 23),
+          venue: 'Espaço Vista',
+          sourceQuoteId: 'quote-1',
+        ),
+      ],
+      activities: [
+        DashboardActivityItem(
+          id: 'quote-quote-1',
+          kind: DashboardActivityKind.quote,
+          title: 'ORC-2026-0042',
+          subtitle: 'Orçamento · Enviado',
+          occurredAt: DateTime(2026, 10, 21, 15, 30),
+          route: '/quotes/quote-1',
+        ),
+      ],
+    );
+
+    await _pumpDashboard(tester, snapshot);
+
+    expect(find.text('Casamento Ana & João'), findsOneWidget);
+    expect(find.textContaining('Espaço Vista'), findsOneWidget);
+    expect(find.text('ORC-2026-0042'), findsOneWidget);
+    expect(find.text('Nenhum compromisso agendado'), findsNothing);
+    expect(find.text('Nenhuma atividade recente'), findsNothing);
   });
 }

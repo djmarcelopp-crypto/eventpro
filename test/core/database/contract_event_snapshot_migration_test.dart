@@ -163,11 +163,11 @@ void main() {
         final upgraded = AppDatabase.forTesting(dbFile);
         addTearDown(upgraded.close);
 
-        expect(upgraded.schemaVersion, 36);
+        expect(upgraded.schemaVersion, 38);
         final version = await upgraded
             .customSelect('PRAGMA user_version')
             .getSingle();
-        expect(version.read<int>('user_version'), 36);
+        expect(version.read<int>('user_version'), 38);
 
         final eventColumns = await upgraded
             .customSelect('PRAGMA table_info(quote_event_snapshots)')

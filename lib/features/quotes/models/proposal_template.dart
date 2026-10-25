@@ -1,4 +1,4 @@
-/// Defines the available commercial proposal models in OPPERAI.
+/// Defines the available commercial proposal models in OPPER PRO.
 ///
 /// Each model represents a distinct strategic presentation for a client,
 /// varying in length, formal language and reader commitment. The user

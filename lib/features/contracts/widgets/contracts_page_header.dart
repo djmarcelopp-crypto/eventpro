@@ -7,7 +7,7 @@ import '../../../core/theme/app_text_styles.dart';
 
 /// Page header for the contracts list following the approved premium
 /// navigation pattern: "CONTRATOS" eyebrow and "CONTRATOS • N" aligned to the
-/// top-left corner, back affordance on the left and the OPPERAI brand on the
+/// top-left corner, back affordance on the left and the OPPER PRO brand on the
 /// right.
 class ContractsPageHeader extends StatelessWidget
     implements PreferredSizeWidget {
@@ -83,7 +83,7 @@ class ContractsPageHeader extends StatelessWidget
                     vertical: 2,
                   ),
                   child: Text(
-                    'OPPERAI',
+                    'OPPER PRO',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.primary,
                       fontSize: 13,

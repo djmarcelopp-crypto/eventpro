@@ -358,7 +358,7 @@ void main() {
 
   group('Teste D — "evento" como campo, não como intenção', () {
     const input =
-        'Liste os 5 últimos orçamentos cadastrados no OPPERAI, informando '
+        'Liste os 5 últimos orçamentos cadastrados no OPPER PRO, informando '
         'número, cliente, evento e valor.';
 
     test('a enumeração de campos não vira needsClarification', () {

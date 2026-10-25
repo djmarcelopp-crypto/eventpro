@@ -9,7 +9,7 @@ import '../../../core/utils/count_formatter.dart';
 /// Page header for the logistics list following the approved premium
 /// navigation pattern of the Clients module: "LOGÍSTICA" eyebrow,
 /// "VEÍCULOS & TRANSPORTES • N" title, back affordance on the left, and the
-/// OPPERAI brand with the "+ Novo veículo" action on the right.
+/// OPPER PRO brand with the "+ Novo veículo" action on the right.
 class LogisticsPageHeader extends StatelessWidget
     implements PreferredSizeWidget {
   const LogisticsPageHeader({
@@ -86,7 +86,7 @@ class LogisticsPageHeader extends StatelessWidget
                     vertical: 2,
                   ),
                   child: Text(
-                    'OPPERAI',
+                    'OPPER PRO',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.primary,
                       fontSize: 13,

@@ -5,7 +5,7 @@ import 'package:eventpro/features/quotes/utils/quote_date_formatter.dart';
 import '../utils/agenda_event_interval_resolver.dart';
 import 'agenda_block.dart';
 
-enum AgendaOccupancyKind { proposal, confirmed, block }
+enum AgendaOccupancyKind { proposal, confirmed, event, block }
 
 /// Escopo do compromisso na Agenda (PLAY 025):
 /// - [AgendaOccupancyScope.commercial] = caráter comercial (casamento, evento,
@@ -15,8 +15,9 @@ enum AgendaOccupancyKind { proposal, confirmed, block }
 enum AgendaOccupancyScope { commercial, personal }
 
 /// Read-only, computed occupancy entry. Never persisted directly — always
-/// derived from a [Quote] (proposal/confirmed) or an [AgendaBlock] (manual
-/// block), combined in `agendaOccupancyProvider`.
+/// derived from a [Quote] (proposal/confirmed) or an [AgendaBlock] (real
+/// independent event or manual availability block), combined in
+/// `agendaOccupancyProvider`.
 class AgendaOccupancy {
   const AgendaOccupancy({
     required this.id,
@@ -129,7 +130,12 @@ class AgendaOccupancy {
   static AgendaOccupancy fromBlock(AgendaBlock block) {
     return AgendaOccupancy(
       id: 'block-${block.id}',
-      kind: AgendaOccupancyKind.block,
+      // A natureza vem do REGISTRO, nunca do título ou da ausência de
+      // orçamento: um evento real independente aparece como evento (azul), e um
+      // bloqueio de disponibilidade continua como bloqueio (cinza).
+      kind: block.isEvent
+          ? AgendaOccupancyKind.event
+          : AgendaOccupancyKind.block,
       title: block.title,
       start: block.start,
       end: block.end,

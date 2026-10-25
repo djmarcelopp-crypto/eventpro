@@ -26,12 +26,26 @@ enum PlayToolCapability {
   structuredContractRead,
   structuredOperationalLotRead,
   structuredVehicleRead,
+
+  /// OMO-1 — leitura estruturada do Catálogo comercial (itens e pacotes com
+  /// preço). Sem contraparte de escrita: o assistente lê preços, nunca cadastra
+  /// nem altera item de catálogo.
+  structuredCatalogRead,
   createEvent,
   // FASE 3 — operational writes (never enabled by default; each requires its
   // own capability switch, and every execution is confirmed + read back).
   createClient,
   updateClient,
-  updateEquipment;
+  updateEquipment,
+  createQuote,
+
+  /// IMG-1 — geração de imagem no chat (provedor pago, atrás do backend).
+  ///
+  /// Declarada como `write` no catálogo porque exige o mesmo ritual do Write
+  /// Guard (prepare → confirmação explícita → execução). O resultado, porém,
+  /// **não muta o ERP**: o handler reporta `mutatesErp: false`, e é isso que
+  /// impede a UI de anunciar uma alteração operacional que não aconteceu.
+  generateImage;
 
   /// Whether [capabilities] currently allows this tool.
   bool isEnabled(AssistantCapabilities capabilities) => switch (this) {
@@ -49,11 +63,15 @@ enum PlayToolCapability {
       capabilities.canExecuteStructuredOperationalLotRead,
     PlayToolCapability.structuredVehicleRead =>
       capabilities.canExecuteStructuredVehicleRead,
+    PlayToolCapability.structuredCatalogRead =>
+      capabilities.canExecuteStructuredCatalogRead,
     PlayToolCapability.createEvent => capabilities.canExecuteCreateEvent,
     PlayToolCapability.createClient => capabilities.canExecuteCreateClient,
     PlayToolCapability.updateClient => capabilities.canExecuteUpdateClient,
     PlayToolCapability.updateEquipment =>
       capabilities.canExecuteUpdateEquipment,
+    PlayToolCapability.createQuote => capabilities.canExecuteCreateQuote,
+    PlayToolCapability.generateImage => capabilities.canExecuteGenerateImage,
   };
 }
 

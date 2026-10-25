@@ -9,6 +9,7 @@ import 'fakes/fake_agenda_block_repository.dart';
 AgendaBlock _sampleBlock({
   String id = 'block-1',
   String title = 'Bloqueio original',
+  AgendaBlockKind kind = AgendaBlockKind.block,
 }) {
   return AgendaBlock(
     id: id,
@@ -18,6 +19,7 @@ AgendaBlock _sampleBlock({
     end: DateTime(2026, 8, 20, 12, 0),
     createdAt: DateTime(2026, 8, 1),
     updatedAt: DateTime(2026, 8, 1),
+    kind: kind,
   );
 }
 
@@ -28,9 +30,9 @@ void main() {
 
       await tapAgendaSaveButton(tester);
 
-      expect(find.text('Informe um título para o bloqueio'), findsOneWidget);
-      expect(find.text('Informe o início do bloqueio'), findsOneWidget);
-      expect(find.text('Informe o fim do bloqueio'), findsOneWidget);
+      expect(find.text('Informe um título para o compromisso'), findsOneWidget);
+      expect(find.text('Informe o início do compromisso'), findsOneWidget);
+      expect(find.text('Informe o fim do compromisso'), findsOneWidget);
     });
 
     testWidgets('cria bloqueio e retorna para a agenda com feedback', (
@@ -141,6 +143,83 @@ void main() {
         inAgendaDayPanel(find.text('Bloqueio atualizado')),
         findsOneWidget,
       );
+    });
+  });
+
+  group('NewAgendaBlockScreen - tipo do compromisso', () {
+    testWidgets('cria um evento real como EVENTO, não como bloqueio', (
+      tester,
+    ) async {
+      final container = await pumpAgendaApp(
+        tester,
+        initialLocation: '/agenda/new',
+      );
+
+      expect(find.text('Novo bloqueio'), findsOneWidget);
+
+      await tester.tap(find.text('Evento'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Novo evento'), findsOneWidget);
+
+      await fillAgendaBlockForm(
+        tester,
+        title: 'INAUGURACAO IGREJA MATRIZ',
+      );
+      await tapAgendaSaveButton(tester);
+
+      final blocks = container.read(agendaBlocksProvider).value ?? const [];
+      final created = blocks.singleWhere(
+        (b) => b.title == 'INAUGURACAO IGREJA MATRIZ',
+      );
+      expect(created.kind, AgendaBlockKind.event);
+    });
+
+    testWidgets('editar um evento abre "Editar evento" e preserva o tipo', (
+      tester,
+    ) async {
+      final container = await pumpAgendaApp(
+        tester,
+        blocks: [
+          _sampleBlock(
+            title: 'LEILAO DO AMOR - ZEBU LEILÕES',
+            kind: AgendaBlockKind.event,
+          ),
+        ],
+        today: DateTime(2026, 8, 20, 8),
+        initialLocation: '/agenda/block-1/edit',
+      );
+
+      // Um evento nunca é apresentado como bloqueio ao editar.
+      expect(find.text('Editar evento'), findsOneWidget);
+      expect(find.text('Editar bloqueio'), findsNothing);
+
+      await tester.enterText(
+        find.byKey(const Key('agenda_block_title_field')),
+        'LEILAO DO AMOR - ZEBU LEILOES',
+      );
+      await tapAgendaSaveButton(tester);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+
+      final saved = (container.read(agendaBlocksProvider).value ?? const [])
+          .singleWhere((b) => b.id == 'block-1');
+      expect(saved.kind, AgendaBlockKind.event);
+      expect(saved.title, 'LEILAO DO AMOR - ZEBU LEILOES');
+    });
+
+    testWidgets('editar um bloqueio continua abrindo "Editar bloqueio"', (
+      tester,
+    ) async {
+      await pumpAgendaApp(
+        tester,
+        blocks: [_sampleBlock()],
+        today: DateTime(2026, 8, 20, 8),
+        initialLocation: '/agenda/block-1/edit',
+      );
+
+      expect(find.text('Editar bloqueio'), findsOneWidget);
     });
   });
 }

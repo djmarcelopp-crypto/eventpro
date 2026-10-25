@@ -1,4 +1,5 @@
 import '../../domain/play_agenda_actions/play_agenda_actions.dart';
+import '../../domain/play_generated_image/play_generated_image.dart';
 import '../../domain/play_model_context/play_model_context.dart';
 import '../../domain/play_query_planner/play_query_planner.dart';
 import '../../domain/play_response_builder/play_response_builder.dart';
@@ -145,6 +146,7 @@ class PlayPipelineResultAssembler {
     PlayOperationalMemoryDebugViewModel? operationalMemory,
     bool altersErp = false,
     bool executes = false,
+    List<PlayGeneratedImage> generatedImages = const [],
     List<String> diagnostics = const [],
   }) {
     return PlayPipelineResult(
@@ -157,6 +159,7 @@ class PlayPipelineResultAssembler {
       altersErp: altersErp,
       executes: executes,
       agentCoreUsed: true,
+      generatedImages: generatedImages,
       diagnostics: diagnostics,
     );
   }

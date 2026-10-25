@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Sistema centralizado de ícones lineares premium do OPPERAI.
+/// Sistema centralizado de ícones lineares premium do OPPER PRO.
 ///
 /// Ícones desenhados via [CustomPainter] com traço único e grade 24×24,
 /// seguindo a identidade premium (grafite, dourado discreto, minimalista).

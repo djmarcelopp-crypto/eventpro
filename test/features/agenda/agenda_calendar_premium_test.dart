@@ -44,9 +44,7 @@ void main() {
 
       final calendar = find.byKey(const Key('agenda_calendar'));
       double xOf(String label) => tester
-          .getCenter(
-            find.descendant(of: calendar, matching: find.text(label)),
-          )
+          .getCenter(find.descendant(of: calendar, matching: find.text(label)))
           .dx;
 
       // Cada rótulo existe e a ordem horizontal é a oficial.
@@ -109,14 +107,11 @@ void main() {
   });
 
   group('§4 — Células confortáveis e COM TETO', () {
-    // RECOMPOSIÇÃO (homologação visual): o calendário é o PROTAGONISTA da
-    // coluna direita — as células são GRANDES (na referência, ~66px de lado;
-    // aqui passam disso porque a coluna é dimensionada para o calendário). O
-    // teto existe para a célula não virar torre, não para encolher o painel.
-    // AJUSTE FINAL DA AGENDA: com a faixa compacta de pesquisa no rodapé, o
-    // calendário absorve a sobra vertical — a célula fica ALTA em telas altas,
-    // dentro do teto de desenho (largura da coluna × 1,6, no máximo 150px).
-    testWidgets('célula do dia é grande e quase quadrada em tela larga', (
+    // RECOMPOSIÇÃO (referência "Agenda Inteligente em Preto e Dourado"): o
+    // calendário vive na COLUNA ESQUERDA (contexto), com ~392px de largura —
+    // a célula fica com ~47px de lado, o mesmo passo da referência. O teto
+    // continua existindo para a célula não virar torre em janelas altas.
+    testWidgets('célula do dia é confortável e quase quadrada em tela larga', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(const Size(1600, 1200));
@@ -126,13 +121,10 @@ void main() {
       final cell = tester.getSize(
         find.byKey(const Key('agenda_day_2026-08-08')),
       );
-      // Legível e confortável de tocar (bem acima do alvo mínimo de 44px).
-      expect(cell.height, greaterThanOrEqualTo(60.0));
-      expect(cell.width, greaterThanOrEqualTo(60.0));
-      // TETO DE DESENHO: `maxCell = min(larguraDaColuna × 1,6, 150)`. O teto
-      // existe para a célula não virar torre — e é FOLGADO o bastante para o
-      // calendário ABSORVER o espaço que a antiga faixa do DJ PRO AI ocupava
-      // (AJUSTE FINAL DA AGENDA), sem deixar vazio no rodapé da coluna.
+      // Legível e confortável de tocar (acima do alvo mínimo de 44px).
+      expect(cell.height, greaterThanOrEqualTo(44.0));
+      expect(cell.width, greaterThanOrEqualTo(44.0));
+      // TETO DE DESENHO: a célula nunca estica na vertical.
       expect(cell.height, lessThanOrEqualTo(150.0));
       expect(cell.height / cell.width, lessThanOrEqualTo(1.6));
     });
@@ -220,14 +212,14 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final container = await pumpAgendaApp(tester, today: _today);
 
-      await tester.tap(find.byKey(const Key('agenda_previous_month_button')));
+      await tester.tap(find.byKey(const Key('agenda_calendar_previous_month')));
       await tester.pumpAndSettle();
 
       final state = container.read(agendaproViewStateProvider);
       expect(state.visibleMonth, DateTime(2026, 7));
       expect(state.selectedDay, DateTime(2026, 8, 8));
 
-      await tester.tap(find.byKey(const Key('agenda_next_month_button')));
+      await tester.tap(find.byKey(const Key('agenda_calendar_next_month')));
       await tester.pumpAndSettle();
       expect(
         container.read(agendaproViewStateProvider).visibleMonth,
@@ -250,8 +242,23 @@ void main() {
         ],
       );
 
-      expect(find.text('Sábado, 8 de agosto de 2026'), findsOneWidget);
-      expect(find.text('1 compromisso(s) neste dia'), findsOneWidget);
+      // A folha do dia traz a data em três partes (dia / dia da semana / mês).
+      final panel = find.byKey(const Key('agenda_day_details'));
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('agenda_notebook_day_number')))
+            .data,
+        '08',
+      );
+      expect(
+        find.descendant(of: panel, matching: find.text('Sábado')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: panel, matching: find.text('Agosto de 2026')),
+        findsOneWidget,
+      );
+      expect(find.text('1 evento'), findsOneWidget);
       expect(
         inAgendaDayPanel(find.text('Convenção Anual da Alfa Group')),
         findsOneWidget,

@@ -4,7 +4,31 @@ Registro da task ativa. Tasks concluídas permanecem documentadas em `docs/tasks
 
 ---
 
-## CHECKPOINT ATUAL — Beta `0.3.8+10` (QUOTE ITEMS FIX) — promovido ao Official
+## CHECKPOINT ATUAL — Homologação `0.3.8+114` (CLONAGEM PROTEGIDA) — PRONTA PARA PROMOÇÃO
+
+**Branch:** `recovery/eventpro-congelado-aprovado` — working tree, **sem commit**
+
+| Item | Valor |
+|------|-------|
+| Relatório | `docs/tasks/FASE-FINAL-HOMOLOGACAO-114.md` |
+| Artefato | `~/OPPERAI-OFICIAL/HOMOLOGACAO/0.3.8+114/OPPER PRO HOMOLOG 114.app` |
+| Bundle | `com.example.eventpro.homolog114` (isolado) · `0.3.8+114` |
+| `kernel_blob.bin` sha256 | `84c7d610531a59f42ebaecf96098f41bc7dff956c9d88979fe0a2534fa0bf8d6` |
+| Suíte | `6704 passing / 26 skipped / 0 failures` · `flutter analyze` 0 erro |
+| Evidências | `docs/evidence/114/` · `backups/final-114-20261020/` |
+| Promoção | `scripts/promote_official_macos.sh --build 114 --confirm` (não executada) |
+
+**Entregue:** validação de `catalogItemId` (linhas e componentes de pacote) antes
+da persistência; vínculo automático do cliente por nome exato para o clone ser
+editável; laço de reenvio eliminado (`_replay` terminal); observações de cópia
+sem valores voláteis (`QuoteCloneNote`); `ORC-2026-0011` removido do banco
+oficial com backup verificado, auditoria em JSON e 0 órfãos; clonagem e edição
+validadas pela interface na build 114 (isolamento da origem provado por hash);
+PDF sem envio real; build 109, pro112, oficial e todos os backups preservados.
+
+---
+
+## CHECKPOINT ANTERIOR — Beta `0.3.8+10` (QUOTE ITEMS FIX) — promovido ao Official
 
 **Branch:** `recovery/eventpro-congelado-aprovado`
 
@@ -399,11 +423,26 @@ comportamento, schema, regras de negócio ou capabilities. É refatoração pura
 
 **Configuração do app:** `WHATSAPP_BRIDGE_ENDPOINT` + `WHATSAPP_BRIDGE_KEY` via `--dart-define-from-file=env.beta.json` (`WhatsAppBridgeConfig.isConfigured`).
 
-**Bloqueio na Meta:** o número `1360672767125860` (`+55 67 9257-2033`) está em uso no WhatsApp Business App — `is_on_biz_app = true` e `platform_type = ON_PREMISE`. Por isso `POST /register` retorna *"Register endpoint is not available for SMB businesses"*. **Não há caminho self-serve oficial e não destrutivo** para mover esse número para 100% Cloud API; depende de suporte da Meta ou de Tech Provider. Caso encaminhado pelo **WhatsApp Business App** (canal SMB).
+**Bloqueio na Meta (estado ATUAL — leitura de 16/10/2026):** o número `+55 67 9257-2033` (Phone Number ID `1287165577816965`) retorna `is_on_biz_app = false`, `platform_type = NOT_APPLICABLE` e `code_verification_status = EXPIRED`. Ou seja: **não está provisionado** para a Cloud API e a **Coexistence não está habilitada**. Não há caminho self-serve oficial e não destrutivo para mover este número — depende de **Provedor de Tecnologia** ou **Parceiro de Soluções** (Meta). *(Histórico da divergência: até 15/10 a leitura indicava `is_on_biz_app = true` + `platform_type = ON_PREMISE`, e era isso que fazia `POST /register` responder "Register endpoint is not available for SMB businesses". Esse estado **não se confirma mais** na consulta de 16/10 — porém o PO relata que o número **segue em uso no WhatsApp Business App do celular**, o que é incompatível com `is_on_biz_app = false`. A contradição está registrada e **não resolvida** em `docs/tasks/D1-WHATSAPP-BRIDGE.md` §23.4, e é justamente o que a decisão de rota precisa endereçar. Os IDs antigos `1037221512554919` / `1360672767125860` não existem mais.)*
 
 **Homologado:** `db push` aplicado · função deployada (`ACTIVE`) · 5 secrets configurados · **44/44** testes em `test/features/whatsapp/` · Beta abriu e a tela WhatsApp reconheceu a configuração **sem** o erro "WhatsApp não configurado neste build" · `isConfigured == true` confirmado na instância viva · `GET /inbox` do app → **HTTP 200** com `lastErrorMessage = null` · bearer inválido → **401**.
 
 **Ainda depende da Meta:** webhook real, `/reply` real, Callback URL e verificação do número.
+
+**Re-verificação em 15/10/2026 (somente leitura):** App, WABA e número estão em **Eventpro** (`2272243830260561`) — o portfólio *Dj Marcelo Pp* (`3486531448192340`) **não possui** ativo de WhatsApp. Os IDs mudaram: WABA **`1804723044302346`** e Phone Number ID **`1287165577816965`** — os valores `1037221512554919` / `1360672767125860` citados acima **não existem mais** na Meta. A **Callback URL já está configurada** apontando para o bridge (verify token definido, campos em v26.0). O número segue **não verificado e não registrado**; o bloqueio SMB/`ON_PREMISE` provavelmente persiste. Nada foi alterado. Detalhes e material para a decisão de rota em `docs/tasks/D1-WHATSAPP-BRIDGE.md` §18.
+
+**Correções aplicadas em 16/10/2026:**
+
+- **Assinatura da WABA** (§20) — a consulta `GET /1804723044302346/subscribed_apps` retornava `{"data":[]}`: o app **não estava inscrito** na WABA atual. Causa raiz do silêncio do webhook. Corrigida com `POST` autorizado pelo PO → resposta `{"success":true}`; o `GET` de verificação passou a retornar o app `1061129130067263` (*EventPRO*). Callback URL e verify token **preservados** (sem parâmetros de override).
+- **Secret `WHATSAPP_PHONE_NUMBER_ID`** (§21) — continha `1360672767125860` (ID morto). Corrigido para **`1287165577816965`**, confirmado por digest SHA-256. **Sem deploy** (a Supabase aplica secrets na hora; o bridge lê o env a cada requisição).
+
+**Preparação de Coexistence no bridge (16/10/2026, §22):** o bridge **não digeria** os campos de Coexistence — `history`, `smb_message_echoes`, `smb_app_state_sync` e `account_update` eram respondidos com `accepted: 0`, sem persistir. Pior: uma implementação ingênua classificaria o **eco** (`from` = nosso próprio número) como mensagem recebida e faria o OPPER PRO **responder a si mesmo**, em laço, com mensagens reais. Implementada a invariante **"somente o campo `messages` gera linha `pending`/respondível"**: eco vira `outbound`, histórico entra como `processed`/`sent` (nunca é respondido), contatos vão para a nova tabela `whatsapp_contacts` (migration **criada e não aplicada**) e `account_update` só gera log mascarado. Também corrigidos no caminho: 2 erros TS2580 que quebravam o `deno check`, 4 testes de integração falhando por vazamento de corpo e o corpo da resposta de sucesso da Meta nunca liberado no `/reply`. Testes: **55 passed / 0 failed** (era 40/4) e `deno check` **0 erros** (era 2). Coexistência segue **impossível** com o app atual: faltam Tech Provider e Embedded Signup, e os 3 campos **não estão assinados** na WABA. Nada foi implantado; o número segue o bloqueio de §21.
+
+5. **`/reply` honesto e caminho oficial de Coexistence (16/10/2026).** §24: o `2xx` da Meta deixou de ser tratado como prova de envio — sem `wamid` utilizável a tentativa é gravada como `failed` e a resposta é `sent:false` / `unconfirmed` (antes: `sent` mesmo com corpo vazio). O `wamid` real passou a substituir o placeholder local, habilitando o casamento com webhooks de status. Também corrigidos na revisão: corpo de resposta não liberado nas chamadas falhas ao Supabase e ordem `503 not_configured` antes da checagem de assinatura (revelava a configuração a um chamador não autenticado). Testes: **61 passed / 0 failed** (deno) e **46/46** (node), `deno check` **0 erros**. §25: doc oficial de Coexistence confirma o critério `is_on_biz_app: true` + `platform_type: CLOUD_API` — hoje `false`/`NOT_APPLICABLE`, logo **não habilitado**. O bloqueio real é ser **Provedor de Tecnologia ou Parceiro de Soluções** (dois caminhos, ambos preservando o app no celular); no fluxo, **o registro do número é pulado** ("o número já está registrado") e o código de verificação é gerado pelo próprio Embedded Signup — o `EXPIRED` atual será substituído.
+
+6. **Fechamento de L2/L3 + testes realmente executáveis (16/10/2026).** §26: a suíte de integração **não era inexecutável** — faltava apenas o binário do Deno (a revisão anterior errou o diagnóstico). Roda com `npx --yes deno test --allow-env --allow-net` sobre os dois arquivos, **sem alterar nenhum arquivo** para isso. **L2:** falha de envio de `/reply` (`!upstream.ok` e exceção de `fetch`) deixou de existir só em `console.log` e passa a gravar linha outbound `failed` — o 502 e o `error.code` não mudaram. **L3:** os inserts passaram a usar `resolution=ignore-duplicates` e `createConversationIfMissing` re-lê o `id` do vencedor, de modo que redelivery concorrente do mesmo `wamid` **não vira mais HTTP 500** (era 409 → exceção → Meta reenviava). Erro real de escrita **continua lançando** de propósito (5xx faz a Meta reenviar; engolir perderia mensagem de cliente). Testes: **66 passed / 0 failed** (deno, era 61) e **50/50** (node, era 46), `deno check` **0 erros**; 3 asserções existentes foram ajustadas (declaradas e aprovadas antes da implementação) e 5 testes novos adicionados.
+
+**Estado após as correções:** as duas camadas de configuração (app + WABA) e o secret estão corretos. O **único bloqueio funcional restante** é o **registro do número**, que depende da Meta (chamado SMB pelo celular) ou de um Tech Provider — rota ainda **não decidida**. `POST /reply` só funcionará depois disso. **D1 continua NÃO concluído.** Pendente também: revogar o token de usuário exposto pelo snapshot do Explorer (§20.5, §23.5), decisões abertas de §22.7 (privacidade dos contatos, política de ingestão do histórico, fila para lotes grandes de `history`) e autorização para deploy + aplicação da migration.
 
 **Operações proibidas:** `/register` · `/deregister` · exclusão de número/WABA/conta · "Apagar minha conta" no Business App — todas destrutivas ou bloqueadas; exigem aprovação explícita do PO.
 

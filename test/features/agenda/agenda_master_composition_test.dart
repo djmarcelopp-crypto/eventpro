@@ -2,28 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:eventpro/features/agenda/models/agenda_block.dart';
-import 'package:eventpro/features/agenda/widgets/agenda_quick_ask_bar.dart';
-import 'package:eventpro/features/agenda/widgets/agenda_pro_header.dart';
+import 'package:eventpro/features/agenda/widgets/agenda_top_bar.dart';
 import 'package:eventpro/features/agenda/widgets/agenda_upcoming_events_card.dart';
+import 'package:eventpro/features/agenda/widgets/agenda_weather_card.dart';
 
 import 'agenda_test_helpers.dart';
 
-/// Composição da Agenda OPPERAI — DOIS GRANDES EIXOS (recomposição homologada):
+/// COMPOSIÇÃO DA AGENDA — REFERÊNCIA APROVADA
+/// "Agenda Inteligente em Preto e Dourado" (1584×993).
 ///
-///   ESQUERDA   AGENDA DO DIA (topo)  +  PRÓXIMOS EVENTOS (base)
-///   DIREITA    CALENDÁRIO grande (topo)  +  PESQUISA RÁPIDA da Agenda (base)
+///   TOPO     barra única: marca OPPER PRO + abas + busca + módulos + ação
+///   ESQUERDA contexto:    CALENDÁRIO → CLIMA → PRÓXIMOS EVENTOS → LEGENDA
+///   DIREITA  foco:        FOLHA DO DIA — caderno preto com argolas douradas
 ///
-/// Estes testes travam a GEOMETRIA dessa composição, não a implementação:
+/// Estes testes travam a GEOMETRIA e os CONTRATOS dessa composição:
 ///
-///   1. cada eixo é VERTICAL (o segundo bloco fica abaixo do primeiro);
-///   2. os dois eixos são LADO A LADO (nada empilhado na vertical da tela);
-///   3. as DUAS colunas terminam na MESMA linha de base — não sobra vazio em
-///      nenhuma delas (era o vazio preto abaixo da Agenda do Dia);
-///   4. o CALENDÁRIO é protagonista (células grandes e painel com a maior
-///      parte da coluna direita);
-///   5. a pesquisa rápida é uma faixa COMPACTA de uma linha no rodapé (AJUSTE
-///      FINAL DA AGENDA) e cresce só o suficiente para a resposta — o DJ PRO AI
-///      completo vive na tela própria, não na Agenda.
+///   1. duas colunas LADO A LADO, colunas fechando na mesma linha de base;
+///   2. a coluna esquerda é VERTICAL e estreita (contexto), a direita é a
+///      protagonista (a folha do dia recebe a maior parte da largura);
+///   3. calendário com navegação de mês, ordem Dom→Sáb e células da referência;
+///   4. a barra superior é UMA linha e nenhum controle foi removido;
+///   5. a resposta da busca flutua abaixo do campo, sem empurrar a barra.
 AgendaBlock _block(String id, String title, DateTime start) => AgendaBlock(
   id: id,
   title: title,
@@ -68,119 +67,9 @@ void main() {
     Size(1728, 1117),
     Size(1920, 1200),
   ]) {
-    testWidgets(
-      'dois eixos preenchem a tela em ${size.width.toInt()}x'
-      '${size.height.toInt()}',
-      (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.reset);
-
-        await pumpAgendaApp(
-          tester,
-          today: DateTime(2026, 9, 25, 9),
-          blocks: _fiveBlocks(),
-        );
-
-        final day = tester.getRect(
-          find.byKey(const Key('agenda_day_details')),
-        );
-        final upcoming = tester.getRect(
-          find.byKey(const Key('agenda_upcoming_events')),
-        );
-        final calendar = tester.getRect(
-          find.byKey(const Key('agenda_smart_module')),
-        );
-        final ai = tester.getRect(find.byType(AgendaQuickAskBar));
-
-        // EIXO ESQUERDO — AGENDA DO DIA (topo) sobre PRÓXIMOS EVENTOS (base),
-        // exatamente na mesma coluna.
-        expect(day.left, closeTo(upcoming.left, 0.5));
-        expect(day.width, closeTo(upcoming.width, 0.5));
-        expect(
-          day.bottom,
-          lessThanOrEqualTo(upcoming.top),
-          reason: 'PRÓXIMOS EVENTOS fica ABAIXO da Agenda do Dia',
-        );
-
-        // EIXO DIREITO — CALENDÁRIO (topo) sobre DJ PRO AI (base), na mesma
-        // coluna, com a MESMA largura.
-        expect(calendar.left, closeTo(ai.left, 0.5));
-        expect(
-          calendar.width,
-          closeTo(ai.width, 0.5),
-          reason: 'calendário e IA compartilham o eixo direito',
-        );
-        expect(
-          calendar.bottom,
-          lessThanOrEqualTo(ai.top),
-          reason: 'a IA fica ABAIXO do calendário',
-        );
-
-        // Os dois eixos são LADO A LADO: a esquerda termina antes de a direita
-        // começar (composição, não empilhamento).
-        expect(
-          day.right,
-          lessThan(calendar.left),
-          reason: 'dois eixos lado a lado',
-        );
-
-        // As DUAS colunas fecham na MESMA linha de base: nenhuma delas deixa
-        // sobra vertical (era o vazio abaixo da Agenda do Dia).
-        expect(
-          (upcoming.bottom - ai.bottom).abs(),
-          lessThanOrEqualTo(1.0),
-          reason: 'as duas colunas preenchem a vertical (sem área vazia)',
-        );
-
-        expect(tester.takeException(), isNull);
-      },
-    );
-  }
-
-  testWidgets('PRÓXIMOS EVENTOS preenche a base esquerda com cards compactos', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1512, 982);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    await pumpAgendaApp(
-      tester,
-      today: DateTime(2026, 9, 25, 9),
-      blocks: _fiveBlocks(),
-    );
-
-    final upcoming = tester.getRect(
-      find.byKey(const Key('agenda_upcoming_events')),
-    );
-    final rows = _upcomingRows(tester).take(3).toList();
-
-    // Os TRÊS cards compactos da MASTER cabem INTEIROS no painel: os cards são
-    // SEMPRE compactos ([rowHeight]) — o bloco não cresce nem dilata os cards.
-    expect(rows, hasLength(3));
-    for (final row in rows) {
-      expect(row.height, closeTo(AgendaUpcomingEventsCard.rowHeight, 0.5));
-      expect(row.left, greaterThanOrEqualTo(upcoming.left - 0.5));
-      expect(row.right, lessThanOrEqualTo(upcoming.right + 0.5));
-    }
-    expect(rows.last.bottom, lessThanOrEqualTo(upcoming.bottom - 9.0));
-
-    // ALTURA LIMITADA: o bloco secundário nunca passa dos três cards compactos.
-    expect(
-      upcoming.height,
-      lessThanOrEqualTo(AgendaUpcomingEventsCard.threeCardsHeight + 0.5),
-      reason: 'PRÓXIMOS EVENTOS não pode crescer e roubar altura do dia',
-    );
-
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets(
-    'coluna esquerda: AGENDA DO DIA ~65% e PRÓXIMOS EVENTOS limitado mesmo '
-    'em janela ALTA (a sobra é do bloco principal)',
-    (tester) async {
-      tester.view.physicalSize = const Size(1920, 1200);
+    testWidgets('duas colunas preenchem a tela em ${size.width.toInt()}x'
+        '${size.height.toInt()}', (tester) async {
+      tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
@@ -190,31 +79,129 @@ void main() {
         blocks: _fiveBlocks(),
       );
 
-      final day = tester.getRect(
-        find.byKey(const Key('agenda_day_details')),
+      final calendar = tester.getRect(
+        find.byKey(const Key('agenda_smart_module')),
+      );
+      final weather = tester.getRect(
+        find.byKey(const Key('agenda_weather_card')),
       );
       final upcoming = tester.getRect(
         find.byKey(const Key('agenda_upcoming_events')),
       );
+      final day = tester.getRect(find.byKey(const Key('agenda_day_details')));
 
-      // O bloco secundário continua LIMITADO a três cards compactos...
+      // COLUNA ESQUERDA — calendário, clima e próximos eventos no MESMO eixo
+      // vertical, um abaixo do outro.
+      expect(calendar.left, closeTo(upcoming.left, 0.5));
+      expect(calendar.width, closeTo(upcoming.width, 0.5));
+      expect(
+        calendar.bottom,
+        lessThanOrEqualTo(weather.top),
+        reason: 'o clima fica ABAIXO do calendário',
+      );
+      expect(
+        weather.bottom,
+        lessThanOrEqualTo(upcoming.top),
+        reason: 'PRÓXIMOS EVENTOS fica ABAIXO do clima',
+      );
+
+      // FOLHA DO DIA — coluna DIREITA, nascendo 18px ACIMA do painel do
+      // calendário (medida da referência: folha em y119, contexto em y137) e
+      // terminando na MESMA linha de base da coluna esquerda, sem faixa morta.
+      expect(
+        day.left,
+        greaterThan(upcoming.right),
+        reason: 'a folha do dia fica à DIREITA da coluna de contexto',
+      );
+      expect(
+        calendar.top - day.top,
+        closeTo(18.0, 1.0),
+        reason: 'a folha nasce acima do painel de contexto (referência)',
+      );
+      expect(
+        (day.bottom - upcoming.bottom).abs(),
+        lessThanOrEqualTo(1.0),
+        reason: 'as duas colunas fecham na mesma linha de base',
+      );
+
+      // A folha é a PROTAGONISTA: recebe a maior parte da largura útil.
+      final bodyWidth = day.width + upcoming.width;
+      expect(
+        day.width / bodyWidth,
+        greaterThanOrEqualTo(0.55),
+        reason: 'a folha do dia é a protagonista da composição',
+      );
+
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets(
+    'PRÓXIMOS EVENTOS aproveita o espaço liberado pelo clima e nenhum card '
+    'aparece cortado',
+    (tester) async {
+      tester.view.physicalSize = const Size(1512, 982);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await pumpAgendaApp(
+        tester,
+        today: DateTime(2026, 9, 25, 9),
+        blocks: _fiveBlocks(),
+      );
+
+      final upcoming = tester.getRect(
+        find.byKey(const Key('agenda_upcoming_events')),
+      );
+      final weather = tester.getRect(
+        find.byKey(const Key('agenda_weather_card')),
+      );
+
+      // CLIMA compacto: o refinamento aprovado reduziu o cartão em ~30–40%
+      // (a faixa antiga chegava a ~218px nesta janela).
+      expect(
+        weather.height,
+        closeTo(AgendaWeatherCard.compactHeight, 0.5),
+        reason: 'o cartão de clima usa a altura compacta aprovada',
+      );
+      expect(
+        weather.height,
+        lessThan(AgendaWeatherCard.bandHeight(833) * 0.75),
+        reason: 'redução de pelo menos ~25% sobre a faixa anterior',
+      );
+
+      // PRÓXIMOS EVENTOS absorve o espaço liberado: mais cards INTEIROS do que
+      // os três da referência anterior (onde o terceiro ficava cortado).
+      final rows = _upcomingRows(tester)
+          .where((rect) => rect.top < upcoming.bottom - 1)
+          .toList(growable: false);
+      expect(rows.length, greaterThanOrEqualTo(4));
+
+      for (final row in rows) {
+        expect(row.height, closeTo(AgendaUpcomingEventsCard.rowHeight, 0.5));
+        expect(row.left, greaterThanOrEqualTo(upcoming.left - 0.5));
+        expect(row.right, lessThanOrEqualTo(upcoming.right + 0.5));
+        // NENHUM card é cortado pelo painel: o rodapé do card cabe inteiro.
+        expect(
+          row.bottom,
+          lessThanOrEqualTo(upcoming.bottom - 11),
+          reason: 'card inteiro dentro do painel (sem corte no rodapé)',
+        );
+      }
+
+      // O bloco cresceu para caber os cards, mas continua subordinado à coluna
+      // de contexto: a folha do dia mantém a maior altura.
       expect(
         upcoming.height,
-        lessThanOrEqualTo(AgendaUpcomingEventsCard.threeCardsHeight + 0.5),
-        reason: 'PRÓXIMOS EVENTOS não cresce com a janela',
+        greaterThan(AgendaUpcomingEventsCard.threeCardsHeight),
+        reason: 'o painel aproveita a sobra deixada pelo clima',
       );
-      // ...e todo o resto é da Agenda do Dia (bloco principal, ≥65%).
-      expect(
-        day.height / (day.height + upcoming.height),
-        greaterThanOrEqualTo(0.64),
-        reason: 'AGENDA DO DIA é o bloco principal da coluna esquerda',
-      );
-      // Nada estoura e as duas colunas continuam fechando na mesma linha base.
+
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('CALENDÁRIO é protagonista: painel alto e células grandes', (
+  testWidgets('CALENDÁRIO mantém mês, ordem Dom→Sáb e células da referência', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1512, 982);
@@ -227,44 +214,45 @@ void main() {
       blocks: _fiveBlocks(),
     );
 
-    final column = tester.getRect(
-      find.byKey(const Key('agenda_intelligent_section')),
-    );
     final calendar = tester.getRect(
       find.byKey(const Key('agenda_smart_module')),
     );
-    final ai = tester.getRect(find.byType(AgendaQuickAskBar));
+    final day = tester.getRect(find.byKey(const Key('agenda_day_details')));
 
-    // O calendário domina a coluna de controle (a IA fica com a faixa de
-    // serviço) — nunca um mini-widget.
-    expect(
-      calendar.height / column.height,
-      greaterThanOrEqualTo(0.6),
-      reason: 'o calendário ocupa a maior parte do eixo direito',
-    );
-    expect(calendar.height, greaterThan(ai.height));
+    // A coluna de contexto é menor que a folha: o dia é o foco da tela.
+    expect(calendar.height, lessThan(day.height));
 
-    // CÉLULAS grandes: largura derivada da trilha do grid, altura do orçamento
-    // vertical da coluna — na referência a célula é de ~66px.
-    final cell = tester.getRect(find.byKey(const Key('agenda_day_2026-09-26')));
-    expect(cell.width, greaterThanOrEqualTo(64.0));
-    expect(cell.height, greaterThanOrEqualTo(60.0));
-
-    // Navegação de mês e ordem Dom→Sáb continuam no painel (nada removido).
+    // Navegação de mês vive no visor do calendário (nada foi removido).
     for (final key in const [
       'agenda_calendar_previous_month',
       'agenda_calendar_next_month',
     ]) {
       expect(find.byKey(Key(key)), findsOneWidget, reason: key);
     }
-    for (final label in const ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']) {
+    for (final label in const [
+      'Dom',
+      'Seg',
+      'Ter',
+      'Qua',
+      'Qui',
+      'Sex',
+      'Sáb',
+    ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
 
+    // CÉLULAS no passo da referência (coluna estreita, ~47px de lado). A
+    // LARGURA é o alvo de toque; a ALTURA segue o passo do mês na janela
+    // (5 semanas) e nunca vira torre.
+    final cell = tester.getRect(find.byKey(const Key('agenda_day_2026-09-26')));
+    expect(cell.width, greaterThanOrEqualTo(44.0));
+    expect(cell.height, greaterThanOrEqualTo(36.0));
+    expect(cell.height, lessThanOrEqualTo(72.0));
+
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('pesquisa rápida é uma faixa COMPACTA e discreta', (
+  testWidgets('barra superior única: marca, abas, busca, módulos e ação', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1512, 982);
@@ -277,35 +265,42 @@ void main() {
       blocks: _fiveBlocks(),
     );
 
-    final quickAsk = tester.getRect(find.byType(AgendaQuickAskBar));
-    // AJUSTE FINAL DA AGENDA — a faixa deixou de ser uma área de conversa: é
-    // UMA linha (campo + marca), sem avatar, saudação, voz ou resposta aberta.
+    final bar = tester.getRect(find.byType(AgendaTopBar));
     expect(
-      quickAsk.height,
-      lessThanOrEqualTo(AgendaQuickAskBar.barHeight + 0.5),
-      reason: 'a pesquisa rápida é uma faixa de uma linha, nunca um card',
+      bar.height,
+      lessThanOrEqualTo(AgendaTopBar.height + 0.5),
+      reason: 'em tela larga a faixa é UMA linha',
     );
     expect(
-      quickAsk.height,
-      greaterThanOrEqualTo(AgendaQuickAskBar.barHeight - 0.5),
-      reason: 'a faixa reservada é exatamente a altura natural do campo',
+      find.text('INTELIGÊNCIA PARA EVENTOS'),
+      findsOneWidget,
+      reason: 'assinatura oficial da marca',
     );
+    expect(find.byKey(const Key('agenda_brand_wordmark')), findsOneWidget);
+    for (final key in const [
+      'agenda_view_mode_toggle',
+      'agenda_quick_ask',
+      'agenda_power_mode_switch',
+      'agenda_source_toggle',
+      'agenda_new_commitment_button',
+      'agenda_operator_avatar',
+    ]) {
+      expect(find.byKey(Key(key)), findsOneWidget, reason: key);
+    }
+    for (final label in const ['Dia', 'Semana', 'Mês', 'Lista']) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
 
-    // O campo vive DENTRO da faixa — nada cortado.
-    final field = tester.getRect(find.byKey(const Key('agenda_query_field')));
-    expect(field.top, greaterThanOrEqualTo(quickAsk.top - 0.5));
-    expect(field.bottom, lessThanOrEqualTo(quickAsk.bottom + 0.5));
-
-    // A identidade do DJ permanece (marca discreta) e o rótulo/saudação do card
-    // antigo NÃO existem mais na Agenda.
-    expect(find.byKey(const Key('agenda_quick_ask_mark')), findsOneWidget);
-    expect(find.byKey(const Key('agenda_intelligence_label')), findsNothing);
-    expect(find.byKey(const Key('agenda_intelligence_greeting')), findsNothing);
+    // A barra comanda a tela acima do corpo.
+    final calendar = tester.getRect(
+      find.byKey(const Key('agenda_smart_module')),
+    );
+    expect(bar.bottom, lessThan(calendar.top));
 
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('resposta não é cortada: a faixa cresce e a coluna rola', (
+  testWidgets('resposta da busca flutua abaixo do campo sem estourar a barra', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1512, 982);
@@ -318,76 +313,25 @@ void main() {
       blocks: _fiveBlocks(),
     );
 
-    final aiBefore = tester.getRect(find.byType(AgendaQuickAskBar));
+    final barBefore = tester.getRect(find.byType(AgendaTopBar));
 
     await _ask(tester, 'O que tenho amanhã?');
 
     final response = find.byKey(const Key('agenda_query_response'));
     expect(response, findsOneWidget);
-    // A resposta vem da AGENDA REAL (mesmo caminho de leitura do DJ PRO AI):
-    // o compromisso do dia seguinte, com o horário. A faixa é CURTA por
-    // desenho — um único evento não repete a data que o usuário já citou.
-    expect(tester.widget<Text>(response).data, contains('Compromisso 26'));
-    expect(tester.widget<Text>(response).data, contains('18:00'));
+    // A resposta vem da AGENDA REAL (mesmo caminho de leitura do DJ PRO AI).
+    final text = tester.widget<Text>(response).data!;
+    expect(text, contains('Compromisso 26'));
+    expect(text, contains('18:00'));
 
-    final aiAfter = tester.getRect(find.byType(AgendaQuickAskBar));
-    expect(
-      aiAfter.height,
-      greaterThan(aiBefore.height),
-      reason: 'a faixa CRESCE para caber a resposta',
-    );
+    // A barra NÃO cresce: a resposta flutua logo abaixo do campo.
+    final barAfter = tester.getRect(find.byType(AgendaTopBar));
+    expect(barAfter.height, closeTo(barBefore.height, 0.5));
 
-    // A resposta inteira fica dentro da faixa e o campo continua acessível.
     final responseRect = tester.getRect(response);
-    expect(responseRect.top, greaterThanOrEqualTo(aiAfter.top - 0.5));
-    expect(responseRect.bottom, lessThanOrEqualTo(aiAfter.bottom + 0.5));
+    expect(responseRect.top, greaterThanOrEqualTo(barAfter.bottom));
+    expect(responseRect.bottom, lessThanOrEqualTo(982));
     expect(find.byKey(const Key('agenda_query_field')), findsOneWidget);
-
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('cabeçalho compacto: duas faixas de controles nos dois lados', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1600, 1000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    await pumpAgendaApp(
-      tester,
-      today: DateTime(2026, 9, 25, 9),
-      blocks: _fiveBlocks(),
-    );
-
-    final header = tester.getRect(find.byType(AgendaProHeader));
-    // A MASTER fecha o cabeçalho em ~145px; a implementação fica em ~104px
-    // porque a referência reserva duas faixas de respiro maiores. O teto trava
-    // qualquer regressão que volte a quebrar o cluster em várias linhas (era
-    // 176px quando os controles quebravam em duas linhas dentro da terceira).
-    expect(header.height, lessThanOrEqualTo(140));
-
-    // Todos os controles continuam presentes — nada foi removido.
-    for (final key in const [
-      'agenda_source_toggle',
-      'agenda_view_mode_toggle',
-      'agenda_power_mode_switch',
-      'agenda_new_commitment_button',
-      'agenda_today_button',
-      'agenda_previous_month_button',
-      'agenda_next_month_button',
-    ]) {
-      expect(find.byKey(Key(key)), findsOneWidget, reason: key);
-    }
-
-    // Os modos ficam na faixa de assinatura (acima) e a data + navegação na
-    // faixa seguinte, como na referência.
-    final powerSwitch = tester.getRect(
-      find.byKey(const Key('agenda_power_mode_switch')),
-    );
-    final todayButton = tester.getRect(
-      find.byKey(const Key('agenda_today_button')),
-    );
-    expect(powerSwitch.bottom, lessThanOrEqualTo(todayButton.top));
 
     expect(tester.takeException(), isNull);
   });
@@ -405,7 +349,13 @@ void main() {
         blocks: _fiveBlocks(),
       );
 
-      // Os QUATRO painéis da composição continuam presentes e no eixo certo.
+      // Os painéis da composição continuam TODOS presentes.
+      expect(find.byKey(const Key('agenda_day_details')), findsOneWidget);
+      expect(find.byKey(const Key('agenda_smart_module')), findsOneWidget);
+      expect(find.byKey(const Key('agenda_upcoming_events')), findsOneWidget);
+      expect(find.byKey(const Key('agenda_quick_ask')), findsOneWidget);
+      expect(find.text('PRÓXIMOS EVENTOS'), findsOneWidget);
+
       final day = tester.getRect(find.byKey(const Key('agenda_day_details')));
       final upcoming = tester.getRect(
         find.byKey(const Key('agenda_upcoming_events')),
@@ -413,12 +363,17 @@ void main() {
       final calendar = tester.getRect(
         find.byKey(const Key('agenda_smart_module')),
       );
-      final ai = tester.getRect(find.byType(AgendaQuickAskBar));
 
-      expect(day.left, closeTo(upcoming.left, 0.5));
-      expect(calendar.left, closeTo(ai.left, 0.5));
-      expect(day.right, lessThan(calendar.left));
-      expect(find.text('PRÓXIMOS EVENTOS'), findsOneWidget);
+      if (size.width >= 1100) {
+        // Ainda há largura para as duas colunas da referência.
+        expect(calendar.left, closeTo(upcoming.left, 0.5));
+        expect(day.left, greaterThan(upcoming.right));
+      } else {
+        // Abaixo do breakpoint a tela empilha e ROLA como uma página: a folha
+        // do dia vem primeiro, o contexto (calendário) depois.
+        expect(find.byType(SingleChildScrollView), findsWidgets);
+        expect(calendar.top, greaterThan(day.top));
+      }
 
       expect(tester.takeException(), isNull);
     });

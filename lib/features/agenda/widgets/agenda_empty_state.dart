@@ -12,8 +12,9 @@ class AgendaEmptyState extends StatelessWidget {
     return AppEmptyState(
       icon: Icons.event_available_outlined,
       title: 'Nenhum evento ou bloqueio na agenda',
-      message: 'Crie um bloqueio manual ou aguarde novos orçamentos.',
-      primaryActionLabel: 'Novo bloqueio',
+      message:
+          'Crie um evento, um bloqueio manual ou aguarde novos orçamentos.',
+      primaryActionLabel: 'Novo compromisso',
       onPrimaryAction: onNewBlock,
     );
   }

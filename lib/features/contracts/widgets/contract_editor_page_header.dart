@@ -74,7 +74,7 @@ class ContractEditorPageHeader extends StatelessWidget
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'OPPERAI',
+                'OPPER PRO',
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.primary,
                   fontSize: 13,

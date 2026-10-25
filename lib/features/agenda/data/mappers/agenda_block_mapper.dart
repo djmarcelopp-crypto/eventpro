@@ -15,6 +15,7 @@ abstract class AgendaBlockMapper {
       createdAt: TimestampConverter.fromUtcMillis(row.createdAt),
       updatedAt: TimestampConverter.fromUtcMillis(row.updatedAt),
       scope: _scopeFromName(row.scope),
+      kind: _kindFromName(row.kind),
     );
   }
 
@@ -37,6 +38,19 @@ abstract class AgendaBlockMapper {
     );
   }
 
+  /// `null`/vazio (registros anteriores à v37) ou valor desconhecido é tratado
+  /// como [AgendaBlockKind.block]: nunca promove um registro a evento por
+  /// acidente de leitura.
+  static AgendaBlockKind _kindFromName(String? name) {
+    if (name == null || name.isEmpty) {
+      return AgendaBlockKind.block;
+    }
+    return AgendaBlockKind.values.firstWhere(
+      (value) => value.name == name,
+      orElse: () => AgendaBlockKind.block,
+    );
+  }
+
   static AgendaBlocksCompanion _toCompanion(AgendaBlock block) {
     return AgendaBlocksCompanion.insert(
       id: block.id,
@@ -47,6 +61,7 @@ abstract class AgendaBlockMapper {
       createdAt: TimestampConverter.toUtcMillis(block.createdAt),
       updatedAt: TimestampConverter.toUtcMillis(block.updatedAt),
       scope: Value(block.scope.name),
+      kind: Value(block.kind.name),
     );
   }
 }

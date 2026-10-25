@@ -207,6 +207,31 @@ totalCents      = subtotalCents - discountCents + freightCents; // mínimo 0
 - Se o PDF futuro exibir fotos, o orçamento deverá criar **cópia própria** da imagem em armazenamento separado (ex.: `quotes_images/`).
 - TASK-015: sem cópia, sem referência, sem storage de imagem.
 
+### Geração de imagens por IA nos orçamentos (IMG-1)
+
+Regra de negócio permanente. O orçamento é um documento comercial; a imagem é
+**conceito ilustrativo** e não participa de nenhum cálculo.
+
+| # | Regra | Como é garantida hoje |
+|---|---|---|
+| 1 | Criar e calcular orçamento **não depende** da geração de imagens | `QuoteDraftCreationService` não aceita dependência de imagem; `QuoteCalculator` não conhece imagem |
+| 2 | **Nunca** gerar imagem automaticamente em criação, edição, salvamento ou exportação | Nenhum arquivo de `lib/features/quotes/` referencia o gerador (trava estrutural em teste) |
+| 3 | Geração visual é **opcional e sob demanda**, acionada explicitamente pelo usuário | `visual.generateImage` tem `keywords: []` — o seletor determinístico nunca a escolhe sozinho |
+| 4 | O DJ PRO AI **pode sugerir**, sem insistência e sem gerar automaticamente | A tool só é oferecida ao modelo; nada dispara geração sem pedido |
+| 5 | Custo informado + **confirmação explícita** antes de qualquer gasto | Write Guard em duas fases: `prepare` mostra a estimativa, `handle` só executa após confirmação |
+| 6 | Sem geração disponível, o orçamento **continua funcionando** | Bloqueio de imagem é local ao turno do chat; não há caminho que impeça a criação |
+| 7 | Imagem é conceito ilustrativo: **não altera** itens, quantidades, preços, cálculos nem condições | `generate_image` devolve `mutatesErp: false`; a imagem viaja fora de banda, nunca no estado do orçamento |
+| 8 | **Não** fazer chamadas pagas sem autorização explícita | Gate autoritativo no servidor (`IMAGE_PAID_GENERATION`); o cliente é fail-closed |
+| 9 | Priorizar integração oficialmente suportada | API OpenAI por backend seguro. A assinatura ChatGPT **não** autoriza imagem (ver `docs/tasks/IMG-1-…`) |
+| 10 | Testar que criar orçamento **não chama** o gerador, inclusive no DJ PRO AI e no PDF | `test/features/quotes/quotes_do_not_generate_images_test.dart` |
+
+**Preço:** a imagem não entra no `totalCents`. O custo da geração é do recurso de
+IA (estimativa da tabela pública do provedor), nunca uma linha do orçamento — e
+nunca altera o que o cliente recebe.
+
+**Fonte única das regras:** este documento. Qualquer mudança exige revisão da
+trava executável citada na regra 10.
+
 ## Numeração
 
 Formato: `ORC-{ANO}-{SEQUÊNCIA}` — ex.: `ORC-2026-0001`.

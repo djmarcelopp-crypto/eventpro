@@ -41,9 +41,9 @@ void main() {
                           statusLabel: 'Disclosure pronto',
                           canAuthorize: true,
                           canDeny: true,
-                          providerLabel: 'Mock local EventPro',
+                          providerLabel: 'Mock local OPPER PRO',
                           modelLabel: 'Modelo mock local v1',
-                          processorLabel: 'Runtime local EventPro',
+                          processorLabel: 'Runtime local OPPER PRO',
                           regionLabel: 'Dispositivo local',
                           retentionLabel: 'Sem retenção',
                           trainingLabel: 'Treinamento desabilitado',
@@ -292,17 +292,17 @@ void main() {
                 enabled: true,
                 canAuthorize: true,
                 canDeny: true,
-                providerLabel: 'Mock local EventPro',
+                providerLabel: 'Mock local OPPER PRO',
                 modelLabel: 'Modelo mock local v1',
-                processorLabel: 'Runtime local EventPro',
+                processorLabel: 'Runtime local OPPER PRO',
               ),
             ),
           ),
         ),
       );
-      expect(find.text('Provedor: Mock local EventPro'), findsOneWidget);
+      expect(find.text('Provedor: Mock local OPPER PRO'), findsOneWidget);
       expect(find.text('Modelo: Modelo mock local v1'), findsOneWidget);
-      expect(find.text('Processador: Runtime local EventPro'), findsOneWidget);
+      expect(find.text('Processador: Runtime local OPPER PRO'), findsOneWidget);
       expect(find.textContaining('Provedor remoto aprovado'), findsNothing);
       expect(find.textContaining('Acme'), findsNothing);
     });

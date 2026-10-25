@@ -61,8 +61,8 @@ class AgendaDaySheetLayout {
 
   /// Monta a folha para [items] no dia [day], ocupando [availableHeight].
   ///
-  /// 1. A JANELA de horas acompanha os compromissos (com 1h de respiro) ou o
-  ///    dia de operação quando não há nenhum.
+  /// 1. A JANELA é o dia de operação (08:00 → 22:00) da referência; um
+  ///    compromisso fora dela expande a janela (com 1h de respiro).
   /// 2. A ESCALA é calculada para PREENCHER a altura disponível — é isso que
   ///    faz a folha parecer uma agenda mesmo com 0 ou 1 compromisso.
   /// 3. Sobreposição vira LANE (lado a lado); dentro da mesma lane, blocos
@@ -104,6 +104,7 @@ class AgendaDaySheetLayout {
       firstHour: firstHour,
       pixelsPerMinute: fitPixelsPerMinute,
       minBlockHeight: minBlockHeight,
+      maxBottom: spanMinutes * fitPixelsPerMinute,
     );
 
     // Altura mínima ADAPTATIVA: enquanto a folha tiver sobra, os blocos CURTOS
@@ -133,9 +134,15 @@ class AgendaDaySheetLayout {
           firstHour: firstHour,
           pixelsPerMinute: fitPixelsPerMinute,
           minBlockHeight: minBlock,
+          maxBottom: spanMinutes * fitPixelsPerMinute,
         );
       }
     }
+
+    // A RÉGUA tem fim: um compromisso que termina à meia-noite termina NO FIM
+    // da folha — nunca alguns pixels abaixo dela. O ajuste é feito no
+    // empacotamento, sobre a sobra da ALTURA MÍNIMA; o topo (horário real)
+    // fica intacto e conteúdo que realmente não cabe continua rolando.
 
     // A folha NÃO rola se: (a) a escala ainda é legível e (b) os blocos —
     // já com a altura mínima e o empilhamento por lane — cabem na altura.
@@ -192,8 +199,9 @@ class AgendaDaySheetLayout {
     );
   }
 
-  /// JANELA de horas: dia de operação quando não há compromissos; com
-  /// compromissos, 1h de respiro em cada ponta (mínimo de [minWindowHours]).
+  /// JANELA de horas: sempre o dia de operação (08:00 → 22:00) da referência.
+  /// Um compromisso fora dessa faixa EXPANDE a janela com 1h de respiro; um
+  /// compromisso dentro dela não encolhe a régua (a folha continua cheia).
   static ({int first, int last}) _window({
     required List<AgendaOccupancy> items,
     required DateTime dayStart,
@@ -217,8 +225,8 @@ class AgendaDaySheetLayout {
         _minutesSinceDayStart(item.end, dayStart, dayEnd),
       );
     }
-    var first = (minStart ~/ 60) - 1;
-    var last = (maxEnd / 60).ceil() + 1;
+    var first = math.min(AgendaDaySheet.baseFirstHour, (minStart ~/ 60) - 1);
+    var last = math.max(AgendaDaySheet.baseLastHour, (maxEnd / 60).ceil() + 1);
     final span = last - first;
     if (span < AgendaDaySheet.minWindowHours) {
       final missing = AgendaDaySheet.minWindowHours - span;
@@ -237,6 +245,7 @@ class AgendaDaySheetLayout {
     required int firstHour,
     required double pixelsPerMinute,
     required double minBlockHeight,
+    double? maxBottom,
   }) {
     if (items.isEmpty) {
       return const _PackedLayout(blocks: [], bottom: 0);
@@ -295,11 +304,23 @@ class AgendaDaySheetLayout {
       final rawTop = (starts[i] - firstHour * 60) * pixelsPerMinute;
       var top = math.max(rawTop, 0.0);
       final cursor = laneCursor[lane];
-      if (cursor != null && top < cursor + AgendaDaySheet.blockGap) {
+      // Só empurra quando o bloco anterior REALMENTE invade este horário. Um
+      // bloco que começa depois do fim do anterior mantém o topo no horário
+      // exato — o início real nunca é deslocado para abrir um vão decorativo.
+      if (cursor != null && top < cursor) {
         top = cursor + AgendaDaySheet.blockGap;
       }
       final rawHeight = math.max(ends[i] - starts[i], 15) * pixelsPerMinute;
-      final height = math.max(rawHeight, minBlockHeight);
+      var height = math.max(rawHeight, minBlockHeight);
+      // A régua tem fim: a sobra da altura mínima na última faixa é cortada
+      // no fim da folha (o topo — horário real — nunca muda).
+      if (maxBottom != null && top + height > maxBottom) {
+        height = math.max(maxBottom - top, 0);
+      }
+      if (height <= 0.5) {
+        laneCursor[lane] = top;
+        continue;
+      }
       blocks.add(
         AgendaDaySheetBlock(
           occupancy: items[i],
@@ -396,23 +417,34 @@ class AgendaDaySheet extends StatelessWidget {
   /// Ação oferecida quando o dia está livre (o botão já existe na Agenda).
   final Widget? emptyAction;
 
-  /// Largura da régua de horas (rótulos + respiro antes das linhas).
-  static const double gutterWidth = 54.0;
+  /// Largura da régua de horas: os rótulos são alinhados à direita a 52px da
+  /// margem da folha e as linhas começam em 78 (medido: x624 e x650 com a
+  /// página em x510).
+  static const double gutterWidth = 78.0;
 
-  /// Respiro entre a régua e a coluna dos blocos.
-  static const double blockInset = 10.0;
+  /// Respiro entre a régua e a coluna dos blocos (medido: cartões em x661).
+  static const double blockInset = 11.0;
 
   /// Vão horizontal entre lanes de um mesmo grupo de sobreposição.
   static const double laneGap = 6.0;
 
-  /// Janela base do DIA LIVRE: um dia de operação. Com compromissos a janela
-  /// acompanha os horários (1h de respiro em cada ponta).
-  static const int baseFirstHour = 9;
-  static const int baseLastHour = 19;
+  /// Janela base: o DIA DE OPERAÇÃO da referência aprovada (08:00 → 22:00).
+  /// A folha mostra essa janela em qualquer dia, com ou sem compromissos — é
+  /// a régua cheia que dá a leitura de agenda do mockup. Compromissos fora
+  /// dela EXPANDEM a janela (1h de respiro em cada ponta); nunca a encolhem.
+  static const int baseFirstHour = 8;
+
+  /// A grade da referência vai até 24:00 (as linhas continuam depois das
+  /// 22:00, quando os rótulos param) — é o que dá o passo de ~38px por hora
+  /// em vez de esticar 14 horas pela página inteira.
+  static const int baseLastHour = 24;
+
+  /// Último rótulo impresso da régua (a referência imprime até 22:00).
+  static const int lastLabelledHour = 22;
 
   /// Janela mínima (horas) quando o dia tem compromissos: garante régua
   /// espaçada mesmo com um único evento curto.
-  static const int minWindowHours = 8;
+  static const int minWindowHours = 14;
 
   /// Altura mínima de um bloco para continuar legível.
   static const double minBlockHeight = 30.0;
@@ -464,12 +496,17 @@ class AgendaDaySheet extends StatelessWidget {
             children: [
               // 1) GRADE — as horas são ESTRUTURA, não conteúdo: linhas
               // hairline e rótulos em cinza, sem competir com os eventos.
+              // A linha e o rótulo são desenhados SEPARADOS: o rótulo da
+              // última hora sobe para não ficar cortado no pé da folha,
+              // enquanto a linha permanece exatamente na hora.
               for (
                 var hour = layout.firstHour;
                 hour <= layout.lastHour;
                 hour++
-              )
+              ) ...[
+                _hourLine(layout, hour),
                 _hourRule(layout, hour),
+              ],
               // 2) LINHA AGORA — único dourado da folha além do CONFLITO.
               if (layout.nowOffset != null) _nowRule(layout.nowOffset!),
               // 3) COMPROMISSOS — módulos posicionados na faixa do horário,
@@ -516,41 +553,59 @@ class AgendaDaySheet extends StatelessWidget {
     );
   }
 
+  /// Rótulo da hora. A caixa (14px) é presa dentro da folha: na ÚLTIMA hora a
+  /// caixa sobe o necessário para o texto não ser cortado no pé da folha — a
+  /// linha da hora continua desenhada em [_hourLine], na posição exata.
   Widget _hourRule(AgendaDaySheetLayout layout, int hour) {
     final y = layout.offsetForMinutes(hour * 60);
+    final labelHeight = 16.0;
+    if (hour > lastLabelledHour) {
+      // A régua continua, mas a referência imprime rótulos só até 22:00.
+      return const SizedBox.shrink();
+    }
+    final top = math.min(
+      y - labelHeight / 2,
+      math.max(layout.totalHeight - labelHeight, 0.0),
+    );
     return Positioned(
       key: Key('agenda_sheet_hour_$hour'),
-      top: y - 7,
+      top: top,
       left: 0,
+      width: gutterWidth - 26,
+      height: labelHeight,
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: Text(
+          '${hour.toString().padLeft(2, '0')}:00',
+          textAlign: TextAlign.right,
+          maxLines: 1,
+          style: const TextStyle(
+            fontSize: 13,
+            height: 1.0,
+            fontWeight: FontWeight.w400,
+            color: AgendaProTokens.textMuted,
+            letterSpacing: 0.2,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Linha hairline da hora, sempre na posição EXATA do horário.
+  Widget _hourLine(AgendaDaySheetLayout layout, int hour) {
+    final y = layout.offsetForMinutes(hour * 60);
+    return Positioned(
+      top: y,
+      left: gutterWidth,
       right: 0,
-      height: 14,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: gutterWidth - 8,
-            child: Text(
-              '${hour.toString().padLeft(2, '0')}:00',
-              textAlign: TextAlign.right,
-              maxLines: 1,
-              style: const TextStyle(
-                fontSize: 10.5,
-                height: 1.0,
-                fontWeight: FontWeight.w400,
-                color: AgendaProTokens.textMuted,
-                letterSpacing: 0.4,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
+      height: 1,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: AgendaProTokens.border.withValues(alpha: 0.55),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Container(
-              height: 1,
-              color: AgendaProTokens.border.withValues(alpha: 0.55),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

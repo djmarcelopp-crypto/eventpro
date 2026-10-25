@@ -3,6 +3,7 @@ import '../../domain/play_decision_brief/play_decision_brief.dart';
 import '../../domain/play_evidence_explorer/play_evidence_explorer.dart';
 import '../../domain/play_evidence_link_coverage/play_evidence_link_coverage.dart';
 import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
+import '../../domain/play_generated_image/play_generated_image.dart';
 import '../../domain/play_grounded_context_pack/play_grounded_context_pack.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_model_context/play_model_context.dart';
@@ -59,6 +60,7 @@ class PlayPipelineResult {
     this.altersErp = false,
     this.executes = false,
     this.agentCoreUsed = false,
+    this.generatedImages = const [],
     this.diagnostics = const [],
   });
 
@@ -110,6 +112,14 @@ class PlayPipelineResult {
   /// FASE 2.1 — the turn was answered by the Agent Core (reasoning loop), not by
   /// the legacy pipeline. A read mission or a confirmed write sets this.
   final bool agentCoreUsed;
+
+  /// IMG-1 — imagens realmente geradas neste turno, para exibição no chat.
+  ///
+  /// Chegam por um canal lateral (ver `PlayGeneratedImageInbox`): os bytes nunca
+  /// entram no `AgentToolResult`, porque esse resultado é serializado para o
+  /// contexto do reasoner. Vazio em turnos sem geração — inclusive quando a
+  /// geração falhou, o que é reportado em [replyText] e não como imagem.
+  final List<PlayGeneratedImage> generatedImages;
 
   /// FASE 4D — sanitized boundary facts from the Agent Core turn (`http:200`,
   /// `toolChannel:present`, `toolCalls:1`, …). Evidence against a silent

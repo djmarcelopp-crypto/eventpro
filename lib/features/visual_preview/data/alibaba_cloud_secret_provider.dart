@@ -1,3 +1,5 @@
+import 'alibaba_cloud_placeholder_guard.dart';
+
 /// Credencial de acesso ao Alibaba Cloud Model Studio.
 ///
 /// Carrega apenas a API key — nenhum outro dado sensível vive aqui. O
@@ -11,7 +13,7 @@ class AlibabaCloudCredential {
   final String apiKey;
   final String source;
 
-  bool get isUsable => apiKey.trim().isNotEmpty;
+  bool get isUsable => AlibabaCloudPlaceholderGuard.isReal(apiKey);
 }
 
 /// Contrato da fonte de credencial Alibaba Cloud.
@@ -31,10 +33,17 @@ abstract interface class AlibabaCloudSecretProvider {
 class LocalAlibabaCloudSecretProvider implements AlibabaCloudSecretProvider {
   const LocalAlibabaCloudSecretProvider();
 
+  /// Nome do define lido em compile-time. Exposto para que o enlace com o
+  /// arquivo de ambiente (`env.alibaba.json`) seja testável: um nome errado
+  /// deixaria a integração em modo conceitual sem nenhum erro visível.
+  static const String apiKeyDefineName = 'ALIBABA_CLOUD_API_KEY';
+
   @override
   AlibabaCloudCredential? resolve() {
-    const apiKey = String.fromEnvironment('ALIBABA_CLOUD_API_KEY');
-    if (apiKey.trim().isEmpty) {
+    const apiKey = String.fromEnvironment(apiKeyDefineName);
+    // Fail-closed também para o sentinela de preenchimento: sem esta guarda o
+    // build de homologação anunciava uma chave e escolhia o provedor real.
+    if (!AlibabaCloudPlaceholderGuard.isReal(apiKey)) {
       return null;
     }
     return AlibabaCloudCredential(apiKey: apiKey.trim());

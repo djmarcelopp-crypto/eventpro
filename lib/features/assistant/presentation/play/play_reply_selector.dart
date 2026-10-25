@@ -81,14 +81,14 @@ class PlayReplySelector {
     if (!capabilities.canPlayConversationalBase) {
       if (state.assistantTurns == 0) {
         return '${_greetingFor(clock())} Sou o DJ PRO AI, '
-            'o assistente do OPPERAI. '
+            'o assistente do OPPER PRO. '
             'Posso consultar agenda, orçamentos, clientes, estoque e contratos. '
             'Como posso ajudar?';
       }
       if (_isCourtesyReply(folded)) {
         return 'Por nada! 👍 Se precisar de mais alguma coisa, estou por aqui.';
       }
-      return 'Certo. Quer que eu consulte algo no OPPERAI?';
+      return 'Certo. Quer que eu consulte algo no OPPER PRO?';
     }
 
     // FASE CONVERSACIONAL — a casual turn talks; it never reports on itself.

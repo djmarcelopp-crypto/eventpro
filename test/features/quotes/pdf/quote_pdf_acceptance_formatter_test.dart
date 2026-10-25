@@ -56,7 +56,7 @@ void main() {
       () {
         expect(
           QuotePdfFormatter.acceptanceDisclaimerText,
-          'Os status registrados no EventPro servem apenas ao controle interno '
+          'Os status registrados no OPPER PRO servem apenas ao controle interno '
           'e não substituem as assinaturas do contratante e da contratada.',
         );
         expect(

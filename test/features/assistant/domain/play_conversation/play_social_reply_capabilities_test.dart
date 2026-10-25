@@ -42,7 +42,7 @@ void main() {
     test('capacidade lista só módulo conectado', () {
       final text = answer(PlayConversationalIntentKind.capability, caps);
 
-      expect(text, contains('OPPERAI'));
+      expect(text, contains('OPPER PRO'));
       expect(text, contains('consultar sua agenda'));
       expect(text, contains('seus contratos'));
       expect(text.toLowerCase(), isNot(contains('financeiro')));

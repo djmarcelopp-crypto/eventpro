@@ -5,6 +5,7 @@ import '../agendapro_tokens.dart';
 import '../models/agenda_occupancy.dart';
 import '../models/agenda_quick_note.dart';
 import '../providers/agenda_quick_notes_provider.dart';
+import '../utils/agenda_occupancy_presenter.dart';
 
 /// PLAY 024 §3/§4 — PAINEL DE DETALHES DO COMPROMISSO (bottom-sheet modal).
 ///
@@ -50,7 +51,7 @@ class AgendaOccupancyDetailSheet extends ConsumerStatefulWidget {
   final VoidCallback? onOpenQuote;
 
   /// PLAY 024 v1.1 §3 (PO) — quando o compromisso é demonstrativo (parte da
-  /// MASTER), exibe "Este compromisso faz parte da demonstração do OPPERAI."
+  /// MASTER), exibe "Este compromisso faz parte da demonstração do OPPER PRO."
   /// com o botão "[Duplicar para minha agenda]" — copia o exemplo como um BLOCO
   /// real persistido, sem alterar a MASTER.
   final VoidCallback? onAddToMyAgenda;
@@ -142,6 +143,33 @@ class _AgendaOccupancyDetailSheetState
                   fontSize: 13,
                   color: AgendaProTokens.textSecondary,
                 ),
+              ),
+              const SizedBox(height: 8),
+              // Estado verdadeiro do registro (Evento / Bloqueio / Confirmado /
+              // Proposta) com a MESMA cor do card e da legenda.
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    key: const Key('agenda_modal_kind_dot'),
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: occupancy.kind.color,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    occupancy.kind.label,
+                    key: const Key('agenda_modal_kind_label'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: occupancy.kind.color,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
               _buildHeaderActions(),
@@ -355,7 +383,7 @@ class _AgendaOccupancyDetailSheetState
               SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Este compromisso faz parte da demonstração do OPPERAI.',
+                  'Este compromisso faz parte da demonstração do OPPER PRO.',
                   key: Key('agenda_demo_readonly_message'),
                   style: TextStyle(
                     fontSize: 12.5,

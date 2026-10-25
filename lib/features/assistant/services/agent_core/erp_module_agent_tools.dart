@@ -103,6 +103,13 @@ class FindQuoteAgentTool implements AgentToolHandler {
       'client': quote.clientSnapshot.displayName,
       if (eventName != null && eventName.isNotEmpty) 'eventName': eventName,
       if (eventDate != null) 'eventDateIso': _isoDay(eventDate),
+      // O total sozinho não permite reproduzir o orçamento: `create_quote`
+      // calcula `total = Σ itens − desconto + frete`. Publicar subtotal e
+      // desconto separados mostra ao modelo que existe um abatimento, em vez
+      // de deixá-lo concluir que os itens somam o total.
+      'subtotalCents': quote.subtotalCents,
+      'discountCents': quote.discountCents,
+      'freightCents': quote.freightCents,
       'totalCents': quote.totalCents,
     };
   }
@@ -157,10 +164,16 @@ class ListQuoteEquipmentAgentTool implements AgentToolHandler {
     // detalhe mostra). A tabela `quote_equipment` é alocação física de estoque
     // e fica vazia: usá-la como fonte devolvia "0 itens" para qualquer
     // orçamento real. A alocação só responde quando não há itens comerciais.
-    final items = quote.items.isNotEmpty
+    final fromGraph = quote.items.isNotEmpty;
+    final items = fromGraph
         ? [for (final item in quote.items) _lineItemData(item)]
         : await _allocationData(quote.id);
 
+    // O resumo monetário acompanha os itens para que o modelo possa conferir a
+    // própria lista contra os valores gravados (`Σ itens = subtotalCents`,
+    // `subtotalCents − discountCents + freightCents = totalCents`) em vez de
+    // deduzir o total a partir dos itens. É isso que permite reproduzir um
+    // orçamento com desconto sem inventar preço nem distribuir o total.
     return AgentToolResult(
       callId: call.id,
       name: name,
@@ -168,8 +181,13 @@ class ListQuoteEquipmentAgentTool implements AgentToolHandler {
       data: {
         'quoteNumber': quote.number,
         'eventName': quote.eventSnapshot.name,
+        'source': fromGraph ? 'quote_graph' : 'stock_allocation',
         'totalItems': items.length,
         'items': items,
+        'subtotalCents': quote.subtotalCents,
+        'discountCents': quote.discountCents,
+        'freightCents': quote.freightCents,
+        'totalCents': quote.totalCents,
       },
     );
   }
@@ -178,12 +196,34 @@ class ListQuoteEquipmentAgentTool implements AgentToolHandler {
   /// model can distinguish a direct item from a package, the package quantity
   /// from what is inside it, and never receives a flat, structure-destroying
   /// list.
+  ///
+  /// `unitPriceCents` and `lineTotalCents` are the values actually stored in
+  /// `quote_line_items` — the same ones the detail screen renders. Without them
+  /// the model could see *which* items a quote has but not *for how much*, and
+  /// was forced to either guess a price or collapse the quote into a single
+  /// closed item. Package components carry no stored price of their own (their
+  /// money lives on the package line), so no component price is invented.
+  ///
+  /// `catalogItemId` (and the component's own) travel for one reason: a quote
+  /// **reproduced** from this read must stay the same commercial object, not a
+  /// look-alike with free-typed names. Without the id the clone cannot be
+  /// re-priced, cannot be matched back to the catalogue, and loses the package
+  /// hierarchy — exactly what `ORC-2026-0013`/`0014` showed (8 items, no
+  /// catalogue link, `total_cents = 0`).
   static Map<String, Object?> _lineItemData(QuoteLineItem item) {
     final components = item.packageComponents;
+    final catalogItemId = item.catalogItemId;
+    final description = item.description;
     return {
       'name': item.name,
+      if (catalogItemId != null && catalogItemId.trim().isNotEmpty)
+        'catalogItemId': catalogItemId,
+      if (description != null && description.trim().isNotEmpty)
+        'description': description,
       'quantity': _number(item.quantity),
       'unit': item.unit,
+      'unitPriceCents': item.unitPriceCents,
+      'lineTotalCents': item.lineTotalCents,
       'isPackage': item.isPackageLine,
       if (components != null && components.isNotEmpty)
         'components': [
@@ -191,6 +231,11 @@ class ListQuoteEquipmentAgentTool implements AgentToolHandler {
             {
               'name': component.name,
               'unit': component.unit,
+              if (component.catalogItemId != null &&
+                  component.catalogItemId!.trim().isNotEmpty)
+                'catalogItemId': component.catalogItemId,
+              'typeLabel': component.typeLabel,
+              'categoryLabel': component.categoryLabel,
               'quantityPerPackage': _number(component.quantityPerPackage),
               'totalQuantity': _number(
                 component.effectiveQuantity(item.quantity),

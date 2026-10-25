@@ -93,7 +93,7 @@ class ContractEventSnapshotMissingException implements Exception {
       'O contrato foi gravado sem a fotografia do evento.';
 }
 
-/// Gera o PDF do contrato a partir dos DADOS REAIS do OPPERAI.
+/// Gera o PDF do contrato a partir dos DADOS REAIS do OPPER PRO.
 ///
 /// Independente dos 4 modelos de PDF de orçamento. Dados de origem:
 /// - [Contract] + cláusulas persistentes ([ContractClauseRepository]);

@@ -157,6 +157,17 @@ Future<ProviderContainer> pumpAgendaApp(
         ],
       ),
       GoRoute(
+        path: '/settings',
+        builder: (context, state) =>
+            const Scaffold(body: Center(child: Text('settings-placeholder'))),
+      ),
+      GoRoute(
+        path: '/settings/company',
+        builder: (context, state) => const Scaffold(
+          body: Center(child: Text('settings-company-placeholder')),
+        ),
+      ),
+      GoRoute(
         path: '/assistant',
         builder: (context, state) => const Scaffold(
           body: Center(child: Text('assistant-placeholder')),

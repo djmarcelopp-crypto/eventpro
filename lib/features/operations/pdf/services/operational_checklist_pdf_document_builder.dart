@@ -62,8 +62,8 @@ class OperationalChecklistPdfDocumentBuilder {
   pw.Document build() {
     final document = pw.Document(
       title: 'Checklist operacional ${data.lotNumber}',
-      author: 'OPPERAI',
-      creator: 'OPPERAI',
+      author: 'OPPER PRO',
+      creator: 'OPPER PRO',
       theme: pw.ThemeData.withFont(base: fonts.regular, bold: fonts.semiBold),
     );
     document.addPage(
@@ -160,7 +160,7 @@ class OperationalChecklistPdfDocumentBuilder {
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
           pw.Text(
-            'OPPERAI  •  Checklist Operacional  •  ${data.lotNumber}',
+            'OPPER PRO  •  Checklist Operacional  •  ${data.lotNumber}',
             style: pw.TextStyle(
               font: fonts.regular,
               fontSize: 7.5,

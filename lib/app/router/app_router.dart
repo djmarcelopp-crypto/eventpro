@@ -58,6 +58,9 @@ import '../../features/quotes/quotes_screen.dart';
 import '../../core/feedback/presentation/user_feedback_list_screen.dart';
 import '../../features/settings/company_profile_screen.dart';
 import '../../features/settings/settings_screen.dart';
+// IMG-1 — gravação em disco da imagem gerada no chat (mesma infraestrutura da
+// visualização premium). O provider é do módulo de imagem.
+import '../../features/visual_preview/providers/visual_preview_providers.dart';
 import '../splash_screen.dart';
 import '../../core/navigation/app_shell.dart';
 import '../../features/dashboard/dashboard_screen.dart';
@@ -65,7 +68,6 @@ import '../../features/assistant/presentation/play/play_page.dart';
 import '../../features/whatsapp/whatsapp_screen.dart';
 import '../../features/visual_preview/visual_preview_screen.dart';
 import '../../features/visual_preview/visual_preview_detail_screen.dart';
-import '../../features/assistant/services/assistant_capabilities.dart';
 import '../providers/play_ai_consent_destination_provider.dart';
 import '../providers/agent_core_provider.dart';
 import '../providers/play_agenda_action_provider.dart';
@@ -242,14 +244,14 @@ abstract class AppRouter {
                   // chat screen: diagnostic surfaces stay off in production
                   // (confidence/evidence/brief/traceability/debug cards are
                   // preserved for tests via canPlayDiagnosticSurfaces).
-                  capabilities: AssistantCapabilities.localPlayUi().copyWith(
-                    canPlayModelContext: true,
-                    canPlayDiagnosticSurfaces: false,
-                    // CAMADA 2 — the DJ PRO AI can really create Agenda events
-                    // on the PLAY route only. Every other surface stays
-                    // read-only, exactly as before.
-                    canExecuteCreateEvent: true,
-                  ),
+                  // FASE 4F — uma única fonte de capabilities. A rota mantinha
+                  // a sua própria lista e ficou para trás quando a escrita do
+                  // orçamento foi ligada no Agent Core: o cérebro tinha a
+                  // ferramenta, mas a superfície que hospeda a conversa não.
+                  // Divergir as duas listas é o que permite um fluxo "existir"
+                  // no catálogo e nunca acontecer na interface — agora a rota
+                  // usa exatamente `agentCoreCapabilities`.
+                  capabilities: agentCoreCapabilities,
                   quoteSummaryPort: quoteSummaryPort,
                   revenueForecastPort: ref.watch(
                     playRevenueForecastPortProvider,
@@ -270,6 +272,12 @@ abstract class AppRouter {
                     playLocalPhotoIdGeneratorProvider,
                   ),
                   speechPort: ref.watch(playLocalSpeechPortProvider),
+                  generatedImageInbox: ref.watch(
+                    playGeneratedImageInboxProvider,
+                  ),
+                  generatedImageSaver: ref.watch(
+                    playGeneratedImageSaverProvider,
+                  ),
                 );
               },
             ),

@@ -136,6 +136,18 @@ class AgendaproViewStateNotifier extends Notifier<AgendaProViewState> {
     );
   }
 
+  /// Navegação da ABA SEMANA: desloca a semana exibida em [offset] semanas,
+  /// mantendo o mesmo dia da semana em foco — o padrão de qualquer agenda.
+  /// Não mexe em dados nem em scope: é só posição de calendário.
+  void changeWeek(int offset) {
+    final current = state.selectedDay;
+    final next = current.add(Duration(days: 7 * offset));
+    state = state.copyWith(
+      selectedDay: DateTime(next.year, next.month, next.day),
+      visibleMonth: DateTime(next.year, next.month),
+    );
+  }
+
   /// Seleção explícita de um dia no calendário. Fixa a data selecionada E
   /// posiciona o calendário no MÊS daquele dia — clicar num dia de outro mês
   /// exibido no grid navega junto (§9).

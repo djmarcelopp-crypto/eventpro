@@ -32,11 +32,24 @@ import 'package:eventpro/features/logistics/data/repositories/drift_vehicle_type
 import 'package:eventpro/features/logistics/utils/vehicle_service.dart';
 import 'package:eventpro/features/logistics/utils/vehicle_type_service.dart';
 import 'package:eventpro/features/quotes/data/repositories/drift_quote_repository.dart';
+import 'package:eventpro/features/quotes/models/quote.dart';
+import 'package:eventpro/features/quotes/models/quote_client_snapshot.dart';
+import 'package:eventpro/features/quotes/models/quote_client_type.dart';
+import 'package:eventpro/features/quotes/models/quote_event_snapshot.dart';
+import 'package:eventpro/features/quotes/models/quote_status.dart';
+import 'package:eventpro/features/quotes/pdf/services/quote_pdf_generator_service.dart';
+import 'package:eventpro/features/quotes/pdf/utils/quote_pdf_document_builder.dart';
+import 'package:eventpro/features/quotes/pdf/utils/quote_pdf_eligibility.dart';
+import 'package:eventpro/features/settings/data/repositories/drift_company_profile_repository.dart';
+import 'package:eventpro/features/settings/models/company_profile.dart';
 import 'package:eventpro/features/team/data/repositories/drift_team_member_repository.dart';
 import 'package:eventpro/features/team/data/repositories/drift_team_role_repository.dart';
 import 'package:eventpro/features/team/utils/team_member_service.dart';
 import 'package:eventpro/features/team/utils/team_role_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../contracts/pdf/pdf_text_extractor.dart';
+import '../../quotes/pdf/quote_pdf_test_helpers.dart';
 
 void main() {
   group('DemoSeeder', () {
@@ -74,6 +87,7 @@ void main() {
       );
       final financialEntryRepository = DriftFinancialEntryRepository(database);
       final agendaBlockRepository = DriftAgendaBlockRepository(database);
+      final companyProfileRepository = DriftCompanyProfileRepository(database);
 
       final contractService = ContractService(
         contractRepository: contractRepository,
@@ -157,6 +171,7 @@ void main() {
         financialCategoryRepository: financialCategoryRepository,
         financialEntryRepository: financialEntryRepository,
         agendaBlockRepository: agendaBlockRepository,
+        companyProfileRepository: companyProfileRepository,
         manifestStore: manifestStore,
         clock: () => now,
       );
@@ -194,6 +209,65 @@ void main() {
       expect(invoices.length, 2);
     });
 
+    test('seeds demo company profile and every demo quote has a snapshot',
+        () async {
+      final manifest = await seeder.seed();
+
+      expect(manifest.companyProfileSeeded, isTrue);
+
+      final profile = await DriftCompanyProfileRepository(database).get();
+      expect(profile, isNotNull);
+      expect(profile!.tradeName, isNotEmpty);
+
+      final quotes = await DriftQuoteRepository(database).listAll();
+      expect(quotes, hasLength(2));
+      for (final quote in quotes) {
+        expect(
+          quote.companySnapshot,
+          isNotNull,
+          reason: 'orçamento ${quote.id} deve ter snapshot da empresa emissora',
+        );
+        expect(
+          quote.companySnapshot!.identification.tradeName,
+          profile.tradeName,
+        );
+      }
+    });
+
+    test('reuses an existing real company profile instead of overwriting it',
+        () async {
+      final realProfile = CompanyProfile(
+        tradeName: 'Empresa Real do Usuario',
+        legalName: 'Empresa Real LTDA',
+        cnpjDigits: '11222333000181',
+        createdAt: now,
+        updatedAt: now,
+      );
+      final repository = DriftCompanyProfileRepository(database);
+      await repository.upsert(realProfile);
+
+      final manifest = await seeder.seed();
+
+      expect(manifest.companyProfileSeeded, isFalse);
+      expect((await repository.get())!.tradeName, 'Empresa Real do Usuario');
+
+      final quotes = await DriftQuoteRepository(database).listAll();
+      for (final quote in quotes) {
+        expect(quote.companySnapshot, isNotNull);
+        expect(
+          quote.companySnapshot!.identification.tradeName,
+          'Empresa Real do Usuario',
+        );
+      }
+
+      await seeder.clear();
+      expect(
+        (await repository.get())!.tradeName,
+        'Empresa Real do Usuario',
+        reason: 'clear demo nunca deve apagar um perfil real',
+      );
+    });
+
     test('clear removes demo rows tracked by the manifest', () async {
       await seeder.seed();
       await seeder.clear();
@@ -208,6 +282,11 @@ void main() {
       expect(await DriftVehicleRepository(database).listAll(), isEmpty);
       expect(await DriftFinancialEntryRepository(database).listAll(), isEmpty);
       expect(await DriftAgendaBlockRepository(database).listAll(), isEmpty);
+      expect(
+        await DriftCompanyProfileRepository(database).get(),
+        isNull,
+        reason: 'perfil demo criado pelo seeder deve ser removido no clear',
+      );
       expect(await manifestStore.read(), isNull);
     });
 
@@ -301,6 +380,78 @@ void main() {
       expect(remaining, hasLength(1));
       expect(remaining.single.id, 'real-client-blank-guard');
       expect(await seeder.isSeeded(), isFalse);
+    });
+
+    test('demo quotes persistem snapshot e geram PDF real da empresa emissora',
+        () async {
+      await seeder.seed();
+
+      final quotes = await DriftQuoteRepository(database).listAll();
+      expect(quotes, hasLength(2));
+
+      final fonts = await loadQuotePdfTestFonts();
+      const generator = QuotePdfGeneratorService();
+      final outputDir = Directory('build/evidence_pdfs/demo_snapshot');
+      await outputDir.create(recursive: true);
+
+      for (final quote in quotes) {
+        expect(
+          QuotePdfEligibility.evaluate(quote),
+          isA<QuotePdfEligibilityAllowed>(),
+          reason: 'PDF de ${quote.id} deve estar habilitado',
+        );
+
+        final build = QuotePdfDocumentBuilder.build(quote);
+        expect(build, isA<QuotePdfBuildSuccess>());
+
+        final bytes = await generator.generate(
+          data: (build as QuotePdfBuildSuccess).data,
+          fonts: fonts,
+          logoBytes: null,
+        );
+        expect(hasPdfSignature(bytes), isTrue);
+
+        final output = File('${outputDir.path}/orcamento_${quote.number}.pdf');
+        await output.writeAsBytes(bytes, flush: true);
+        expect(await output.length(), greaterThan(1000));
+
+        final text = extractPdfText(bytes);
+        final compact = text.replaceAll(RegExp(r'\s+'), '');
+        expect(
+          compact.contains('EmpresaDemonstra'),
+          isTrue,
+          reason: 'PDF de ${quote.number} deve exibir a empresa emissora',
+        );
+      }
+    });
+
+    test('orçamento legado sem snapshot continua bloqueado com o aviso',
+        () async {
+      final legacy = Quote(
+        id: 'legacy-quote-without-snapshot',
+        number: 'ORC-2026-0002',
+        status: QuoteStatus.sent,
+        clientSnapshot: const QuoteClientSnapshot(
+          type: QuoteClientType.individual,
+          displayName: 'Cliente Antigo',
+        ),
+        eventSnapshot: QuoteEventSnapshot(name: 'Evento antigo', date: now),
+        items: const [],
+        subtotalCents: 0,
+        discountCents: 0,
+        freightCents: 0,
+        totalCents: 0,
+        statusHistory: const [],
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      final result = QuotePdfEligibility.evaluate(legacy);
+      expect(result, isA<QuotePdfEligibilityBlocked>());
+      expect(
+        (result as QuotePdfEligibilityBlocked).message,
+        QuotePdfEligibility.missingCompanySnapshotMessage,
+      );
     });
   });
 }

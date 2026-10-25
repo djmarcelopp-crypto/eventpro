@@ -8,7 +8,7 @@ import '../../../core/utils/count_formatter.dart';
 
 /// Page header for the equipment list following the approved premium
 /// navigation pattern: "INVENTÁRIO" eyebrow and "ESTOQUE • N" aligned to the
-/// top-left corner, back affordance on the left and the OPPERAI brand on the
+/// top-left corner, back affordance on the left and the OPPER PRO brand on the
 /// right.
 class EquipmentPageHeader extends StatelessWidget
     implements PreferredSizeWidget {
@@ -84,7 +84,7 @@ class EquipmentPageHeader extends StatelessWidget
                     vertical: 2,
                   ),
                   child: Text(
-                    'OPPERAI',
+                    'OPPER PRO',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.primary,
                       fontSize: 13,

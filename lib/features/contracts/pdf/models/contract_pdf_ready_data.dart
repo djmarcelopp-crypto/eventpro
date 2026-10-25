@@ -6,7 +6,7 @@ import '../../models/contract_event_day_time.dart';
 
 /// Dados reais prontos para a geração do PDF do contrato.
 ///
-/// Todas as informações vêm do OPPERAI (contrato + orçamento + snapshots +
+/// Todas as informações vêm do OPPER PRO (contrato + orçamento + snapshots +
 /// perfil da empresa). Nenhum dado fictício é inserido aqui.
 class ContractPdfReadyData {
   const ContractPdfReadyData({

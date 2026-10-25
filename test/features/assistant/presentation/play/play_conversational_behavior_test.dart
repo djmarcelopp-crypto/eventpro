@@ -195,7 +195,7 @@ void main() {
         ),
       );
       expect(reply, contains('DJ PRO AI'));
-      expect(reply, isNot(contains('Quer que eu consulte algo no OPPERAI?')));
+      expect(reply, isNot(contains('Quer que eu consulte algo no OPPER PRO?')));
     });
 
     test('2 despedida responde como gente', () async {
@@ -217,7 +217,7 @@ void main() {
       final reply = await h.say('tudo bem?');
 
       expect(reply.toLowerCase(), contains('tudo'));
-      expect(reply, isNot(contains('Quer que eu consulte algo no OPPERAI?')));
+      expect(reply, isNot(contains('Quer que eu consulte algo no OPPER PRO?')));
     });
 
     test('5 "quem é você?" é respondido sem jargão', () async {

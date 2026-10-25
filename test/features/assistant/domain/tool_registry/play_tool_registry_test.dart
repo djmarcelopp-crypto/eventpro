@@ -35,13 +35,40 @@ void main() {
       expect(modules, isNot(contains(PlayModule.financialEntry)));
       expect(modules, isNot(contains(PlayModule.invoice)));
       expect(modules, isNot(contains(PlayModule.team)));
-      expect(modules, isNot(contains(PlayModule.catalog)));
       // ...mas o produto sabe que existem, para poder dizer que não estão
       // conectados em vez de fingir que o dado não existe.
       expect(
         registry.matchPendingTopic('como está meu financeiro?'),
         PlayModule.financialEntry,
       );
+    });
+
+    test('OMO-1 declara Catálogo (preço unitário) e o retira dos pendentes',
+        () {
+      final modules = PlayToolRegistry.tools.map((t) => t.module).toSet();
+      final ids = PlayToolRegistry.tools.map((t) => t.id).toSet();
+
+      // O catálogo é a única fonte de preço unitário do ERP: o estoque guarda
+      // disponibilidade, nunca preço. Sem ele o agente gravava R$ 0,00.
+      expect(modules, contains(PlayModule.catalog));
+      expect(ids, contains('catalog.searchCatalog'));
+
+      // Um módulo vive de um lado só: conectado ou pendente.
+      expect(
+        PlayToolRegistry.pendingTopics.containsKey(PlayModule.catalog),
+        isFalse,
+      );
+      expect(
+        registry.matchPendingTopic('como está meu catálogo?'),
+        isNull,
+      );
+
+      // Somente leitura — o assistente nunca cadastra nem altera item.
+      for (final tool in PlayToolRegistry.tools.where(
+        (t) => t.module == PlayModule.catalog,
+      )) {
+        expect(tool.kind.isWrite, isFalse, reason: '${tool.id} não pode escrever');
+      }
     });
 
     test('CP-4 declara Contratos e o retira dos pendentes', () {
@@ -125,6 +152,11 @@ void main() {
         'client.createClient',
         'client.updateClient',
         'equipment.updateEquipment',
+        'quote.createQuote',
+        // IMG-1 — geração de imagem passa pelo mesmo ritual das escritas (o
+        // custo é confirmado antes), mas o ERP não é tocado: o handler é o único
+        // write cujo resultado sai com `mutatesErp: false`.
+        'visual.generateImage',
       ]);
       // Contratos, Operações e Logística continuam sem escrita.
       for (final tool in PlayToolRegistry.tools.where(
@@ -205,7 +237,7 @@ void main() {
       expect(
         sentence,
         'consultar sua agenda, seus orçamentos, seus clientes, seu estoque, '
-        'seus contratos, suas operações e sua logística',
+        'seu catálogo, seus contratos, suas operações e sua logística',
       );
       // Uma vez por módulo, mesmo havendo duas tools de agenda.
       expect('agenda'.allMatches(sentence).length, 1);

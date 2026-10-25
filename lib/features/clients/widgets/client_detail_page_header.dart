@@ -7,7 +7,7 @@ import '../../../core/theme/app_text_styles.dart';
 
 /// Page header for the client detail following the approved reference used by
 /// the quote detail: "← Clientes" back breadcrumb, "COMERCIAL" eyebrow and
-/// the client title on the left, with the OPPERAI brand on the right.
+/// the client title on the left, with the OPPER PRO brand on the right.
 class ClientDetailPageHeader extends StatelessWidget
     implements PreferredSizeWidget {
   const ClientDetailPageHeader({
@@ -86,7 +86,7 @@ class ClientDetailPageHeader extends StatelessWidget
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 child: Text(
-                  'OPPERAI',
+                  'OPPER PRO',
                   style: AppTextStyles.caption.copyWith(
                     color: AppColors.primary,
                     fontSize: 13,

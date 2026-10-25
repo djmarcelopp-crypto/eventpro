@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:eventpro/core/lookup/providers/http_client_provider.dart';
 import 'package:eventpro/features/assistant/domain/agent_core/agent_core.dart';
+import 'package:eventpro/features/assistant/domain/play_generated_image/play_generated_image_inbox.dart';
+import 'package:eventpro/features/assistant/domain/play_generated_image/play_image_generation_port.dart';
 import 'package:eventpro/features/assistant/domain/play_module_query/play_module.dart';
 import 'package:eventpro/features/assistant/domain/tool_registry/play_tool_registry.dart';
 import 'package:eventpro/features/assistant/services/agent_core/agenda_agent_tools.dart';
@@ -11,10 +13,12 @@ import 'package:eventpro/features/assistant/services/agent_core/agent_tool_route
 import 'package:eventpro/features/assistant/services/agent_core/deepseek_agent_reasoner.dart';
 import 'package:eventpro/features/assistant/services/agent_core/deterministic_agent_reasoner.dart';
 import 'package:eventpro/features/assistant/services/agent_core/erp_module_agent_tools.dart';
+import 'package:eventpro/features/assistant/services/agent_core/generate_image_agent_tool.dart';
 import 'package:eventpro/features/assistant/services/agent_core/module_read_agent_tool.dart';
 import 'package:eventpro/features/assistant/services/agent_core/module_write_agent_tool.dart';
 import 'package:eventpro/features/assistant/services/assistant_capabilities.dart';
 import 'package:eventpro/features/assistant/services/local_assistant_secret_provider.dart';
+import 'package:eventpro/features/catalog/providers/catalog_repository_provider.dart';
 import 'package:eventpro/features/clients/assistant/client_write_adapter.dart';
 import 'package:eventpro/features/clients/providers/client_repository_provider.dart';
 import 'package:eventpro/features/clients/providers/clients_provider.dart';
@@ -28,7 +32,18 @@ import 'package:eventpro/features/equipment/providers/quote_equipment_repository
 import 'package:eventpro/features/logistics/providers/quote_vehicle_repository_provider.dart';
 import 'package:eventpro/features/logistics/providers/vehicle_repository_provider.dart';
 import 'package:eventpro/features/operations/providers/operational_lot_repository_provider.dart';
+import 'package:eventpro/features/quotes/assistant/quote_assistant_company_snapshot_port.dart';
+import 'package:eventpro/features/quotes/assistant/quote_create_write_port.dart';
+import 'package:eventpro/features/quotes/providers/quote_clock_provider.dart';
+import 'package:eventpro/features/quotes/providers/quote_company_logo_storage_provider.dart';
 import 'package:eventpro/features/quotes/providers/quote_repository_provider.dart';
+import 'package:eventpro/features/quotes/providers/quotes_provider.dart';
+import 'package:eventpro/features/quotes/utils/quote_draft_creation_service.dart';
+import 'package:eventpro/features/quotes/utils/quote_new_draft_company_snapshot_coordinator.dart';
+import 'package:eventpro/features/settings/providers/company_profile_repository_provider.dart';
+// IMG-1 — o adapter de geração de imagem (OpenAI via backend seguro) vive no
+// módulo de imagem; o Agent Core só consome a porta abstrata.
+import 'package:eventpro/features/visual_preview/providers/visual_preview_providers.dart';
 
 import 'play_agenda_action_provider.dart';
 import 'play_module_query_provider.dart';
@@ -51,7 +66,33 @@ AssistantCapabilities get agentCoreCapabilities =>
       canExecuteCreateClient: true,
       canExecuteUpdateClient: true,
       canExecuteUpdateEquipment: true,
+      // FASE 3 — escrita do orçamento (rascunho), habilitada de forma cirúrgica:
+      // é o fluxo necessário para o trabalho real. A execução continua passando
+      // pelo Write Guard (confirmação explícita) e pela leitura de volta.
+      canExecuteCreateQuote: true,
+      // IMG-1 — geração de imagem no chat. Habilita a ferramenta no catálogo e
+      // o handler no executor. O gasto continua bloqueado pela autorização de
+      // custo (`IMAGE_PAID_GENERATION`) e, de forma autoritativa, pelo gate do
+      // backend: ligar este switch não faz nenhuma cobrança por si só.
+      canExecuteGenerateImage: true,
     );
+
+/// IMG-1 — caixa de entrada de turno das imagens geradas.
+///
+/// Instância **única** compartilhada entre o handler `generate_image` (que
+/// deposita) e o pipeline da conversa (que retira, anexando a imagem à
+/// mensagem). Providers distintos recriariam caixas distintas e a imagem nunca
+/// chegaria ao chat.
+final playGeneratedImageInboxProvider = Provider<PlayGeneratedImageInbox>((
+  ref,
+) {
+  return PlayGeneratedImageInbox();
+});
+
+/// IMG-1 — porta de geração de imagem entregue ao Agent Core.
+final playImageGenerationPortProvider = Provider<PlayImageGenerationPort>((ref) {
+  return ref.watch(playImageGenerationPortAdapterProvider);
+});
 
 /// FASE 1 — the Agent Core tool set, from the single catalogue.
 final agentCoreToolsProvider = Provider<List<AgentTool>>((ref) {
@@ -110,6 +151,70 @@ final agentCoreExecutorProvider = Provider<AgentToolExecutor>((ref) {
           },
         ),
       ),
+    // FASE 3 — escrita do orçamento (rascunho) para o Agent Core.
+    //
+    // Persistência pela MESMA porta da tela de Orçamentos
+    // (`QuotesNotifier.addQuote` → `QuoteDraftCreationService`), e o emissor é
+    // congelado antes de gravar pela mesma captura da tela de "Novo orçamento".
+    // A leitura de volta é feita no repositório (persistência real), nunca na
+    // memória — só um registro confirmado pode virar sucesso.
+    if (capabilities.canExecuteCreateQuote)
+      ModuleWriteAgentTool(
+        QuoteCreateWritePort(
+          createDraft: (draft) async {
+            final notifier = ref.read(quotesProvider.notifier);
+            final alreadyKnown = notifier.findById(draft.id) != null;
+            final ok = await notifier.addQuote(draft);
+            if (!ok) {
+              return QuoteDraftCreationOutcome.failure(
+                'não foi possível gravar o orçamento',
+              );
+            }
+            final persisted = await ref
+                .read(quoteRepositoryProvider)
+                .findById(draft.id);
+            if (persisted == null) {
+              return QuoteDraftCreationOutcome.failure(
+                'não foi possível confirmar a gravação do orçamento',
+              );
+            }
+            return alreadyKnown
+                ? QuoteDraftCreationOutcome.idempotent(persisted)
+                : QuoteDraftCreationOutcome.created(persisted);
+          },
+          readById: (id) => ref.read(quoteRepositoryProvider).findById(id),
+          // Resolve uma proposta repetida ao rascunho que já a representa —
+          // inclusive quando o id dele veio de uma geração anterior, cuja
+          // derivação não é reproduzível hoje (nenhum rascunho real é
+          // duplicado por causa de mudança de algoritmo de id).
+          listAll: () => ref.read(quoteRepositoryProvider).listAll(),
+          // O catálogo REAL é quem decide se um `catalogItemId` existe. Sem
+          // esta porta a escrita aceitaria qualquer id que o modelo dissesse —
+          // e um vínculo inventado é indistinguível de um vínculo válido para
+          // quem abre o orçamento depois.
+          findCatalogItem: (id) =>
+              ref.read(catalogRepositoryProvider).findById(id),
+          // Vincula o rascunho ao cadastro do cliente quando o nome identifica
+          // um único cliente. Sem isso o orçamento nasce sem `sourceClientId` e
+          // a tela de edição não consegue salvá-lo.
+          listClients: () => ref.read(clientRepositoryProvider).listAll(),
+          companySnapshotPort: QuoteAssistantCompanySnapshotResolver(
+            profiles: ref.read(companyProfileRepositoryProvider),
+            coordinator: QuoteNewDraftCompanySnapshotCoordinator(
+              logoStorage: ref.read(quoteCompanyLogoStorageProvider),
+            ),
+          ),
+          clock: ref.read(quoteClockProvider),
+        ),
+      ),
+    // IMG-1 — geração de imagem. Registrado apenas quando a capability está
+    // ligada: desligada, não existe handler e a chamada do modelo morre em
+    // `tool_not_available`, nunca num gasto inesperado.
+    if (capabilities.canExecuteGenerateImage)
+      GenerateImageAgentTool(
+        port: ref.watch(playImageGenerationPortProvider),
+        inbox: ref.watch(playGeneratedImageInboxProvider),
+      ),
   ];
 
   return AgentToolRouter([
@@ -141,6 +246,13 @@ final agentCoreExecutorProvider = Provider<AgentToolExecutor>((ref) {
     ModuleReadAgentTool(
       name: 'query_inventory',
       module: PlayModule.equipment,
+      port: modulePort,
+      nameFilterField: 'name',
+    ),
+    // OMO-1 — catálogo comercial com preço unitário (somente leitura).
+    ModuleReadAgentTool(
+      name: 'search_catalog',
+      module: PlayModule.catalog,
       port: modulePort,
       nameFilterField: 'name',
     ),

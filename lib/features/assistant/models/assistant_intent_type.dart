@@ -1,4 +1,4 @@
-/// High-level user intent recognized by the Assistente OPPERAI.
+/// High-level user intent recognized by the Assistente OPPER PRO.
 ///
 /// AI-001 only interprets intents — it never executes ERP side effects.
 enum AssistantIntentType {

@@ -16,6 +16,7 @@ import '../../domain/play_agenda_tools/play_agenda_tools.dart';
 import '../../domain/play_agenda_actions/play_agenda_actions.dart';
 import '../../domain/play_module_query/play_module_query.dart';
 import '../../domain/play_local_photo/play_local_photo.dart';
+import '../../domain/play_generated_image/play_generated_image_inbox.dart';
 import '../../domain/play_local_speech/play_local_speech.dart';
 import '../../services/assistant_capabilities.dart';
 import '../../services/agent_core/agent_core_gateway.dart';
@@ -39,6 +40,7 @@ class PlayConversationController extends ChangeNotifier {
     PlayAgendaToolPort? agendaTools,
     PlayAgendaActionPort? agendaActions,
     AgentCoreConversation? agentCore,
+    PlayGeneratedImageInbox? generatedImageInbox,
     PlayAiConsentDestination? aiConsentDestination,
     PlayModelOrchestrator? modelOrchestrator,
     this._photoPicker,
@@ -81,6 +83,7 @@ class PlayConversationController extends ChangeNotifier {
           agendaTools: agendaTools,
           agendaActions: agendaActions,
           agentCore: agentCore,
+          generatedImageInbox: generatedImageInbox,
           aiConsentDestination: aiConsentDestination,
           modelOrchestrator: modelOrchestrator,
           clock: _clock,
@@ -427,7 +430,7 @@ class PlayConversationController extends ChangeNotifier {
   /// Abertura do estado vazio, em tom de conversa: diz quem é, o que já sabe
   /// fazer e devolve a palavra — sem lista de recursos nem jargão de sistema.
   static String emptyGreetingAt(DateTime now) =>
-      '${greetingFor(now)} 👋 Sou o DJ PRO AI, o assistente do OPPERAI. '
+      '${greetingFor(now)} 👋 Sou o DJ PRO AI, o assistente do OPPER PRO. '
       'Posso consultar sua agenda, clientes, orçamentos, contratos, estoque e '
       'financeiro — e já crio compromissos na agenda para você. Por onde '
       'começamos?';
@@ -655,6 +658,7 @@ class PlayConversationController extends ChangeNotifier {
           turnIntegrity: result.turnIntegrity,
           groundedContextPack: result.groundedContextPack,
           aiConsent: result.aiConsent,
+          generatedImages: result.generatedImages,
         ),
       );
       if (result.operational != null) operational = result.operational;

@@ -1,0 +1,6 @@
+[android_360x800] viewport=741 maxScroll=284 total=1025 ecras=1.38
+  Hoje           y=  182 (0.25 ecrãs)
+  eventoDeHoje   y=  260 (0.35 ecrãs)
+  Proximo        y=  369 (0.50 ecrãs)
+  Resumo         y=  496 (0.67 ecrãs)
+  Modulos        y=  696 (0.94 ecrãs)

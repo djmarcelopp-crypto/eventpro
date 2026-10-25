@@ -120,6 +120,9 @@ abstract final class AssistantReadModules {
 
   /// CP-5 — Logística (frota). Read-only.
   static const vehicle = 'vehicle';
+
+  /// OMO-1 — Catálogo comercial (itens e pacotes com preço). Read-only.
+  static const catalog = 'catalog';
 }
 
 /// Capability name required to execute structured module reads.

@@ -10,6 +10,8 @@ extension AgendaOccupancyKindPresentation on AgendaOccupancyKind {
         return 'Proposta';
       case AgendaOccupancyKind.confirmed:
         return 'Confirmado';
+      case AgendaOccupancyKind.event:
+        return 'Evento';
       case AgendaOccupancyKind.block:
         return 'Bloqueio';
     }
@@ -22,6 +24,8 @@ extension AgendaOccupancyKindPresentation on AgendaOccupancyKind {
         return AgendaProTokens.statusCardProposal; // âmbar #D4AF37
       case AgendaOccupancyKind.confirmed:
         return AgendaProTokens.statusCardConfirmed; // verde #34C759
+      case AgendaOccupancyKind.event:
+        return AgendaProTokens.statusCardEvent; // azul #0A84FF
       case AgendaOccupancyKind.block:
         return AgendaProTokens.statusCardBlock; // cinza #8E8E8E
     }

@@ -414,7 +414,7 @@ void main() {
     ) async {
       await tester.pumpWidget(const MaterialApp(home: PlayPage()));
       expect(find.text('DJ PRO AI'), findsWidgets);
-      expect(find.text('Inteligência integrada à OPPERAI'), findsWidgets);
+      expect(find.text('Inteligência integrada à OPPER PRO'), findsWidgets);
       expect(find.byType(PlayWorkspacePanel), findsOneWidget);
     });
 

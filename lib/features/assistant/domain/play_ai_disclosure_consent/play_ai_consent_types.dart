@@ -127,8 +127,8 @@ enum PlayAiConsentProviderKey {
   onDeviceProvider;
 
   String get labelPt => switch (this) {
-    PlayAiConsentProviderKey.localMockProvider => 'Mock local EventPro',
-    PlayAiConsentProviderKey.onDeviceProvider => 'Motor on-device EventPro',
+    PlayAiConsentProviderKey.localMockProvider => 'Mock local OPPER PRO',
+    PlayAiConsentProviderKey.onDeviceProvider => 'Motor on-device OPPER PRO',
   };
 }
 
@@ -149,8 +149,8 @@ enum PlayAiConsentProcessorKey {
   onDeviceRuntime;
 
   String get labelPt => switch (this) {
-    PlayAiConsentProcessorKey.localRuntime => 'Runtime local EventPro',
-    PlayAiConsentProcessorKey.onDeviceRuntime => 'Runtime on-device EventPro',
+    PlayAiConsentProcessorKey.localRuntime => 'Runtime local OPPER PRO',
+    PlayAiConsentProcessorKey.onDeviceRuntime => 'Runtime on-device OPPER PRO',
   };
 }
 

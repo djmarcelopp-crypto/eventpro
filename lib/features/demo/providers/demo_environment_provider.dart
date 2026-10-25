@@ -32,6 +32,8 @@ import '../../logistics/providers/vehicle_type_repository_provider.dart';
 import '../../logistics/providers/vehicle_type_service_provider.dart';
 import '../../quotes/providers/quote_repository_provider.dart';
 import '../../quotes/providers/quotes_provider.dart';
+import '../../settings/providers/company_profile_provider.dart';
+import '../../settings/providers/company_profile_repository_provider.dart';
 import '../../team/providers/team_member_provider.dart';
 import '../../team/providers/team_member_repository_provider.dart';
 import '../../team/providers/team_member_service_provider.dart';
@@ -102,6 +104,7 @@ final demoSeederProvider = Provider<DemoSeeder>((ref) {
     financialCategoryRepository: ref.watch(financialCategoryRepositoryProvider),
     financialEntryRepository: ref.watch(financialEntryRepositoryProvider),
     agendaBlockRepository: ref.watch(agendaBlockRepositoryProvider),
+    companyProfileRepository: ref.watch(companyProfileRepositoryProvider),
     manifestStore: ref.watch(demoManifestStoreProvider),
   );
 });
@@ -165,8 +168,15 @@ class DemoEnvironmentNotifier extends AsyncNotifier<DemoEnvironmentState> {
   Future<void> _refreshModuleState() async {
     final clients = await ref.read(clientRepositoryProvider).listAll();
     final quotes = await ref.read(quoteRepositoryProvider).listAll();
+    final companyProfile = await ref
+        .read(companyProfileRepositoryProvider)
+        .get();
     ref.read(clientsProvider.notifier).hydrate(clients);
     ref.read(quotesProvider.notifier).hydrate(quotes);
+    // O seeder demo grava/remove o perfil de empresa direto no repositório;
+    // sem reidratar o provider, novos orçamentos nasceriam sem snapshot mesmo
+    // após carregar os dados demo (até reiniciar o app).
+    ref.read(companyProfileProvider.notifier).hydrate(companyProfile);
 
     ref.invalidate(contractProvider);
     ref.invalidate(invoiceProvider);

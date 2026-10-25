@@ -28,6 +28,7 @@ import '../../domain/play_model_output_integrity/play_model_output_integrity.dar
 import '../../domain/play_local_photo/play_local_photo.dart';
 import '../../domain/play_date_resolution/play_date_resolution.dart';
 import '../../domain/play_module_query/play_module_query.dart';
+import '../../domain/play_generated_image/play_generated_image.dart';
 import '../../domain/play_query_planner/play_query_planner.dart';
 import '../../domain/play_synthesis/play_synthesis.dart';
 import 'play_conversation_types.dart';
@@ -58,6 +59,7 @@ class PlayMessageViewModel {
     this.authorizedLocalExecution,
     this.modelOutputIntegrity,
     this.localPhotoAttachment,
+    this.generatedImages = const [],
   });
 
   final String id;
@@ -106,6 +108,16 @@ class PlayMessageViewModel {
 
   /// RC-MM-PHOTO-001 — local photo metadata only (no bytes/path).
   final PlayLocalPhotoAttachment? localPhotoAttachment;
+
+  /// IMG-1 — imagens realmente geradas por um provedor neste turno.
+  ///
+  /// Carregam os **bytes** (não o caminho): a imagem precisa aparecer na hora,
+  /// e o arquivo em disco só existe se o usuário pedir para salvar. Uma lista
+  /// vazia — e não `null` — significa "este turno não gerou imagem", o que
+  /// torna o widget incapaz de renderizar um artefato inexistente.
+  final List<PlayGeneratedImage> generatedImages;
+
+  bool get hasGeneratedImages => generatedImages.isNotEmpty;
 
   bool get isUser => role == PlayMessageRole.user;
 
@@ -158,6 +170,7 @@ class PlayMessageViewModel {
     bool clearModelOutputIntegrity = false,
     Object? localPhotoAttachment = _retainLocalPhotoAttachment,
     bool clearLocalPhotoAttachment = false,
+    List<PlayGeneratedImage>? generatedImages,
   }) => PlayMessageViewModel(
     id: id ?? this.id,
     role: role ?? this.role,
@@ -197,6 +210,7 @@ class PlayMessageViewModel {
         : identical(localPhotoAttachment, _retainLocalPhotoAttachment)
         ? this.localPhotoAttachment
         : localPhotoAttachment as PlayLocalPhotoAttachment?,
+    generatedImages: generatedImages ?? this.generatedImages,
   );
 }
 

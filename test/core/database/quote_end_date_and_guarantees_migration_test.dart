@@ -293,11 +293,11 @@ void main() {
         final db = AppDatabase.forTesting(dbFile);
         addTearDown(db.close);
 
-        expect(db.schemaVersion, 36);
+        expect(db.schemaVersion, 38);
         final version = await db
             .customSelect('PRAGMA user_version')
             .getSingle();
-        expect(version.read<int>('user_version'), 36);
+        expect(version.read<int>('user_version'), 38);
 
         expect(await columnNames(db, 'quotes'), contains('guarantees'));
         expect(
@@ -461,7 +461,7 @@ void main() {
         final db = AppDatabase.forTesting(dbFile);
         addTearDown(db.close);
 
-        expect(db.schemaVersion, 36);
+        expect(db.schemaVersion, 38);
         expect(await columnNames(db, 'quotes'), contains('guarantees'));
         expect(
           await columnNames(db, 'quote_event_snapshots'),
@@ -487,7 +487,7 @@ void main() {
         final db = AppDatabase.forTesting(dbFile);
         addTearDown(db.close);
 
-        expect(db.schemaVersion, 36);
+        expect(db.schemaVersion, 38);
         expect(await columnNames(db, 'quotes'), isEmpty);
         expect(
           await columnNames(db, 'quote_event_snapshots'),
@@ -513,7 +513,7 @@ void main() {
         final db = AppDatabase.forTesting(dbFile);
         addTearDown(db.close);
 
-        expect(db.schemaVersion, 36);
+        expect(db.schemaVersion, 38);
         final integrity = await db
             .customSelect('PRAGMA integrity_check')
             .getSingle();

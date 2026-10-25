@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
+import 'package:eventpro/features/visual_preview/data/alibaba_cloud_cost_authorization.dart';
+import 'package:eventpro/features/visual_preview/data/alibaba_cloud_placeholder_guard.dart';
 import 'package:eventpro/features/visual_preview/data/alibaba_cloud_visual_render_provider.dart';
 import 'package:eventpro/features/visual_preview/models/visual_direction.dart';
 import 'package:eventpro/features/visual_preview/models/visual_render_request.dart';
@@ -18,13 +20,17 @@ import 'package:eventpro/features/visual_preview/services/visual_brief_builder.d
 /// composição REAL de runtime do app:
 ///
 ///   AlibabaCloudVisualRenderProvider (ALIBABA_CLOUD_API_KEY +
-///   ALIBABA_CLOUD_WORKSPACE_ID via --dart-define-from-file=env.beta.json)
+///   ALIBABA_CLOUD_WORKSPACE_ID via --dart-define-from-file=env.alibaba.json)
 ///   → POST de geração → parse da URL → download dos bytes → PNG no disco.
 ///
-/// Executa apenas quando a configuração está preparada, ex.:
+/// Executa apenas quando a configuração está preparada **e o custo está
+/// autorizado**, ex.:
 ///
 ///   flutter test test/features/visual_preview/alibaba_cloud_real_smoke_test.dart \
-///     --dart-define-from-file=env.beta.json
+///     --dart-define-from-file=env.alibaba.json
+///
+/// As credenciais vêm do arquivo local não versionado (`env.alibaba.json`) —
+/// nunca de um valor colado em chat, issue ou commit.
 ///
 /// Garantias desta fase (teste isolado e controlado):
 ///   * UMA única chamada de geração (n = 1) — sem loop, sem retry automático;
@@ -35,13 +41,14 @@ import 'package:eventpro/features/visual_preview/services/visual_brief_builder.d
 bool _runtimePrepared() {
   const apiKey = String.fromEnvironment('ALIBABA_CLOUD_API_KEY');
   const workspaceId = String.fromEnvironment('ALIBABA_CLOUD_WORKSPACE_ID');
-  return apiKey.trim().isNotEmpty &&
-      apiKey.trim() != 'COLE_SUA_CHAVE_AQUI' &&
-      workspaceId.trim().isNotEmpty &&
-      workspaceId.trim() != 'COLE_SEU_WORKSPACE_ID_AQUI';
+  // Mesmas guardas da produção: sentinela de preenchimento não é credencial e
+  // um teste que gasta dinheiro exige autorização explícita de custo.
+  return AlibabaCloudPlaceholderGuard.isReal(apiKey) &&
+      AlibabaCloudPlaceholderGuard.isReal(workspaceId) &&
+      const EnvAlibabaCloudCostAuthorization().isAuthorized;
 }
 
-/// Cena premium de exemplo alimentando o builder REAL do OPPERAI — os dados
+/// Cena premium de exemplo alimentando o builder REAL do OPPER PRO — os dados
 /// são análogos aos que um orçamento de casamento premium carregaria.
 VisualScene _premiumWeddingScene() {
   return VisualScene(
@@ -131,9 +138,11 @@ void main() {
     },
     skip: _runtimePrepared()
         ? false
-        : 'Ambiente sem ALIBABA_CLOUD_API_KEY/ALIBABA_CLOUD_WORKSPACE_ID — '
-              'preencha env.beta.json no Mac e rode com '
-              '--dart-define-from-file=env.beta.json.',
+        : 'Ambiente sem credencial real e/ou sem autorização de custo — '
+              'preencha env.alibaba.json (não versionado) com '
+              'ALIBABA_CLOUD_API_KEY, ALIBABA_CLOUD_WORKSPACE_ID e '
+              'ALIBABA_CLOUD_PAID_GENERATION=true, e rode com '
+              '--dart-define-from-file=env.alibaba.json.',
     timeout: const Timeout(Duration(minutes: 5)),
   );
 }

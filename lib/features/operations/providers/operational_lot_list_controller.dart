@@ -96,7 +96,7 @@ class OperationalLotListView {
 /// Computes the page items shown by the operational lot list.
 ///
 /// The persistence layer already exposes `LIMIT/OFFSET` pagination for future
-/// service-level usage; the UI state follows the established OPPERAI pattern
+/// service-level usage; the UI state follows the established OPPER PRO pattern
 /// of filtering/paginating over the loaded pool (see equipment/contracts).
 OperationalLotListView computeOperationalLotListView({
   required List<OperationalLot> items,

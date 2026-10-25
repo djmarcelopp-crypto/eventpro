@@ -822,9 +822,9 @@ void main() {
       );
       expect(d.id.startsWith('paim|'), isTrue);
       final lines = d.transparencyLinesPt.join('|');
-      expect(lines.contains('Provedor: Mock local EventPro'), isTrue);
+      expect(lines.contains('Provedor: Mock local OPPER PRO'), isTrue);
       expect(lines.contains('Modelo: Modelo mock local v1'), isTrue);
-      expect(lines.contains('Processador: Runtime local EventPro'), isTrue);
+      expect(lines.contains('Processador: Runtime local OPPER PRO'), isTrue);
       expect(lines.contains('identidades opacas'), isFalse);
       expect(lines.contains('Provedor remoto aprovado'), isFalse);
     });
@@ -1550,9 +1550,9 @@ void main() {
     test('117 ui provider model processor PT labels', () async {
       final h = await _ConsentHarness.ready(messageId: 'm1');
       final ui = h.uiFor(h.lastPlay);
-      expect(ui.providerLabel, 'Mock local EventPro');
+      expect(ui.providerLabel, 'Mock local OPPER PRO');
       expect(ui.modelLabel, 'Modelo mock local v1');
-      expect(ui.processorLabel, 'Runtime local EventPro');
+      expect(ui.processorLabel, 'Runtime local OPPER PRO');
       expect(ui.regionLabel, 'Dispositivo local');
     });
     test('118 revoke then reauthorize', () async {

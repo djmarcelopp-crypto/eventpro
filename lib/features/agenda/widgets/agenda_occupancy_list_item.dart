@@ -68,11 +68,17 @@ class _AgendaOccupancyListItemState extends State<AgendaOccupancyListItem> {
           color: AgendaProTokens.surface,
           // Fillet de chassi (maquinado) em vez de canto arredondado de app.
           borderRadius: BorderRadius.circular(
-            _sheet ? AgendaProTokens.radiusMachine + 2 : AgendaProTokens.radiusChassis,
+            // Lista: filete de módulo compacto (a referência não usa cantos
+            // largos). Folha do dia: filete maquinado de 6px.
+            _sheet ? AgendaProTokens.radiusMachine + 2 : 8,
           ),
           border: Border.all(
+            // Na FOLHA DO DIA o card segue a referência aprovada: contorno
+            // quente e fino (ouro a 22%) em vez do hairline cinza dos módulos.
             color: _hovered
                 ? AgendaProTokens.chassisTopEdge
+                : _sheet
+                ? AgendaProTokens.primaryAction.withValues(alpha: 0.22)
                 : AgendaProTokens.border,
             width: 1,
           ),
@@ -106,9 +112,7 @@ class _AgendaOccupancyListItemState extends State<AgendaOccupancyListItem> {
                     Padding(
                       padding: EdgeInsets.only(
                         left: compact ? AgendaProTokens.spaceSm : 24,
-                        top: _sheet
-                            ? _sheetLedTop
-                            : AgendaProTokens.spaceMd + 16,
+                        top: _sheet ? _sheetLedTop : 18,
                       ),
                       child: Container(
                         key: Key('agenda_item_led_${occupancy.kind.name}'),
@@ -127,9 +131,7 @@ class _AgendaOccupancyListItemState extends State<AgendaOccupancyListItem> {
                     Container(
                       width: AgendaProTokens.cardDividerWidth,
                       margin: EdgeInsets.symmetric(
-                        vertical: _sheet
-                            ? _sheetDividerMargin
-                            : AgendaProTokens.spaceMd,
+                        vertical: _sheet ? _sheetDividerMargin : 12,
                       ),
                       decoration: BoxDecoration(
                         color: ringColor.withValues(alpha: 0.85),
@@ -181,30 +183,27 @@ class _AgendaOccupancyListItemState extends State<AgendaOccupancyListItem> {
     // Em blocos curtos o "às HH:MM" não cabe: o MEDIDOR de início continua
     // (a anatomia e a leitura do horário nunca somem), o fim é omitido.
     final showEnd = !_sheet || h! >= 46;
-    final timeSize = _sheet
-        ? (h! < 72 ? 13.0 : 15.0)
-        : (compact ? 22.0 : AgendaProTokens.cardTimeSize);
-    final noteSize = _sheet
-        ? 10.5
-        : (compact ? 13.0 : AgendaProTokens.cardTimeNoteSize);
-    final width = _sheet
-        ? (h! < 72 ? 44.0 : 48.0)
-        : (compact ? 58.0 : AgendaProTokens.cardTimeWidth);
+    // ESCALA DA REFERÊNCIA (`Mockup da Agenda OPPER PRO`): no cartão da lista
+    // o horário tem tinta de 14px, o título 17px e o local 13px. O corpo de
+    // 32/26/19 anterior era de outra composição e deixava a lista "gigante".
+    final timeSize = _sheet ? (h! < 72 ? 13.0 : 15.0) : 15.0;
+    final noteSize = _sheet ? 10.5 : 11.5;
+    final width = _sheet ? (h! < 72 ? 44.0 : 48.0) : 62.0;
     // MASTER: o horário começa a 76px da borda do card (x148 na referência,
     // com o card em x72) e o divisor vertical fica a 192px — a coluna do tempo
     // é um MEDIDOR largo, com respiro próprio antes do divisor.
     final hPadLeft = _sheet
         ? AgendaProTokens.spaceSm
-        : (compact ? AgendaProTokens.spaceXs : 44.0);
+        : (compact ? AgendaProTokens.spaceXs : 12.0);
     final hPadRight = _sheet
         ? 6.0
-        : (compact ? AgendaProTokens.spaceXs : 16.0);
+        : (compact ? AgendaProTokens.spaceXs : 10.0);
     return Padding(
       padding: EdgeInsets.only(
         left: hPadLeft,
         right: hPadRight,
-        top: _sheet ? _sheetPadV : AgendaProTokens.spaceMd + 2,
-        bottom: _sheet ? _sheetPadV : AgendaProTokens.spaceMd + 2,
+        top: _sheet ? _sheetPadV : 14,
+        bottom: _sheet ? _sheetPadV : 14,
       ),
       child: SizedBox(
         width: width,
@@ -221,9 +220,7 @@ class _AgendaOccupancyListItemState extends State<AgendaOccupancyListItem> {
                 fontSize: timeSize,
                 height: 1.1,
                 fontWeight: _sheet ? FontWeight.w600 : FontWeight.w500,
-                color: _sheet
-                    ? AgendaProTokens.textPrimary
-                    : AgendaProTokens.textSecondary,
+                color: AgendaProTokens.textPrimary,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
@@ -266,7 +263,7 @@ class _AgendaOccupancyListItemState extends State<AgendaOccupancyListItem> {
         ? (h >= 104
               ? 18.0
               : (h >= 74 ? 16.5 : 15.0))
-        : AgendaProTokens.cardTitleSize;
+        : 16.5;
     final lineHeight = titleSize * 1.2;
     // gap + altura de linha do local / da anotação na folha.
     const localBlock = 4 + 12 * 1.3;
@@ -294,11 +291,11 @@ class _AgendaOccupancyListItemState extends State<AgendaOccupancyListItem> {
                     noteBlock);
     final hPad = _sheet
         ? AgendaProTokens.spaceMd - 4
-        : (tight ? AgendaProTokens.spaceMd : AgendaProTokens.spaceLg);
+        : (tight ? AgendaProTokens.spaceMd : 16.0);
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: hPad,
-        vertical: _sheet ? _sheetPadV : 12,
+        vertical: _sheet ? _sheetPadV : 14,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -332,7 +329,7 @@ class _AgendaOccupancyListItemState extends State<AgendaOccupancyListItem> {
             ],
           ),
           if (showLocal && _localText(occupancy) != null) ...[
-            SizedBox(height: tight ? AgendaProTokens.spaceSm : (_sheet ? 4 : 10)),
+            SizedBox(height: tight ? AgendaProTokens.spaceSm : (_sheet ? 4 : 6)),
             // Localização — discreta, sempre abaixo do título.
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -352,9 +349,7 @@ class _AgendaOccupancyListItemState extends State<AgendaOccupancyListItem> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: _sheet
-                          ? 12.0
-                          : AgendaProTokens.cardLocaleSize,
+                      fontSize: _sheet ? 12.0 : 13.0,
                       color: AgendaProTokens.textSecondary,
                       height: 1.3,
                     ),
@@ -375,7 +370,7 @@ class _AgendaOccupancyListItemState extends State<AgendaOccupancyListItem> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: _sheet ? 10.5 : AgendaProTokens.cardNoteSize,
+                  fontSize: _sheet ? 10.5 : 12.0,
                   color: AgendaProTokens.textMuted,
                   height: 1.35,
                 ),

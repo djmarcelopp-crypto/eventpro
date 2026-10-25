@@ -25,7 +25,7 @@ final operationalChecklistPdfGeneratorServiceProvider =
     });
 
 /// Exportação (salvar em desktop / compartilhar em mobile) reutilizando a
-/// infraestrutura de PDF já existente no OPPERAI (mesma do contrato).
+/// infraestrutura de PDF já existente no OPPER PRO (mesma do contrato).
 final operationalChecklistPdfExportServiceProvider =
     Provider<ContractPdfExportService>((ref) {
       return const PlatformContractPdfExportService();

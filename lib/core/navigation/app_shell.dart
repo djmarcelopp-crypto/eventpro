@@ -33,17 +33,21 @@ class _AppShellState extends State<AppShell> {
     final location = GoRouterState.of(context).uri.path;
     final selectedIndex = appShellSelectedIndex(location);
     // A Agenda (MASTER REFERENCE) ocupa a largura total: sem menu lateral,
-    // para ganhar área horizontal. Demais rotas inalteradas.
+    // para ganhar área horizontal. A Visão Geral mantém o menu original.
     final fullBleed = appShellUsesFullBleed(location);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final useRail = constraints.maxWidth >= AppShell._railBreakpoint;
-        if (useRail) {
+        // Composições full-bleed (Agenda) não exibem o menu lateral. Em telas
+        // largas elas usam o mesmo scaffold com DRAWER do layout compacto, para
+        // que o controle de menu do cabeçalho continue abrindo a navegação
+        // existente — sem redesenhar o menu.
+        if (useRail && !fullBleed) {
           return Scaffold(
             body: Row(
               children: [
-                if (_railVisible && !fullBleed) ...[
+                if (_railVisible) ...[
                   NavigationRail(
                     key: const Key('app_shell_rail'),
                     backgroundColor: AppColors.surface,
@@ -111,7 +115,7 @@ class _AppShellState extends State<AppShell> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                     child: Text(
-                      'OPPERAI',
+                      'OPPER PRO',
                       style: AppTextStyles.titleMedium.copyWith(
                         color: AppColors.primary,
                       ),

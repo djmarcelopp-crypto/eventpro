@@ -5,12 +5,11 @@ import 'package:eventpro/features/agenda/models/agenda_block.dart';
 import 'package:eventpro/features/agenda/models/agenda_occupancy.dart';
 import 'package:eventpro/features/agenda/providers/agendapro_view_state_provider.dart';
 import 'package:eventpro/features/agenda/utils/agenda_upcoming_events.dart';
-import 'package:eventpro/features/agenda/widgets/agenda_quick_ask_bar.dart';
 import 'package:eventpro/features/agenda/widgets/agenda_view_mode_toggle.dart';
 
 import 'agenda_test_helpers.dart';
 
-/// MASTER REFERENCE da Agenda OPPERAI — bloco PRÓXIMOS EVENTOS.
+/// MASTER REFERENCE da Agenda OPPER PRO — bloco PRÓXIMOS EVENTOS.
 ///
 /// Composição obrigatória (dois eixos):
 ///   ESQUERDA   AGENDA DO DIA → PRÓXIMOS EVENTOS
@@ -72,18 +71,11 @@ Future<ProviderContainer> _pumpWideAgenda(
 void main() {
   group('§A — Seleção pura dos próximos eventos', () {
     test('inclui apenas a partir de [from] e ordena cronologicamente', () {
-      final selected = AgendaUpcomingEvents.select(
-        [
-          _occupancy(
-            id: 'c',
-            title: 'Depois',
-            start: DateTime(2026, 10, 5, 20),
-          ),
-          _occupancy(id: 'a', title: 'Antes', start: DateTime(2026, 9, 20)),
-          _occupancy(id: 'b', title: 'Próximo', start: DateTime(2026, 9, 28)),
-        ],
-        from: _today,
-      );
+      final selected = AgendaUpcomingEvents.select([
+        _occupancy(id: 'c', title: 'Depois', start: DateTime(2026, 10, 5, 20)),
+        _occupancy(id: 'a', title: 'Antes', start: DateTime(2026, 9, 20)),
+        _occupancy(id: 'b', title: 'Próximo', start: DateTime(2026, 9, 28)),
+      ], from: _today);
 
       expect(selected.map((o) => o.id).toList(), ['b', 'c']);
     });
@@ -113,19 +105,16 @@ void main() {
     });
 
     test('sem compromissos futuros devolve lista vazia', () {
-      final selected = AgendaUpcomingEvents.select(
-        [
-          _occupancy(id: 'p', title: 'Passado', start: DateTime(2026, 9, 1)),
-        ],
-        from: _today,
-      );
+      final selected = AgendaUpcomingEvents.select([
+        _occupancy(id: 'p', title: 'Passado', start: DateTime(2026, 9, 1)),
+      ], from: _today);
 
       expect(selected, isEmpty);
     });
   });
 
   group('§B — Bloco na composição da Agenda', () {
-    testWidgets('existe e fica ABAIXO da Agenda do Dia, na coluna ESQUERDA', (
+    testWidgets('existe na coluna ESQUERDA, abaixo do calendário e do clima', (
       tester,
     ) async {
       await _pumpWideAgenda(
@@ -142,35 +131,43 @@ void main() {
       expect(find.text('PRÓXIMOS EVENTOS'), findsOneWidget);
       expect(find.byKey(const Key('agenda_upcoming_events')), findsOneWidget);
 
-      // Eixo ESQUERDO: Agenda do Dia (topo) → PRÓXIMOS EVENTOS (base), na
-      // MESMA coluna; o calendário fica no eixo DIREITO (à direita dos dois).
-      final day = tester.getRect(find.byKey(const Key('agenda_day_details')));
-      final upcoming = tester.getRect(
-        find.byKey(const Key('agenda_upcoming_events')),
-      );
+      // Referência aprovada: calеndário → clima → PRÓXIMOS EVENTOS na MESMA
+      // coluna esquerda; a folha do dia ocupa a direita.
       final calendar = tester.getRect(
         find.byKey(const Key('agenda_smart_module')),
       );
+      final weather = tester.getRect(
+        find.byKey(const Key('agenda_weather_card')),
+      );
+      final upcoming = tester.getRect(
+        find.byKey(const Key('agenda_upcoming_events')),
+      );
+      final day = tester.getRect(find.byKey(const Key('agenda_day_details')));
 
       expect(
-        day.left,
+        calendar.left,
         closeTo(upcoming.left, 0.5),
-        reason: 'Próximos Eventos compartilha a coluna da Agenda do Dia',
+        reason: 'Próximos Eventos compartilha a coluna do calendário',
       );
       expect(
-        day.width,
+        calendar.width,
         closeTo(upcoming.width, 0.5),
         reason: 'Próximos Eventos tem a largura da coluna esquerda',
       );
       expect(
-        day.bottom,
+        calendar.bottom,
+        lessThanOrEqualTo(weather.top),
+        reason: 'o clima fica ABAIXO do calendário',
+      );
+      expect(
+        weather.bottom,
         lessThanOrEqualTo(upcoming.top),
-        reason: 'Próximos Eventos fica ABAIXO da Agenda do Dia',
+        reason: 'Próximos Eventos fica ABAIXO do clima',
       );
       expect(
         upcoming.right,
-        lessThan(calendar.left),
-        reason: 'o calendário fica no eixo DIREITO (coluna de controle)',
+        lessThan(day.left),
+        reason: 'a folha do dia fica no eixo DIREITO',
       );
     });
 
@@ -199,18 +196,19 @@ void main() {
       expect(setembroY, lessThan(outubroY));
     });
 
-    testWidgets('sem dados reais o bloco não inventa: mostra a linha discreta', (
-      tester,
-    ) async {
-      // Fonte REAL (default de produção) sem nenhum compromisso no banco: o
-      // bloco permanece na composição, mas com a linha discreta — nunca com
-      // dados fictícios.
-      await _pumpWideAgenda(tester);
+    testWidgets(
+      'sem dados reais o bloco não inventa: mostra a linha discreta',
+      (tester) async {
+        // Fonte REAL (default de produção) sem nenhum compromisso no banco: o
+        // bloco permanece na composição, mas com a linha discreta — nunca com
+        // dados fictícios.
+        await _pumpWideAgenda(tester);
 
-      expect(find.byKey(const Key('agenda_upcoming_events')), findsOneWidget);
-      expect(find.byKey(const Key('agenda_upcoming_empty')), findsOneWidget);
-      expect(find.text('Nenhum evento futuro.'), findsOneWidget);
-    });
+        expect(find.byKey(const Key('agenda_upcoming_events')), findsOneWidget);
+        expect(find.byKey(const Key('agenda_upcoming_empty')), findsOneWidget);
+        expect(find.text('Nenhum evento futuro.'), findsOneWidget);
+      },
+    );
 
     testWidgets('no modo MASTER o bloco segue a fonte ativa, como a tela', (
       tester,
@@ -359,7 +357,7 @@ void main() {
         expect(find.byKey(const Key('agenda_day_details')), findsOneWidget);
         expect(find.byKey(const Key('agenda_calendar')), findsOneWidget);
         expect(find.byKey(const Key('agenda_upcoming_events')), findsOneWidget);
-        expect(find.byType(AgendaQuickAskBar), findsOneWidget);
+        expect(find.byKey(const Key('agenda_quick_ask')), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }

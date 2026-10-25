@@ -24,6 +24,7 @@ class AgendaPowerModeSwitch extends StatefulWidget {
     this.readOnly = false,
     this.commercialCount,
     this.lifeCount,
+    this.compact = false,
     required this.onChanged,
   });
 
@@ -47,6 +48,11 @@ class AgendaPowerModeSwitch extends StatefulWidget {
   final int? commercialCount;
   final int? lifeCount;
 
+  /// Variante de FAIXA: reduz paddings, LED e corpo do rótulo para o canal
+  /// caber na barra superior da referência (uma linha, sem espremer a busca).
+  /// O estado e a leitura LED+texto continuam idênticos.
+  final bool compact;
+
   /// Contrato de estado do sistema exposto para observadores externos.
   final ValueChanged<bool> onChanged;
 
@@ -65,6 +71,7 @@ class _AgendaPowerModeSwitchState extends State<AgendaPowerModeSwitch> {
     bool disabled = false,
     int? count,
   }) {
+    final compact = widget.compact;
     final ledColor = lit
         ? AgendaProTokens.primaryAction
         : (disabled ? AgendaProTokens.textMuted : AgendaProTokens.statusBlock);
@@ -75,16 +82,16 @@ class _AgendaPowerModeSwitchState extends State<AgendaPowerModeSwitch> {
       selected: lit,
       enabled: !disabled,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AgendaProTokens.spaceSm,
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 5 : AgendaProTokens.spaceSm,
           vertical: 2,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 13,
-              height: 13,
+              width: compact ? 10 : 13,
+              height: compact ? 10 : 13,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
@@ -112,8 +119,8 @@ class _AgendaPowerModeSwitchState extends State<AgendaPowerModeSwitch> {
               child: AnimatedContainer(
                 duration: AgendaProTokens.microInteractionDuration,
                 curve: AgendaProTokens.microInteractionCurve,
-                width: 6,
-                height: 6,
+                width: compact ? 5 : 6,
+                height: compact ? 5 : 6,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: ledColor,
@@ -142,7 +149,7 @@ class _AgendaPowerModeSwitchState extends State<AgendaPowerModeSwitch> {
                 ),
               ),
             ),
-            const SizedBox(width: AgendaProTokens.spaceXs),
+            SizedBox(width: compact ? 3 : AgendaProTokens.spaceXs),
             Text(
               label,
               style: AgendaProTokens.typoWordmark.copyWith(
@@ -151,8 +158,8 @@ class _AgendaPowerModeSwitchState extends State<AgendaPowerModeSwitch> {
                     : lit
                     ? AgendaProTokens.textSecondary
                     : AgendaProTokens.textMuted,
-                fontSize: 10,
-                letterSpacing: 0.6,
+                fontSize: compact ? 9.5 : 10,
+                letterSpacing: compact ? 0.35 : 0.6,
               ),
             ),
           ],
@@ -249,8 +256,8 @@ class _AgendaPowerModeSwitchState extends State<AgendaPowerModeSwitch> {
       duration: AgendaProTokens.microInteractionDuration,
       curve: AgendaProTokens.microInteractionCurve,
       constraints: const BoxConstraints(minHeight: 34),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AgendaProTokens.spaceXs,
+      padding: EdgeInsets.symmetric(
+        horizontal: widget.compact ? 2 : AgendaProTokens.spaceXs,
         vertical: AgendaProTokens.spaceXs,
       ),
       // Corpo de alumínio anodizado escuro com topo de vidro refinado:

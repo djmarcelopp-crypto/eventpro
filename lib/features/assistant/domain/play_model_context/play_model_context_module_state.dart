@@ -2,7 +2,7 @@ import '../play_module_query/play_module.dart';
 
 /// C5.9 — semantic state of one module query for the model context.
 ///
-/// Distinct states let the LLM know exactly what OPPERAI did this turn:
+/// Distinct states let the LLM know exactly what OPPER PRO did this turn:
 /// 1. queried + found records;
 /// 2. queried + no records;
 /// 3. capability not available;
@@ -16,7 +16,7 @@ enum PlayModuleQuerySemanticState {
 
 /// C5.9 — per-module facts forwarded to the LLM in the serialized context.
 ///
-/// Only deterministic facts about what OPPERAI actually executed. Never
+/// Only deterministic facts about what OPPER PRO actually executed. Never
 /// exposes internal details (provider, HTTP, stack trace, tokens or secrets).
 class PlayModelContextModuleState {
   const PlayModelContextModuleState({

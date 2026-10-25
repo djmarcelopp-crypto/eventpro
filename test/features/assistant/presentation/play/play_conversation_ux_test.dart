@@ -122,7 +122,7 @@ class _FakeModelPort implements AssistantModelProviderPort {
 enum _ModelFailMode { none, structuredError, throws }
 
 /// Assinatura textual única do fallback conversacional (C5.5).
-const casualIdentity = 'Sou o DJ PRO AI, o assistente do OPPERAI';
+const casualIdentity = 'Sou o DJ PRO AI, o assistente do OPPER PRO';
 
 /// Pipeline de conversa casual com o modelo indisponível (falha simulada) e
 /// port de módulo vazio — prova que conversas casuais não dependem do ERP.
@@ -969,7 +969,7 @@ void main() {
         MaterialApp(home: PlayPage(capabilities: _normalCaps())),
       );
       expect(find.text('DJ PRO AI'), findsWidgets);
-      expect(find.text('Inteligência integrada à OPPERAI'), findsWidgets);
+      expect(find.text('Inteligência integrada à OPPER PRO'), findsWidgets);
       expect(find.textContaining(
           'Posso consultar sua agenda, clientes',
         ), findsOneWidget);
@@ -1254,7 +1254,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(home: PlayPage(capabilities: _normalCaps())),
       );
-      expect(find.text('Inteligência integrada à OPPERAI'), findsWidgets);
+      expect(find.text('Inteligência integrada à OPPER PRO'), findsWidgets);
       expect(find.textContaining(
           'Posso consultar sua agenda, clientes',
         ), findsOneWidget);
@@ -1269,7 +1269,7 @@ void main() {
       expect(find.textContaining(
           'Posso consultar sua agenda, clientes',
         ), findsNothing);
-      expect(find.text('Inteligência integrada à OPPERAI'), findsNothing);
+      expect(find.text('Inteligência integrada à OPPER PRO'), findsNothing);
 
       await tester.tap(find.byTooltip('Limpar conversa'));
       await tester.pump();
@@ -1280,7 +1280,7 @@ void main() {
           'Posso consultar sua agenda, clientes',
         ), findsOneWidget);
       expect(find.text('AGENDA'), findsOneWidget);
-      expect(find.text('Inteligência integrada à OPPERAI'), findsWidgets);
+      expect(find.text('Inteligência integrada à OPPER PRO'), findsWidgets);
     });
 
     testWidgets('14 nenhum card diagnóstico na conversa normal', (

@@ -145,6 +145,7 @@ class LocalPlayModuleQueryService implements PlayModuleQueryPort {
       PlayModule.operationalLot =>
         capabilities.canExecuteStructuredOperationalLotRead,
       PlayModule.vehicle => capabilities.canExecuteStructuredVehicleRead,
+      PlayModule.catalog => capabilities.canExecuteStructuredCatalogRead,
       _ => false,
     };
   }

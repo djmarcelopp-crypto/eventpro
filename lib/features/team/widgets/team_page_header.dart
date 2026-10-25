@@ -8,7 +8,7 @@ import '../../../core/utils/count_formatter.dart';
 
 /// Page header for the team module following the approved premium navigation
 /// pattern: "EQUIPE" eyebrow and a configurable title aligned to the top-left
-/// corner, back affordance on the left and the OPPERAI brand on the right.
+/// corner, back affordance on the left and the OPPER PRO brand on the right.
 class TeamPageHeader extends StatelessWidget implements PreferredSizeWidget {
   const TeamPageHeader({
     super.key,
@@ -93,7 +93,7 @@ class TeamPageHeader extends StatelessWidget implements PreferredSizeWidget {
                     vertical: 2,
                   ),
                   child: Text(
-                    'OPPERAI',
+                    'OPPER PRO',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.primary,
                       fontSize: 13,

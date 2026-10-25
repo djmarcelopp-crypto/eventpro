@@ -12,7 +12,7 @@ import 'agenda_view_mode_toggle.dart';
 /// Reproduces the acceptance reference:
 /// - Overline **HOJE** (gray) + display date line (white, large) = protagonista
 ///   à esquerda.
-/// - Wordmark **OPPERAI** 11px (gray) no canto — assinatura, nunca compete.
+/// - Wordmark **OPPER PRO** 11px (gray) no canto — assinatura, nunca compete.
 /// - Centro: "◀ AGOSTO 2026 ▶" (gray neutro) para navegação de mês.
 /// - Direita: toggle "Dia | Mês | Lista" + Power Mode Switch (módulo graphite,
 ///   LED gold em OPERAÇÃO) + botão gold "+ Novo Evento".
@@ -85,9 +85,9 @@ class AgendaProHeader extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         // MASTER REFERENCE — DUAS faixas, com alturas MEDIDAS na referência
-        // (agenda opperai.png, 1586×992):
+        // (Mockup da Agenda OPPER PRO.png, 1586×992):
         //
-        //   faixa A  y  15 →  57  (42px)  assinatura OPPERAI + MODOS
+        //   faixa A  y  15 →  57  (42px)  assinatura OPPER PRO + MODOS
         //   vão           57 →  75  (18px)
         //   faixa B  y  75 → 149  (74px)  overline AGENDA + DATA grande
         //                                 + navegação de mês + ação dourada
@@ -175,7 +175,7 @@ class AgendaProHeader extends StatelessWidget {
     );
   }
 
-  /// Wide — faixa B da MASTER (`agenda opperai.png`, 1586×992):
+  /// Wide — faixa B da MASTER (`Mockup da Agenda OPPER PRO.png`, 1586×992):
   ///
   ///   • ESQUERDA (63%): overline AGENDA + DATA grande, recuada 38px;
   ///   • DIREITA (37%, a MESMA largura da coluna do calendário):
@@ -281,14 +281,14 @@ class AgendaProHeader extends StatelessWidget {
   /// início + ações no fim) sem sobreposição.
   static const double _railActionsMinWidth = 470.0;
 
-  /// Chevron de retorno + assinatura OPPERAI — o mesmo par em qualquer faixa.
+  /// Chevron de retorno + assinatura OPPER PRO — o mesmo par em qualquer faixa.
   List<Widget> _signatureLeading() {
     return [
       if (shouldShowBack) ...[
         EventProBackButton(onBack: onBack),
         const SizedBox(width: AgendaProTokens.spaceSm),
       ],
-      const Text('OPPERAI', style: AgendaProTokens.typoWordmark),
+      const Text('OPPER PRO', style: AgendaProTokens.typoWordmark),
     ];
   }
 
@@ -305,7 +305,7 @@ class AgendaProHeader extends StatelessWidget {
     );
   }
 
-  /// Top rail — assinatura pura. O wordmark OPPERAI fica isolado no canto
+  /// Top rail — assinatura pura. O wordmark OPPER PRO fica isolado no canto
   /// (silêncio visual). O back affordance é um chevron sutil (padrão oficial
   /// `EventProBackButton`), separado do wordmark por espaço generoso, sem
   /// competir com a assinatura.
@@ -314,7 +314,7 @@ class AgendaProHeader extends StatelessWidget {
   }
 
   /// Protagonist: overline (runner de produto) + DATA como assinatura da
-  /// marca. A data NÃO é um título — é a assinatura do OPPERAI na tela.
+  /// marca. A data NÃO é um título — é a assinatura do OPPER PRO na tela.
   Widget _buildProtagonistRow(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,

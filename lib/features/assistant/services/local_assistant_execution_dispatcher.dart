@@ -128,14 +128,14 @@ class LocalAssistantExecutionDispatcher
           stepId: step.id,
           outcome: AssistantExecutionOutcome.simulated,
           message: request.context.mode == AssistantExecutionMode.simulation
-              ? 'Simulado — nenhuma alteração no OPPERAI'
-              : 'Dry-run — nenhuma alteração no OPPERAI',
+              ? 'Simulado — nenhuma alteração no OPPER PRO'
+              : 'Dry-run — nenhuma alteração no OPPER PRO',
         ),
       );
     }
 
     warnings.add(
-      'O assistente simulou a execução. Nenhuma alteração foi realizada no OPPERAI.',
+      'O assistente simulou a execução. Nenhuma alteração foi realizada no OPPER PRO.',
     );
 
     final audit = AssistantExecutionAudit(
@@ -171,7 +171,7 @@ class LocalAssistantExecutionDispatcher
           '${simulated.length} simulado(s), ${blocked.length} bloqueado(s), '
           '${unavailable.length} indisponível(is), '
           '${awaiting.length} aguardando confirmação. '
-          'Nenhuma alteração foi realizada no OPPERAI.',
+          'Nenhuma alteração foi realizada no OPPER PRO.',
       eligibleSteps: List.unmodifiable(eligible),
       blockedSteps: List.unmodifiable(blocked),
       unavailableSteps: List.unmodifiable(unavailable),
@@ -208,10 +208,10 @@ class LocalAssistantExecutionDispatcher
       mode: request.context.mode,
       audit: audit,
       summary:
-          'Execução rejeitada pela validação. Nenhuma alteração no OPPERAI.',
+          'Execução rejeitada pela validação. Nenhuma alteração no OPPER PRO.',
       warnings: [
         ...issues,
-        'O assistente simulou a execução. Nenhuma alteração foi realizada no OPPERAI.',
+        'O assistente simulou a execução. Nenhuma alteração foi realizada no OPPER PRO.',
       ],
       results: [
         for (final step in request.plan.steps)

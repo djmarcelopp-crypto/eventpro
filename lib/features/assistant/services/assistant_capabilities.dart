@@ -33,6 +33,10 @@ class AssistantCapabilities {
     this.canPlanBusinessWorkflow = false,
     this.canExecuteCreateEvent = false,
     this.canExecuteCreateQuote = false,
+    // IMG-1 — geração de imagem no chat. Não é escrita no ERP (ver a nota em
+    // [anyWriteExecutionEnabled]), por isso tem um switch próprio e vive na
+    // camada de imagem, não na de operações do ERP.
+    this.canExecuteGenerateImage = false,
     this.canExecuteCreateClient = false,
     this.canExecuteUpdateClient = false,
     this.canExecuteUpdateEquipment = false,
@@ -49,6 +53,7 @@ class AssistantCapabilities {
     this.canExecuteStructuredContractRead = false,
     this.canExecuteStructuredOperationalLotRead = false,
     this.canExecuteStructuredVehicleRead = false,
+    this.canExecuteStructuredCatalogRead = false,
     this.canExecuteQuoteInsights = false,
     this.canExecuteSmartActions = false,
     this.canExecuteSafeConfirmation = false,
@@ -150,6 +155,14 @@ class AssistantCapabilities {
   final bool canExecuteCreateEvent;
   final bool canExecuteCreateQuote;
 
+  /// IMG-1 — geração de imagem (provedor pago) no chat do DJ PRO AI.
+  ///
+  /// Deliberadamente fora de [anyWriteExecutionEnabled]: nada no ERP muda, e
+  /// tratá-la como escrita faria a UI anunciar uma alteração operacional que
+  /// não existe. O que ela exige é confirmação explícita de **custo**, feita
+  /// pelo Write Guard (prepare → confirmar → executar).
+  final bool canExecuteGenerateImage;
+
   /// FASE 3 — operational writes gated per operation. Default false: the
   /// assistant never writes these modules unless a surface turns the switch on.
   /// Every execution still requires confirmation and a read-back verification.
@@ -189,6 +202,14 @@ class AssistantCapabilities {
   /// no write counterpart: the assistant never registers a vehicle, changes its
   /// status nor assigns it to a quote.
   final bool canExecuteStructuredVehicleRead;
+
+  /// OMO-1 — read-only structured Catálogo reads (itens e pacotes).
+  ///
+  /// Gates the catalog read adapter and the `search_catalog` tool. There is no
+  /// write counterpart: the assistant reads commercial prices but never
+  /// registers, edits or deletes a catalog item.
+  final bool canExecuteStructuredCatalogRead;
+
   final bool canExecuteQuoteInsights;
   final bool canExecuteSmartActions;
   final bool canExecuteSafeConfirmation;
@@ -460,6 +481,13 @@ class AssistantCapabilities {
         canExecuteStructuredVehicleRead: true,
       );
 
+  /// OMO-1 — structured ERP Catálogo reads only. No writes exist to enable.
+  factory AssistantCapabilities.localStructuredCatalogRead() =>
+      const AssistantCapabilities(
+        integrationMode: AssistantIntegrationMode.erp,
+        canExecuteStructuredCatalogRead: true,
+      );
+
   /// Quote insights (AI-011) + structured reads for conversational compat.
   factory AssistantCapabilities.localQuoteInsights() =>
       const AssistantCapabilities(
@@ -640,6 +668,7 @@ class AssistantCapabilities {
     canExecuteStructuredContractRead: true,
     canExecuteStructuredOperationalLotRead: true,
     canExecuteStructuredVehicleRead: true,
+    canExecuteStructuredCatalogRead: true,
     canOperationalIntelligence: enableCognitivePanels,
     canOperationalRecommendations: enableCognitivePanels,
     canOperationalInsights: enableCognitivePanels,
@@ -825,6 +854,7 @@ class AssistantCapabilities {
       canExecuteStructuredContractRead ||
       canExecuteStructuredOperationalLotRead ||
       canExecuteStructuredVehicleRead ||
+      canExecuteStructuredCatalogRead ||
       canExecuteQuoteInsights ||
       canExecuteSmartActions ||
       canExecuteSafeConfirmation ||
@@ -863,6 +893,7 @@ class AssistantCapabilities {
     bool? canPlanBusinessWorkflow,
     bool? canExecuteCreateEvent,
     bool? canExecuteCreateQuote,
+    bool? canExecuteGenerateImage,
     bool? canExecuteCreateClient,
     bool? canExecuteUpdateClient,
     bool? canExecuteUpdateEquipment,
@@ -879,6 +910,7 @@ class AssistantCapabilities {
     bool? canExecuteStructuredContractRead,
     bool? canExecuteStructuredOperationalLotRead,
     bool? canExecuteStructuredVehicleRead,
+    bool? canExecuteStructuredCatalogRead,
     bool? canExecuteQuoteInsights,
     bool? canExecuteSmartActions,
     bool? canExecuteSafeConfirmation,
@@ -982,6 +1014,8 @@ class AssistantCapabilities {
           canExecuteCreateEvent ?? this.canExecuteCreateEvent,
       canExecuteCreateQuote:
           canExecuteCreateQuote ?? this.canExecuteCreateQuote,
+      canExecuteGenerateImage:
+          canExecuteGenerateImage ?? this.canExecuteGenerateImage,
       canExecuteCreateClient:
           canExecuteCreateClient ?? this.canExecuteCreateClient,
       canExecuteUpdateClient:
@@ -1017,6 +1051,9 @@ class AssistantCapabilities {
       canExecuteStructuredVehicleRead:
           canExecuteStructuredVehicleRead ??
           this.canExecuteStructuredVehicleRead,
+      canExecuteStructuredCatalogRead:
+          canExecuteStructuredCatalogRead ??
+          this.canExecuteStructuredCatalogRead,
       canExecuteQuoteInsights:
           canExecuteQuoteInsights ?? this.canExecuteQuoteInsights,
       canExecuteSmartActions:
@@ -1173,6 +1210,7 @@ class AssistantCapabilities {
             other.canPlanBusinessWorkflow == canPlanBusinessWorkflow &&
             other.canExecuteCreateEvent == canExecuteCreateEvent &&
             other.canExecuteCreateQuote == canExecuteCreateQuote &&
+            other.canExecuteGenerateImage == canExecuteGenerateImage &&
             other.canExecuteCreateClient == canExecuteCreateClient &&
             other.canExecuteUpdateClient == canExecuteUpdateClient &&
             other.canExecuteUpdateEquipment == canExecuteUpdateEquipment &&
@@ -1196,6 +1234,8 @@ class AssistantCapabilities {
                 canExecuteStructuredOperationalLotRead &&
             other.canExecuteStructuredVehicleRead ==
                 canExecuteStructuredVehicleRead &&
+            other.canExecuteStructuredCatalogRead ==
+                canExecuteStructuredCatalogRead &&
             other.canExecuteQuoteInsights == canExecuteQuoteInsights &&
             other.canExecuteSmartActions == canExecuteSmartActions &&
             other.canExecuteSafeConfirmation == canExecuteSafeConfirmation &&
@@ -1305,6 +1345,7 @@ class AssistantCapabilities {
     canPlanBusinessWorkflow,
     canExecuteCreateEvent,
     canExecuteCreateQuote,
+    canExecuteGenerateImage,
     canExecuteCreateClient,
     canExecuteUpdateClient,
     canExecuteUpdateEquipment,
@@ -1321,6 +1362,7 @@ class AssistantCapabilities {
     canExecuteStructuredContractRead,
     canExecuteStructuredOperationalLotRead,
     canExecuteStructuredVehicleRead,
+    canExecuteStructuredCatalogRead,
     canExecuteQuoteInsights,
     canExecuteSmartActions,
     canExecuteSafeConfirmation,

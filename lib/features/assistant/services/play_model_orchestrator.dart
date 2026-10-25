@@ -22,7 +22,7 @@ class PlayModelOrchestratorTurn {
   final PlayQueryPlannerExecutionResult? execution;
 
   /// FEATURE-023 — the exact user-side block sent to the model this turn
-  /// (serialized OPPERAI context + the user question). The pipeline stores it
+  /// (serialized OPPER PRO context + the user question). The pipeline stores it
   /// as the turn's history entry, so the next turn carries the same grounded
   /// records the user saw.
   final String serializedUserBlock;

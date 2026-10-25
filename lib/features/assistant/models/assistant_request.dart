@@ -1,7 +1,7 @@
 import 'assistant_context.dart';
 import 'assistant_input_origin.dart';
 
-/// Immutable intake payload for the Assistente OPPERAI.
+/// Immutable intake payload for the Assistente OPPER PRO.
 class AssistantRequest {
   const AssistantRequest({
     required this.id,

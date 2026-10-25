@@ -352,10 +352,13 @@ class _Seed {
   /// Todos os números atribuídos pelo banco (`ORC-...`).
   final List<String> numbers;
 
-  /// Número do orçamento foco (o mais recente, com equipamentos planejados).
+  /// Número do orçamento foco (o mais recente, com itens comerciais reais).
   final String focusNumber;
   final String focusClient;
   final String focusEvent;
+
+  /// Nomes dos itens comerciais do orçamento-foco (`quote_line_items`), que é
+  /// a fonte de `list_quote_equipment`.
   final List<String> focusEquipmentNames;
 }
 
@@ -468,6 +471,7 @@ Quote _draftQuote({
   required DateTime eventDate,
   required DateTime createdAt,
   required int totalCents,
+  List<QuoteLineItem>? items,
 }) => Quote(
   id: id,
   number: 'ASSIGNED-BY-DATABASE',
@@ -478,16 +482,24 @@ Quote _draftQuote({
     displayName: client,
   ),
   eventSnapshot: QuoteEventSnapshot(name: event, date: eventDate),
-  items: [
-    QuoteLineItem(
-      catalogItemId: 'item-$id',
-      name: 'Locação de som',
-      unit: 'Unidade',
-      quantity: 1,
-      unitPriceCents: totalCents,
-      lineTotalCents: totalCents,
-    ),
-  ],
+  // Os itens do orçamento vivem em `quote_line_items` — é isso que a tela de
+  // detalhe mostra e é a fonte real de `list_quote_equipment`. O seed padrão
+  // (uma linha genérica) serve aos turnos de listagem/valor; o orçamento-foco
+  // recebe itens com os nomes reais dos equipamentos para o turno de
+  // equipamentos. Sem isto, o seed plantava apenas `quote_equipment` (alocação
+  // física, sempre vazia em dados reais) e a asserção não tinha como passar.
+  items:
+      items ??
+      [
+        QuoteLineItem(
+          catalogItemId: 'item-$id',
+          name: 'Locação de som',
+          unit: 'Unidade',
+          quantity: 1,
+          unitPriceCents: totalCents,
+          lineTotalCents: totalCents,
+        ),
+      ],
   subtotalCents: totalCents,
   discountCents: 0,
   freightCents: 0,
@@ -570,9 +582,34 @@ Future<_Seed> _seed(AppDatabase database) async {
       eventDate: DateTime(2026, 10, 10),
       createdAt: DateTime(2026, 10, 4, 10),
       totalCents: 450000,
+      // Itens comerciais com os nomes reais dos equipamentos: é o que a tool
+      // devolve e o que o turno de equipamentos precisa citar. O total segue
+      // 450000 (o maior da base), preservando o turno analítico de valor.
+      items: [
+        QuoteLineItem(
+          catalogItemId: 'item-focus-jbl',
+          name: focusEquipmentNames.first,
+          unit: 'Unidade',
+          quantity: 2,
+          unitPriceCents: 150000,
+          lineTotalCents: 300000,
+        ),
+        QuoteLineItem(
+          catalogItemId: 'item-focus-led',
+          name: focusEquipmentNames.last,
+          unit: 'Unidade',
+          quantity: 6,
+          unitPriceCents: 25000,
+          lineTotalCents: 150000,
+        ),
+      ],
     ),
   );
 
+  // Alocação física de estoque do orçamento-foco. Em dados reais esta tabela
+  // fica vazia (o banco de produção tem 0 linhas em `quote_equipment`); aqui
+  // ela é mantida de propósito como guarda: a tool deve responder pelos itens
+  // comerciais acima SEM duplicar nem sobrepor estas linhas.
   await quoteEquipment.insert(
     QuoteEquipment(
       id: 'qe-jbl',
@@ -796,7 +833,7 @@ void main() {
           AgentReasonerRequest(
             messages: [
               AgentMessage.system(
-                'Você é o agente operacional do OPPERAI (DJ PRO AI). Sempre que '
+                'Você é o agente operacional do OPPER PRO (DJ PRO AI). Sempre que '
                 'o pedido exigir dados do ERP, sua PRIMEIRA resposta deve ser a '
                 'chamada da ferramenta de leitura adequada.',
               ),
@@ -998,9 +1035,42 @@ void main() {
           reason: 'a tool de equipamentos do orçamento precisa ser escolhida; '
               'decisões: ${surface.brain.turnDecisions}',
         );
-        // Dados reais do estoque, resolvidos no SQLite.
-        expect(result.replyText, contains(seed.focusEquipmentNames.first));
-        expect(result.replyText, contains(seed.focusEquipmentNames.last));
+        // Dados reais dos itens comerciais do orçamento, resolvidos no SQLite.
+        expect(
+          result.replyText,
+          contains(seed.focusEquipmentNames.first),
+          reason: 'a resposta precisa citar o item comercial real do orçamento; '
+              'resposta: ${result.replyText}',
+        );
+        expect(
+          result.replyText,
+          contains(seed.focusEquipmentNames.last),
+          reason: 'a resposta precisa citar o segundo item comercial real; '
+              'resposta: ${result.replyText}',
+        );
+        // A alocação física não pode virar resposta: a tool responde pelos
+        // itens comerciais, não pela tabela `quote_equipment` (vazia em dados
+        // reais). O guarda é por FRASE de vazio — "nenhum" isolado é legítimo
+        // ("nenhum dos itens é pacote") e não pode reprovar uma resposta certa.
+        final lowered = result.replyText.toLowerCase();
+        for (final emptyClaim in const [
+          'não há itens',
+          'nao ha itens',
+          'nenhum item',
+          'sem itens',
+          'não possui itens',
+          'nao possui itens',
+          'não tem itens',
+          'nao tem itens',
+          'não consta nenhum',
+        ]) {
+          expect(
+            lowered.contains(emptyClaim),
+            isFalse,
+            reason: 'a resposta não pode dizer que o orçamento não tem itens '
+                '("$emptyClaim"); resposta: ${result.replyText}',
+          );
+        }
       });
 
       // ---------------------------------------------------------------- REAL 3

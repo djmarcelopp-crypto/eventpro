@@ -119,7 +119,7 @@ void main() {
         expect(response.executionReport?.mutatedErp, isFalse);
         expect(
           response.friendlyMessage,
-          contains('Nenhuma alteração foi realizada no OPPERAI'),
+          contains('Nenhuma alteração foi realizada no OPPER PRO'),
         );
       }
       expect(await repository.listAll(), isEmpty);

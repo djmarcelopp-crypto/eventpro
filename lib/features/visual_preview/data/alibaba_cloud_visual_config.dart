@@ -1,3 +1,5 @@
+import 'alibaba_cloud_placeholder_guard.dart';
+
 /// Configuração de conexão com o Alibaba Cloud Model Studio.
 ///
 /// Modelo puro e imutável: não lê variáveis de ambiente — a resolução a
@@ -24,7 +26,7 @@ class AlibabaCloudVisualConfig {
   /// Modelo de geração de imagem usado no request.
   final String modelId;
 
-  bool get isConfigured => workspaceId.trim().isNotEmpty;
+  bool get isConfigured => AlibabaCloudPlaceholderGuard.isReal(workspaceId);
 
   /// Endpoint de geração do Model Studio:
   /// `https://{workspaceId}.{region}.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`
@@ -49,13 +51,21 @@ class EnvAlibabaCloudVisualConfigResolver
     implements AlibabaCloudVisualConfigResolver {
   const EnvAlibabaCloudVisualConfigResolver();
 
+  /// Nomes dos defines lidos em compile-time. Expostos para que o enlace com o
+  /// arquivo de ambiente (`env.alibaba.json`) seja testável.
+  static const String workspaceDefineName = 'ALIBABA_CLOUD_WORKSPACE_ID';
+  static const String regionDefineName = 'ALIBABA_CLOUD_REGION';
+
   @override
   AlibabaCloudVisualConfig? resolve() {
-    const workspaceId = String.fromEnvironment('ALIBABA_CLOUD_WORKSPACE_ID');
-    if (workspaceId.trim().isEmpty) {
+    const workspaceId = String.fromEnvironment(workspaceDefineName);
+    // Fail-closed também para o sentinela de preenchimento do build: um
+    // workspace "COLE_SEU_WORKSPACE_ID_AQUI" não configura nada e fazia a
+    // seleção escolher o provedor real.
+    if (!AlibabaCloudPlaceholderGuard.isReal(workspaceId)) {
       return null;
     }
-    const region = String.fromEnvironment('ALIBABA_CLOUD_REGION');
+    const region = String.fromEnvironment(regionDefineName);
     return AlibabaCloudVisualConfig(
       workspaceId: workspaceId.trim(),
       region: region.trim().isEmpty

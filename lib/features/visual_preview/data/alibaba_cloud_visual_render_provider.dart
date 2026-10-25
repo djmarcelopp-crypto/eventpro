@@ -87,17 +87,8 @@ class AlibabaCloudVisualRenderProvider implements VisualRenderProvider {
             body: jsonEncode(payload),
           )
           .timeout(timeout);
-      // Diagnóstico temporário (FASE 2) — sem expor a chave nem o prompt integral.
-      debugPrint(
-        'ALIBABA_HTTP status=${generation.statusCode} '
-        'curl -X POST ${config.generationEndpoint} '
-        '-d content_length=${generation.body.length}',
-      );
 
       if (generation.statusCode < 200 || generation.statusCode >= 300) {
-        debugPrint(
-          'ALIBABA_HTTP erro_body=${_safeErrorPreview(generation.body)}',
-        );
         return _error(
           VisualRenderError(
             code: 'provider_error',
@@ -113,9 +104,6 @@ class AlibabaCloudVisualRenderProvider implements VisualRenderProvider {
 
       final imageUrl = _parseImageUrl(generation.body);
       final imageBytes = await _downloadImage(imageUrl);
-      debugPrint(
-        'ALIBABA_JSON ok image_bytes=${imageBytes.length} url_base=${_safeUrlHost(imageUrl)}',
-      );
 
       return VisualRenderResponse(
         result: VisualRenderResult(
@@ -285,27 +273,6 @@ class AlibabaCloudVisualRenderProvider implements VisualRenderProvider {
       return null;
     }
     return null;
-  }
-
-  /// Pré-visualização segura do corpo de erro (nunca a chave nem o prompt).
-  String _safeErrorPreview(String body) {
-    if (body.isEmpty) {
-      return '(vazio)';
-    }
-    if (body.length <= 220) {
-      return body;
-    }
-    return '${body.substring(0, 220)}...';
-  }
-
-  /// Apenas o host da URL da imagem (sem query/assinatura) para diagnóstico.
-  String _safeUrlHost(String url) {
-    try {
-      final uri = Uri.parse(url);
-      return uri.host;
-    } on FormatException {
-      return '(url inválida)';
-    }
   }
 
   VisualRenderResponse _error(VisualRenderError error) {

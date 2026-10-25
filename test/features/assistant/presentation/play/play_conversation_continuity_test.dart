@@ -251,7 +251,7 @@ void main() {
 
       final obrigado = await pipeline.process('ok obrigado');
       expect(obrigado.replyText, isNot(contains('Sou o DJ PRO AI')));
-      expect(obrigado.replyText, isNot(contains('assistente do OPPERAI')));
+      expect(obrigado.replyText, isNot(contains('assistente do OPPER PRO')));
       expect(obrigado.replyText.toLowerCase(), contains('por nada'));
     });
 

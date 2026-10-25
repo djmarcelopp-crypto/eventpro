@@ -297,12 +297,12 @@ void main() {
       // Palavras que só apareceriam se um módulo pendente fosse prometido.
       // CP-4: "contratos" saiu desta lista — o módulo está conectado de verdade.
       // CP-5: "operações" e "logística" também saíram, pelo mesmo motivo.
+      // OMO-1: "catálogo" saiu — existe `search_catalog` com preço real.
       const proibidas = [
         'financeiro',
         'faturamento',
         'nota fiscal',
         'equipe',
-        'catálogo',
       ];
       configs.forEach((nome, c) {
         final anunciado = registry.readAbilitiesSentence(c).toLowerCase();
@@ -328,6 +328,8 @@ void main() {
         PlayModule.contract,
         PlayModule.operationalLot,
         PlayModule.vehicle,
+        // OMO-1 — catálogo tem `search_catalog` lendo preço real.
+        PlayModule.catalog,
       };
       for (final tool in PlayToolRegistry.tools) {
         expect(

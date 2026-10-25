@@ -9,6 +9,7 @@ import 'fakes/fake_agenda_block_repository.dart';
 AgendaBlock _sampleBlock({
   String id = 'block-1',
   String title = 'Montagem de palco',
+  AgendaBlockKind kind = AgendaBlockKind.block,
 }) {
   return AgendaBlock(
     id: id,
@@ -18,6 +19,7 @@ AgendaBlock _sampleBlock({
     end: DateTime(2026, 8, 20, 12, 0),
     createdAt: DateTime(2026, 8, 1),
     updatedAt: DateTime(2026, 8, 1),
+    kind: kind,
   );
 }
 
@@ -37,6 +39,41 @@ void main() {
         find.byKey(const Key('agenda_block_delete_button')),
         findsOneWidget,
       );
+      // Um bloqueio se identifica como bloqueio.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('agenda_block_kind_badge')),
+          matching: find.text('Bloqueio'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('um evento real se identifica como Evento, não como bloqueio', (
+      tester,
+    ) async {
+      await pumpAgendaApp(
+        tester,
+        blocks: [
+          _sampleBlock(title: 'INAUGURACAO IGREJA MATRIZ')
+              .copyWith(kind: AgendaBlockKind.event),
+        ],
+        initialLocation: '/agenda/block-1',
+      );
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('agenda_block_kind_badge')),
+          matching: find.text('Evento'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('INAUGURACAO IGREJA MATRIZ'), findsOneWidget);
+
+      // Editar abre o formulário de EVENTO.
+      await tester.tap(find.byKey(const Key('agenda_block_edit_button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Editar evento'), findsOneWidget);
     });
 
     testWidgets('exibe mensagem quando o bloqueio não existe', (tester) async {

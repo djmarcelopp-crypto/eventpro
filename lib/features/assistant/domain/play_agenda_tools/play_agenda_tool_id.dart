@@ -1,5 +1,5 @@
 /// PLAY Agenda tools — declarative identifiers of the read-only tools the
-/// DJ PRO AI uses to consult the real Agenda of the OPPERAI.
+/// DJ PRO AI uses to consult the real Agenda of the OPPER PRO.
 ///
 /// Never derived from user text: the id is chosen by the deterministic planner
 /// (C3) and executed by the tool port. The tool layer never mutates the ERP.

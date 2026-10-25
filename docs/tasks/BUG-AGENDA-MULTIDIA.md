@@ -206,3 +206,25 @@ regressão agora roda na suíte normal.
 
 **Escopo excluído:** escrita de agenda, criação/edição de compromissos, Agenda Pro (congelada),
 schema, migrations, providers e qualquer regra de negócio.
+
+---
+
+## 9. Homologação dirigida — Lote Beta +11 (09/10/2026)
+
+Correção empacotada no Beta `0.3.8+11` (bundle isolado `com.example.eventpro.beta11`), a partir
+do HEAD `32cf3a8`. Resultados reais (nenhum commit, push ou alteração do Official/banco real):
+
+| Verificação | Resultado |
+|---|---|
+| `local_agenda_tools_multi_day_test.dart` (range multi-dia: semana/mês) | **5/5 PASSED** |
+| `flutter test` (suíte completa) | **6369 PASSED · 14 skipped · 0 falhas** |
+| `flutter analyze` | **0 erros** |
+| Smoke launch do bundle Beta +11 | **OK** — container isolado, Official intacto |
+
+Casos cobertos: 1º dia livre + 2º dia ocupado não é "free"; ocupações de **todos** os dias do
+intervalo são contadas; janela que cruza a meia-noite enxerga o dia seguinte; conflito que só
+existe no 2º dia é encontrado; controle de `getEventsByDateRange`.
+
+Status da pendência da seção 8: o checkpoint próprio (commit) **já foi criado** (`6148e10`).
+
+Evidência: `~/Desktop/OPPERAI — ARQUIVOS/BETAS/OPPERAI-Beta-0.3.8+11-MULTI-DAY-AGENDA-PDF-FIX/EVIDENCIA-HOMOLOGACAO/`.

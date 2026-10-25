@@ -4,9 +4,9 @@ import 'package:eventpro/features/quotes/data/services/quote_company_logo_storag
 
 /// Carrega a logo da empresa emissora para o PDF do contrato.
 ///
-/// Regra da identidade OPPERAI: a logo exibida no documento é SOMENTE a logo
+/// Regra da identidade OPPER PRO: a logo exibida no documento é SOMENTE a logo
 /// da empresa contratada. Quando não há logo configurada, retorna `null` e o
-/// cabeçalho usa a razão social tipograficamente — nunca a marca OPPERAI.
+/// cabeçalho usa a razão social tipograficamente — nunca a marca OPPER PRO.
 abstract class ContractPdfLogoLoader {
   static Future<Uint8List?> load({
     required QuoteCompanyLogoStorageService storage,

@@ -182,11 +182,11 @@ void main() {
         final db = AppDatabase.forTesting(dbFile);
         addTearDown(db.close);
 
-        expect(db.schemaVersion, 36);
+        expect(db.schemaVersion, 38);
         final version = await db
             .customSelect('PRAGMA user_version')
             .getSingle();
-        expect(version.read<int>('user_version'), 36);
+        expect(version.read<int>('user_version'), 38);
 
         expect(
           await columnNames(db, 'quote_event_snapshots'),
@@ -317,7 +317,7 @@ void main() {
       final version = await second
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.read<int>('user_version'), 36);
+      expect(version.read<int>('user_version'), 38);
     });
 
     test('a database without the event-snapshot tables still migrates '
@@ -333,7 +333,7 @@ void main() {
       // Sem as guardas, `addColumn` sobre tabela inexistente falharia com
       // "no such table" e abortaria o `onUpgrade`, travando TODO acesso ao
       // banco no bootstrap — a regressão já exposta no CP-1.
-      expect(db.schemaVersion, 36);
+      expect(db.schemaVersion, 38);
 
       final integrity = await db
           .customSelect('PRAGMA integrity_check')
@@ -352,7 +352,7 @@ void main() {
       final db = AppDatabase.forTesting(dbFile);
       addTearDown(db.close);
 
-      expect(db.schemaVersion, 36);
+      expect(db.schemaVersion, 38);
       final tables = await tableNames(db);
       expect(tables, isNot(contains('quote_event_day_times')));
       expect(tables, isNot(contains('contract_event_day_times')));

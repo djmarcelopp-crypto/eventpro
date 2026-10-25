@@ -546,7 +546,7 @@ void main() {
           equipmentCalls++;
           if (equipmentCalls == 1) {
             return 'Para verificar isso eu precisaria consultar o módulo de '
-                'equipamentos do OPPERAI. Deseja que eu faça essa verificação?';
+                'equipamentos do OPPER PRO. Deseja que eu faça essa verificação?';
           }
         }
         return 'Consultei o estoque: encontrei os equipamentos em manutenção.';

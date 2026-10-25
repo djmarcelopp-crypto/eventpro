@@ -6,7 +6,7 @@
 /// value carries the previous turns so the model answers follow-ups with real
 /// continuity.
 ///
-/// [userBlock] is the serialized OPPERAI context (`Contexto do OPPERAI: …` +
+/// [userBlock] is the serialized OPPER PRO context (`Contexto do OPPER PRO: …` +
 /// `Pergunta do usuário: …`) that was actually sent for that turn — never the
 /// raw user text alone, so the previous grounded records stay available for
 /// anaphoric follow-ups ("onde é o aniversário?", "que horas termina?").

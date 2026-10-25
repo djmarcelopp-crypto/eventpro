@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 /// Pumps the LOTES OPERACIONAIS module inside a real GoRouter with the same
-/// route map used by the app, following the approved OPPERAI test harness
+/// route map used by the app, following the approved OPPER PRO test harness
 /// (see equipment/team helpers). Providers are replaced through [overrides].
 ///
 /// When [settle] is false, the initial pump settles a single frame instead of

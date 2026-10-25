@@ -38,6 +38,40 @@ verify_jwt = false
 [functions.whatsapp-bridge]
 verify_jwt = false
 
+# IMG-1 — djproai-image Edge Function (OpenAI GPT Image proxy).
+#
+# verify_jwt = false: same auth model as djproai-model. The app authenticates to
+# this function with its own `Authorization: Bearer <DJPROAI_SECRET>` header,
+# which the function validates itself (constant-time, fail-closed). The Supabase
+# JWT is not used for this proxy. Without this entry the CLI default applies
+# (verify_jwt = true) and the gateway would reject the app bearer with 401
+# BEFORE the function ever runs, making its own auth unreachable.
+#
+# Server-side secrets — the function is inert without the first one and can
+# never spend without the second:
+#
+#   supabase secrets set OPENAI_API_KEY=<key>              # billing credential, server-only
+#   supabase secrets set IMAGE_PAID_GENERATION=true        # authoritative cost gate
+#   supabase secrets set DJPROAI_SECRET=<same app token>   # reused from djproai-model
+#   supabase secrets set DJPROAI_CORS_ORIGINS=<origins>     # browser allowlist only
+#
+# Optional per-request USD ceiling (default: 0.35, the worst case of the priced
+# allowlist **including the prompt billed as text input**). An unset or invalid
+# value falls back to that conservative default, so a typo never *removes* the
+# bound. Setting a LOWER value is safe: it refuses expensive combinations
+# (400 cost_cap_exceeded) rather than allowing overspend.
+#
+#   supabase secrets set IMAGE_MAX_COST_USD_PER_REQUEST=0.35  # optional; equals the default
+#
+# This bounds ONE request, never a day or a month. The aggregate limit is the
+# OpenAI project's own usage limit (platform.openai.com -> Billing -> Limits)
+# and MUST be configured before IMAGE_PAID_GENERATION is enabled. See
+# docs/tasks/IMG-1-GERACAO-IMAGEM-OPENAI.md, section "Limite rígido de gastos".
+#
+# NEVER set OPENAI_API_KEY here, and never commit IMAGE_PAID_GENERATION=true.
+[functions.djproai-image]
+verify_jwt = false
+
 # D1.2 — WhatsApp Embedded Signup v4 (Coexistence). PREPARAÇÃO: esta função
 # ainda NÃO foi deployada. A autenticação é `Authorization: Bearer
 # <ONBOARDING_API_KEY>` validado dentro da função, por isso `verify_jwt = false`

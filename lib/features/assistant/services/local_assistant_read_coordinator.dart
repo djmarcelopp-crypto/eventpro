@@ -123,6 +123,8 @@ class LocalAssistantReadCoordinator {
         return capabilities.canExecuteStructuredOperationalLotRead;
       case AssistantReadModules.vehicle:
         return capabilities.canExecuteStructuredVehicleRead;
+      case AssistantReadModules.catalog:
+        return capabilities.canExecuteStructuredCatalogRead;
       default:
         return false;
     }

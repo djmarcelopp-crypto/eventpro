@@ -10,7 +10,7 @@ import '../utils/catalog_list_labels.dart';
 
 /// Page header for the catalog list following the approved visual reference:
 /// "COMERCIAL" eyebrow and "CATÁLOGO • N" aligned to the top-left corner, with
-/// the OPPERAI brand and the "+ Novo ..." action on the right.
+/// the OPPER PRO brand and the "+ Novo ..." action on the right.
 class CatalogPageHeader extends StatelessWidget implements PreferredSizeWidget {
   const CatalogPageHeader({
     super.key,
@@ -89,7 +89,7 @@ class CatalogPageHeader extends StatelessWidget implements PreferredSizeWidget {
                     vertical: 2,
                   ),
                   child: Text(
-                    'OPPERAI',
+                    'OPPER PRO',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.primary,
                       fontSize: 13,

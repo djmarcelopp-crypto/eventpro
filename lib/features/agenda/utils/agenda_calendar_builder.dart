@@ -9,7 +9,7 @@ abstract class AgendaCalendarBuilder {
   /// is stable across months.
   static const int gridSize = 42;
 
-  /// Ordem OFICIAL da semana no OPPERAI (padrão pt-BR, igual ao celular):
+  /// Ordem OFICIAL da semana no OPPER PRO (padrão pt-BR, igual ao celular):
   /// DOMINGO → SEGUNDA → TERÇA → QUARTA → QUINTA → SEXTA → SÁBADO.
   static const List<String> weekDayLabels = [
     'Dom',
@@ -32,7 +32,7 @@ abstract class AgendaCalendarBuilder {
     'Sábado',
   ];
 
-  /// Primeiro dia da semana oficial do OPPERAI. Fonte ÚNICA: os widgets da
+  /// Primeiro dia da semana oficial do OPPER PRO. Fonte ÚNICA: os widgets da
   /// Agenda consomem esta constante em vez de duplicarem a matemática.
   static const int weekStartDay = DateTime.sunday;
 

@@ -225,7 +225,7 @@ void main() {
     test('13 capability desligada mantém a apresentação do pipeline', () {
       final r = run(isCasualTurn: true, folded: 'oi', caps: readOnlyCaps);
 
-      expect(r.reply, contains('Sou o DJ PRO AI, o assistente do OPPERAI.'));
+      expect(r.reply, contains('Sou o DJ PRO AI, o assistente do OPPER PRO.'));
     });
 
     test('14 capability desligada e cortesia com histórico', () {
@@ -247,7 +247,7 @@ void main() {
         state: PlayTurnState()..assistantTurns = 1,
       );
 
-      expect(r.reply, contains('Quer que eu consulte algo no OPPERAI?'));
+      expect(r.reply, contains('Quer que eu consulte algo no OPPER PRO?'));
     });
 
     test('16 turno social é conversa primeiro, mesmo sem histórico', () {

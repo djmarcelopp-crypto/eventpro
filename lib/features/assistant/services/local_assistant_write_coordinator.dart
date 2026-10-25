@@ -103,7 +103,7 @@ class LocalAssistantWriteCoordinator implements AssistantWriteCoordinator {
           executed: false,
           mutatedErp: false,
           summary:
-              '${preparation.writeResult.summary} Nenhuma alteração foi realizada no OPPERAI.',
+              '${preparation.writeResult.summary} Nenhuma alteração foi realizada no OPPER PRO.',
         ),
         writeWarnings: [
           ...preparation.writeWarnings,

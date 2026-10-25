@@ -14,7 +14,7 @@ class ClientsEmptyState extends StatelessWidget {
       icon: Icons.people_outline,
       title: 'Nenhum cliente cadastrado',
       message:
-          'Cadastre seu primeiro cliente para começar a operar com o EventPro.',
+          'Cadastre seu primeiro cliente para começar a operar com o OPPER PRO.',
       primaryActionLabel: 'Novo cliente',
       onPrimaryAction: onNewClient,
     );

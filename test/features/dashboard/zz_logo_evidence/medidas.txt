@@ -1,0 +1,4 @@
+logo_w=484.0
+logo_h=97.7
+ratio=4.955
+esperado=4.955

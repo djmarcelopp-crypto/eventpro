@@ -37,11 +37,11 @@ void main() {
       expect(request.messages.first.role, AssistantModelRole.system);
       expect(
         request.messages.first.content,
-        contains('assistente de inteligência artificial do OPPERAI'),
+        contains('assistente de inteligência artificial do OPPER PRO'),
       );
       expect(request.messages.last.role, AssistantModelRole.user);
       final user = request.messages.last.content;
-      expect(user, contains('Contexto do OPPERAI:'));
+      expect(user, contains('Contexto do OPPER PRO:'));
       expect(user, contains('- Montagem Festa'));
       expect(user, contains('title: Montagem Festa'));
       expect(user, contains('- ORC-2026-0001'));

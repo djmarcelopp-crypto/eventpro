@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../assistant/domain/read/assistant_read_adapter.dart';
 import '../../assistant/models/assistant_module_data_source.dart';
 import '../../assistant/models/assistant_read_filter.dart';
@@ -127,7 +129,15 @@ class QuoteAssistantReadAdapter implements AssistantReadAdapter {
     }
 
     final records = page.items
-        .map((q) => _toRecord(q, query.projection.fields))
+        .map(
+          (q) => _toRecord(
+            q,
+            query.projection.fields,
+            // "Abrir este orçamento" = busca por id ou por número exato. Só
+            // aí o detalhe de linha (com preços) acompanha o registro.
+            includeItemDetail: id != null || numberEq != null,
+          ),
+        )
         .toList(growable: false);
 
     final finished = _clock();
@@ -184,7 +194,11 @@ class QuoteAssistantReadAdapter implements AssistantReadAdapter {
     return DateTime(parsed.year, parsed.month, parsed.day);
   }
 
-  static AssistantReadRecord _toRecord(Quote quote, List<String> projection) {
+  static AssistantReadRecord _toRecord(
+    Quote quote,
+    List<String> projection, {
+    required bool includeItemDetail,
+  }) {
     final all = <String, String>{
       'id': quote.id,
       'number': quote.number,
@@ -197,13 +211,14 @@ class QuoteAssistantReadAdapter implements AssistantReadAdapter {
       // de unidade pelo modelo. Comparar `totalCents` como **string** dá o
       // vencedor errado quando as magnitudes diferem (`"98000"` > `"1200000"`),
       // então a descrição da ferramenta diz explicitamente que é um inteiro em
-      // centavos. Nenhum preço de item é exposto aqui (allowlist RC-FIX-003).
+      // centavos.
       'totalCents': '${quote.totalCents}',
       'totalBRL': QuoteMoneyDisplay.format(quote.totalCents),
       'createdAt': quote.createdAt.toUtc().toIso8601String(),
       'updatedAt': quote.updatedAt.toUtc().toIso8601String(),
       ..._eventAttributes(quote),
-      ..._itemAttributes(quote),
+      ..._moneyAttributes(quote),
+      ..._itemAttributes(quote, includeDetail: includeItemDetail),
     };
     final fields = projection
         .map((f) => f.trim())
@@ -220,6 +235,33 @@ class QuoteAssistantReadAdapter implements AssistantReadAdapter {
       displayName: quote.number,
       attributes: attributes,
     );
+  }
+
+  /// Money breakdown of the quote, in cents plus a formatted BRL twin.
+  ///
+  /// `totalCents` alone is not enough to act on a quote: `create_quote`
+  /// computes `total = Σ itens − desconto + frete`, so reproducing a discounted
+  /// quote (ORC-2026-0006: itens R$ 8.800,00 − desconto R$ 2.800,00 = R$
+  /// 6.000,00) requires seeing the item subtotal and the discount. Publishing
+  /// only the final total invited the wrong conclusion that "items must add up
+  /// to the total", which is what made the assistant give up and offer to
+  /// collapse the quote into a single closed item.
+  static Map<String, String> _moneyAttributes(Quote quote) {
+    final itemsSubtotal = quote.items.fold<int>(
+      0,
+      (sum, item) => sum + item.lineTotalCents,
+    );
+    return {
+      'subtotalCents': '${quote.subtotalCents}',
+      'subtotalBRL': QuoteMoneyDisplay.format(quote.subtotalCents),
+      'discountCents': '${quote.discountCents}',
+      'discountBRL': QuoteMoneyDisplay.format(quote.discountCents),
+      'freightCents': '${quote.freightCents}',
+      'freightBRL': QuoteMoneyDisplay.format(quote.freightCents),
+      // Σ dos totais de linha: permite conferir o subtotal gravado contra a
+      // soma real dos itens, sem confiar na aritmética do modelo.
+      'itemsSubtotalCents': '$itemsSubtotal',
+    };
   }
 
   /// Allowlisted event/validity attributes for PLAY quote summary (RC-FIX-003).
@@ -249,19 +291,66 @@ class QuoteAssistantReadAdapter implements AssistantReadAdapter {
     return out;
   }
 
-  /// Up to 5 line items — name + canonical quantity only (no price/description).
-  static Map<String, String> _itemAttributes(Quote quote) {
+  /// Maximum line items published with full price detail in one record.
+  static const int _maxDetailedItems = 20;
+
+  /// Line items of the quote.
+  ///
+  /// Two representations, on purpose:
+  ///
+  /// * `item0..4Name/Quantity` — the legacy summary projection, kept byte for
+  ///   byte because the deterministic PLAY quote summary
+  ///   (`PlayQuoteSummaryProjection`) reads exactly these five slots.
+  /// * `itemsSummary` — the complete, price-bearing list as JSON, one object
+  ///   per line item mirroring `create_quote`'s item contract (`name`, `unit`,
+  ///   `quantity`, `unitPriceCents`) plus the stored `lineTotalCents`. This is
+  ///   what lets the reasoner reproduce an existing quote line by line instead
+  ///   of inventing prices or collapsing the quote into a single closed item.
+  ///
+  /// [includeDetail] is true only for a **targeted single-quote read** (`id` or
+  /// exact `number`), the "open this quote" case. A listing keeps the light
+  /// summary: dumping every line of every quote in a list would inflate the
+  /// model prompt for no gain, since lists are for totals, not for line-level
+  /// reproduction.
+  ///
+  /// The list is bounded by [_maxDetailedItems] and truncation is always
+  /// signalled (`itemsTruncated`) — never silent.
+  static Map<String, String> _itemAttributes(
+    Quote quote, {
+    required bool includeDetail,
+  }) {
     final out = <String, String>{};
-    final limit = quote.items.length < 5 ? quote.items.length : 5;
-    for (var i = 0; i < limit; i++) {
+    final legacyLimit = quote.items.length < 5 ? quote.items.length : 5;
+    for (var i = 0; i < legacyLimit; i++) {
       final item = quote.items[i];
       final name = item.name.trim();
       if (name.isEmpty) continue;
       out['item${i}Name'] = name;
       out['item${i}Quantity'] = _canonicalQuantity(item.quantity);
     }
+
+    out['itemsCount'] = '${quote.items.length}';
+    if (!includeDetail) return out;
+
+    final detailed = quote.items.length < _maxDetailedItems
+        ? quote.items.length
+        : _maxDetailedItems;
+    out['itemsSummary'] = jsonEncode([
+      for (var i = 0; i < detailed; i++)
+        {
+          'name': quote.items[i].name.trim(),
+          'unit': quote.items[i].unit,
+          'quantity': _canonicalNumber(quote.items[i].quantity),
+          'unitPriceCents': quote.items[i].unitPriceCents,
+          'lineTotalCents': quote.items[i].lineTotalCents,
+        },
+    ]);
+    if (quote.items.length > detailed) out['itemsTruncated'] = 'true';
     return out;
   }
+
+  static num _canonicalNumber(double value) =>
+      value == value.roundToDouble() ? value.round() : value;
 
   static String _canonicalQuantity(double quantity) {
     if (quantity == quantity.roundToDouble()) {

@@ -1381,14 +1381,14 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
     } else if (mode == AssistantExecutionMode.dryRun ||
         mode == AssistantExecutionMode.simulation) {
       parts.add(
-        'O assistente simulou a execução. Nenhuma alteração foi realizada no OPPERAI.',
+        'O assistente simulou a execução. Nenhuma alteração foi realizada no OPPER PRO.',
       );
       if (writePreparation != null &&
           transactionExecutionPresentation == null &&
           workflowPresentation == null) {
         parts.add(
           'A operação foi apenas preparada. '
-          'Nenhuma alteração foi realizada no OPPERAI.',
+          'Nenhuma alteração foi realizada no OPPER PRO.',
         );
       }
     } else if (transactionExecutionPresentation == null &&
@@ -1396,7 +1396,7 @@ class LocalAssistantOrchestrator implements AssistantOrchestrator {
         workflowPresentation == null) {
       parts.add(
         writePreparation?.writeResult.summary ??
-            'Nenhuma alteração foi realizada no OPPERAI.',
+            'Nenhuma alteração foi realizada no OPPER PRO.',
       );
     }
     return parts.join(' ');

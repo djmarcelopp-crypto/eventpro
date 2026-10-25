@@ -409,6 +409,11 @@ void main() {
         'client.createClient',
         'client.updateClient',
         'equipment.updateEquipment',
+        'quote.createQuote',
+        // IMG-1 — a geração de imagem passa pelo mesmo ritual das escritas (o
+        // custo é confirmado antes), no MESMO catálogo. Continua não sendo um
+        // pipeline próprio: é o handler que decide, com `mutatesErp: false`.
+        'visual.generateImage',
       ]);
       // Nenhuma escrita operacional é capturada pela seleção determinística
       // legada (o reasoner do Agent Core é quem decide). A criação de evento na

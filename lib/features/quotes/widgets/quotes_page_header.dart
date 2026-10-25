@@ -8,7 +8,7 @@ import '../utils/quote_count_formatter.dart';
 
 /// Page header for the quotes list following the approved visual reference:
 /// "COMERCIAL" eyebrow and "ORÇAMENTOS • N" aligned to the top-left corner,
-/// with the OPPERAI brand and the "+ Novo orçamento" action on the right.
+/// with the OPPER PRO brand and the "+ Novo orçamento" action on the right.
 class QuotesPageHeader extends StatelessWidget implements PreferredSizeWidget {
   const QuotesPageHeader({
     super.key,
@@ -88,7 +88,7 @@ class QuotesPageHeader extends StatelessWidget implements PreferredSizeWidget {
                     vertical: 2,
                   ),
                   child: Text(
-                    'OPPERAI',
+                    'OPPER PRO',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.primary,
                       fontSize: 13,

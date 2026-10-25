@@ -1,11 +1,11 @@
 {
-    "name": "OPPERAI",
-    "short_name": "OPPERAI",
+    "name": "OPPER PRO",
+    "short_name": "OPPER PRO",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0E0E10",
     "theme_color": "#0E0E10",
-    "description": "OPPERAI — Inteligência para Eventos",
+    "description": "OPPER PRO — Inteligência para Eventos",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../agendapro_tokens.dart';
 
-/// AgendaPRO view mode — "Dia | Mês | Lista" segmented control (PLAY 021).
+/// Modos de visualização da Agenda — "Dia | Semana | Mês | Lista".
 ///
-/// Pill-shaped segmented toggle using the premium token language: inactive
-/// segments are neutral, the active segment is gold-tinted, focus uses cyan
-/// (interaction only).
-enum AgendaViewMode { day, month, list }
+/// A referência aprovada ("Agenda Inteligente em Preto e Dourado") apresenta os
+/// quatro modos como ABAS de texto na barra superior. A aba ATIVA é um retângulo
+/// de cantos arredondados com CONTORNO dourado fino e rótulo dourado; as demais
+/// ficam em cinza claro, sem fundo. É o único ponto de dourado da faixa além do
+/// CTA — por isso a leitura é imediata.
+/// Todos consomem a MESMA coleção única filtrada por OPERAÇÃO x LIFE.
+enum AgendaViewMode { day, week, month, list }
 
 class AgendaViewModeToggle extends StatelessWidget {
   const AgendaViewModeToggle({
@@ -19,124 +22,84 @@ class AgendaViewModeToggle extends StatelessWidget {
   final AgendaViewMode value;
   final ValueChanged<AgendaViewMode> onChanged;
 
-  static const _options = <(AgendaViewMode, String, bool)>[
-    // PLAY 025: os três modos são FUNCIONAIS — "Dia" (layout atual), "Mês"
-    // (calendário mensal) e "Lista" (visão cronológica). Todos consomem a
-    // MESMA coleção única filtrada pelo modo ativo (OPERAÇÃO x LIFE).
-    (AgendaViewMode.day, 'Dia', true),
-    (AgendaViewMode.month, 'Mês', true),
-    (AgendaViewMode.list, 'Lista', true),
+  /// Altura da pílula da aba ativa — medida na referência: 52px.
+  static const double tabHeight = 52.0;
+
+  static const _options = <(AgendaViewMode, String)>[
+    (AgendaViewMode.day, 'Dia'),
+    (AgendaViewMode.week, 'Semana'),
+    (AgendaViewMode.month, 'Mês'),
+    (AgendaViewMode.list, 'Lista'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    // Módulo de chaves: painel graphite com filete de chassi e cavidade que
-    // abriga as teclas Dia/Mês/Lista (sensing de console, não pill de app).
-    return Container(
+    return Row(
       key: const Key('agenda_view_mode_toggle'),
-      decoration: AgendaProTokens.machineChassis(
-        fill: AgendaProTokens.surface,
-        radius: AgendaProTokens.radiusMachine,
-        edge: AgendaProTokens.border,
-        shadows: AgendaProTokens.hardwareDepth(stacks: 1),
-      ),
-      padding: const EdgeInsets.all(3),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (mode, label, enabled) in _options)
-            _segment(mode, label, enabled: enabled),
-        ],
-      ),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (mode, label) in _options) _tab(mode, label),
+      ],
     );
   }
 
-  Widget _segment(AgendaViewMode mode, String label, {required bool enabled}) {
+  Widget _tab(AgendaViewMode mode, String label) {
     final selected = mode == value;
-    return _Segment(
-      key: Key('agenda_view_${mode.name}'),
-      label: label,
+    return Semantics(
+      button: true,
       selected: selected,
-      enabled: enabled,
-      onTap: enabled ? () => onChanged(mode) : null,
-    );
-  }
-}
-
-class _Segment extends StatelessWidget {
-  const _Segment({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-
-  /// True quando a tecla corresponde a funcionalidade REALMENTE disponível.
-  /// False = recurso previsto mas ainda não implementado (disabled).
-  final bool enabled;
-
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    // PLAY 022 (estrutural): tecla DESABILITADA não tem hover, ripple nem
-    // cursor de clique — apenas aparência de recurso previsto. A tecla
-    // habilitada ("Dia") mantém o comportamento normal.
-    return AbsorbPointer(
-      absorbing: !enabled,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: onTap,
-          canRequestFocus: enabled,
-          mouseCursor: enabled
-              ? SystemMouseCursors.click
-              : SystemMouseCursors.basic,
-          splashFactory: enabled
-              ? InkRipple.splashFactory
-              : NoSplash.splashFactory,
-          highlightColor: enabled ? null : Colors.transparent,
-          hoverColor: enabled ? null : Colors.transparent,
-          borderRadius: BorderRadius.circular(
-            AgendaProTokens.radiusMachine - 1,
-          ),
-          child: AnimatedContainer(
-            duration: AgendaProTokens.microInteractionDuration,
-            curve: AgendaProTokens.microInteractionCurve,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AgendaProTokens.spaceSm + 2,
-              vertical: 4,
-            ),
-            decoration: BoxDecoration(
-              color: selected
-                  ? AgendaProTokens.primaryAction
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(
-                AgendaProTokens.radiusMachine - 1,
-              ),
-              border: Border.all(
-                color: selected
-                    ? AgendaProTokens.primaryAction
-                    : AgendaProTokens.border,
-              ),
-              boxShadow: AgendaProTokens.keyPressDepth(pressed: selected),
-            ),
-            child: Text(
-              label,
-              style: AgendaProTokens.typoBody.copyWith(
-                color: !enabled
-                    ? AgendaProTokens.textMuted
-                    : selected
-                    ? AgendaProTokens.textOnGold
-                    : AgendaProTokens.textSecondary,
-                fontWeight: FontWeight.w600,
-                fontSize: 11.5,
-                height: 1.2,
-                letterSpacing: 0.3,
+          key: Key('agenda_view_${mode.name}'),
+          onTap: () => onChanged(mode),
+          borderRadius: BorderRadius.circular(AgendaProTokens.radiusPill),
+          hoverColor: AgendaProTokens.primaryAction.withValues(alpha: 0.08),
+          child: Padding(
+            // Vão de 36px de cada lado = 72px entre rótulos, como na
+            // referência (os rótulos ocupam x429→x798 de 1586).
+            padding: const EdgeInsets.symmetric(horizontal: 36),
+            child: SizedBox(
+              height: tabHeight,
+              child: Center(
+                child: AnimatedContainer(
+                  duration: AgendaProTokens.microInteractionDuration,
+                  curve: AgendaProTokens.microInteractionCurve,
+                  height: tabHeight,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: selected ? 38 : 0,
+                  ),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    // Referência: contorno dourado fino sobre o preto da
+                    // faixa — nunca preenchimento sólido (o ouro maciço fica
+                    // reservado ao CTA "+ Novo evento").
+                    color: selected
+                        ? const Color(0x1A000000)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                    border: selected
+                        ? Border.all(
+                            color: AgendaProTokens.primaryAction.withValues(
+                              alpha: 0.85,
+                            ),
+                          )
+                        : null,
+                  ),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      height: 1.1,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                      color: selected
+                          ? AgendaProTokens.primaryAction
+                          : AgendaProTokens.textSecondary,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
               ),
             ),
           ),

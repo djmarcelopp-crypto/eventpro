@@ -16,7 +16,7 @@ import 'local_assistant_secret_provider.dart';
 /// C5.1 — DeepSeek adapter behind [AssistantModelProviderPort].
 ///
 /// The app depends only on the port (AI-025 / AIModelProvider contract). This
-/// provider calls the **OPPERAI secure backend** (Edge Function), which owns
+/// provider calls the **OPPER PRO secure backend** (Edge Function), which owns
 /// the DeepSeek API key server-side. It never embeds, stores or transmits a
 /// secret literal, and it never sends ERP data beyond the request messages.
 ///
@@ -41,7 +41,7 @@ class DeepSeekAssistantModelProvider implements AssistantModelProviderPort {
 
   final http.Client client;
 
-  /// Secure backend endpoint (Flutter → OPPERAI backend → DeepSeek).
+  /// Secure backend endpoint (Flutter → OPPER PRO backend → DeepSeek).
   /// Null/empty means the backend is not configured yet — structured error.
   final String? endpointUrl;
   final Duration timeout;
@@ -276,7 +276,7 @@ class DeepSeekAssistantModelProvider implements AssistantModelProviderPort {
     };
   }
 
-  /// Parses the normalized secure-backend response. The OPPERAI backend owns
+  /// Parses the normalized secure-backend response. The OPPER PRO backend owns
   /// the DeepSeek-specific shape, so this domain never depends on vendor names.
   AssistantModelResponse _parseResponse(
     String body,

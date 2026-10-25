@@ -126,15 +126,15 @@ void main() {
       await pumpAgendaApp(tester);
 
       expect(find.text('Nenhum evento ou bloqueio na agenda'), findsOneWidget);
-      expect(find.text('Novo bloqueio'), findsOneWidget);
+      expect(find.text('Novo compromisso'), findsOneWidget);
     });
 
-    testWidgets('botão "Novo bloqueio" do estado vazio abre o formulário', (
+    testWidgets('botão "Novo compromisso" do estado vazio abre o formulário', (
       tester,
     ) async {
       await pumpAgendaApp(tester);
 
-      final newBlockButton = find.text('Novo bloqueio');
+      final newBlockButton = find.text('Novo compromisso');
       await tester.ensureVisible(newBlockButton);
       await tester.pumpAndSettle();
       await tester.tap(newBlockButton);
@@ -158,10 +158,7 @@ void main() {
 
       // O estado (Proposta) é comunicado pelo LED circular semântico.
       expect(find.byKey(const Key('agenda_item_led_proposal')), findsWidgets);
-      expect(
-        inAgendaDayPanel(find.text('Aniversário Ana')),
-        findsOneWidget,
-      );
+      expect(inAgendaDayPanel(find.text('Aniversário Ana')), findsOneWidget);
       expect(
         find.byKey(const Key('agenda_occupancy_item_quote-quote-1')),
         findsOneWidget,
@@ -180,10 +177,7 @@ void main() {
 
       // Confirmação comunicada pelo LED circular (verde = confirmed).
       expect(find.byKey(const Key('agenda_item_led_confirmed')), findsWidgets);
-      expect(
-        inAgendaDayPanel(find.text('Casamento Bruno')),
-        findsOneWidget,
-      );
+      expect(inAgendaDayPanel(find.text('Casamento Bruno')), findsOneWidget);
     });
 
     testWidgets('exibe bloqueio manual', (tester) async {
@@ -235,21 +229,11 @@ void main() {
         end: DateTime(2026, 8, 1, 16, 0),
       );
 
-      await pumpAgendaApp(
-        tester,
-        blocks: [manha, tarde],
-        today: _todayAug01,
-      );
+      await pumpAgendaApp(tester, blocks: [manha, tarde], today: _todayAug01);
 
       // A AGENDA DO DIA exibe os cards do dia selecionado ordenados por hora.
-      expect(
-        inAgendaDayPanel(find.text('Bloqueio da manhã')),
-        findsOneWidget,
-      );
-      expect(
-        inAgendaDayPanel(find.text('Bloqueio da tarde')),
-        findsOneWidget,
-      );
+      expect(inAgendaDayPanel(find.text('Bloqueio da manhã')), findsOneWidget);
+      expect(inAgendaDayPanel(find.text('Bloqueio da tarde')), findsOneWidget);
 
       final manhaY = tester
           .getTopLeft(inAgendaDayPanel(find.text('Bloqueio da manhã')))
@@ -343,7 +327,7 @@ void main() {
           findsNothing,
         );
         expect(
-          find.text('Este compromisso faz parte da demonstração do OPPERAI.'),
+          find.text('Este compromisso faz parte da demonstração do OPPER PRO.'),
           findsNothing,
         );
         expect(
@@ -423,11 +407,7 @@ void main() {
     testWidgets('dia ocupado lista o compromisso real com o horário', (
       tester,
     ) async {
-      await pumpAgendaApp(
-        tester,
-        blocks: [_sampleBlock()],
-        today: _todayAug20,
-      );
+      await pumpAgendaApp(tester, blocks: [_sampleBlock()], today: _todayAug20);
 
       await askQuestion(tester, 'Como está minha agenda no dia 20/08/2026?');
 
@@ -462,11 +442,7 @@ void main() {
     testWidgets('período de vários dias encaminha para o DJ PRO AI', (
       tester,
     ) async {
-      await pumpAgendaApp(
-        tester,
-        blocks: [_sampleBlock()],
-        today: _todayAug20,
-      );
+      await pumpAgendaApp(tester, blocks: [_sampleBlock()], today: _todayAug20);
 
       // "esta semana" não é consulta rápida de UM dia: o resumo de vários dias
       // é da tela completa do DJ PRO AI.
@@ -529,11 +505,7 @@ void main() {
     testWidgets('mantém a lista de ocupações após consultar a agenda', (
       tester,
     ) async {
-      await pumpAgendaApp(
-        tester,
-        blocks: [_sampleBlock()],
-        today: _todayAug20,
-      );
+      await pumpAgendaApp(tester, blocks: [_sampleBlock()], today: _todayAug20);
 
       await askQuestion(tester, 'Como está minha agenda no dia 20/08/2026?');
 
@@ -547,6 +519,14 @@ void main() {
       final title = inAgendaDayPanel(find.text('Montagem de palco'));
       await tester.ensureVisible(title);
       await tester.pumpAndSettle();
+      // A resposta flutua logo abaixo da busca e cobre a faixa superior do
+      // corpo. Fechá-la é o gesto real antes de voltar a operar a agenda —
+      // sem isso o clique cairia na resposta, não no compromisso.
+      final dismiss = find.byKey(const Key('agenda_quick_ask_dismiss'));
+      if (dismiss.evaluate().isNotEmpty) {
+        await tester.tap(dismiss);
+        await tester.pumpAndSettle();
+      }
       await tester.tap(title);
       await tester.pumpAndSettle();
 
@@ -610,13 +590,27 @@ void main() {
 
         // O campo exibe o rótulo semântico (não depende de percepção visual de
         // cor/placeholder) e ainda mostra o hint textual ao usuário.
+        bool announces(String label) => find
+            .byWidgetPredicate(
+              (w) => w is Semantics && w.properties.label == label,
+            )
+            .evaluate()
+            .isNotEmpty;
+        expect(announces('Buscar na agenda'), isTrue);
         expect(
-          find.bySemanticsLabel('Pergunte sobre sua agenda'),
+          find.text('Buscar eventos, clientes, locais...'),
           findsOneWidget,
         );
-        expect(find.text('Pergunte sobre sua agenda...'), findsOneWidget);
-        // A marca do DJ continua anunciada como o alvo de interação.
-        expect(find.bySemanticsLabel('DJ PRO AI'), findsWidgets);
+        // A lupa é anunciada como o alvo de interação da busca.
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Semantics &&
+                w.properties.label == 'Buscar na agenda' &&
+                w.properties.button == true,
+          ),
+          findsOneWidget,
+        );
 
         await askQuestion(tester, 'Como está minha agenda no dia 20/08/2026?');
 
@@ -636,7 +630,11 @@ void main() {
     testWidgets(
       'exibe o calendário como painel operacional junto com a Agenda do Dia',
       (tester) async {
-        await pumpAgendaApp(tester, blocks: [_sampleBlock()], today: _todayAug20);
+        await pumpAgendaApp(
+          tester,
+          blocks: [_sampleBlock()],
+          today: _todayAug20,
+        );
 
         // MASTER REFERENCE FINAL v1.0: calendário e Agenda do Dia são exibidos
         // juntos — Agenda + legenda na coluna ESQUERDA; Calendário no topo da
@@ -683,8 +681,27 @@ void main() {
     ) async {
       await pumpAgendaApp(tester, commercialMode: true);
 
-      // Data congelada do cenário comercial.
-      expect(find.text('Sábado, 8 de agosto de 2026'), findsOneWidget);
+      // Data congelada do cenário comercial — a folha do dia mostra o dia.
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('agenda_notebook_day_number')))
+            .data,
+        '08',
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('agenda_day_details')),
+          matching: find.text('Sábado'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('agenda_day_details')),
+          matching: find.text('Agosto de 2026'),
+        ),
+        findsOneWidget,
+      );
 
       // Os 3 cards da MASTER (títulos).
       expect(
@@ -703,7 +720,7 @@ void main() {
       );
 
       // Contagem de compromissos do dia.
-      expect(find.text('3 compromisso(s) neste dia'), findsOneWidget);
+      expect(find.text('3 eventos'), findsOneWidget);
     });
 
     testWidgets('14:00 (proposta) recebe a tag CONFLITO na MASTER', (
@@ -714,52 +731,67 @@ void main() {
       expect(find.text('CONFLITO'), findsOneWidget);
       // A proposta é sinalizada pelo LED ambar (proposal) na Agenda do Dia.
       expect(
-        inAgendaDayPanel(
-          find.byKey(const Key('agenda_item_led_proposal')),
-        ),
+        inAgendaDayPanel(find.byKey(const Key('agenda_item_led_proposal'))),
         findsOneWidget,
       );
     });
 
-    testWidgets('a pesquisa rápida lê a MESMA coleção da Agenda — sem texto fixo', (
-      tester,
-    ) async {
-      await pumpAgendaApp(tester, commercialMode: true);
+    testWidgets(
+      'a pesquisa rápida lê a MESMA coleção da Agenda — sem texto fixo',
+      (tester) async {
+        await pumpAgendaApp(tester, commercialMode: true);
 
-      // AJUSTE FINAL DA AGENDA — não há mais saudação conversacional nem
-      // métricas no rodapé: a caixa é só pesquisa rápida.
-      expect(find.text('Bom dia, Marcelo.'), findsNothing);
-      expect(find.text('Sua agenda está pronta.'), findsNothing);
-      expect(find.text('Hoje você possui 3 compromissos.'), findsNothing);
-      expect(find.text('Existe 1 conflito que requer atenção.'), findsNothing);
+        // AJUSTE FINAL DA AGENDA — não há mais saudação conversacional nem
+        // métricas no rodapé: a caixa é só pesquisa rápida.
+        expect(find.text('Bom dia, Marcelo.'), findsNothing);
+        expect(find.text('Sua agenda está pronta.'), findsNothing);
+        expect(find.text('Hoje você possui 3 compromissos.'), findsNothing);
+        expect(
+          find.text('Existe 1 conflito que requer atenção.'),
+          findsNothing,
+        );
 
-      // A caixa responde pela LEITURA REAL da agenda — o MESMO caminho do DJ
-      // PRO AI (planejador C3 sobre o port de consulta C2, que lê o
-      // repositório). No modo COMMERCIAL os cards exibidos vêm do cenário
-      // demonstrativo do provider da tela, que não é repositório; a leitura é
-      // honesta sobre o que encontrou e nunca inventa um texto fixo.
-      await askQuestion(tester, 'O que tenho dia 08/08/2026?');
+        // A caixa responde pela LEITURA REAL da agenda — o MESMO caminho do DJ
+        // PRO AI (planejador C3 sobre o port de consulta C2, que lê o
+        // repositório). No modo COMMERCIAL os cards exibidos vêm do cenário
+        // demonstrativo do provider da tela, que não é repositório; a leitura é
+        // honesta sobre o que encontrou e nunca inventa um texto fixo.
+        await askQuestion(tester, 'O que tenho dia 08/08/2026?');
 
-      expect(
-        tester
-            .widget<Text>(find.byKey(const Key('agenda_query_response')))
-            .data,
-        'Nada na agenda em 08/08/2026.',
-      );
-    });
+        expect(
+          tester
+              .widget<Text>(find.byKey(const Key('agenda_query_response')))
+              .data,
+          'Nada na agenda em 08/08/2026.',
+        );
+      },
+    );
 
     testWidgets('navegar entre meses NÃO altera o "HOJE" (8 de agosto)', (
       tester,
     ) async {
       await pumpAgendaApp(tester, commercialMode: true);
 
-      expect(find.text('Sábado, 8 de agosto de 2026'), findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('agenda_notebook_day_number')))
+            .data,
+        '08',
+      );
 
-      await tester.tap(find.byKey(const Key('agenda_next_month_button')));
+      final nextMonth = find.byKey(const Key('agenda_calendar_next_month'));
+      await tester.ensureVisible(nextMonth);
+      await tester.pumpAndSettle();
+      await tester.tap(nextMonth);
       await tester.pumpAndSettle();
 
-      // "HOJE" permanece independente (8 de agosto) após navegação de mês.
-      expect(find.text('Sábado, 8 de agosto de 2026'), findsOneWidget);
+      // O dia em foco permanece o de hoje (8 de agosto) após navegar o mês.
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('agenda_notebook_day_number')))
+            .data,
+        '08',
+      );
     });
   });
 

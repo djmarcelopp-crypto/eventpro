@@ -10,6 +10,8 @@ import 'package:eventpro/features/assistant/models/assistant_read_query.dart';
 import 'package:eventpro/features/assistant/services/agenda_tools_query_port.dart';
 import 'package:eventpro/features/assistant/services/local_play_module_query_service.dart';
 import 'package:eventpro/features/assistant/services/local_assistant_read_gateway.dart';
+import 'package:eventpro/features/catalog/assistant/catalog_assistant_read_adapter.dart';
+import 'package:eventpro/features/catalog/providers/catalog_repository_provider.dart';
 import 'package:eventpro/features/clients/assistant/client_assistant_read_adapter.dart';
 import 'package:eventpro/features/clients/providers/client_repository_provider.dart';
 import 'package:eventpro/features/clients/utils/client_query_service.dart';
@@ -61,6 +63,12 @@ final playModuleQueryPortProvider = Provider<PlayModuleQueryPort>((ref) {
           categoryRepository: ref.watch(equipmentCategoryRepositoryProvider),
           availabilityService: ref.watch(equipmentAvailabilityServiceProvider),
         ),
+      ),
+      // OMO-1 — Catálogo comercial (itens e pacotes) com preço unitário.
+      // Read-only: é a única fonte de preço do ERP, por isso o agente a usa
+      // antes de montar orçamento. Nenhum adapter de escrita existe aqui.
+      AssistantReadModules.catalog: CatalogAssistantReadAdapter(
+        ref.watch(catalogRepositoryProvider),
       ),
       // CP-4 — read-only Contratos. The originating quote is surfaced to the
       // assistant by its public number; the internal quoteId never leaves the

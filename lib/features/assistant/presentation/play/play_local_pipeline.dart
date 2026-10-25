@@ -11,6 +11,8 @@ import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart'
 import '../../domain/play_decision_brief/play_decision_brief.dart';
 import '../../domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import '../../domain/play_follow_up_continuity/play_follow_up_continuity.dart';
+import '../../domain/play_generated_image/play_generated_image.dart';
+import '../../domain/play_generated_image/play_generated_image_inbox.dart';
 import '../../domain/intelligence/intelligence.dart';
 import '../../domain/multimodal/multimodal.dart';
 import '../../domain/daily_operations/daily_operations.dart';
@@ -91,6 +93,7 @@ class PlayLocalPipeline {
     this._agendaTools,
     this._agendaActions,
     this._agentCore,
+    this._generatedImageInbox,
     LocalExecutiveTimelineFacade? executiveTimelineFacade,
     LocalCrossModuleInsightsFacade? crossModuleInsightsFacade,
     LocalPlayResponseBuilderFacade? playResponseBuilderFacade,
@@ -283,6 +286,12 @@ class PlayLocalPipeline {
   /// are answered by the reasoning loop.
   final AgentCoreConversation? _agentCore;
 
+  /// IMG-1 — canal lateral por onde as imagens geradas no turno chegam à
+  /// conversa. Opcional: sem ele, o pipeline segue exatamente como antes e
+  /// nenhuma imagem é anexada (compatibilidade com quem constrói o pipeline
+  /// nos testes).
+  final PlayGeneratedImageInbox? _generatedImageInbox;
+
   /// FASE 4D — the outcome of the last Agent Core call of this surface, even
   /// when the brain did **not** own the reply. Diagnostics only: it is how a
   /// homologation/debug surface can tell "o modelo não escolheu ferramenta" from
@@ -370,6 +379,9 @@ class PlayLocalPipeline {
     _contextMemory.clearSession(tool: 'play.clear');
     _operationalMemory.clear();
     _agentCore?.clear();
+    // IMG-1 — uma imagem pendente de um turno que foi limpo nunca deve ser
+    // anexada a uma mensagem posterior.
+    _generatedImageInbox?.discard();
     _state.resetConversation();
   }
 
@@ -427,11 +439,19 @@ class PlayLocalPipeline {
           userText: rawText,
         );
       }
+
+      // IMG-1 — o Agent Core rodou, mas a resposta deste turno pertence a outra
+      // camada. Se uma imagem foi gerada aqui e não vai ser anexada agora (a
+      // retirada acontece só em `_agentCoreReply`), ela ficaria pendente na
+      // caixa e apareceria colada na mensagem de um turno POSTERIOR — uma
+      // imagem de outro pedido, no lugar errado. Descartar aqui é a garantia de
+      // que uma imagem só existe na mensagem do turno que a produziu.
+      _generatedImageInbox?.discard();
     }
 
     // CAMADA 2 — DJ PRO AI AÇÃO. An explicit Agenda mutation is resolved here,
     // before any read/casual routing: it must never be answered by the
-    // conversational fallback ("Quer que eu consulte algo no OPPERAI?").
+    // conversational fallback ("Quer que eu consulte algo no OPPER PRO?").
     final agendaActionTurn = await _agendaActionHandler.handleTurn(
       PlayAgendaActionTurnInput(
         rawText: rawText,
@@ -1594,6 +1614,10 @@ class PlayLocalPipeline {
             enabled: true,
           )
         : null;
+    // IMG-1 — retira as imagens geradas neste turno. `take()` limpa a caixa,
+    // então a mesma imagem nunca é anexada a duas mensagens.
+    final generatedImages =
+        _generatedImageInbox?.take() ?? const <PlayGeneratedImage>[];
     return _resultAssembler.forAgentCoreTurn(
       replyText: agentResult.replyText,
       correlationId: correlationId,
@@ -1604,6 +1628,7 @@ class PlayLocalPipeline {
       operationalMemory: operationalMemoryVm,
       altersErp: agentResult.altersErp,
       executes: agentResult.executes,
+      generatedImages: generatedImages,
       diagnostics: agentResult.diagnostics,
     );
   }

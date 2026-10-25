@@ -8,6 +8,7 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/app_card.dart';
 import 'agenda_block_feedback.dart';
 import 'models/agenda_block.dart';
+import 'models/agenda_occupancy.dart';
 import 'providers/agenda_blocks_provider.dart';
 import 'utils/agenda_occupancy_presenter.dart';
 
@@ -26,7 +27,9 @@ class AgendaBlockDetailScreen extends ConsumerWidget {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Excluir bloqueio'),
+          title: Text(
+            block.isEvent ? 'Excluir evento' : 'Excluir bloqueio',
+          ),
           content: Text(
             'Deseja excluir "${block.title}"? Esta ação não pode ser desfeita.',
           ),
@@ -161,6 +164,27 @@ class AgendaBlockDetailScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          Row(
+                            key: const Key('agenda_block_kind_badge'),
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: resolvedBlock.isEvent
+                                      ? AgendaOccupancyKind.event.color
+                                      : AgendaOccupancyKind.block.color,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                resolvedBlock.isEvent ? 'Evento' : 'Bloqueio',
+                                style: AppTextStyles.caption,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
                           Text('Início', style: AppTextStyles.caption),
                           const SizedBox(height: 4),
                           Text(

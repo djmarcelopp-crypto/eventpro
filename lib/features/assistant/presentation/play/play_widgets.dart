@@ -21,6 +21,8 @@ import '../../domain/play_authorized_local_model_execution/play_authorized_local
 import '../../domain/play_model_output_integrity/play_model_output_integrity.dart';
 import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
 import '../../domain/play_local_photo/play_local_photo.dart';
+import '../../domain/play_generated_image/play_generated_image_inbox.dart';
+import '../../domain/play_generated_image/play_generated_image_saver.dart';
 import '../../domain/play_local_speech/play_local_speech.dart';
 import '../../domain/play_quote_summary/play_quote_summary.dart';
 import '../../domain/play_revenue_forecast/play_revenue_forecast.dart';
@@ -33,6 +35,7 @@ import '../../services/assistant_capabilities.dart';
 import '../assistant_shell/widgets/assistant_shell_shared.dart';
 import 'play_conversation_controller.dart';
 import 'play_conversation_types.dart';
+import 'play_generated_image_card.dart';
 import 'play_view_models.dart';
 
 /// FEATURE-003 — reusable PLAY UI widgets.
@@ -229,6 +232,7 @@ class PlayMessageBubble extends StatelessWidget {
     this.modelOutputIntegrityDebugEnabled = false,
     this.loadLocalPhotoThumbnail,
     this.onLocalPhotoPreviewFailure,
+    this.generatedImageSaver,
     this.showDiagnosticSurfaces = true,
     this.leadingAvatar,
   });
@@ -262,7 +266,14 @@ class PlayMessageBubble extends StatelessWidget {
 
   /// Loads sanitized thumbnail bytes only — never the original image.
   final Future<Uint8List?> Function(String messageId)? loadLocalPhotoThumbnail;
+
   final VoidCallback? onLocalPhotoPreviewFailure;
+
+  /// IMG-1 — gravação da imagem gerada, oferecida dentro da mensagem.
+  ///
+  /// `null` não é um erro: significa que esta superfície não oferece salvar, e
+  /// o botão simplesmente não aparece — em vez de aparecer e falhar no toque.
+  final PlayGeneratedImageSaver? generatedImageSaver;
 
   /// C5.5 — diagnostic surfaces gate. When false the normal conversation
   /// hides confidence/evidence/brief/traceability/consent/debug cards and
@@ -310,6 +321,17 @@ class PlayMessageBubble extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 if (message.text.trim().isNotEmpty) const SizedBox(height: 8),
+              ],
+              // IMG-1 — a imagem gerada aparece acima do texto, na mesma
+              // mensagem que a anuncia. Sem isto não há "visualização real no
+              // chat": o usuário leria "gerei a imagem" sem ver imagem alguma.
+              if (message.hasGeneratedImages) ...[
+                for (final generated in message.generatedImages)
+                  PlayGeneratedImageCard(
+                    key: ValueKey('generated-image-${generated.id}'),
+                    image: generated,
+                    saver: generatedImageSaver,
+                  ),
               ],
               // C5.6 — bigger, comfortable reading (16px / 1.5) instead of
               // the administrative 14px panel text.
@@ -2259,24 +2281,32 @@ class _PlayEmptyStateState extends State<PlayEmptyState>
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < 620;
-    final avatarSize = compact ? 148.0 : 248.0;
+    // No celular a apresentação precisa caber sem competir com a conversa:
+    // avatar menor, respiros curtos e conteúdo ancorado no topo. A
+    // centralização vertical, boa no desktop, deixava faixas mortas grandes
+    // acima e abaixo no iPhone.
+    final avatarSize = compact ? 116.0 : 248.0;
+    final vPad = compact ? 12.0 : 28.0;
 
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+          padding: EdgeInsets.symmetric(vertical: vPad, horizontal: 16),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Center(
+            child: Align(
+              // No celular o conteúdo começa logo abaixo do cabeçalho; no
+              // desktop segue centralizado como na composição aprovada.
+              alignment: compact ? Alignment.topCenter : Alignment.center,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const _DjProTitle(),
-                    const SizedBox(height: 12),
+                    SizedBox(height: compact ? 8 : 12),
                     const _DjProOnlineStatus(),
-                    const SizedBox(height: 18),
+                    SizedBox(height: compact ? 12 : 18),
                     MouseRegion(
                       onEnter: (_) => _reBreath(),
                       child: _DjProHeroAvatar(
@@ -2286,20 +2316,25 @@ class _PlayEmptyStateState extends State<PlayEmptyState>
                         interaction: widget._interaction,
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    SizedBox(height: compact ? 12 : 18),
                     ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 560),
+                      constraints: BoxConstraints(
+                        maxWidth: compact ? 420 : 560,
+                      ),
                       child: Text(
                         PlayConversationController.emptyGreetingAt(
                           DateTime.now(),
                         ),
-                        style: AppTextStyles.bodyLarge.copyWith(
+                        style: (compact
+                                ? AppTextStyles.bodyMedium
+                                : AppTextStyles.bodyLarge)
+                            .copyWith(
                           color: AppColors.secondaryText,
                         ),
                         textAlign: TextAlign.center,
                       ),
                     ),
-                    const SizedBox(height: 28),
+                    SizedBox(height: compact ? 18 : 28),
                     _DjProQuickCards(compact: compact, onOpen: _openRoute),
                   ],
                 ),
@@ -2585,7 +2620,7 @@ class _DjProTitle extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Inteligência integrada à OPPERAI',
+          'Inteligência integrada à OPPER PRO',
           textAlign: TextAlign.center,
           style: AppTextStyles.bodyMedium.copyWith(
             color: AppColors.mutedWhite,
@@ -3701,6 +3736,8 @@ class PlayWorkspacePanel extends StatefulWidget {
     this.agendaTools,
     this.agendaActions,
     this.agentCore,
+    this.generatedImageSaver,
+    this.generatedImageInbox,
     this.aiConsentDestination,
     this.modelOrchestrator,
     this.photoPicker,
@@ -3723,6 +3760,16 @@ class PlayWorkspacePanel extends StatefulWidget {
 
   /// FASE 1 — optional Agent Core bridge. Null keeps the legacy pipeline.
   final AgentCoreConversation? agentCore;
+
+  /// IMG-1 — optional gravação da imagem gerada. Null esconde o botão "Salvar".
+  final PlayGeneratedImageSaver? generatedImageSaver;
+
+  /// IMG-1 — canal por onde as imagens geradas no turno chegam à conversa.
+  ///
+  /// Precisa ser a **mesma instância** entregue ao handler `generate_image` no
+  /// composition root; é o que faz a imagem gerada dentro do Agent Core
+  /// aparecer na mensagem certa do chat.
+  final PlayGeneratedImageInbox? generatedImageInbox;
 
   final PlayAiConsentDestination? aiConsentDestination;
   final PlayModelOrchestrator? modelOrchestrator;
@@ -3779,6 +3826,7 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
           agendaTools: widget.agendaTools,
           agendaActions: widget.agendaActions,
           agentCore: widget.agentCore,
+          generatedImageInbox: widget.generatedImageInbox,
           aiConsentDestination: widget.aiConsentDestination,
           modelOrchestrator: widget.modelOrchestrator,
           photoPicker: widget.photoPicker,
@@ -4197,6 +4245,10 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
                                       m.id,
                                     )
                                   : null,
+                              generatedImageSaver:
+                                  widget.capabilities.canExecuteGenerateImage
+                                  ? widget.generatedImageSaver
+                                  : null,
                             ),
                         ],
                       ),
@@ -4269,14 +4321,25 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
               // conversation is active; the initial screen keeps the
               // homologated full-width field untouched.
               constraints: const BoxConstraints(maxWidth: 760),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-                child: _buildComposer(sending),
+              child: SafeArea(
+                top: false,
+                minimum: const EdgeInsets.only(bottom: 8),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                  child: _buildComposer(sending),
+                ),
               ),
             ),
           )
         else
-          _buildComposer(sending),
+          // Área segura: sem isto o campo encostava no home indicator do
+          // iPhone. Usa viewPadding (não viewInsets), então não há
+          // compensação dupla quando o teclado está aberto.
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.only(bottom: 8),
+            child: _buildComposer(sending),
+          ),
       ],
     );
   }

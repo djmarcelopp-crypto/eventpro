@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_page_header.dart';
 import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
 import '../../domain/play_agenda_tools/play_agenda_tools.dart';
 import '../../domain/play_agenda_actions/play_agenda_actions.dart';
 import '../../domain/play_module_query/play_module_query.dart';
+import '../../domain/play_generated_image/play_generated_image_inbox.dart';
+import '../../domain/play_generated_image/play_generated_image_saver.dart';
 import '../../domain/play_local_photo/play_local_photo.dart';
 import '../../domain/play_local_speech/play_local_speech.dart';
 import '../../domain/play_quote_summary/play_quote_summary.dart';
@@ -45,6 +48,8 @@ class PlayPage extends StatefulWidget {
     this.photoIngest,
     this.photoIdGenerator,
     this.speechPort,
+    this.generatedImageInbox,
+    this.generatedImageSaver,
   });
 
   /// Override for tests; production uses [AssistantCapabilities.localPlayUi].
@@ -79,6 +84,15 @@ class PlayPage extends StatefulWidget {
   final PlayLocalPhotoIdGenerator? photoIdGenerator;
   final PlayLocalSpeechPort? speechPort;
 
+  /// IMG-1 — canal de turno por onde a imagem gerada pelo `generate_image`
+  /// chega à mensagem certa do chat. Deve ser a **mesma instância** entregue ao
+  /// handler no composition root; null apenas desliga a exibição.
+  final PlayGeneratedImageInbox? generatedImageInbox;
+
+  /// IMG-1 — gravação em disco da imagem gerada ("Salvar imagem"). Null esconde
+  /// o botão, mantendo a bolha apenas visual.
+  final PlayGeneratedImageSaver? generatedImageSaver;
+
   @override
   State<PlayPage> createState() => _PlayPageState();
 }
@@ -102,6 +116,10 @@ class _PlayPageState extends State<PlayPage> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
+        // Sem este controle o DJ PRO AI ficava sem saída no celular: é uma
+        // rota de topo (sem pilha para voltar) e o AppBar não tinha `leading`,
+        // então o usuário precisava fechar o app para sair da tela.
+        leading: const AppPageLeading(),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -112,7 +130,7 @@ class _PlayPageState extends State<PlayPage> {
             // freeing vertical space for the chat.
             if (!_conversationActive)
               Text(
-                'Inteligência integrada à OPPERAI',
+                'Inteligência integrada à OPPER PRO',
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.secondaryText,
                 ),
@@ -135,6 +153,8 @@ class _PlayPageState extends State<PlayPage> {
         photoIngest: widget.photoIngest,
         photoIdGenerator: widget.photoIdGenerator,
         speechPort: widget.speechPort,
+        generatedImageInbox: widget.generatedImageInbox,
+        generatedImageSaver: widget.generatedImageSaver,
         onActiveConversationChanged: _onActiveConversationChanged,
       ),
     );

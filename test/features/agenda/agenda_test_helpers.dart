@@ -14,7 +14,9 @@ import 'package:eventpro/features/agenda/models/agenda_block.dart';
 import 'package:eventpro/features/agenda/new_agenda_block_screen.dart';
 import 'package:eventpro/features/agenda/providers/agenda_block_repository_provider.dart';
 import 'package:eventpro/features/agenda/providers/agenda_blocks_provider.dart';
+import 'package:eventpro/features/agenda/models/agenda_weather.dart';
 import 'package:eventpro/features/agenda/providers/agenda_block_clock_provider.dart';
+import 'package:eventpro/features/agenda/providers/agenda_weather_provider.dart';
 import 'package:eventpro/features/agenda/providers/agendapro_demo_provider.dart';
 import 'package:eventpro/features/quotes/models/quote.dart';
 import 'package:eventpro/features/quotes/providers/quote_repository_provider.dart';
@@ -49,6 +51,17 @@ Future<ProviderContainer> pumpAgendaApp(
   // runtime default of the AgendaPRO is REAL (persisted data); tests that need
   // the locked 08/08 MASTER scenario pass [commercialMode: true].
   bool commercialMode = false,
+  /// Fonte de clima exibida pelo cartão da coluna de contexto.
+  ///
+  /// O padrão é `null` = SEM leitura. A cadeia real do clima abre arquivo
+  /// (path_provider) e faz HTTP: são efeitos de plataforma que, dentro da zona
+  /// de fake-async do `testWidgets`, NUNCA completam. O cartão ficava no estado
+  /// "Lendo a previsão…" para sempre, o `CircularProgressIndicator` mantinha um
+  /// ticker ativo e `pumpAndSettle` estourava por timeout — a causa dos testes
+  /// de Agenda travados. O próprio `agendaWeatherPortProvider` declara que o
+  /// harness deve sobrescrevê-lo; aqui só se isola o efeito externo, nenhuma
+  /// regra da Agenda é afetada.
+  AgendaWeatherPort? weatherPort,
   /// Data "de hoje" fixada nos testes de fonte REAL. A Agenda abre SEMPRE na
   /// data atual do sistema; para os testes que semeiam dados em datas fixas
   /// serem determinísticos (independentes do dia em que a suíte roda), passe
@@ -76,6 +89,9 @@ Future<ProviderContainer> pumpAgendaApp(
         repository:
             repository ?? FakeAgendaBlockRepository(initialBlocks: blocks),
       ),
+      // Clima: efeito de plataforma isolado (ver [weatherPort]). Sem isto a
+      // leitura real nunca completa no fake-async e o spinner gira para sempre.
+      agendaWeatherPortProvider.overrideWithValue(weatherPort),
       // A pesquisa rápida da Agenda (e as ferramentas de leitura do DJ PRO AI)
       // consultam o MESMO `AgendaQueryService`, que lê blocos E orçamentos.
       // Sem este override o repositório Drift real seria construído no teste e

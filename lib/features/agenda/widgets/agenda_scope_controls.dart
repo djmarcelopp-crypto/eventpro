@@ -33,9 +33,15 @@ class AgendaScopeControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    // WRAP em vez de Row: em telas estreitas (360px) os dois controles somados
+    // não cabem numa linha e estouravam o cabeçalho da vista. Com Wrap eles
+    // descem para a linha seguinte em vez de cortar qualquer controle. Em
+    // telas largas o comportamento é idêntico ao de antes (uma única linha).
+    return Wrap(
       key: const Key('agenda_scope_controls'),
-      mainAxisSize: MainAxisSize.min,
+      spacing: AgendaProTokens.spaceSm,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         AgendaPowerModeSwitch(
           // Variante de FAIXA: o canal entra compacto para caber no cabeçalho
@@ -47,7 +53,6 @@ class AgendaScopeControls extends StatelessWidget {
           lifeCount: lifeCount,
           onChanged: onPowerModeChanged,
         ),
-        const SizedBox(width: AgendaProTokens.spaceSm),
         AgendaSourceToggle(
           commercial: commercialSource,
           onChanged: onSourceChanged,

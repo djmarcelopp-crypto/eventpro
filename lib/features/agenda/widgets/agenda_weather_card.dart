@@ -616,7 +616,13 @@ class _UnavailableBody extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
-        Row(
+        // DUAS AÇÕES DISCRETAS — em coluna estreita os dois rótulos não cabem
+        // lado a lado (era o que estourava a linha no estado "indisponível").
+        // Wrap preserva a leitura da referência — texto + glifo, sem pílula —
+        // e quebra para a linha de baixo em vez de cortar qualquer ação.
+        Wrap(
+          spacing: 14,
+          runSpacing: 6,
           children: [
             _QuietAction(
               key: const Key('agenda_weather_choose_city'),
@@ -624,7 +630,6 @@ class _UnavailableBody extends StatelessWidget {
               label: 'Escolher cidade',
               onTap: onChooseLocation,
             ),
-            const SizedBox(width: 14),
             _QuietAction(
               key: const Key('agenda_weather_retry'),
               icon: Icons.refresh_rounded,

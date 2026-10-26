@@ -514,19 +514,29 @@ class AgendaMonthView extends StatelessWidget {
                   ? 2
                   : 1;
 
+              // RECUO HORIZONTAL RESPONSIVO: numa célula de ~57px (mês no
+              // celular) os 10px de cada lado comiam quase toda a largura e o
+              // numeral estourava a linha. O recuo cede antes do conteúdo.
+              final hPad = constraints.maxWidth < 78 ? 3.0 : 10.0;
               return Padding(
-                padding: EdgeInsets.fromLTRB(10, vPad, 10, vPad),
+                padding: EdgeInsets.fromLTRB(hPad, vPad, hPad, vPad),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        _dayNumber(
-                          day,
-                          selected: selected,
-                          today: today,
-                          inMonth: inMonth,
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: _dayNumber(
+                              day,
+                              selected: selected,
+                              today: today,
+                              inMonth: inMonth,
+                            ),
+                          ),
                         ),
                         const Spacer(),
                         if (hasConflict)
@@ -714,14 +724,21 @@ class AgendaMonthView extends StatelessWidget {
         children: [
           Expanded(child: _footerRule()),
           const SizedBox(width: 12),
-          Text(
-            _footerLabel(total, days),
-            style: TextStyle(
-              fontSize: 10.5,
-              height: 1.2,
-              fontWeight: FontWeight.w500,
-              letterSpacing: 0.9,
-              color: AgendaProTokens.textMuted.withValues(alpha: 0.9),
+          // O resumo é longo ("NENHUM COMPROMISSO EM AGOSTO"): em celular ele
+          // precisa ceder/quebrar em vez de empurrar as réguas e estourar.
+          Flexible(
+            child: Text(
+              _footerLabel(total, days),
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                height: 1.2,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0.9,
+                color: AgendaProTokens.textMuted.withValues(alpha: 0.9),
+              ),
             ),
           ),
           const SizedBox(width: 12),

@@ -144,7 +144,18 @@ class AgendaWeekView extends StatelessWidget {
   }
 
   Widget _header(List<DateTime> days) {
-    return Row(
+    final title = Text(
+      'SEMANA DE ${_rangeLabel(days)}',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: AgendaProTokens.typoOverline.copyWith(
+        color: AgendaProTokens.textSecondary,
+        letterSpacing: 2.0,
+      ),
+    );
+
+    final nav = Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         _navButton(
           key: const Key('agenda_week_previous'),
@@ -153,31 +164,71 @@ class AgendaWeekView extends StatelessWidget {
           onPressed: onPreviousWeek,
         ),
         const SizedBox(width: 4),
-        Expanded(
-          child: Text(
-            'SEMANA DE ${_rangeLabel(days)}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AgendaProTokens.typoOverline.copyWith(
-              color: AgendaProTokens.textSecondary,
-              letterSpacing: 2.0,
-            ),
-          ),
-        ),
-        const SizedBox(width: 4),
         _navButton(
           key: const Key('agenda_week_next'),
           icon: Icons.chevron_right_rounded,
           tooltip: 'Próxima semana',
           onPressed: onNextWeek,
         ),
-        if (scopeControls != null) ...[
-          scopeControls!,
-          const SizedBox(width: 12),
-        ],
         const SizedBox(width: 10),
         _todayButton(),
       ],
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // CELULAR: título + navegação + seletor de escopo + "Hoje" numa única
+        // linha não cabem (estouro de 122px a 430px). O seletor de escopo desce
+        // para a própria linha em vez de esmagar ou cortar qualquer controle.
+        final stacked = constraints.maxWidth < 620;
+        if (stacked) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: title),
+                  const SizedBox(width: 4),
+                  nav,
+                ],
+              ),
+              if (scopeControls != null) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: scopeControls!,
+                ),
+              ],
+            ],
+          );
+        }
+        return Row(
+          children: [
+            _navButton(
+              key: const Key('agenda_week_previous'),
+              icon: Icons.chevron_left_rounded,
+              tooltip: 'Semana anterior',
+              onPressed: onPreviousWeek,
+            ),
+            const SizedBox(width: 4),
+            Expanded(child: title),
+            const SizedBox(width: 4),
+            _navButton(
+              key: const Key('agenda_week_next'),
+              icon: Icons.chevron_right_rounded,
+              tooltip: 'Próxima semana',
+              onPressed: onNextWeek,
+            ),
+            if (scopeControls != null) ...[
+              scopeControls!,
+              const SizedBox(width: 12),
+            ],
+            const SizedBox(width: 10),
+            _todayButton(),
+          ],
+        );
+      },
     );
   }
 

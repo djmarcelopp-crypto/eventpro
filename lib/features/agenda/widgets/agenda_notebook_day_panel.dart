@@ -62,44 +62,64 @@ class AgendaNotebookDayPanel extends StatelessWidget {
   static const double _insetRight = 52.0;
   static const double _insetBottom = 14.0;
 
+  /// Margens COMPACTAS (celular). As medidas acima são da referência de
+  /// 1586px: 96px à esquerda + 52px à direita consomem quase 40% de uma folha
+  /// de 369px no iPhone e esmagavam o conteúdo numa tira. No compacto a
+  /// lombada continua visível, mas ocupa só o necessário para as argolas.
+  static const double _insetLeftCompact = 56.0;
+  static const double _insetTopCompact = 26.0;
+  static const double _insetRightCompact = 16.0;
+  static const double _insetBottomCompact = 12.0;
+
+  /// Largura da folha abaixo da qual a composição compacta entra em vigor.
+  static const double _compactWidth = 520.0;
+
   @override
   Widget build(BuildContext context) {
-    return AgendaNotebookSheet(
-      key: const Key('agenda_day_details'),
-      borderAlpha: 0.30,
-      radius: 6,
-      padding: const EdgeInsets.fromLTRB(
-        _insetLeft,
-        _insetTop,
-        _insetRight,
-        _insetBottom,
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final sheet = AgendaDaySheet(
-            day: day,
-            items: items,
-            conflictIds: conflictIds,
-            onTapEvent: onTapEvent,
-            now: now,
-            emptyAction: emptyAction,
-          );
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: constraints.maxHeight.isFinite
-                ? MainAxisSize.max
-                : MainAxisSize.min,
-            children: [
-              _header(),
-              const SizedBox(height: 22),
-              if (constraints.maxHeight.isFinite)
-                Expanded(child: sheet)
-              else
-                SizedBox(height: AgendaDaySheet.fallbackHeight, child: sheet),
-            ],
-          );
-        },
-      ),
+    return LayoutBuilder(
+      builder: (context, outer) {
+        final compact = outer.maxWidth < _compactWidth;
+        return AgendaNotebookSheet(
+          key: const Key('agenda_day_details'),
+          borderAlpha: 0.30,
+          radius: 6,
+          padding: EdgeInsets.fromLTRB(
+            compact ? _insetLeftCompact : _insetLeft,
+            compact ? _insetTopCompact : _insetTop,
+            compact ? _insetRightCompact : _insetRight,
+            compact ? _insetBottomCompact : _insetBottom,
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final sheet = AgendaDaySheet(
+                day: day,
+                items: items,
+                conflictIds: conflictIds,
+                onTapEvent: onTapEvent,
+                now: now,
+                emptyAction: emptyAction,
+              );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: constraints.maxHeight.isFinite
+                    ? MainAxisSize.max
+                    : MainAxisSize.min,
+                children: [
+                  _header(compact: compact),
+                  SizedBox(height: compact ? 14 : 22),
+                  if (constraints.maxHeight.isFinite)
+                    Expanded(child: sheet)
+                  else
+                    SizedBox(
+                      height: AgendaDaySheet.fallbackHeight,
+                      child: sheet,
+                    ),
+                ],
+              );
+            },
+          ),
+        );
+      },
     );
   }
 
@@ -112,7 +132,7 @@ class AgendaNotebookDayPanel extends StatelessWidget {
   ///
   /// A separação em duas linhas é o que impede a data de ser espremida em
   /// janelas médias: nenhum elemento é escondido e nada quebra em duas linhas.
-  Widget _header() {
+  Widget _header({bool compact = false}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -186,28 +206,25 @@ class AgendaNotebookDayPanel extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
+        // No compacto a linha da data precisa CEDER: o numeral serif, o dia da
+        // semana e a navegação (‹ Hoje ›) são todos de largura natural e, numa
+        // folha de ~150px, estouravam a linha (69px no iPhone, 139px no
+        // Android 360). Flexíveis com escala reduzem em vez de cortar — a
+        // hierarquia da referência (dia > dia da semana > mês) permanece.
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(
-              day.day.toString().padLeft(2, '0'),
-              key: const Key('agenda_notebook_day_number'),
-              style: const TextStyle(
-                fontFamily: 'Playfair Display',
-                fontSize: 80,
-                height: 0.98,
-                fontWeight: FontWeight.w400,
-                color: AgendaProTokens.textPrimary,
-                letterSpacing: -0.5,
-                // FIGURAS LINEARES: o Playfair do projeto traz figuras
-                // oldstyle por padrão (dígitos na altura do x, ~0,53em). A
-                // referência usa o número na altura das MAIÚSCULAS — é essa
-                // troca que faz a data ler como data de capa.
-                fontFeatures: [FontFeature.liningFigures()],
+            Flexible(
+              flex: compact ? 3 : 0,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: _dayNumber(compact: compact),
               ),
             ),
-            const SizedBox(width: 20),
+            SizedBox(width: compact ? 12 : 20),
             Expanded(
+              flex: compact ? 4 : 1,
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Column(
@@ -219,7 +236,7 @@ class AgendaNotebookDayPanel extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 27,
+                        fontSize: compact ? 20 : 27,
                         height: 1.12,
                         fontWeight: FontWeight.w500,
                         color: AgendaProTokens.textPrimary.withValues(
@@ -234,7 +251,7 @@ class AgendaNotebookDayPanel extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: compact ? 13 : 16,
                         height: 1.2,
                         fontWeight: FontWeight.w400,
                         letterSpacing: 0.4,
@@ -249,14 +266,43 @@ class AgendaNotebookDayPanel extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 14),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: _dayNav(),
+            SizedBox(width: compact ? 8 : 14),
+            Flexible(
+              flex: compact ? 3 : 0,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _dayNav(),
+                ),
+              ),
             ),
           ],
         ),
       ],
+    );
+  }
+
+  /// O DIA em serif de capa. No compacto o corpo cede para o numeral caber ao
+  /// lado da navegação, sem perder a leitura de "data de capa".
+  Widget _dayNumber({required bool compact}) {
+    return Text(
+      day.day.toString().padLeft(2, '0'),
+      key: const Key('agenda_notebook_day_number'),
+      style: TextStyle(
+        fontFamily: 'Playfair Display',
+        fontSize: compact ? 54 : 80,
+        height: 0.98,
+        fontWeight: FontWeight.w400,
+        color: AgendaProTokens.textPrimary,
+        letterSpacing: -0.5,
+        // FIGURAS LINEARES: o Playfair do projeto traz figuras
+        // oldstyle por padrão (dígitos na altura do x, ~0,53em). A
+        // referência usa o número na altura das MAIÚSCULAS — é essa
+        // troca que faz a data ler como data de capa.
+        fontFeatures: const [FontFeature.liningFigures()],
+      ),
     );
   }
 

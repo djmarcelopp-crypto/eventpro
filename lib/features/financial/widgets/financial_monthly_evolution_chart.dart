@@ -281,9 +281,32 @@ class _EvolutionChartPainter extends CustomPainter {
       drawPoints: true,
     );
 
-    // Month labels on the X axis.
+    // Month labels on the X axis. Em telas estreitas (iPhone) doze meses não
+    // cabem lado a lado: em vez de sobrepor o texto, rotula a cada N meses,
+    // mantendo sempre o primeiro e o último pontos legíveis.
+    final step = points.length > 1 ? xFor(1) - xFor(0) : chartWidth;
+    var skip = 1;
+    if (step > 0) {
+      final probe = TextPainter(
+        text: TextSpan(
+          text: 'DEZ',
+          style: AppTextStyles.caption.copyWith(fontSize: 9.5),
+        ),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      final needed = probe.width + 12;
+      skip = math.max(1, (needed / step).ceil());
+    }
     for (var i = 0; i < points.length; i++) {
+      final isLast = i == points.length - 1;
+      if (i % skip != 0 && !isLast) {
+        continue;
+      }
       final label = monthLabels[points[i].month - 1];
+      if (label.isEmpty) {
+        continue;
+      }
       final painter = TextPainter(
         text: TextSpan(
           text: label,

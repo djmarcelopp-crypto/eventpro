@@ -25,6 +25,9 @@ import 'utils/agenda_upcoming_events.dart';
 import 'widgets/agenda_ambient_rings.dart';
 import 'widgets/agenda_empty_state.dart';
 import 'widgets/agenda_list_view.dart';
+import 'widgets/agenda_mobile_day_view.dart';
+import 'widgets/agenda_mobile_month_view.dart';
+import 'widgets/agenda_mobile_week_view.dart';
 import 'widgets/agenda_month_view.dart';
 import 'widgets/agenda_notebook_day_panel.dart';
 import 'widgets/agenda_scope_controls.dart';
@@ -426,23 +429,28 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                 // MEDIDO na referência: conteúdo de x32 a x1557 (margem
                 // esquerda 32 / direita 29), topo y14 e rodapé y970 (22).
                 const padding = EdgeInsets.fromLTRB(32, 14, 29, 22);
+                // MOBILE (referência 05): a composição própria cuida das
+                // margens; a moldura de desktop não se aplica.
+                final isMobile =
+                    constraints.maxWidth < AgendaMobileDayView.breakpoint;
+                final effectivePadding = isMobile ? EdgeInsets.zero : padding;
                 // A composição PREENCHE a área útil — sem caixa de proporção
                 // fixa. Na referência (1586×992) a coluna de contexto ocupa
                 // 28,46% da largura e a folha do dia recebe o resto ATÉ A
                 // MARGEM DE 29px: travar a razão 1525/956 encolhia a caixa e
                 // deixava uma faixa preta à direita, que a referência não tem.
                 final availWidth = math.max(
-                  constraints.maxWidth - padding.horizontal,
+                  constraints.maxWidth - effectivePadding.horizontal,
                   0.0,
                 );
                 final availHeight = math.max(
-                  constraints.maxHeight - padding.vertical,
+                  constraints.maxHeight - effectivePadding.vertical,
                   0.0,
                 );
                 final contentWidth = math.min(availWidth, _maxContentWidth);
                 final contentHeight = availHeight;
                 return Padding(
-                  padding: padding,
+                  padding: effectivePadding,
                   child: Center(
                     child: SizedBox(
                       width: contentWidth,
@@ -458,7 +466,9 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                           // acabamento premium ao chassi e preenchem a área
                           // abaixo do painel AGENDA DO DIA (sem eles a
                           // composição parece "três widgets sobre um vazio").
-                          const Positioned.fill(child: AgendaAmbientRings()),
+                          // No mobile a referência 05 não tem esse acabamento.
+                          if (!isMobile)
+                            const Positioned.fill(child: AgendaAmbientRings()),
                           _buildContent(filtered, selectedItems, combined),
                         ],
                       ),
@@ -538,6 +548,88 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         // corpo encosta no cabeçalho (vão 0); na composição empilhada os 18px
         // continuam separando o cabeçalho do conteúdo.
         final wide = outer.maxWidth >= _wideBreakpoint;
+
+        // ── MOBILE (referência oficial `05_Agenda.png`) ─────────────────────
+        // Abaixo do breakpoint a tela usa a composição da prancha: cabeçalho,
+        // CTA dourado, seletor Dia/Semana/Mês/Lista, navegação de datas e a
+        // GRADE 08:00–22:00 com os compromissos posicionados pelo horário e
+        // pela duração REAIS. Semana/Mês/Lista continuam sendo as MESMAS
+        // vistas da tela larga, com a MESMA coleção e os MESMOS callbacks.
+        if (outer.maxWidth < AgendaMobileDayView.breakpoint) {
+          final mobileDay = _effectiveSelectedDay();
+          final mobileDayItems = _itemsForDay(mobileDay, merged);
+          final mobileMode = _view().viewMode;
+          return AgendaMobileDayView(
+            day: mobileDay,
+            today: _effectiveToday(),
+            items: selectedItems,
+            conflictIds: <String>{
+              for (final item in selectedItems)
+                if (_isConflicting(item, mobileDayItems) ||
+                    _commercialReferenceConflict(item))
+                  item.id,
+            },
+            onAdd: _openNewBlock,
+            onTapEvent: _openOccupancy,
+            onSelectDay: _ctrl().selectDay,
+            onToday: _ctrl().selectToday,
+            onPreviousDay: () => _ctrl().selectDay(
+              mobileDay.subtract(const Duration(days: 1)),
+            ),
+            onNextDay: () => _ctrl().selectDay(
+              mobileDay.add(const Duration(days: 1)),
+            ),
+            now: ref.read(agendaBlockClockProvider)(),
+            viewMode: mobileMode,
+            onViewModeChanged: _ctrl().setViewMode,
+            onBack: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go(AppRoutes.dashboard);
+              }
+            },
+            onSettings: () => context.push(AppRoutes.settings),
+            scopeControls: _scopeControls(
+              commercialCount: commercialCount,
+              lifeCount: lifeCount,
+              dense: true,
+            ),
+            otherModeBody: switch (mobileMode) {
+              AgendaViewMode.day => null,
+              // Semana/Mês/Lista no celular: as vistas da tela larga foram
+              // desenhadas para 1500px. A semana em sete colunas fica com
+              // ~50px por dia e os títulos são cortados, então a semana tem
+              // composição própria (sete faixas). Mês e Lista já são grades
+              // fluidas e continuam as MESMAS da tela larga.
+              AgendaViewMode.week => AgendaMobileWeekView(
+                day: mobileDay,
+                today: _effectiveToday(),
+                occupancies: merged,
+                onSelectDay: _ctrl().selectDay,
+                onTapOccupancy: _openOccupancy,
+                onPreviousWeek: () => _ctrl().changeWeek(-1),
+                onNextWeek: () => _ctrl().changeWeek(1),
+                onToday: _ctrl().selectToday,
+              ),
+              AgendaViewMode.month => AgendaMobileMonthView(
+                month: _effectiveVisibleMonth(),
+                today: _effectiveToday(),
+                selectedDay: mobileDay,
+                occupancies: merged,
+                onSelectDay: (day) {
+                  _ctrl().selectDay(day);
+                  _ctrl().setViewMode(AgendaViewMode.day);
+                },
+                onPreviousMonth: () => _ctrl().changeMonth(-1),
+                onNextMonth: () => _ctrl().changeMonth(1),
+                onToday: _ctrl().selectToday,
+              ),
+              AgendaViewMode.list => _buildListView(merged),
+            },
+          );
+        }
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -738,10 +830,13 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     // MEDIDO na referência (1584 de largura útil): coluna do calendário em
     // 451px (28,5%) e vão de 30px (1,9%) até a lombada da folha. O teto de
     // 470px evita que o calendário vire uma faixa larga em monitores grandes.
-    // MEDIDO (1586): coluna esquerda 32→466 (434px de 1525 = 28,5%) e vão de
-    // 44px até a lombada da folha. A folha fica com todo o resto.
+    // MEDIDO (1586, 26/10/2026 — master vigente): coluna esquerda 32→466
+    // (434px de 1525 = 28,5%) e vão de 16px até a BORDA EXTERNA da folha
+    // (466→482). A folha começa em x482 e termina em x1557 (1075px). O vão
+    // anterior (44px) era medido até a BORDA DO PAPEL dentro da lombada, e
+    // por isso a folha nascia 28px estreita em relação ao mockup.
     final left = (width * 0.2846).clamp(300.0, 470.0).toDouble();
-    final gap = (width * 0.0289).clamp(24.0, 48.0).toDouble();
+    final gap = (width * 0.0105).clamp(10.0, 20.0).toDouble();
     return (left, gap);
   }
 
@@ -789,7 +884,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     // recalibrada para a altura real da janela. O cartão dentro dela mantém a
     // anatomia do mockup (selo, temperatura, 8 horas, indicadores) e é ele que
     // devolve à composição a proporção original do bloco.
-    final weatherHeight = AgendaWeatherCard.bandHeight(columnHeight);
+    var weatherHeight = AgendaWeatherCard.bandHeight(columnHeight);
 
     // LEGENDA — removida da composição visual (a referência não a tem). O
     // widget e a chave semântica continuam no código, desligados: nenhum
@@ -798,9 +893,10 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     final gapUpcomingLegend = showLegend ? 6.0 : 0.0;
     final legendHeight = showLegend ? 22.0 : 0.0;
 
-    final chrome = calendarHeight +
+    double chromeOf(double weatherBand) =>
+        calendarHeight +
         gapCalendarWeather +
-        weatherHeight +
+        weatherBand +
         gapWeatherUpcoming +
         gapUpcomingLegend +
         legendHeight;
@@ -810,7 +906,36 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         AgendaUpcomingEventsCard.rowHeight +
         AgendaUpcomingEventsCard.chromeHeight;
 
+    // PISO DE COMPOSIÇÃO — os TRÊS cards da referência.
+    // Somadas as proporções medidas (38,4% + 34,6%) e os dois vãos, algumas
+    // janelas ficam 1–3px abaixo do que o painel precisa para fechar os três
+    // cards INTEIROS. Em vez de degradar para dois cards (o que a referência
+    // não mostra), a diferença é absorvida pela faixa do CLIMA — que é
+    // proporcional e cede poucos pixels sem mudar de anatomia nem a ordem da
+    // composição. Acima de [maxSnapPx] a sobra é real: a coluna rola inteira.
+    const maxSnapPx = 8.0;
+    // +1px de folga, a mesma convenção de [AgendaUpcomingEventsCard.heightFor]:
+    // um encaixe exato deixa o último card na fronteira do recorte quando o
+    // arredondamento do layout cai para baixo.
+    final masterUpcoming = AgendaUpcomingEventsCard.threeCardsHeight + 1.0;
+    var upcomingBudget = math.max(
+      columnHeight - chromeOf(weatherHeight),
+      minUpcoming,
+    );
+    final shortfall = masterUpcoming - upcomingBudget;
+    if (shortfall > 0 && shortfall <= maxSnapPx) {
+      weatherHeight -= shortfall;
+      upcomingBudget = masterUpcoming;
+    }
+
+    final chrome = chromeOf(weatherHeight);
+
     // Janela baixa: a coluna rola inteira. Nada é cortado nem espremido.
+    // O piso é UM card: abaixo disso não há composição possível na coluna e a
+    // página inteira rola. Entre um card e o bloco de três (janelas menores que
+    // a referência, ex. 1440×900) o painel mostra quantos cards INTEIROS cabem
+    // — prefere-se 1–2 cards sem corte e sem faixa morta a três cards com
+    // 56px de vazio no rodapé. O limite está documentado no relatório.
     if (chrome + minUpcoming > columnHeight) {
       return SingleChildScrollView(
         child: Column(
@@ -837,7 +962,6 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
 
     // A sobra vertical fica com PRÓXIMOS EVENTOS: é a lista que cresce com a
     // janela, enquanto calendário e clima mantêm tamanho fixo.
-    final upcomingBudget = math.max(columnHeight - chrome, minUpcoming);
 
     return Padding(
       padding: const EdgeInsets.only(top: topInset),
@@ -879,8 +1003,13 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
   /// Seletor de OPERAÇÃO/LIFE + REAL/MASTER. Na referência ele não existe na
   /// faixa de comando; por isso é entregue ao cabeçalho da vista ativa, onde a
   /// composição deixa espaço livre.
-  Widget _scopeControls({int? commercialCount, int? lifeCount}) {
+  Widget _scopeControls({
+    int? commercialCount,
+    int? lifeCount,
+    bool dense = false,
+  }) {
     return AgendaScopeControls(
+      dense: dense,
       powerModeOn: _view().scope == AgendaScope.life,
       powerReadOnly: false,
       onPowerModeChanged: (life) =>

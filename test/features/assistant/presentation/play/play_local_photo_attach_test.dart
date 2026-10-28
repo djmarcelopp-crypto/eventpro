@@ -782,7 +782,7 @@ void main() {
     // Re-attach for send path.
     await tapAttachAndWait(tester, c);
     await tester.enterText(find.byType(TextField), 'Palco principal');
-    await tester.tap(find.byIcon(Icons.send));
+    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
     await waitUntil(tester, () => c.messages.any((m) => m.isUser));
     await tester.pump();
     final user = c.messages.firstWhere((m) => m.isUser);
@@ -837,7 +837,7 @@ void main() {
     expect(attachBtn.onPressed, isNull);
 
     final sendBtn = tester.widget<IconButton>(
-      find.widgetWithIcon(IconButton, Icons.send),
+      find.widgetWithIcon(IconButton, Icons.arrow_upward_rounded),
     );
     expect(sendBtn.onPressed, isNull);
 

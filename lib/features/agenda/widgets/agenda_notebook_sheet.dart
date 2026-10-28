@@ -39,7 +39,8 @@ class AgendaNotebookSheet extends StatelessWidget {
   static const double spineWidth = 38.0;
 
   /// Borda do papel dentro da lombada (onde o ouro da folha começa).
-  static const double spineEdge = 25.0;
+  /// MEDIDO no master: o fio neutro cai em x509–510 com a folha em x482.
+  static const double spineEdge = 27.0;
 
   /// Alcance das argolas. Na referência o aro ATRAVESSA a borda do papel:
   /// começa 12px ANTES dela (sobre o canal escuro) e termina 25px depois —
@@ -388,7 +389,7 @@ class _SpinePainter extends CustomPainter {
     // 2b. LUZ DA DOBRA — o papel curva na encadernação e pega luz 3→27px
     //     para dentro (mockup: papel 9, pico 37 em x=523). É essa faixa clara
     //     que dá a curvatura da folha perto das argolas.
-    final foldLight = Rect.fromLTWH(_edge + 1, 0, 26, size.height);
+    final foldLight = Rect.fromLTWH(_edge + 1, 0, 16, size.height);
     canvas.drawRect(
       foldLight,
       Paint()
@@ -396,10 +397,10 @@ class _SpinePainter extends CustomPainter {
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
           colors: [
-            Color(0x05FFFFFF),
-            Color(0x17FFFFFF),
-            Color(0x1FFFFFFF),
+            Color(0x01FFFFFF),
+            Color(0x07FFFFFF),
             Color(0x0AFFFFFF),
+            Color(0x03FFFFFF),
             Color(0x00FFFFFF),
           ],
           stops: [0.0, 0.30, 0.55, 0.80, 1.0],
@@ -421,7 +422,18 @@ class _SpinePainter extends CustomPainter {
   /// Desenha UMA argola: aro de fichário (lados retos, pontas
   /// semicirculares), arame com volume metálico repetido nas duas linhas,
   /// brilho nas curvas e assentamento com sombra — como no mockup.
+  /// INTENSIDADE DO ARO — o mockup desenha as argolas a ~40% do brilho que o
+  /// metal tinha na primeira versão desta peça. Amostra 1:1 das colunas da
+  /// lombada no master: papel 9, pico 27 em x=523. O aro é um brilho BAIXO
+  /// sobre o papel, não uma fita dourada. O fator abaixo devolve exatamente
+  /// essa densidade; sem ele a lombada virava uma faixa acesa.
+  static const double _coilOpacity = 0.40;
+
   void _drawCoil(Canvas canvas, double top) {
+    canvas.saveLayer(
+      Rect.fromLTWH(0, top - 4, AgendaNotebookSheet.coilReach, _coilHeight + 8),
+      Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: _coilOpacity),
+    );
     final outer = Rect.fromLTWH(_coilLeft, top, _coilWidth, _coilHeight);
     // EIXO do arame: o traço de largura `_wire` corre no meio da linha, então
     // o contorno externo do metal cai exatamente em `outer`.
@@ -654,6 +666,7 @@ class _SpinePainter extends CustomPainter {
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.6),
       );
     }
+    canvas.restore();
   }
 
   @override

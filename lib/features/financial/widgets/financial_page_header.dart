@@ -117,7 +117,16 @@ class FinancialPageHeader extends StatelessWidget
                   ),
                 ),
                 icon: const Icon(Icons.add, size: 18),
-                label: const Text('Nova movimentação'),
+                // Em 430px (iPhone) o rótulo completo estourava a barra em
+                // 41px — o cabeçalho do Financeiro tem dois textos à esquerda
+                // e a marca + ação à direita. No compacto o rótulo encurta
+                // (o ícone, a chave e a ação continuam os mesmos); acima de
+                // 600px a barra mantém o texto aprovado.
+                label: Text(
+                  MediaQuery.sizeOf(context).width < 600
+                      ? 'Nova'
+                      : 'Nova movimentação',
+                ),
               ),
             ],
           ),

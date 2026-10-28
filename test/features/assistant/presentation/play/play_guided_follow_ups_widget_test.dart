@@ -197,7 +197,7 @@ void main() {
       );
 
       await tester.enterText(find.byType(TextField), 'Consulta inicial');
-      await tester.tap(find.byIcon(Icons.send));
+      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
       await tester.pumpAndSettle();
 
       final playMessages = controller.messages
@@ -230,7 +230,7 @@ void main() {
         find.byType(TextField),
         '$catalogContext (editado)',
       );
-      await tester.tap(find.byIcon(Icons.send));
+      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
       await tester.pumpAndSettle();
       expect(pipeline.processCalls, beforeProcessCalls + 1);
       expect(
@@ -382,14 +382,14 @@ void main() {
 
       // First turn to materialize chips.
       await tester.enterText(find.byType(TextField), 'primeira');
-      await tester.tap(find.byIcon(Icons.send));
+      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
       pipeline.releaseHeldSend();
       await tester.pumpAndSettle();
       expect(find.text(catalogContext), findsOneWidget);
 
       // Start second send and hold it — chips must disable in real workspace.
       await tester.enterText(find.byType(TextField), 'segunda');
-      await tester.tap(find.byIcon(Icons.send));
+      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
       await tester.pump();
       expect(controller.isSending, isTrue);
       final chip = tester.widget<ActionChip>(find.byType(ActionChip));
@@ -437,7 +437,7 @@ void main() {
         ),
       );
       await tester.enterText(find.byType(TextField), 'Consulta');
-      await tester.tap(find.byIcon(Icons.send));
+      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text(catalogContext));

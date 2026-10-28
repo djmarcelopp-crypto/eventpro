@@ -16,6 +16,7 @@ import 'providers/quotes_provider.dart';
 import 'utils/quotes_navigation.dart';
 import 'widgets/quote_list_item.dart';
 import 'widgets/quotes_empty_state.dart';
+import 'widgets/quotes_mobile_view.dart';
 import 'widgets/quotes_page_header.dart';
 import 'widgets/quotes_search_field.dart';
 import 'widgets/quotes_status_filter_bar.dart';
@@ -108,25 +109,51 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
 
     final hasActiveFilters = _query.trim().isNotEmpty || _statusFilter != null;
 
+    // Abaixo do breakpoint a tela usa a composição própria do celular. O
+    // cabeçalho de 108px do desktop (sobrancelha + marca + botão + ícones) não
+    // cabe em 430px sem espremer rótulos: no mobile o título vira serifada e as
+    // ações passam para a própria composição, com as MESMAS chaves.
+    final isMobile =
+        MediaQuery.sizeOf(context).width < QuotesMobileView.breakpoint;
+
     return Scaffold(
-      appBar: QuotesPageHeader(
-        title: 'Orçamentos',
-        count: quotes.length,
-        onBack: () => QuotesNavigation.leaveQuotes(context),
-        onNewQuote: _openNewQuote,
-        showNewQuoteButton: quotes.isNotEmpty,
-        actions: [
-          if (quotes.isNotEmpty)
-            IconButton(
-              key: const Key('quotes_feedback_list_button'),
-              icon: const Icon(Icons.rate_review_outlined),
-              tooltip: 'Feedback dos usuários',
-              onPressed: _openFeedbackList,
+      appBar: isMobile
+          ? null
+          : QuotesPageHeader(
+              title: 'Orçamentos',
+              count: quotes.length,
+              onBack: () => QuotesNavigation.leaveQuotes(context),
+              onNewQuote: _openNewQuote,
+              showNewQuoteButton: quotes.isNotEmpty,
+              actions: [
+                if (quotes.isNotEmpty)
+                  IconButton(
+                    key: const Key('quotes_feedback_list_button'),
+                    icon: const Icon(Icons.rate_review_outlined),
+                    tooltip: 'Feedback dos usuários',
+                    onPressed: _openFeedbackList,
+                  ),
+              ],
             ),
-        ],
-      ),
       body: quotes.isEmpty
           ? QuotesEmptyState(onNewQuote: _openNewQuote)
+          : isMobile
+          ? QuotesMobileView(
+              quotes: quotes,
+              visibleQuotes: visibleQuotes,
+              searchController: _searchController,
+              onQueryChanged: (value) => setState(() => _query = value),
+              statusFilter: _statusFilter,
+              onStatusChanged: (value) =>
+                  setState(() => _statusFilter = value),
+              onNewQuote: _openNewQuote,
+              onOpenQuote: (quote) =>
+                  context.push(AppRoutes.quotesDetail(quote.id)),
+              onFeedbackList: _openFeedbackList,
+              onFeedbackDialog: _openFeedbackDialog,
+              onClearFilters: _clearFilters,
+              hasActiveFilters: hasActiveFilters,
+            )
           : ListView(
               key: const Key('quotes_list'),
               padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),

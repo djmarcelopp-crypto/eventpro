@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/widgets/event_pro_back_button.dart';
 import '../agendapro_tokens.dart';
 import 'agenda_search_field.dart';
 import 'agenda_view_mode_toggle.dart';
@@ -62,17 +61,27 @@ class AgendaTopBar extends StatelessWidget {
   /// Altura dos controles da faixa (abas, busca e ação).
   static const double controlHeight = 52.0;
 
-  /// Largura da marca (tinta de 203px medida na referência).
-  static const double brandWidth = 205.0;
+  /// EMBLEMA oficial à esquerda — na referência ocupa x32→x79 (47×56) e é
+  /// ele que ancora a marca na margem do conteúdo. O chevron de retorno da
+  /// versão anterior não existe nesta faixa: a Agenda é destino-raiz.
+  static const double emblemWidth = 48.0;
+  static const double emblemHeight = 56.0;
+  static const double emblemToWordmarkGap = 16.0;
 
-  /// Vão entre a marca e as abas (x305→x387).
-  static const double brandToTabsGap = 82.0;
+  /// Largura do wordmark (tinta 95→294 na referência).
+  static const double brandWidth = 199.0;
 
-  /// Vão entre as abas e a busca (x831→x915).
+  /// Vão entre a marca e as abas (x295→x386).
+  static const double brandToTabsGap = 91.0;
+
+  /// Vão entre as abas e a busca (x831→x915) — usado na recomposição estreita.
   static const double tabsToSearchGap = 84.0;
 
-  /// Largura da busca (x915→x1250).
-  static const double searchWidth = 335.0;
+  /// Largura da pílula de busca BUSCAR (x1268→x1421 na referência).
+  static const double searchWidth = 150.0;
+
+  /// Vão entre a data por extenso e a pílula de busca.
+  static const double dateToSearchGap = 20.0;
 
   /// Largura do CTA (x1272→x1417).
   static const double actionWidth = 145.0;
@@ -97,37 +106,45 @@ class AgendaTopBar extends StatelessWidget {
       children: [
         _brand(),
         const SizedBox(width: brandToTabsGap),
-        // O miolo (abas + busca) absorve a folga da faixa. As abas cedem
-        // PRIMEIRO — e só quando o conjunto realmente não cabe — para que a
-        // ação e a conta permaneçam ancoradas à direita em qualquer largura.
+        // Abas de vista: ocupam o miolo e ficam ancoradas à ESQUERDA dele
+        // (referência: x386→x794). O `FittedBox` só reduz quando a faixa é
+        // menor que o conteúdo — nunca no layout de projeto.
         Expanded(
-          child: Row(
-            children: [
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: AgendaViewModeToggle(
-                    value: viewMode,
-                    onChanged: onViewModeChanged,
-                  ),
-                ),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: AgendaViewModeToggle(
+                value: viewMode,
+                onChanged: onViewModeChanged,
               ),
-              const SizedBox(width: tabsToSearchGap),
-              SizedBox(
-                width: searchWidth,
-                child: AgendaSearchField(
-                  clock: clock,
-                  fallbackDay: today,
-                  answerOffset: const Offset(0, (height - 46) / 2 + 8),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
-        const SizedBox(width: 22),
+        // DATA por extenso (referência: x926→x1168, antes da busca).
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 200),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: _dateLabel(),
+          ),
+        ),
+        const SizedBox(width: dateToSearchGap),
+        // BUSCA — pílula compacta "BUSCAR" (x1268→x1421).
+        SizedBox(
+          width: searchWidth,
+          child: AgendaSearchField(
+            clock: clock,
+            fallbackDay: today,
+            compact: true,
+            answerOffset: const Offset(0, (height - 46) / 2 + 8),
+          ),
+        ),
+        const SizedBox(width: 16),
         _newEventButton(),
-        const SizedBox(width: 20),
+        const SizedBox(width: 16),
         _avatar(),
       ],
     );
@@ -188,10 +205,16 @@ class AgendaTopBar extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (shouldShowBack) ...[
-          EventProBackButton(onBack: onBack),
-          const SizedBox(width: 31),
-        ],
+        // EMBLEMA da marca (referência: 47×56 em x32). Substitui o chevron de
+        // retorno que a versão anterior colocava nesta âncora.
+        Image.asset(
+          'assets/branding/opper_pro/opper_pro_emblem.png',
+          key: const Key('agenda_brand_emblem'),
+          width: emblemWidth,
+          height: emblemHeight,
+          fit: BoxFit.contain,
+        ),
+        const SizedBox(width: emblemToWordmarkGap),
         SizedBox(
           width: brandWidth,
           child: Column(
@@ -210,7 +233,7 @@ class AgendaTopBar extends StatelessWidget {
                           TextSpan(
                             text: 'OPPER',
                             style: TextStyle(
-                              fontSize: 21,
+                              fontSize: 27,
                               height: 1.0,
                               fontWeight: FontWeight.w600,
                               letterSpacing: 3.6,
@@ -223,7 +246,7 @@ class AgendaTopBar extends StatelessWidget {
                           TextSpan(
                             text: ' PRO',
                             style: TextStyle(
-                              fontSize: 21,
+                              fontSize: 27,
                               height: 1.0,
                               fontWeight: FontWeight.w600,
                               letterSpacing: 3.6,
@@ -273,35 +296,72 @@ class AgendaTopBar extends StatelessWidget {
         onTap: onNewEvent,
         borderRadius: BorderRadius.circular(AgendaProTokens.radiusPill),
         child: Container(
+          width: actionWidth,
           height: controlHeight,
-          constraints: const BoxConstraints(minWidth: actionWidth),
-          padding: const EdgeInsets.symmetric(horizontal: 17),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: AgendaProTokens.primaryAction,
             borderRadius: BorderRadius.circular(AgendaProTokens.radiusPill),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.add_rounded,
-                size: 19,
-                color: AgendaProTokens.textOnGold,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'Novo evento',
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.2,
-                  fontWeight: FontWeight.w600,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.add_rounded,
+                  size: 19,
                   color: AgendaProTokens.textOnGold,
-                  letterSpacing: 0.1,
                 ),
-              ),
-            ],
+                const SizedBox(width: 6),
+                Text(
+                  'Novo Evento',
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                    color: AgendaProTokens.textOnGold,
+                    letterSpacing: 0.1,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// DATA por extenso da referência (`Mockup da Agenda OPPER PRO`, x926→x1168):
+  /// "26 de outubro de 2026". É a mesma data em foco na Agenda — não é um
+  /// relógio independente nem um título.
+  Widget _dateLabel() {
+    const months = [
+      'janeiro',
+      'fevereiro',
+      'março',
+      'abril',
+      'maio',
+      'junho',
+      'julho',
+      'agosto',
+      'setembro',
+      'outubro',
+      'novembro',
+      'dezembro',
+    ];
+    final base = today ?? DateTime.now();
+    return Text(
+      '${base.day} de ${months[base.month - 1]} de ${base.year}',
+      key: const Key('agenda_header_date'),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 13,
+        height: 1.2,
+        fontWeight: FontWeight.w400,
+        letterSpacing: 0.2,
+        color: AgendaProTokens.textSecondary,
       ),
     );
   }

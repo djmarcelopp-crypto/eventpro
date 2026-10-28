@@ -650,7 +650,7 @@ void main() {
           find.byKey(const Key('agenda_view_mode_toggle')),
           findsOneWidget,
         );
-        expect(find.text('Dia'), findsOneWidget);
+        expect(find.byKey(const Key('agenda_view_day')), findsOneWidget);
       },
     );
 

@@ -143,7 +143,7 @@ void main() {
         ),
       );
       expect(find.textContaining('Meu evento está pronto?'), findsNothing);
-      expect(find.text('Pergunte qualquer coisa'), findsOneWidget);
+      expect(find.text('Pergunte ao DJ PRO AI...'), findsOneWidget);
     });
 
     testWidgets('9 pipeline reply', (tester) async {

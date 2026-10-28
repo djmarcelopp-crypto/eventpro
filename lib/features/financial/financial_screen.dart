@@ -27,6 +27,7 @@ import 'widgets/financial_empty_state.dart';
 import 'widgets/financial_entries_table.dart';
 import 'widgets/financial_entry_list_item.dart';
 import 'widgets/financial_filters_bar.dart';
+import 'widgets/financial_mobile_view.dart';
 import 'widgets/financial_page_header.dart';
 import 'widgets/financial_palette.dart';
 import 'widgets/financial_report_panel.dart';
@@ -185,42 +186,78 @@ class FinancialScreen extends ConsumerWidget {
     // Keep categories warm for table/list labels.
     ref.watch(financialCategoriesProvider);
 
+    // Abaixo do breakpoint a tela usa a composição própria do celular: os
+    // mesmos quatro indicadores, os mesmos filtros e o mesmo relatório, em
+    // ordem de uso (indicadores → lançamentos → relatórios).
+    final isMobile =
+        MediaQuery.sizeOf(context).width < FinancialMobileView.breakpoint;
+
     return Scaffold(
       backgroundColor: FinancialPalette.background,
-      appBar: FinancialPageHeader(
-        count: totalEntries,
-        onBack: () {
-          if (context.canPop()) {
-            context.pop();
-          } else {
-            context.go(AppRoutes.dashboard);
-          }
-        },
-        onNewEntry: () => _openNewEntry(context),
-        actions: [
-          FinancialHeaderIconAction(
-            actionKey: const Key('financial_categories_button'),
-            icon: Icons.category_outlined,
-            tooltip: 'Categorias',
-            onPressed: () => context.push(AppRoutes.financialCategories),
-          ),
-          FinancialHeaderIconAction(
-            actionKey: const Key('financial_invoices_button'),
-            icon: Icons.receipt_long_outlined,
-            tooltip: 'Faturamento',
-            onPressed: () => context.push(AppRoutes.invoices),
-          ),
-          FinancialHeaderIconAction(
-            actionKey: const Key('financial_receipts_button'),
-            icon: Icons.request_quote_outlined,
-            tooltip: 'Recibos emitidos',
-            onPressed: () => context.push(AppRoutes.financialReceipts),
-          ),
-        ],
-      ),
+      appBar: isMobile
+          ? null
+          : FinancialPageHeader(
+              count: totalEntries,
+              onBack: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go(AppRoutes.dashboard);
+                }
+              },
+              onNewEntry: () => _openNewEntry(context),
+              actions: [
+                FinancialHeaderIconAction(
+                  actionKey: const Key('financial_categories_button'),
+                  icon: Icons.category_outlined,
+                  tooltip: 'Categorias',
+                  onPressed: () => context.push(AppRoutes.financialCategories),
+                ),
+                FinancialHeaderIconAction(
+                  actionKey: const Key('financial_invoices_button'),
+                  icon: Icons.receipt_long_outlined,
+                  tooltip: 'Faturamento',
+                  onPressed: () => context.push(AppRoutes.invoices),
+                ),
+                FinancialHeaderIconAction(
+                  actionKey: const Key('financial_receipts_button'),
+                  icon: Icons.request_quote_outlined,
+                  tooltip: 'Recibos emitidos',
+                  onPressed: () => context.push(AppRoutes.financialReceipts),
+                ),
+              ],
+            ),
       body: entriesAsync.when(
         data: (entries) {
           final summary = summaryAsync.value ?? FinancialGlobalSummary.empty;
+          if (isMobile) {
+            return FinancialMobileView(
+              onNewEntry: () => _openNewEntry(context),
+              onOpenCategories: () =>
+                  context.push(AppRoutes.financialCategories),
+              onOpenInvoices: () => context.push(AppRoutes.invoices),
+              onOpenReceipts: () => context.push(AppRoutes.financialReceipts),
+              onIndicatorTap: (indicator) => _onIndicatorTap(ref, indicator),
+              onKindChanged: (kind) => ref
+                  .read(financialEntryFiltersProvider.notifier)
+                  .setKind(kind),
+              onStatusChanged: (status) => ref
+                  .read(financialEntryFiltersProvider.notifier)
+                  .setStatus(status),
+              onPickStart: () =>
+                  _pickDate(context: context, ref: ref, isStart: true),
+              onPickEnd: () =>
+                  _pickDate(context: context, ref: ref, isStart: false),
+              onClearFilters: () =>
+                  ref.read(financialEntryFiltersProvider.notifier).clear(),
+              onEntryTap: (entry) =>
+                  context.push(AppRoutes.financialDetail(entry.id)),
+              onActivityTap: (item) =>
+                  context.push(AppRoutes.financialDetail(item.entryId)),
+              categoryNameFor: (entry) => _categoryName(ref, entry.categoryId),
+              quoteLabelFor: (entry) => _quoteLabel(ref, entry.quoteId),
+            );
+          }
           return DecoratedBox(
             decoration: const BoxDecoration(
               gradient: FinancialPalette.pageGradient,

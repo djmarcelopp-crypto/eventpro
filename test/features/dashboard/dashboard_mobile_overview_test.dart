@@ -1,17 +1,18 @@
 import 'package:eventpro/features/agenda/models/agenda_occupancy.dart';
 import 'package:eventpro/features/dashboard/dashboard_screen.dart';
+import 'package:eventpro/features/dashboard/models/dashboard_alert.dart';
 import 'package:eventpro/features/dashboard/models/dashboard_operations_snapshot.dart';
 import 'package:eventpro/features/dashboard/providers/dashboard_operations_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 
-/// D3 — composição mobile da Visão Geral.
+/// Visão Geral — composição MOBILE da prancha oficial.
 ///
-/// Garante que no iPhone (430x932) a informação é priorizada por uso, que nada
-/// foi removido e que a composição de desktop aprovada continua intacta.
-
+/// Garante que no iPhone (430×932) a ordem e o conteúdo são os da referência
+/// (`Painel premium de eventos OPPERPRO.png`): marca → saudação e clima → apoio
+/// → HOJE → RESUMO DO DIA → ATENÇÃO, sem bloco de acesso rápido, e que a
+/// composição de desktop aprovada continua intacta.
 const _iphone = Size(430, 932);
 const _desktop = Size(1440, 1000);
 
@@ -28,11 +29,28 @@ AgendaOccupancy _occ(String id, String title, DateTime start, String? venue) {
 }
 
 final _today = DateTime(2026, 10, 25, 19);
-final _future = DateTime(2026, 10, 29, 17);
 
-DashboardOperationsSnapshot _snapshot() {
+const _alertWithRoute = DashboardAlert(
+  id: 'alert-contract',
+  message: 'Contrato do CASAMENTO ANA & JOÃO aguardando assinatura',
+  severity: DashboardAlertSeverity.warning,
+  route: '/contracts',
+);
+
+const _alertWithoutRoute = DashboardAlert(
+  id: 'alert-equipment',
+  message: '3 equipamentos indisponíveis para o fim de semana',
+  severity: DashboardAlertSeverity.info,
+);
+
+DashboardOperationsSnapshot _snapshot({
+  bool withAlerts = true,
+  bool withToday = true,
+}) {
   return DashboardOperationsSnapshot(
-    eventsToday: [_occ('today', 'CASAMENTO ANA & JOÃO', _today, 'Espaço Vista')],
+    eventsToday: withToday
+        ? [_occ('today', 'CASAMENTO ANA & JOÃO', _today, 'Espaço Vista')]
+        : const [],
     eventsThisWeek: const [],
     agendaNextDays: const [],
     pendingQuotes: const [],
@@ -43,13 +61,10 @@ DashboardOperationsSnapshot _snapshot() {
     unavailableEquipmentCount: 3,
     unavailableTeamCount: 1,
     unavailableVehicleCount: 2,
-    upcomingEvents: [
-      _occ('today', 'CASAMENTO ANA & JOÃO', _today, 'Espaço Vista'),
-      _occ('next', 'INAUGURAÇÃO IGREJA MATRIZ', _future, 'Praça Central'),
-    ],
+    upcomingEvents: const [],
     latestContracts: const [],
     latestInvoices: const [],
-    alerts: const [],
+    alerts: withAlerts ? const [_alertWithRoute] : const [],
     recentActivities: const [],
   );
 }
@@ -79,62 +94,77 @@ Future<void> _pump(
 
 void main() {
   group('mobile', () {
-    testWidgets('Hoje vem antes de Módulos e de Resumo', (tester) async {
+    testWidgets('ordem da prancha: Hoje → Resumo do dia → Atenção', (
+      tester,
+    ) async {
       await _pump(tester);
 
-      final hojeY = tester.getTopLeft(find.text('HOJE')).dy;
-      final proximoY = tester.getTopLeft(find.text('PRÓXIMO')).dy;
-      final resumoY = tester.getTopLeft(find.text('RESUMO DO DIA')).dy;
+      final hoje = tester.getTopLeft(find.text('Hoje')).dy;
+      final resumo = tester.getTopLeft(find.text('Resumo do dia')).dy;
+      final atencao = tester.getTopLeft(find.text('Atenção')).dy;
 
-      expect(hojeY, lessThan(proximoY));
-      expect(proximoY, lessThan(resumoY));
-      // A agenda do dia deve caber na primeira tela (viewport = 873).
+      expect(hoje, lessThan(resumo));
+      expect(resumo, lessThan(atencao));
+      // A linha do tempo de hoje abre no primeiro ecrã, como na prancha.
       expect(
-        hojeY,
-        lessThan(873 / 2),
-        reason: 'Hoje precisa aparecer na metade superior do primeiro ecrã',
+        hoje,
+        lessThan(400),
+        reason: 'Hoje precisa aparecer no primeiro ecrã',
       );
     });
 
-    testWidgets('compromisso de hoje aparece no primeiro ecrã', (tester) async {
+    testWidgets('cabeçalho: lockup oficial completo e menu', (tester) async {
+      await _pump(tester);
+
+      // O asset é o lockup (engrenagem + lettering + assinatura), nunca o
+      // lettering remontado em texto.
+      expect(
+        find.byKey(const Key('eventpro_brand_logo_dashboard')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('dashboard_mobile_menu')), findsOneWidget);
+    });
+
+    testWidgets('compromisso de hoje aparece na linha do tempo', (
+      tester,
+    ) async {
       await _pump(tester);
 
       expect(find.text('CASAMENTO ANA & JOÃO'), findsOneWidget);
-      final y = tester
-          .getTopLeft(find.text('CASAMENTO ANA & JOÃO'))
-          .dy;
+      expect(find.text('Espaço Vista'), findsOneWidget);
+      // Horário em coluna própria: início forte e fim discreto.
+      expect(find.text('19:00'), findsOneWidget);
+      expect(find.text('22:00'), findsOneWidget);
+
+      final y = tester.getTopLeft(find.text('CASAMENTO ANA & JOÃO')).dy;
       expect(y, lessThan(873), reason: 'visível sem rolar');
     });
 
-    testWidgets('Próximo não repete um evento já listado em Hoje', (
-      tester,
-    ) async {
-      await _pump(tester);
+    testWidgets('dia sem compromissos mostra o estado honesto', (tester) async {
+      await _pump(tester, snapshot: _snapshot(withToday: false));
 
-      // O snapshot inclui o evento de hoje também em upcomingEvents; o cartão
-      // "Próximo" deve pular esse e mostrar o seguinte.
-      expect(find.text('INAUGURAÇÃO IGREJA MATRIZ'), findsOneWidget);
+      expect(find.text('Nenhum compromisso hoje'), findsOneWidget);
       expect(
-        find.text('CASAMENTO ANA & JOÃO'),
+        find.byKey(const Key('dashboard_mobile_today_empty')),
         findsOneWidget,
-        reason: 'o evento de hoje aparece uma única vez, em Hoje',
       );
+      expect(find.byKey(const Key('dashboard_mobile_today')), findsNothing);
     });
 
-    testWidgets('3 indicadores essenciais visíveis, os outros 7 recolhidos', (
+    testWidgets('resumo: três indicadores e os dez na expansão', (
       tester,
     ) async {
       await _pump(tester);
 
-      // Essenciais.
-      expect(find.byKey(const Key('dashboard_kpi_pending_quotes')), findsOne);
-      expect(find.byKey(const Key('dashboard_kpi_contracts_waiting')), findsOne);
-      expect(find.byKey(const Key('dashboard_kpi_issued_invoices')), findsOne);
+      // Resumo recolhido: os TRÊS indicadores da prancha.
+      expect(find.byKey(const Key('dashboard_mobile_kpi_grid')), findsOne);
+      expect(find.byKey(const Key('dashboard_mobile_kpi_events')), findsOne);
+      expect(find.byKey(const Key('dashboard_mobile_kpi_quotes')), findsOne);
+      expect(find.byKey(const Key('dashboard_mobile_kpi_revenue')), findsOne);
 
       // Secundários: fora da árvore enquanto recolhidos.
-      expect(find.byKey(const Key('dashboard_kpi_planned_revenue')), findsNothing);
       expect(
-        find.byKey(const Key('dashboard_kpi_received_revenue')),
+        find.byKey(const Key('dashboard_kpi_contracts_waiting')),
         findsNothing,
       );
       expect(
@@ -142,16 +172,26 @@ void main() {
         findsNothing,
       );
 
-      await tester.tap(find.text('Ver todos (10)'));
+      await tester.tap(find.text('Ver detalhes'));
       await tester.pumpAndSettle();
 
-      // Os 7 voltam — nenhum indicador foi perdido.
+      // Os dez voltam — nenhum indicador foi perdido.
       expect(
-        find.byKey(const Key('dashboard_kpi_planned_revenue')),
+        find.byKey(const Key('dashboard_kpi_contracts_waiting')),
         findsOne,
       );
       expect(
         find.byKey(const Key('dashboard_kpi_received_revenue')),
+        findsOne,
+      );
+      expect(
+        find.byKey(const Key('dashboard_kpi_issued_invoices')),
+        findsOne,
+      );
+      expect(find.byKey(const Key('dashboard_kpi_team_unavailable')), findsOne);
+      expect(find.byKey(const Key('dashboard_kpi_events_week')), findsOne);
+      expect(
+        find.byKey(const Key('dashboard_kpi_equipment_unavailable')),
         findsOne,
       );
       expect(
@@ -159,14 +199,87 @@ void main() {
         findsOne,
       );
       expect(find.text('Ocultar'), findsOneWidget);
+
+      // E o recolhimento devolve a prancha como estava.
+      await tester.tap(find.text('Ocultar'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('dashboard_kpi_contracts_waiting')),
+        findsNothing,
+      );
+      expect(find.text('Ver detalhes'), findsOneWidget);
     });
 
-    testWidgets('nenhum atalho duplicando módulos na Home mobile', (
+    testWidgets('atenção lista a pendência real e mostra "Ver todas"', (
       tester,
     ) async {
       await _pump(tester);
 
-      // Os 5 atalhos de ação do desktop não existem no mobile.
+      expect(find.text('Atenção'), findsOneWidget);
+      expect(
+        find.textContaining('Contrato do CASAMENTO ANA & JOÃO'),
+        findsOneWidget,
+      );
+      // A ação vem da rota declarada pela própria pendência.
+      expect(find.text('Ver todas'), findsOneWidget);
+    });
+
+    testWidgets('sem pendências, a seção Atenção não aparece', (tester) async {
+      await _pump(tester, snapshot: _snapshot(withAlerts: false));
+
+      expect(find.text('Atenção'), findsNothing);
+      expect(find.text('Ver todas'), findsNothing);
+      // O resto da prancha continua inteiro.
+      expect(find.text('Hoje'), findsOneWidget);
+      expect(find.text('Resumo do dia'), findsOneWidget);
+    });
+
+    testWidgets('pendência sem rota não inventa "Ver todas"', (tester) async {
+      await _pump(
+        tester,
+        snapshot: DashboardOperationsSnapshot(
+          eventsToday: _snapshot().eventsToday,
+          eventsThisWeek: const [],
+          agendaNextDays: const [],
+          pendingQuotes: const [],
+          contractsAwaitingSignature: const [],
+          issuedInvoices: const [],
+          plannedRevenueCents: 0,
+          receivedRevenueCents: 0,
+          unavailableEquipmentCount: 0,
+          unavailableTeamCount: 0,
+          unavailableVehicleCount: 0,
+          upcomingEvents: const [],
+          latestContracts: const [],
+          latestInvoices: const [],
+          alerts: const [_alertWithoutRoute],
+          recentActivities: const [],
+        ),
+      );
+
+      expect(find.text('Atenção'), findsOneWidget);
+      expect(find.textContaining('3 equipamentos'), findsOneWidget);
+      expect(find.text('Ver todas'), findsNothing);
+    });
+
+    testWidgets('não tem bloco de Acesso rápido — atalhos vivem na barra', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      // A Home da prancha não repete atalhos: eles são a barra inferior.
+      expect(find.text('ACESSO RÁPIDO'), findsNothing);
+      expect(find.text('ACESSO RAPIDO'), findsNothing);
+      expect(
+        find.byKey(const Key('dashboard_mobile_quick_access')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const Key('dashboard_mobile_module_grid')),
+        findsNothing,
+      );
+
+      // Nem os atalhos de ação do desktop.
       for (final label in [
         'Novo Orçamento',
         'Novo Cliente',
@@ -176,109 +289,19 @@ void main() {
       ]) {
         expect(find.text(label), findsNothing, reason: 'atalho $label');
       }
-
-      // A antiga faixa de acesso rápido também não: ela duplicava os módulos.
-      expect(
-        find.byKey(const Key('dashboard_mobile_quick_access')),
-        findsNothing,
-      );
-      expect(find.text('ACESSO RÁPIDO'), findsNothing);
     });
 
-    testWidgets('os 12 módulos seguem acessíveis a partir da Home', (
+    testWidgets('a prancha não repete "Próximo evento" nem atividades', (
       tester,
     ) async {
       await _pump(tester);
 
-      // Recolhido: 2 linhas de módulos já visíveis, sem passo extra.
-      expect(
-        find.byKey(const Key('dashboard_mobile_module_grid')),
-        findsOneWidget,
-      );
-      expect(find.text('Clientes'), findsOneWidget);
-      expect(find.text('Orçamentos'), findsOneWidget);
-      expect(find.text('Financeiro'), findsOneWidget);
-
-      await tester.scrollUntilVisible(
-        find.text('MÓDULOS'),
-        220,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Ver todos (12)'));
-      await tester.pumpAndSettle();
-
-      // Os 12 na árvore — nenhum módulo perdido com a remoção dos atalhos.
-      for (final label in [
-        'Clientes',
-        'Catálogo',
-        'Orçamentos',
-        'Agenda',
-        'Financeiro',
-        'Estoque',
-        'Equipe',
-        'Operações',
-        'Logística',
-        'Visualização',
-        'Contratos',
-        'Configurações',
-      ]) {
-        expect(find.text(label), findsOneWidget, reason: 'módulo $label');
-      }
-    });
-
-    testWidgets('módulo navega para a rota correta', (tester) async {
-      await tester.binding.setSurfaceSize(_iphone);
-      addTearDown(() async {
-        await tester.binding.setSurfaceSize(null);
-      });
-
-      // Router mínimo e real: prova que o toque dispara a rota correta.
-      final router = GoRouter(
-        initialLocation: '/',
-        routes: [
-          GoRoute(
-            path: '/',
-            builder: (_, _) => const DashboardScreen(),
-          ),
-          GoRoute(
-            path: '/financial',
-            builder: (_, _) => const Scaffold(body: Text('FINANCEIRO_ABERTO')),
-          ),
-          GoRoute(
-            path: '/clients',
-            builder: (_, _) => const Scaffold(body: Text('CLIENTES_ABERTO')),
-          ),
-          GoRoute(
-            path: '/quotes',
-            builder: (_, _) => const Scaffold(body: Text('ORCAMENTOS_ABERTO')),
-          ),
-        ],
-      );
-      addTearDown(router.dispose);
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            dashboardOperationsProvider.overrideWith(
-              (ref) => AsyncValue.data(_snapshot()),
-            ),
-          ],
-          child: MaterialApp.router(routerConfig: router),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Rola até os módulos: eles são agora o único caminho de navegação.
-      await tester.scrollUntilVisible(
-        find.text('Financeiro'),
-        220,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Financeiro'));
-      await tester.pumpAndSettle();
-      expect(find.text('FINANCEIRO_ABERTO'), findsOneWidget);
+      // O próximo compromisso já está na linha do tempo de hoje; o histórico
+      // vive na Agenda e no Financeiro.
+      expect(find.text('PRÓXIMO EVENTO'), findsNothing);
+      expect(find.text('Próximo evento'), findsNothing);
+      expect(find.text('ÚLTIMAS ATIVIDADES'), findsNothing);
+      expect(find.text('Últimas atividades'), findsNothing);
     });
   });
 

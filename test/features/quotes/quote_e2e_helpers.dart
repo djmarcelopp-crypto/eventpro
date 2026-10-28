@@ -13,6 +13,7 @@ import 'package:eventpro/features/quotes/providers/quotes_provider.dart';
 import 'package:eventpro/main.dart';
 
 import '../agenda/fakes/agenda_block_repository_test_overrides.dart';
+import 'package:eventpro/features/agenda/providers/agenda_weather_provider.dart';
 import '../catalog/fakes/catalog_repository_test_overrides.dart';
 import '../clients/fakes/fake_client_repository.dart';
 import '../contracts/fakes/contracts_repository_test_overrides.dart';
@@ -43,6 +44,12 @@ List<Override> quoteE2eOverrides({
     ...contractBootstrapOverrides(),
     ...quoteRepositoryOverrides(),
     ...agendaBlockRepositoryOverrides(),
+    // O cartão de clima da Agenda compõe a coluna de contexto do formulário de
+    // orçamento. Sem este override a leitura real (arquivo + HTTP) nunca
+    // completa dentro do fake-async do teste e o `CircularProgressIndicator`
+    // gira para sempre, travando o `pumpAndSettle`. Mesma convenção declarada
+    // pelo próprio port e já usada em `agenda_test_helpers`.
+    agendaWeatherPortProvider.overrideWithValue(null),
     quoteClockProvider.overrideWithValue(
       () => mutableClock?.now ?? quoteE2eFixedNow,
     ),

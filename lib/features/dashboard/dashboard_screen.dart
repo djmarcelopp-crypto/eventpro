@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,12 @@ import '../../app/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/app_page_header.dart';
+import '../billing/models/invoice.dart';
+import '../billing/models/invoice_status.dart';
+import '../billing/providers/invoice_provider.dart';
+import '../quotes/models/quote.dart';
+import '../quotes/models/quote_status.dart';
+import '../quotes/providers/quotes_provider.dart';
 import '../quotes/utils/quote_money_display.dart';
 import '../settings/providers/company_profile_provider.dart';
 import '../settings/utils/company_profile_presenter.dart';
@@ -15,6 +22,7 @@ import 'dashboard_modules.dart';
 import 'models/dashboard_operations_snapshot.dart';
 import 'providers/dashboard_operations_provider.dart';
 import 'widgets/dashboard_kpi_card.dart';
+import 'widgets/dashboard_master_panels.dart';
 import 'widgets/dashboard_mobile_overview.dart';
 import 'widgets/dashboard_overview_panels.dart';
 import 'widgets/dashboard_quick_actions.dart';
@@ -112,6 +120,146 @@ class DashboardScreen extends ConsumerWidget {
     context.push(action.route);
   }
 
+  /// CORPO DA REFERÊNCIA — uma dobra de 992px com a composição do master e,
+  /// abaixo dela, a seção operacional já aprovada (atalhos, grade de módulos e
+  /// resumo do dia). Nada da composição anterior é apagado: ela apenas deixa
+  /// de disputar o primeiro ecrã com os painéis da referência.
+  Widget _masterBody(
+    BuildContext context, {
+    required DashboardOperationsSnapshot snapshot,
+    required List<Quote> quotes,
+    required List<Invoice> invoices,
+    required String companyLine,
+  }) {
+    final rows = _upcomingRows(quotes);
+    return SingleChildScrollView(
+      key: const Key('dashboard_operations_scroll'),
+      padding: const EdgeInsets.fromLTRB(
+        _horizontalPadding,
+        _topPadding,
+        _horizontalPadding,
+        _horizontalPadding,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _DashboardGreeting(companyLine: companyLine),
+              const SizedBox(height: 16),
+              _MasterKpiRow(snapshot: snapshot, quotes: quotes),
+              const SizedBox(height: 14),
+              _MasterChartsRow(
+                snapshot: snapshot,
+                quotes: quotes,
+                invoices: invoices,
+              ),
+              if (rows.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                DashboardUpcomingEventsTable(
+                  rows: rows,
+                  onSeeAll: () => context.push(AppRoutes.agenda),
+                ),
+              ],
+              const SizedBox(height: 28),
+              DashboardQuickActions(
+                onActionTap: (action) => _onQuickActionTap(context, action),
+              ),
+              const SizedBox(height: _sectionSpacing),
+              const DashboardSectionHeader(title: 'Módulos'),
+              const SizedBox(height: _headerToCardsSpacing),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final columns = _moduleColumnCountForWidth(
+                    constraints.maxWidth,
+                  );
+                  return Wrap(
+                    spacing: _moduleSpacing,
+                    runSpacing: _moduleRunSpacing,
+                    children: [
+                      for (final module in dashboardModules)
+                        SizedBox(
+                          width: _moduleWidthFor(constraints.maxWidth, columns),
+                          child: DashboardShortcutCard(
+                            module: module,
+                            onTap: () => _onModuleTap(context, module.id),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: _sectionSpacing),
+              _DashboardOverviewBody(
+                snapshot: snapshot,
+                bodyWidth: MediaQuery.sizeOf(context).width,
+                kpiColumns: _kpiColumnCountForWidth(
+                  MediaQuery.sizeOf(context).width,
+                ),
+                cardWidthFor: _cardWidthFor,
+                gridSpacing: _gridSpacing,
+                panelGap: _bottomPanelGap,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// LINHAS DA TABELA "PRÓXIMOS EVENTOS" — orçamentos com data de evento, do
+  /// mais próximo ao mais distante. Sem data futura, a tabela mostra os
+  /// últimos eventos registrados (nunca inventa linha).
+  List<DashboardUpcomingRow> _upcomingRows(List<Quote> quotes) {
+    final today = DateTime.now();
+    DateTime dayOf(DateTime value) =>
+        DateTime(value.year, value.month, value.day);
+
+    final dated =
+        quotes
+            .where(
+              (quote) =>
+                  quote.eventSnapshot.date != null &&
+                  quote.status != QuoteStatus.draft &&
+                  quote.status != QuoteStatus.cancelled,
+            )
+            .toList()
+          ..sort(
+            (a, b) => a.eventSnapshot.date!.compareTo(b.eventSnapshot.date!),
+          );
+
+    var selected = dated
+        .where(
+          (quote) => !dayOf(quote.eventSnapshot.date!).isBefore(dayOf(today)),
+        )
+        .take(5)
+        .toList();
+    if (selected.isEmpty && dated.isNotEmpty) {
+      selected = dated.sublist(math.max(dated.length - 5, 0));
+    }
+
+    return [
+      for (final quote in selected)
+        DashboardUpcomingRow(
+          title: (quote.eventSnapshot.name ?? '').trim().isEmpty
+              ? 'Orçamento ${quote.number}'
+              : quote.eventSnapshot.name!.trim(),
+          client: quote.clientSnapshot.displayName,
+          date: _shortDate(quote.eventSnapshot.date!),
+          statusLabel: quote.status.label,
+          statusColor: quote.status.color,
+          value: QuoteMoneyDisplay.format(quote.totalCents),
+        ),
+    ];
+  }
+
+  static String _shortDate(DateTime value) {
+    final day = value.day.toString().padLeft(2, '0');
+    final month = value.month.toString().padLeft(2, '0');
+    return '$day/$month';
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(companyProfileProvider);
@@ -119,52 +267,66 @@ class DashboardScreen extends ConsumerWidget {
         ? 'Personalize sua empresa em Configurações'
         : CompanyProfilePresenter.displayName(profile);
     final operationsAsync = ref.watch(dashboardOperationsProvider);
+    final quotes = ref.watch(quotesProvider);
+    final invoices =
+        ref.watch(invoiceProvider).asData?.value ?? const <Invoice>[];
+
+    // A referência 03 (Home mobile) NÃO tem cabeçalho global: a marca abre a
+    // tela. No desktop o cabeçalho permanece exatamente como aprovado.
+    final isMobile =
+        MediaQuery.sizeOf(context).width < DashboardMobileOverview.breakpoint;
 
     return Scaffold(
-      appBar: const AppPageHeader(
-        title: 'Visão Geral',
-        centerTitle: true,
-        bottom: _DashboardHeaderRule(),
-      ),
+      appBar: isMobile
+          ? null
+          : const AppPageHeader(
+              title: 'Visão Geral',
+              centerTitle: true,
+              bottom: _DashboardHeaderRule(),
+            ),
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Atmosfera premium: grafite profundo com halo dourado discreto.
-          // Puramente decorativo (sem toque, sem dados).
-          const Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFF171511), AppColors.background],
-                    stops: [0.0, 0.55],
+          // Atmosfera: no desktop, grafite profundo com halo dourado discreto;
+          // no mobile, o preto cheio da prancha com a luz quente subindo da
+          // barra inferior. Puramente decorativo (sem toque, sem dados).
+          if (!isMobile) ...[
+            const Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFF171511), AppColors.background],
+                      stops: [0.0, 0.55],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          Positioned(
-            top: -300,
-            left: 0,
-            right: 0,
-            height: 640,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(0, 0.35),
-                    radius: 0.75,
-                    colors: [
-                      AppColors.primary.withValues(alpha: 0.09),
-                      AppColors.primary.withValues(alpha: 0.0),
-                    ],
+            Positioned(
+              top: -300,
+              left: 0,
+              right: 0,
+              height: 640,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(0, 0.35),
+                      radius: 0.75,
+                      colors: [
+                        AppColors.primary.withValues(alpha: 0.09),
+                        AppColors.primary.withValues(alpha: 0.0),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
+          ] else
+            const Positioned.fill(child: IgnorePointer(child: _MobileCanvas())),
           LayoutBuilder(
             builder: (context, constraints) {
               // ── MOBILE (iPhone) ───────────────────────────────────────────
@@ -177,18 +339,10 @@ class DashboardScreen extends ConsumerWidget {
                   data: (snapshot) => DashboardMobileOverview(
                     snapshot: snapshot,
                     companyLine: companyLine,
-                    brandLockup: const _DashboardBrandLockup(
-                      key: Key('eventpro_brand_logo_dashboard'),
-                      width: 190,
-                    ),
                   ),
                   loading: () => DashboardMobileOverview(
                     snapshot: DashboardOperationsSnapshot.empty,
                     companyLine: companyLine,
-                    brandLockup: const _DashboardBrandLockup(
-                      key: Key('eventpro_brand_logo_dashboard'),
-                      width: 190,
-                    ),
                   ),
                   error: (_, _) => Center(
                     child: Text(
@@ -201,79 +355,30 @@ class DashboardScreen extends ConsumerWidget {
                 );
               }
 
-              // ── DESKTOP / TABLET: composição aprovada, inalterada ─────────
-              final moduleColumns = _moduleColumnCountForWidth(
-                constraints.maxWidth,
-              );
-              final kpiColumns = _kpiColumnCountForWidth(constraints.maxWidth);
-              return SingleChildScrollView(
-                key: const Key('dashboard_operations_scroll'),
-                padding: const EdgeInsets.fromLTRB(
-                  _horizontalPadding,
-                  _topPadding,
-                  _horizontalPadding,
-                  _horizontalPadding,
+              // ── DESKTOP / TABLET: composição da REFERÊNCIA OFICIAL ─────────
+              // (`Dashboard premium de eventos em ouro e carvão`, 1585×992)
+              // Saudação → 4 indicadores → Faturamento Mensal + Status dos
+              // eventos → Próximos eventos. Nenhum atalho ou card novo.
+              return operationsAsync.when(
+                data: (snapshot) => _masterBody(
+                  context,
+                  snapshot: snapshot,
+                  quotes: quotes,
+                  invoices: invoices,
+                  companyLine: companyLine,
                 ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: _maxContentWidth,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _DashboardHero(companyLine: companyLine),
-                        const SizedBox(height: _sectionSpacing),
-                        DashboardQuickActions(
-                          onActionTap: (action) =>
-                              _onQuickActionTap(context, action),
-                        ),
-                        const SizedBox(height: _sectionSpacing),
-                        const DashboardSectionHeader(title: 'Módulos'),
-                        const SizedBox(height: _headerToCardsSpacing),
-                        Wrap(
-                          spacing: _moduleSpacing,
-                          runSpacing: _moduleRunSpacing,
-                          children: [
-                            for (final module in dashboardModules)
-                              SizedBox(
-                                width: _moduleWidthFor(
-                                  constraints.maxWidth,
-                                  moduleColumns,
-                                ),
-                                child: DashboardShortcutCard(
-                                  module: module,
-                                  onTap: () => _onModuleTap(context, module.id),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: _sectionSpacing),
-                        operationsAsync.when(
-                          data: (snapshot) => _DashboardOverviewBody(
-                            snapshot: snapshot,
-                            bodyWidth: constraints.maxWidth,
-                            kpiColumns: kpiColumns,
-                            cardWidthFor: _cardWidthFor,
-                            gridSpacing: _gridSpacing,
-                            panelGap: _bottomPanelGap,
-                          ),
-                          loading: () => _DashboardOverviewBody(
-                            snapshot: DashboardOperationsSnapshot.empty,
-                            bodyWidth: constraints.maxWidth,
-                            kpiColumns: kpiColumns,
-                            cardWidthFor: _cardWidthFor,
-                            gridSpacing: _gridSpacing,
-                            panelGap: _bottomPanelGap,
-                          ),
-                          error: (_, _) => Text(
-                            'Não foi possível carregar a visão geral.',
-                            style: AppTextStyles.bodyMedium.copyWith(
-                              color: AppColors.error,
-                            ),
-                          ),
-                        ),
-                      ],
+                loading: () => _masterBody(
+                  context,
+                  snapshot: DashboardOperationsSnapshot.empty,
+                  quotes: quotes,
+                  invoices: invoices,
+                  companyLine: companyLine,
+                ),
+                error: (_, _) => Center(
+                  child: Text(
+                    'Não foi possível carregar a visão geral.',
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.error,
                     ),
                   ),
                 ),
@@ -310,6 +415,59 @@ class _DashboardHeaderRule extends StatelessWidget
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Fundo do Painel mobile — o da prancha.
+///
+/// A referência é preta pura, sem véu grafite: o que dá o acabamento é a luz
+/// quente que sobe da barra inferior (dourado a ~8% decaindo em 64 px) e o
+/// vinheta que fecha os cantos. Nada disso toca em dados ou em toque.
+class _MobileCanvas extends StatelessWidget {
+  const _MobileCanvas();
+
+  @override
+  Widget build(BuildContext context) {
+    return const ColoredBox(
+      color: Colors.black,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: SizedBox(
+              height: 64,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [Color(0x1FF1BF61), Color(0x00F1BF61)],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Brilho de topo: 3% — o suficiente para a marca não flutuar no
+          // vazio, sem clarear o preto da prancha.
+          Align(
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              height: 180,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x0DF1BF61), Color(0x00F1BF61)],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -461,15 +619,12 @@ class _ScreenBlendAssetState extends State<_ScreenBlendAsset> {
     }
     _detach();
     _provider = provider;
-    final listener = ImageStreamListener(
-      (info, _) {
-        if (!mounted) {
-          return;
-        }
-        setState(() => _image = info.image);
-      },
-      onError: (_, _) {},
-    );
+    final listener = ImageStreamListener((info, _) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _image = info.image);
+    }, onError: (_, _) {});
     _listener = listener;
     _stream = provider.resolve(createLocalImageConfiguration(context))
       ..addListener(listener);
@@ -719,4 +874,348 @@ class _DashboardBottomPanels extends StatelessWidget {
 abstract class _DashboardScreenSpacing {
   static const double headerToCards = 6;
   static const double sectionSpacing = 18;
+}
+
+/// SAUDAÇÃO DA REFERÊNCIA — marca oficial + "Bem-vindo de volta" + resumo.
+///
+/// O master posiciona a marca na coluna de navegação; no shell do app a
+/// navegação é global, então a marca abre a coluna de conteúdo, seguida da
+/// saudação e da data — mesma hierarquia, sem duplicar o menu.
+class _DashboardGreeting extends StatelessWidget {
+  const _DashboardGreeting({required this.companyLine});
+
+  final String companyLine;
+
+  static const _weekdays = [
+    'Segunda-feira',
+    'Terça-feira',
+    'Quarta-feira',
+    'Quinta-feira',
+    'Sexta-feira',
+    'Sábado',
+    'Domingo',
+  ];
+  static const _months = [
+    'janeiro',
+    'fevereiro',
+    'março',
+    'abril',
+    'maio',
+    'junho',
+    'julho',
+    'agosto',
+    'setembro',
+    'outubro',
+    'novembro',
+    'dezembro',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final dateLine =
+        '${_weekdays[now.weekday - 1]}, ${now.day} de ${_months[now.month - 1]}';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const _DashboardBrandLockup(
+              key: Key('eventpro_brand_logo_dashboard'),
+              width: 168,
+            ),
+            const Spacer(),
+            Text(
+              dateLine,
+              style: AppTextStyles.caption.copyWith(
+                fontSize: 10.5,
+                letterSpacing: 0.6,
+                color: AppColors.white.withValues(alpha: 0.6),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: 'Bem-vindo de volta',
+                style: AppTextStyles.caption.copyWith(
+                  fontFamily: 'Playfair Display',
+                  fontSize: 27,
+                  fontWeight: FontWeight.w400,
+                  letterSpacing: -0.2,
+                  color: AppColors.white.withValues(alpha: 0.95),
+                ),
+              ),
+              TextSpan(
+                text: ', $companyLine',
+                style: AppTextStyles.caption.copyWith(
+                  fontFamily: 'Playfair Display',
+                  fontSize: 27,
+                  fontWeight: FontWeight.w400,
+                  letterSpacing: -0.2,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Aqui está o resumo do seu negócio hoje.',
+          style: AppTextStyles.caption.copyWith(
+            fontSize: 11,
+            color: AppColors.white.withValues(alpha: 0.56),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// QUATRO INDICADORES — os mesmos slots da referência, alimentados por dados
+/// reais do snapshot operacional. Nenhuma taxa é fabricada: a conversão é
+/// calculada sobre os orçamentos existentes.
+class _MasterKpiRow extends StatelessWidget {
+  const _MasterKpiRow({required this.snapshot, required this.quotes});
+
+  final DashboardOperationsSnapshot snapshot;
+  final List<Quote> quotes;
+
+  @override
+  Widget build(BuildContext context) {
+    final decided = quotes
+        .where(
+          (quote) =>
+              quote.status != QuoteStatus.draft &&
+              quote.status != QuoteStatus.cancelled,
+        )
+        .toList();
+    final approved = decided
+        .where((quote) => quote.status == QuoteStatus.approved)
+        .length;
+    final conversion = decided.isEmpty
+        ? 0
+        : (approved / decided.length * 100).round();
+
+    final cards = [
+      _MasterMetricCard(
+        key: const Key('dashboard_metric_revenue'),
+        label: 'Faturamento do mês',
+        value: QuoteMoneyDisplay.format(snapshot.receivedRevenueCents),
+        caption: 'Receita recebida',
+        icon: Icons.payments_outlined,
+      ),
+      _MasterMetricCard(
+        key: const Key('dashboard_metric_open_quotes'),
+        label: 'Orçamentos abertos',
+        value: '${snapshot.pendingQuotes.length}',
+        caption: 'Aguardando aprovação',
+        icon: Icons.request_quote_outlined,
+      ),
+      _MasterMetricCard(
+        key: const Key('dashboard_metric_confirmed_events'),
+        label: 'Eventos na semana',
+        value: '${snapshot.eventsThisWeek.length}',
+        caption: 'Compromissos confirmados',
+        icon: Icons.event_available_outlined,
+      ),
+      _MasterMetricCard(
+        key: const Key('dashboard_metric_conversion'),
+        label: 'Taxa de conversão',
+        value: '$conversion%',
+        caption: '$approved de ${decided.length} orçamentos',
+        icon: Icons.insights_outlined,
+      ),
+    ];
+
+    return Row(
+      children: [
+        for (var i = 0; i < cards.length; i++) ...[
+          if (i > 0) const SizedBox(width: 14),
+          Expanded(child: cards[i]),
+        ],
+      ],
+    );
+  }
+}
+
+class _MasterMetricCard extends StatelessWidget {
+  const _MasterMetricCard({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.caption,
+    required this.icon,
+  });
+
+  final String label;
+  final String value;
+  final String caption;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 112,
+      padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.14)),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF1E1B15), Color(0xFF151515)],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.caption.copyWith(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.1,
+                    color: AppColors.white.withValues(alpha: 0.62),
+                  ),
+                ),
+              ),
+              Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  color: AppColors.primary.withValues(alpha: 0.13),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.24),
+                  ),
+                ),
+                child: Icon(icon, size: 13, color: AppColors.primary),
+              ),
+            ],
+          ),
+          const Spacer(),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.caption.copyWith(
+              fontSize: 23,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.4,
+              color: AppColors.white.withValues(alpha: 0.96),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            caption,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.caption.copyWith(
+              fontSize: 9.5,
+              color: AppColors.white.withValues(alpha: 0.52),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// FAIXA DE PAINÉIS — Faturamento Mensal (58%) + Status dos eventos (42%),
+/// a proporção medida no master.
+class _MasterChartsRow extends StatelessWidget {
+  const _MasterChartsRow({
+    required this.snapshot,
+    required this.quotes,
+    required this.invoices,
+  });
+
+  final DashboardOperationsSnapshot snapshot;
+  final List<Quote> quotes;
+
+  /// Todas as notas do período — o painel "Faturamento Mensal" considera
+  /// faturamento EMITIDO e RECEBIDO, não só o status `issued`.
+  final List<Invoice> invoices;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final monthly = <int, int>{};
+    final series = invoices.isEmpty ? snapshot.issuedInvoices : invoices;
+    for (final invoice in series) {
+      final issued = invoice.issueDate;
+      if (issued == null || issued.year != now.year) continue;
+      if (invoice.status == InvoiceStatus.draft ||
+          invoice.status == InvoiceStatus.cancelled ||
+          invoice.status == InvoiceStatus.reversed) {
+        continue;
+      }
+      monthly[issued.month] = (monthly[issued.month] ?? 0) + invoice.totalCents;
+    }
+
+    final confirmed = quotes
+        .where((quote) => quote.status == QuoteStatus.approved)
+        .length;
+    final pending = quotes
+        .where(
+          (quote) =>
+              quote.status == QuoteStatus.draft ||
+              quote.status == QuoteStatus.sent,
+        )
+        .length;
+    final cancelled = quotes
+        .where(
+          (quote) =>
+              quote.status == QuoteStatus.rejected ||
+              quote.status == QuoteStatus.cancelled,
+        )
+        .length;
+
+    return SizedBox(
+      height: 292,
+      child: Row(
+        children: [
+          Expanded(
+            flex: 58,
+            child: DashboardRevenuePanel(monthlyCents: monthly, year: now.year),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            flex: 42,
+            child: DashboardEventStatusPanel(
+              slices: [
+                DashboardStatusSlice(
+                  label: 'Confirmados',
+                  value: confirmed,
+                  color: const Color(0xFFC9A227),
+                ),
+                DashboardStatusSlice(
+                  label: 'Pendentes',
+                  value: pending,
+                  color: const Color(0xFF6E6A63),
+                ),
+                DashboardStatusSlice(
+                  label: 'Cancelados',
+                  value: cancelled,
+                  color: const Color(0xFF8C3A31),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

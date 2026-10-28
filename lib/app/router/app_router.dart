@@ -57,10 +57,13 @@ import '../../features/quotes/quote_detail_screen.dart';
 import '../../features/quotes/quotes_screen.dart';
 import '../../core/feedback/presentation/user_feedback_list_screen.dart';
 import '../../features/settings/company_profile_screen.dart';
+import '../../features/settings/providers/company_profile_provider.dart';
+import '../../features/settings/utils/company_profile_presenter.dart';
 import '../../features/settings/settings_screen.dart';
 // IMG-1 — gravação em disco da imagem gerada no chat (mesma infraestrutura da
 // visualização premium). O provider é do módulo de imagem.
 import '../../features/visual_preview/providers/visual_preview_providers.dart';
+import '../login_screen.dart';
 import '../splash_screen.dart';
 import '../../core/navigation/app_shell.dart';
 import '../../features/dashboard/dashboard_screen.dart';
@@ -80,6 +83,7 @@ import '../providers/play_revenue_forecast_provider.dart';
 
 abstract class AppRoutes {
   static const splash = '/';
+  static const login = '/login';
   static const dashboard = '/dashboard';
   static const assistant = '/assistant';
   static const whatsapp = '/whatsapp';
@@ -218,6 +222,10 @@ abstract class AppRouter {
         path: AppRoutes.splash,
         builder: (context, state) => const SplashScreen(),
       ),
+      GoRoute(
+        path: AppRoutes.login,
+        builder: (context, state) => const LoginScreen(),
+      ),
       ShellRoute(
         builder: (context, state, child) => AppShell(child: child),
         routes: [
@@ -234,6 +242,11 @@ abstract class AppRouter {
                 );
                 final aiConsentDestination = ref.watch(
                   playAiConsentDestinationProvider,
+                );
+                // Saudação curta com o nome já cadastrado (representante legal,
+                // ou nome fantasia) — somente leitura, nenhuma regra nova.
+                final greetingName = CompanyProfilePresenter.greetingName(
+                  ref.watch(companyProfileProvider),
                 );
                 return PlayPage(
                   // C5.4 (PO decision) — activate the real DeepSeek reply on
@@ -278,6 +291,7 @@ abstract class AppRouter {
                   generatedImageSaver: ref.watch(
                     playGeneratedImageSaverProvider,
                   ),
+                  userName: greetingName,
                 );
               },
             ),

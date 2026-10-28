@@ -188,7 +188,7 @@ void main() {
         find.textContaining('Falta alguma informação para a proposta?'),
         findsNothing,
       );
-      expect(find.text('Pergunte qualquer coisa'), findsOneWidget);
+      expect(find.text('Pergunte ao DJ PRO AI...'), findsOneWidget);
     });
 
     testWidgets('12 pipeline reply mentions proposal', (tester) async {

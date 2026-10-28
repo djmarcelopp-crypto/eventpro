@@ -427,13 +427,17 @@ class PlayConversationController extends ChangeNotifier {
   static String greetingFor(DateTime now) =>
       '${PlaySocialReplyComposer.greetingFor(now)}!';
 
-  /// Abertura do estado vazio, em tom de conversa: diz quem é, o que já sabe
-  /// fazer e devolve a palavra — sem lista de recursos nem jargão de sistema.
-  static String emptyGreetingAt(DateTime now) =>
-      '${greetingFor(now)} 👋 Sou o DJ PRO AI, o assistente do OPPER PRO. '
-      'Posso consultar sua agenda, clientes, orçamentos, contratos, estoque e '
-      'financeiro — e já crio compromissos na agenda para você. Por onde '
-      'começamos?';
+  /// Abertura do estado vazio: saudação curta conforme o relógio, com o nome
+  /// **quando ele existe**. Sem nome cadastrado, a saudação vai sozinha —
+  /// nada é inventado.
+  static String welcomeGreetingAt(DateTime now, {String? name}) {
+    final greeting = PlaySocialReplyComposer.greetingFor(now);
+    final short = name?.trim();
+    return short == null || short.isEmpty ? '$greeting.' : '$greeting, $short.';
+  }
+
+  /// Segunda linha da abertura: convite curto, no tom de quem senta do lado.
+  static const String welcomePrompt = 'O que vamos preparar hoje?';
 
   /// Sugestões de conversa. Frases que o DJ realmente entende e responde, no
   /// mesmo tom de quem senta do lado — nunca nomes de recursos internos.

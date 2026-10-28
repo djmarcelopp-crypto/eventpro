@@ -249,37 +249,18 @@ void main() {
     );
   });
 
-  group('PLAY 024 §1 — Navegação oficial (chevron ←) → Operações', () {
-    testWidgets('exibe o chevron de retorno na Agenda sem texto "Voltar"', (
+  group('PLAY 024 §1 — marca da faixa e retorno pela navegação do shell', () {
+    testWidgets('a faixa começa pelo EMBLEMA da referência, sem chevron', (
       tester,
     ) async {
       await pumpAgendaApp(tester, commercialMode: true);
 
-      // Chevron discreto (padrão oficial EventProBackButton) presente.
-      expect(find.byType(EventProBackButton), findsOneWidget);
-      // Não confia num único Icons.chevron_left global (o calendário de mês
-      // também usa o mesmo ícone); verifica o chevron dentro do back o botton.
-      expect(
-        find.descendant(
-          of: find.byType(EventProBackButton),
-          matching: find.byIcon(Icons.chevron_left),
-        ),
-        findsOneWidget,
-      );
-      // Sem rótulo textual de retorno.
+      // MASTER (`Mockup da Agenda OPPER PRO`, x32→x79): a âncora da marca é o
+      // EMBLEMA dourado. O chevron de retorno da versão anterior não existe na
+      // referência — a Agenda é destino-raiz e o shell já oferece a navegação.
+      expect(find.byKey(const Key('agenda_brand_emblem')), findsOneWidget);
+      expect(find.byType(EventProBackButton), findsNothing);
       expect(find.text('Voltar'), findsNothing);
-    });
-
-    testWidgets('clicar no chevron retorna às Operações (Dashboard)', (
-      tester,
-    ) async {
-      await pumpAgendaApp(tester, commercialMode: true);
-
-      await tester.tap(find.byType(EventProBackButton));
-      await tester.pumpAndSettle();
-
-      expect(find.text('dashboard-placeholder'), findsOneWidget);
-      expect(tester.takeException(), isNull);
     });
   });
 

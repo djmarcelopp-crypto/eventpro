@@ -13,10 +13,10 @@ import '../utils/agenda_occupancy_presenter.dart';
 /// dos dados já carregados pela Agenda) em ordem cronológica. Não inventa
 /// dados, não cria métricas e não consulta banco.
 ///
-/// Os itens são CARDS COMPACTOS próprios (ver [_UpcomingEventRow]): no mínimo
-/// ~58px de altura, medidos na MASTER, para NÃO repetirem a altura dos cards da
-/// AGENDA DO DIA. Quando o painel recebe mais altura do que a lista precisa, os
-/// cards CRESCEM até [maxRowHeight] e o painel continua preenchido — nunca
+/// Os itens são CARDS COMPACTOS próprios (ver [_UpcomingEventRow]): 48px de
+/// altura, medidos na referência vigente, para NÃO repetirem a altura dos cards
+/// da AGENDA DO DIA. Quando o painel recebe mais altura do que a lista precisa,
+/// os cards CRESCEM até [maxRowHeight] e o painel continua preenchido — nunca
 /// sobra um vazio no rodapé da coluna esquerda. O toque abre o detalhe que já
 /// existe ([onTapEvent]).
 ///
@@ -53,11 +53,18 @@ class AgendaUpcomingEventsCard extends StatelessWidget {
   /// mostrar mais compromissos SEM cortar nenhum card.
   final double? height;
 
-  /// Altura do card compacto, MEDIDA na MASTER (y 618-675 → 58px).
-  static const double rowHeight = 58.0;
+  /// Altura do card compacto, MEDIDA na referência vigente
+  /// (`Mockup da Agenda OPPER PRO.png`): a borda superior de cada card cai em
+  /// y802, y856 e y910 — passo de 54px. O card tem 48px e o vão 6px.
+  ///
+  /// A medida anterior (58px) vinha da composição RE-BASELINE 5, em que o
+  /// clima tinha apenas 136px e o painel absorvia quatro cards. Na MASTER
+  /// vigente o painel tem ~207px e são TRÊS cards; com 58px só dois cabiam
+  /// (defeito real de composição, corrigido aqui).
+  static const double rowHeight = 48.0;
 
-  /// Vão entre cards, MEDIDO na MASTER (675 → 686 → passo de ~68px).
-  static const double rowGap = 8.0;
+  /// Vão entre cards, MEDIDO na referência (802 → 856 → 910: passo 54px).
+  static const double rowGap = 6.0;
 
   /// Cards COMPACTOS visíveis no bloco quando ele é limitado (a MASTER mostra
   /// três). Os demais ficam acessíveis rolando a lista por dentro. Com altura
@@ -65,9 +72,8 @@ class AgendaUpcomingEventsCard extends StatelessWidget {
   /// pode ser maior que três, nunca menor que um.
   static const int maxVisibleRows = 3;
 
-  /// Altura do bloco com os TRÊS cards compactos (respiros do painel +
-  /// cabeçalho + 3 × 58 + 2 × 8 = 242px) — a altura de referência dos três
-  /// cards da MASTER. Com altura explícita o bloco cresce além dela.
+  /// Altura do bloco com os TRÊS cards compactos da referência (chassi 52 +
+  /// 3 × 48 + 2 × 6 = 208px). Com altura explícita o bloco cresce além dela.
   static const double threeCardsHeight =
       chromeHeight + maxVisibleRows * rowHeight + 2 * rowGap;
 

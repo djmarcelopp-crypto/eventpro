@@ -146,7 +146,7 @@ void main() {
         ),
       );
       expect(find.textContaining('Como está meu dia?'), findsNothing);
-      expect(find.text('Pergunte qualquer coisa'), findsOneWidget);
+      expect(find.text('Pergunte ao DJ PRO AI...'), findsOneWidget);
     });
 
     testWidgets('10 pipeline reply', (tester) async {
@@ -251,7 +251,7 @@ void main() {
       );
       // A parede de sugestões foi removida; o campo é o convite principal.
       expect(find.textContaining('Qual evento é prioridade?'), findsNothing);
-      expect(find.text('Pergunte qualquer coisa'), findsOneWidget);
+      expect(find.text('Pergunte ao DJ PRO AI...'), findsOneWidget);
     });
 
     testWidgets('scenario quiet day', (tester) async {

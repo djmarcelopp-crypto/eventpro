@@ -192,7 +192,7 @@ void main() {
         ),
       );
       expect(find.textContaining('Como está meu evento?'), findsNothing);
-      expect(find.text('Pergunte qualquer coisa'), findsOneWidget);
+      expect(find.text('Pergunte ao DJ PRO AI...'), findsOneWidget);
     });
 
     testWidgets('12 pipeline reply mentions lifecycle', (tester) async {

@@ -36,6 +36,27 @@ abstract class CompanyProfilePresenter {
     return profile.tradeName;
   }
 
+  /// Nome curto para saudações ("Boa noite, Marcelo.").
+  ///
+  /// Usa o **primeiro nome do representante legal** quando cadastrado; sem ele,
+  /// o nome fantasia da empresa. Sem nenhum dos dois, devolve `null` — a
+  /// saudação então aparece sem nome, em vez de inventar um.
+  static String? greetingName(CompanyProfile? profile) {
+    final representative = profile?.legalRepresentative?.fullName?.trim();
+    if (representative != null && representative.isNotEmpty) {
+      return _firstNameOf(representative);
+    }
+    final tradeName = profile?.tradeName.trim();
+    if (tradeName != null && tradeName.isNotEmpty) return tradeName;
+    return null;
+  }
+
+  static String _firstNameOf(String fullName) {
+    final first = fullName.split(RegExp(r'\s+')).first;
+    if (first.isEmpty) return fullName;
+    return first[0].toUpperCase() + first.substring(1);
+  }
+
   static String? formatCnpj(String? digits) {
     if (digits == null || digits.isEmpty) {
       return null;

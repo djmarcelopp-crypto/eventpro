@@ -121,7 +121,7 @@ void main() {
         ),
       );
       expect(find.textContaining('Posso começar a montagem?'), findsNothing);
-      expect(find.text('Pergunte qualquer coisa'), findsOneWidget);
+      expect(find.text('Pergunte ao DJ PRO AI...'), findsOneWidget);
     });
 
     testWidgets('8 pipeline orchestrates simple', (tester) async {

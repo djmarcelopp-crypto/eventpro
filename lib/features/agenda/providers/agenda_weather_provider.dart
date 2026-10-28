@@ -56,38 +56,55 @@ final agendaWeatherLocationProvider =
       }
 
       if (preference.mode == AgendaWeatherLocationMode.device) {
-        try {
-          final location = await ref
-              .read(deviceLocationServiceProvider)
-              .current();
-          return AgendaWeatherLocationResolution(
-            place: AgendaWeatherPlace(
-              latitude: location.latitude,
-              longitude: location.longitude,
-              label: 'Sua localização atual',
-              source: AgendaWeatherPlaceSource.device,
-            ),
-          );
-        } on DeviceLocationException catch (error) {
-          final fallback = await _companyPlace(ref);
-          if (fallback.place != null) return fallback;
-          return AgendaWeatherLocationResolution.unavailable(
-            error.failure == DeviceLocationFailure.permissionDenied
-                ? AgendaWeatherFailure.permissionDenied
-                : AgendaWeatherFailure.locationUnavailable,
-          );
-        }
+        return _devicePlace(ref);
       }
 
       return _companyPlace(ref);
     });
 
+/// Localização do dispositivo, com a causa devolvida quando falha.
+Future<AgendaWeatherLocationResolution> _devicePlace(Ref ref) async {
+  try {
+    final location = await ref.read(deviceLocationServiceProvider).current();
+    return AgendaWeatherLocationResolution(
+      place: AgendaWeatherPlace(
+        latitude: location.latitude,
+        longitude: location.longitude,
+        label: 'Sua localização atual',
+        source: AgendaWeatherPlaceSource.device,
+      ),
+    );
+  } on DeviceLocationException catch (error) {
+    // `allowDeviceFallback: false` impede o ciclo
+    // dispositivo → empresa → dispositivo quando não há cidade cadastrada.
+    final fallback = await _companyPlace(ref, allowDeviceFallback: false);
+    if (fallback.place != null) return fallback;
+    return AgendaWeatherLocationResolution.unavailable(
+      error.failure == DeviceLocationFailure.permissionDenied
+          ? AgendaWeatherFailure.permissionDenied
+          : AgendaWeatherFailure.locationUnavailable,
+    );
+  }
+}
+
 /// Cidade da empresa → coordenada. Sem cidade cadastrada não há leitura
 /// (nada é assumido em nome do usuário).
-Future<AgendaWeatherLocationResolution> _companyPlace(Ref ref) async {
+///
+/// Uma exceção deliberada: quando a empresa AINDA não tem cidade cadastrada,
+/// tentar a localização do dispositivo é melhor do que mostrar "sem previsão" —
+/// o sistema pede a autorização e, negada, continua indisponível. Só entra
+/// quando o modo é `company` e não há cidade (o caso de uma instalação nova).
+Future<AgendaWeatherLocationResolution> _companyPlace(
+  Ref ref, {
+  bool allowDeviceFallback = true,
+}) async {
   final profile = ref.watch(companyProfileProvider);
   final city = profile?.address.city?.trim();
   if (city == null || city.isEmpty) {
+    if (allowDeviceFallback) {
+      final status = await ref.read(deviceLocationServiceProvider).status();
+      if (status != 'unsupported') return _devicePlace(ref);
+    }
     return const AgendaWeatherLocationResolution.unavailable(
       AgendaWeatherFailure.noLocation,
     );

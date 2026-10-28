@@ -28,7 +28,19 @@ class AgendaSearchField extends ConsumerStatefulWidget {
     this.onOpenAssistant,
     this.answerMaxLines = 2,
     this.answerOffset = const Offset(0, 6),
+    this.compact = false,
+    this.hintText,
   });
+
+  /// Pílula COMPACTA da referência (`Mockup da Agenda OPPER PRO`): a faixa de
+  /// comando mostra "BUSCAR" em 150×52 e a dica longa fica só na recomposição
+  /// estreita, onde há largura para ela.
+  final bool compact;
+
+  /// Texto-guia. Cada tela usa o SEU texto de referência: a Agenda diz
+  /// "BUSCAR" (faixa de comando) e a Home mobile diz "O que você precisa?"
+  /// (`Painel Premium do Opper Pro`, tela 02). Nulo = texto padrão da Agenda.
+  final String? hintText;
 
   /// Deslocamento do card de resposta em relação ao pé do campo. A faixa de
   /// comando é mais alta que a caixa de busca; o chamador informa a folga para
@@ -181,13 +193,18 @@ class _AgendaSearchFieldState extends ConsumerState<AgendaSearchField> {
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
-                            hintText: 'Buscar eventos, clientes, locais...',
+                            hintText:
+                                widget.hintText ??
+                                (widget.compact
+                                    ? 'BUSCAR'
+                                    : 'Buscar eventos, clientes, locais...'),
                             hintStyle: TextStyle(
                               color: AgendaProTokens.textMuted.withValues(
                                 alpha: 0.95,
                               ),
-                              fontSize: 13,
+                              fontSize: widget.compact ? 10.5 : 13,
                               fontWeight: FontWeight.w400,
+                              letterSpacing: widget.compact ? 1.2 : 0,
                             ),
                             contentPadding: const EdgeInsets.symmetric(
                               vertical: 9,

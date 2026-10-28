@@ -50,6 +50,7 @@ class PlayPage extends StatefulWidget {
     this.speechPort,
     this.generatedImageInbox,
     this.generatedImageSaver,
+    this.userName,
   });
 
   /// Override for tests; production uses [AssistantCapabilities.localPlayUi].
@@ -93,50 +94,37 @@ class PlayPage extends StatefulWidget {
   /// o botão, mantendo a bolha apenas visual.
   final PlayGeneratedImageSaver? generatedImageSaver;
 
+  /// Nome já cadastrado (representante legal ou nome fantasia) usado apenas na
+  /// saudação curta da abertura. Null mantém a saudação sem nome.
+  final String? userName;
+
   @override
   State<PlayPage> createState() => _PlayPageState();
 }
 
 class _PlayPageState extends State<PlayPage> {
-  /// True once the user starts the conversation (first message or voice
-  /// capture). Drives the minimal header; cleared back to the approved
-  /// initial state when the conversation is cleared.
-  bool _conversationActive = false;
-
-  void _onActiveConversationChanged(bool active) {
-    if (active == _conversationActive) return;
-    setState(() => _conversationActive = active);
-  }
-
   @override
   Widget build(BuildContext context) {
     final caps = widget.capabilities ?? AssistantCapabilities.localPlayUi();
 
     return Scaffold(
       backgroundColor: AppColors.background,
+      // Cabeçalho único do Painel: identificação à esquerda e presença à
+      // direita. Sem subtítulo — a referência oficial não tem segunda linha, e
+      // o cabeçalho ganha altura para a conversa.
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         // Sem este controle o DJ PRO AI ficava sem saída no celular: é uma
         // rota de topo (sem pilha para voltar) e o AppBar não tinha `leading`,
         // então o usuário precisava fechar o app para sair da tela.
         leading: const AppPageLeading(),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('DJ PRO AI', style: AppTextStyles.titleMedium),
-            // C5.6 — the subtitle stays exactly as approved on the initial
-            // screen and is dropped only while a conversation is active,
-            // freeing vertical space for the chat.
-            if (!_conversationActive)
-              Text(
-                'Inteligência integrada à OPPER PRO',
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.secondaryText,
-                ),
-              ),
-          ],
-        ),
+        title: Text('DJ PRO AI', style: AppTextStyles.titleMedium),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 16),
+            child: DjProOnlineIndicator(),
+          ),
+        ],
       ),
       body: PlayWorkspacePanel(
         capabilities: caps,
@@ -155,7 +143,7 @@ class _PlayPageState extends State<PlayPage> {
         speechPort: widget.speechPort,
         generatedImageInbox: widget.generatedImageInbox,
         generatedImageSaver: widget.generatedImageSaver,
-        onActiveConversationChanged: _onActiveConversationChanged,
+        userName: widget.userName,
       ),
     );
   }

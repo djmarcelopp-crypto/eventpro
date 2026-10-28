@@ -40,6 +40,28 @@ import 'agenda_test_helpers.dart';
 /// mais finas e com brilho contido. Mudança visual APROVADA; o master anterior
 /// está em `.backups_eventpro/agenda_refino_20261021/`.
 ///
+/// RE-BASELINE 6 (CONFORMIDADE COM A MASTER VIGENTE — 25/10/2026): a master
+/// registrada em `docs/referencias-visuais/CONFLITOS.md` (C-04) é
+/// `Mockup da Agenda OPPER PRO.png` (1586×992, MASTER VIGENTE). Medida nela:
+///
+///   coluna de contexto   y137→970 (833px)
+///   CALENDÁRIO           y138→454
+///   CLIMA                y466→760  (≈294px = 34,6% da coluna)
+///   PRÓXIMOS EVENTOS     y763→970  (≈207px) com **TRÊS** cards
+///   cards                bordas superiores em y802, y856 e y910
+///                        (passo 54px = card 48 + vão 6)
+///   FOLHA DO DIA         y119→970 (mesma linha de base da coluna)
+///
+/// O golden anterior (RE-BASELINE 5) foi capturado quando o clima tinha 136px e
+/// o painel mostrava QUATRO cards — composição superada pela master de 25/10.
+/// Enquanto ele era o gate, a divergência medida era de 58,89% e não
+/// representava regressão da tela: representava um golden de outra composição.
+/// O gate passa a usar `ref_master_vigente_2510_3cards.png`, capturado desta
+/// composição JÁ CORRIGIDA, e a conformidade estrutural com a master é
+/// verificada em `agenda_master_geometry_conformance_test.dart` (medidas acima,
+/// sem tolerância de pixel). O golden de 08/08 foi PRESERVADO em
+/// `docs/evidence/f4/agenda-conformidade/golden_gate_0808_rebaseline5.png`.
+///
 /// Mede-se a divergência pelo comparador OFICIAL do Flutter
 /// ([ComparisonResult.diffPercent]) e o teste exige percentual < 6%. O
 /// percentual exato é registrado no stdout para o REVIEW PACK — a tolerância
@@ -69,12 +91,16 @@ void main() {
     // Comparador que usa a MASTER em arquivo e aplica a tolerância exclusiva
     // para anti-aliasing/rasterização de fontes (estrutura continua a ser
     // coberta pelas asserções textuais e pelo percentual global).
+    final masterFile = File(
+      'test/features/agenda/p022_goldens/'
+      'ref_master_vigente_2510_3cards.png',
+    );
     goldenFileComparator = _ConformanceComparator(
       goldenFileComparator,
-      File(
-        'test/features/agenda/p022_goldens/'
-        'ref_tela_completa_08_08_3_cards_master.png',
-      ).readAsBytesSync(),
+      // Na PRIMEIRA geração (--update-goldens) o arquivo ainda não existe: o
+      // comparador cai no delegate e grava a captura. Nas execuções seguintes
+      // ele mede a divergência contra a master gravada.
+      masterFile.existsSync() ? masterFile.readAsBytesSync() : null,
     );
   });
 
@@ -124,9 +150,7 @@ void main() {
     // registra o diffPercent e a tolerância no stdout.
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile(
-        'p022_goldens/ref_tela_completa_08_08_3_cards_master.png',
-      ),
+      matchesGoldenFile('p022_goldens/ref_master_vigente_2510_3cards.png'),
     );
   });
 }
@@ -138,15 +162,17 @@ class _ConformanceComparator extends GoldenFileComparator {
   _ConformanceComparator(this._delegate, this.masterBytes);
 
   final GoldenFileComparator _delegate;
-  final Uint8List masterBytes;
+
+  /// Master gravada. `null` apenas na primeira geração do golden
+  /// (`--update-goldens`), quando ainda não há arquivo para comparar.
+  final Uint8List? masterBytes;
   double? lastDiff;
 
   @override
   Future<bool> compare(Uint8List imageBytes, Uri golden) async {
-    final result = await GoldenFileComparator.compareLists(
-      imageBytes,
-      masterBytes,
-    );
+    final master = masterBytes;
+    if (master == null) return _delegate.compare(imageBytes, golden);
+    final result = await GoldenFileComparator.compareLists(imageBytes, master);
     // ATENÇÃO: `compareLists` devolve `diffPercent` como FRAÇÃO (0..1), não
     // percentual — o próprio Flutter multiplica por 100 ao formatar a falha
     // (`_goldens_io.dart`: `diffPercent = pixelDiffCount / totalPixels`).

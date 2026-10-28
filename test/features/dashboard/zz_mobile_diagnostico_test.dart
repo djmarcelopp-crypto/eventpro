@@ -129,11 +129,11 @@ String _measure(WidgetTester tester, String id) {
   final viewport = position.viewportDimension;
 
   final marks = <String, Finder>{
-    'Hoje': find.text('HOJE'),
+    'AgendaHoje': find.text('AGENDA DE HOJE'),
     'eventoDeHoje': find.text('CASAMENTO ANA & JOÃO'),
-    'Proximo': find.text('PRÓXIMO'),
+    'Proximo': find.text('PRÓXIMO EVENTO'),
     'Resumo': find.text('RESUMO DO DIA'),
-    'Modulos': find.text('MÓDULOS'),
+    'Atencao': find.text('ATENÇÃO'),
   };
 
   final buffer = StringBuffer()
@@ -182,25 +182,13 @@ void main() {
     );
     final report = StringBuffer()..write(_measure(tester, 'iphone_430x932'));
 
-    // ── Expandido: 10 indicadores + 9 módulos restantes ────────────────────
+    // ── Expandido: 10 indicadores (sem grade de módulos: os atalhos agora
+    //    vivem na barra inferior do shell) ─────────────────────────────────
     await tester.tap(find.text('Ver todos (10)'));
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('zz_mobile_evidence/02_iphone_resumo_expandido.png'),
-    );
-
-    await tester.scrollUntilVisible(
-      find.text('MÓDULOS'),
-      220,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Ver todos (12)'));
-    await tester.pumpAndSettle();
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('zz_mobile_evidence/03_iphone_modulos_expandidos.png'),
     );
 
     final expanded = tester

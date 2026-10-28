@@ -26,7 +26,7 @@ class AgendaViewModeToggle extends StatelessWidget {
   static const double tabHeight = 52.0;
 
   static const _options = <(AgendaViewMode, String)>[
-    (AgendaViewMode.day, 'Dia'),
+    (AgendaViewMode.day, 'Hoje'),
     (AgendaViewMode.week, 'Semana'),
     (AgendaViewMode.month, 'Mês'),
     (AgendaViewMode.list, 'Lista'),
@@ -56,9 +56,10 @@ class AgendaViewModeToggle extends StatelessWidget {
           borderRadius: BorderRadius.circular(AgendaProTokens.radiusPill),
           hoverColor: AgendaProTokens.primaryAction.withValues(alpha: 0.08),
           child: Padding(
-            // Vão de 36px de cada lado = 72px entre rótulos, como na
-            // referência (os rótulos ocupam x429→x798 de 1586).
-            padding: const EdgeInsets.symmetric(horizontal: 36),
+            // Vão de 26px de cada lado medido na referência: com a pílula
+            // ativa em 386→494 e os rótulos em 422/545/656/739, o grupo
+            // termina em ~800 (referência: 794).
+            padding: const EdgeInsets.symmetric(horizontal: 26),
             child: SizedBox(
               height: tabHeight,
               child: Center(
@@ -67,7 +68,7 @@ class AgendaViewModeToggle extends StatelessWidget {
                   curve: AgendaProTokens.microInteractionCurve,
                   height: tabHeight,
                   padding: EdgeInsets.symmetric(
-                    horizontal: selected ? 38 : 0,
+                    horizontal: selected ? 10 : 0,
                   ),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(

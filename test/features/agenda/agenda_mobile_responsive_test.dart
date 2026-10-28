@@ -108,6 +108,42 @@ void main() {
         await pumpAgendaApp(tester, settleAfterPump: false);
         await _advance(tester);
 
+        // A navegação de dia continua acessível e visível — em QUALQUER
+        // composição (folha do dia na tela larga, grade 08:00–22:00 no
+        // celular), as três chaves carregam o mesmo significado.
+        for (final key in const [
+          'agenda_previous_day_button',
+          'agenda_today_button',
+          'agenda_next_day_button',
+        ]) {
+          final finder = find.byKey(Key(key));
+          expect(finder, findsOneWidget, reason: '$key deve existir');
+          final rect = tester.getRect(finder);
+          expect(rect.width, greaterThan(0));
+          expect(rect.right, lessThanOrEqualTo(viewport.value.width + 0.5));
+        }
+
+        // Abaixo do breakpoint a Agenda usa a composição própria do celular
+        // (referência 05): cabeçalho com voltar/configurações, CTA dourado,
+        // seletor Dia/Semana/Mês/Lista e a grade. A folha do dia é a
+        // composição da tela larga — não existe no celular.
+        if (viewport.value.width < 700) {
+          for (final key in const [
+            'agenda_mobile_back',
+            'agenda_mobile_settings',
+            'agenda_mobile_new_event',
+            'agenda_view_mode_toggle',
+            'agenda_mobile_scroll',
+          ]) {
+            expect(
+              find.byKey(Key(key)),
+              findsWidgets,
+              reason: '$key deve existir na composição mobile',
+            );
+          }
+          return;
+        }
+
         // O numeral do dia é o elemento de MAIOR hierarquia da folha — não pode
         // ser cortado nem sair da folha em nenhum viewport.
         final dayNumber = find.byKey(const Key('agenda_notebook_day_number'));
@@ -122,19 +158,6 @@ void main() {
           lessThanOrEqualTo(sheetRect.right + 0.5),
           reason: 'o numeral do dia não pode vazar a folha',
         );
-
-        // A navegação de dia continua acessível e visível.
-        for (final key in const [
-          'agenda_previous_day_button',
-          'agenda_today_button',
-          'agenda_next_day_button',
-        ]) {
-          final finder = find.byKey(Key(key));
-          expect(finder, findsOneWidget, reason: '$key deve existir');
-          final rect = tester.getRect(finder);
-          expect(rect.width, greaterThan(0));
-          expect(rect.right, lessThanOrEqualTo(viewport.value.width + 0.5));
-        }
       });
     });
   }

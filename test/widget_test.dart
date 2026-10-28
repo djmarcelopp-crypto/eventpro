@@ -14,6 +14,7 @@ import 'package:eventpro/features/clients/providers/cnpj_lookup_provider.dart';
 import 'package:eventpro/features/clients/widgets/client_list_item.dart';
 import 'package:eventpro/features/clients/client_list_feedback.dart';
 import 'package:eventpro/features/catalog/catalog_list_feedback.dart';
+import 'package:eventpro/features/dashboard/widgets/dashboard_shortcut_card.dart';
 import 'package:eventpro/features/quotes/widgets/quote_list_item.dart';
 import 'package:eventpro/main.dart';
 
@@ -51,8 +52,25 @@ Future<void> _pumpAppFromSplash(
   await tester.pumpAndSettle();
 }
 
+/// Entra no app: abertura → login → painel.
+///
+/// A abertura deixou de ir direto ao painel quando a tela de Login entrou na
+/// identidade visual; o fluxo agora tem um passo a mais, e todos os testes que
+/// abriam o painel passam por aqui.
+Future<void> _enterApp(WidgetTester tester) async {
+  await tester.tap(find.text('Entrar'));
+  await tester.pumpAndSettle();
+  final loginEnter = find.byKey(const Key('login_entrar'));
+  if (loginEnter.evaluate().isNotEmpty) {
+    await tester.tap(loginEnter);
+    await tester.pumpAndSettle();
+  }
+}
+
 Future<void> _tapDashboardModule(WidgetTester tester, String label) async {
-  final card = find.text(label);
+  // A barra inferior repete o rótulo dos módulos: o toque tem de ser no cartão
+  // da grade do Painel, não no atalho da barra.
+  final card = find.widgetWithText(DashboardShortcutCard, label);
   await tester.ensureVisible(card);
   await tester.pumpAndSettle();
   await tester.tap(card);
@@ -65,7 +83,7 @@ Future<void> _openClientsScreen(
 }) async {
   await _pumpAppFromSplash(tester, overrides: overrides);
 
-  await tester.tap(find.text('Entrar'));
+  await _enterApp(tester);
   await tester.pumpAndSettle();
 
   await _tapDashboardModule(tester, 'Clientes');
@@ -139,10 +157,18 @@ Future<void> _tapSave(WidgetTester tester) async {
 Future<void> _openQuotesScreen(WidgetTester tester) async {
   await _pumpAppFromSplash(tester);
 
-  await tester.tap(find.text('Entrar'));
+  await _enterApp(tester);
   await tester.pumpAndSettle();
 
-  final quotesCard = find.text('Orçamentos');
+  // Desde a Prioridade 1 da diretriz visual (barra inferior da prancha master),
+  // o rótulo "Orçamentos" existe em DOIS lugares legítimos: o cartão da Visão
+  // Geral e o item da barra inferior. Este teste quer o CARTÃO da Visão Geral,
+  // então o finder fica restrito à área de conteúdo do dashboard — preciso por
+  // escopo, sem afrouxar a asserção (não é `first`/`findsWidgets`).
+  final content = find.byKey(const Key('dashboard_operations_scroll'));
+  final quotesCard = content.evaluate().isEmpty
+      ? find.text('Orçamentos')
+      : find.descendant(of: content, matching: find.text('Orçamentos'));
   await tester.ensureVisible(quotesCard);
   await tester.pumpAndSettle();
   await tester.tap(quotesCard);
@@ -175,7 +201,7 @@ Future<void> _tapQuoteSave(WidgetTester tester) async {
 Future<void> _seedClientAndCatalogItem(WidgetTester tester) async {
   await _pumpAppFromSplash(tester);
 
-  await tester.tap(find.text('Entrar'));
+  await _enterApp(tester);
   await tester.pumpAndSettle();
 
   await _tapDashboardModule(tester, 'Clientes');
@@ -282,7 +308,7 @@ Future<void> _createClientAndOpenDetail(WidgetTester tester) async {
 Future<void> _createCatalogItemAndOpenDetail(WidgetTester tester) async {
   await _pumpAppFromSplash(tester);
 
-  await tester.tap(find.text('Entrar'));
+  await _enterApp(tester);
   await tester.pumpAndSettle();
 
   await _tapDashboardModule(tester, 'Catálogo');
@@ -332,7 +358,7 @@ void main() {
     await tester.pumpWidget(_createTestApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Entrar'));
+    await _enterApp(tester);
     await tester.pumpAndSettle();
 
     expect(
@@ -361,7 +387,7 @@ void main() {
   ) async {
     await _pumpAppFromSplash(tester);
 
-    await tester.tap(find.text('Entrar'));
+    await _enterApp(tester);
     await tester.pumpAndSettle();
 
     expect(
@@ -394,7 +420,7 @@ void main() {
   ) async {
     await _pumpAppFromSplash(tester);
 
-    await tester.tap(find.text('Entrar'));
+    await _enterApp(tester);
     await tester.pumpAndSettle();
 
     await _tapDashboardModule(tester, 'Catálogo');
@@ -415,7 +441,7 @@ void main() {
   ) async {
     await _pumpAppFromSplash(tester);
 
-    await tester.tap(find.text('Entrar'));
+    await _enterApp(tester);
     await tester.pumpAndSettle();
 
     await _tapDashboardModule(tester, 'Catálogo');
@@ -451,7 +477,7 @@ void main() {
     (WidgetTester tester) async {
       await _pumpAppFromSplash(tester);
 
-      await tester.tap(find.text('Entrar'));
+      await _enterApp(tester);
       await tester.pumpAndSettle();
 
       await _tapDashboardModule(tester, 'Catálogo');
@@ -490,7 +516,7 @@ void main() {
   ) async {
     await _pumpAppFromSplash(tester);
 
-    await tester.tap(find.text('Entrar'));
+    await _enterApp(tester);
     await tester.pumpAndSettle();
 
     AppRouter.router.go(AppRoutes.catalog);
@@ -513,7 +539,7 @@ void main() {
   ) async {
     await _pumpAppFromSplash(tester);
 
-    await tester.tap(find.text('Entrar'));
+    await _enterApp(tester);
     await tester.pumpAndSettle();
 
     expect(find.text('Orçamentos'), findsOneWidget);
@@ -525,7 +551,7 @@ void main() {
   ) async {
     await _pumpAppFromSplash(tester);
 
-    await tester.tap(find.text('Entrar'));
+    await _enterApp(tester);
     await tester.pumpAndSettle();
 
     final quotesCard = find.text('Orçamentos');
@@ -559,7 +585,7 @@ void main() {
   ) async {
     await _pumpAppFromSplash(tester);
 
-    await tester.tap(find.text('Entrar'));
+    await _enterApp(tester);
     await tester.pumpAndSettle();
 
     AppRouter.router.go(AppRoutes.quotes);
@@ -765,7 +791,7 @@ void main() {
 
       await _pumpAppFromSplash(tester);
 
-      await tester.tap(find.text('Entrar'));
+      await _enterApp(tester);
       await tester.pumpAndSettle();
 
       await _tapDashboardModule(tester, 'Catálogo');

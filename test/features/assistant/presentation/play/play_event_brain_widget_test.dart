@@ -147,7 +147,7 @@ void main() {
         ),
       );
       expect(find.textContaining('Qual é a situação geral?'), findsNothing);
-      expect(find.text('Pergunte qualquer coisa'), findsOneWidget);
+      expect(find.text('Pergunte ao DJ PRO AI...'), findsOneWidget);
     });
 
     testWidgets('10 pipeline reply', (tester) async {

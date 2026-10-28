@@ -337,9 +337,7 @@ void main() {
           ),
         );
         expect(find.text('DJ PRO AI'), findsWidgets);
-        expect(find.textContaining(
-          'Posso consultar sua agenda, clientes',
-        ), findsOneWidget);
+        expect(find.text(PlayConversationController.welcomePrompt), findsOneWidget);
         expect(find.byType(TextField), findsOneWidget);
         expect(find.text('AGENDA'), findsOneWidget);
         expect(find.text('ORÇAMENTOS'), findsOneWidget);
@@ -374,7 +372,7 @@ void main() {
         ),
       );
       await tester.enterText(find.byType(TextField), 'Consultar estado');
-      await tester.tap(find.byIcon(Icons.send));
+      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
@@ -551,7 +549,7 @@ void main() {
       expect(composer.controller!.text, contains('Quais compromissos'));
 
       // Envio → resposta na conversa.
-      await tester.tap(find.byIcon(Icons.send));
+      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
@@ -588,7 +586,7 @@ void main() {
       // O campo dá lugar ao waveform dentro do próprio composer (uma peça).
       expect(find.byType(TextField), findsNothing);
       expect(find.byIcon(Icons.mic), findsOneWidget);
-      expect(find.byIcon(Icons.send), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_upward_rounded), findsOneWidget);
       // Sem overflow mesmo em janela pequena durante a captura.
       expect(tester.takeException(), isNull);
       // Sem mensagens explicativas de gravação.
@@ -633,7 +631,7 @@ void main() {
       final session = port.started.single;
 
       // Seta de envio é o controle principal de conclusão.
-      await tester.tap(find.byIcon(Icons.send));
+      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
       await tester.pump();
       expect(
         controller.speechStatus,
@@ -759,7 +757,7 @@ void main() {
       await tester.pump();
       final session = port.started.single;
 
-      await tester.tap(find.byIcon(Icons.send));
+      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
       await tester.pump();
       port.emit(
         PlayLocalSpeechEvent(
@@ -970,9 +968,7 @@ void main() {
       );
       expect(find.text('DJ PRO AI'), findsWidgets);
       expect(find.text('Inteligência integrada à OPPER PRO'), findsWidgets);
-      expect(find.textContaining(
-          'Posso consultar sua agenda, clientes',
-        ), findsOneWidget);
+      expect(find.text(PlayConversationController.welcomePrompt), findsOneWidget);
       expect(find.text('AGENDA'), findsOneWidget);
       expect(find.text('ORÇAMENTOS'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
@@ -996,21 +992,17 @@ void main() {
             ),
           ),
         );
-        expect(find.textContaining(
-          'Posso consultar sua agenda, clientes',
-        ), findsOneWidget);
+        expect(find.text(PlayConversationController.welcomePrompt), findsOneWidget);
         expect(find.text('AGENDA'), findsOneWidget);
 
         await tester.enterText(find.byType(TextField), 'Olá');
-        await tester.tap(find.byIcon(Icons.send));
+        await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
         await tester.pumpAndSettle();
 
         // Saudação e quick cards da tela inicial desaparecem.
-        expect(find.textContaining(
-          'Posso consultar sua agenda, clientes',
-        ), findsNothing);
+        expect(find.text(PlayConversationController.welcomePrompt), findsNothing);
         expect(find.text('AGENDA'), findsNothing);
         expect(find.text('ORÇAMENTOS'), findsNothing);
         // Header mínimo da conversa permanece.
@@ -1038,7 +1030,7 @@ void main() {
         ),
       );
       await tester.enterText(find.byType(TextField), 'Olá');
-      await tester.tap(find.byIcon(Icons.send));
+      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
@@ -1080,7 +1072,7 @@ void main() {
         ),
       );
       await tester.enterText(find.byType(TextField), 'Olá');
-      await tester.tap(find.byIcon(Icons.send));
+      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
@@ -1095,13 +1087,13 @@ void main() {
       expect(replyWidget.style?.height, 1.5);
     });
 
-    testWidgets('8 composer usa "Pergunte qualquer coisa"', (tester) async {
+    testWidgets('8 composer usa "Pergunte ao DJ PRO AI..."', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(body: PlayWorkspacePanel(capabilities: _normalCaps())),
         ),
       );
-      expect(find.text('Pergunte qualquer coisa'), findsOneWidget);
+      expect(find.text('Pergunte ao DJ PRO AI...'), findsOneWidget);
     });
 
     testWidgets('9 composer largura limitada e centralizada durante conversa', (
@@ -1127,7 +1119,7 @@ void main() {
         ),
       );
       await tester.enterText(find.byType(TextField), 'Olá');
-      await tester.tap(find.byIcon(Icons.send));
+      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
@@ -1230,7 +1222,7 @@ void main() {
           find.byType(TextField),
           'Pergunta longa $i — ' * 20,
         );
-        await tester.tap(find.byIcon(Icons.send));
+        await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 80));
         await tester.pumpAndSettle();
@@ -1255,20 +1247,16 @@ void main() {
         MaterialApp(home: PlayPage(capabilities: _normalCaps())),
       );
       expect(find.text('Inteligência integrada à OPPER PRO'), findsWidgets);
-      expect(find.textContaining(
-          'Posso consultar sua agenda, clientes',
-        ), findsOneWidget);
+      expect(find.text(PlayConversationController.welcomePrompt), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'Olá');
-      await tester.tap(find.byIcon(Icons.send));
+      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
 
       // Durante a conversa: hero e subtítulo somem.
-      expect(find.textContaining(
-          'Posso consultar sua agenda, clientes',
-        ), findsNothing);
+      expect(find.text(PlayConversationController.welcomePrompt), findsNothing);
       expect(find.text('Inteligência integrada à OPPER PRO'), findsNothing);
 
       await tester.tap(find.byTooltip('Limpar conversa'));
@@ -1276,9 +1264,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tela inicial aprovada volta integralmente.
-      expect(find.textContaining(
-          'Posso consultar sua agenda, clientes',
-        ), findsOneWidget);
+      expect(find.text(PlayConversationController.welcomePrompt), findsOneWidget);
       expect(find.text('AGENDA'), findsOneWidget);
       expect(find.text('Inteligência integrada à OPPER PRO'), findsWidgets);
     });
@@ -1302,7 +1288,7 @@ void main() {
         ),
       );
       await tester.enterText(find.byType(TextField), 'Olá');
-      await tester.tap(find.byIcon(Icons.send));
+      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
@@ -1344,7 +1330,7 @@ void main() {
         'Uma pergunta bastante longa para preencher a largura da janela '
         'pequena sem causar overflow horizontal em momento algum.',
       );
-      await tester.tap(find.byIcon(Icons.send));
+      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();

@@ -22,9 +22,7 @@ void main() {
           home: Scaffold(body: PlayWorkspacePanel(capabilities: caps)),
         ),
       );
-      expect(find.textContaining(
-        'Posso consultar sua agenda, clientes',
-      ), findsOneWidget);
+      expect(find.text(PlayConversationController.welcomePrompt), findsOneWidget);
     });
 
     testWidgets('2 message field present', (tester) async {
@@ -55,7 +53,7 @@ void main() {
         find.byType(TextField),
         'Consultar estado operacional',
       );
-      await tester.tap(find.byIcon(Icons.send));
+      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
@@ -444,9 +442,7 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: PlayPage()));
       expect(find.byType(PlayWorkspacePanel), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
-      expect(find.textContaining(
-        'Posso consultar sua agenda, clientes',
-      ), findsOneWidget);
+      expect(find.text(PlayConversationController.welcomePrompt), findsOneWidget);
     });
 
     testWidgets('PlayPage no overflow desktop width', (tester) async {

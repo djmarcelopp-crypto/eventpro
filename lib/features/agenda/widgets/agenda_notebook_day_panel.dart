@@ -58,7 +58,7 @@ class AgendaNotebookDayPanel extends StatelessWidget {
 
   /// Margem interna da folha (tinta da overline em x572 com a página em x510).
   static const double _insetLeft = 96.0;
-  static const double _insetTop = 44.0;
+  static const double _insetTop = 29.0;
   static const double _insetRight = 52.0;
   static const double _insetBottom = 14.0;
 
@@ -146,11 +146,11 @@ class AgendaNotebookDayPanel extends StatelessWidget {
                 softWrap: false,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 19,
+                  fontSize: 10.5,
                   height: 1.2,
                   fontWeight: FontWeight.w600,
                   color: AgendaProTokens.primaryAction,
-                  letterSpacing: 3.4,
+                  letterSpacing: 2.0,
                   // Halo curto: na referência a overline é ouro sobre papel e
                   // a luz vaza 1px além da tinta.
                   shadows: [
@@ -167,7 +167,7 @@ class AgendaNotebookDayPanel extends StatelessWidget {
               Text(
                 '•',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 10,
                   height: 1.0,
                   color: AgendaProTokens.primaryAction.withValues(alpha: 0.55),
                 ),
@@ -180,10 +180,10 @@ class AgendaNotebookDayPanel extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 9.5,
                     height: 1.2,
                     fontWeight: FontWeight.w500,
-                    letterSpacing: 1.4,
+                    letterSpacing: 1.1,
                     color: AgendaProTokens.textMuted.withValues(alpha: 0.95),
                   ),
                 ),
@@ -205,7 +205,7 @@ class AgendaNotebookDayPanel extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         // No compacto a linha da data precisa CEDER: o numeral serif, o dia da
         // semana e a navegação (‹ Hoje ›) são todos de largura natural e, numa
         // folha de ~150px, estouravam a linha (69px no iPhone, 139px no
@@ -222,7 +222,7 @@ class AgendaNotebookDayPanel extends StatelessWidget {
                 child: _dayNumber(compact: compact),
               ),
             ),
-            SizedBox(width: compact ? 12 : 20),
+            SizedBox(width: compact ? 12 : 10),
             Expanded(
               flex: compact ? 4 : 1,
               child: Padding(
@@ -292,7 +292,7 @@ class AgendaNotebookDayPanel extends StatelessWidget {
       key: const Key('agenda_notebook_day_number'),
       style: TextStyle(
         fontFamily: 'Playfair Display',
-        fontSize: compact ? 54 : 80,
+        fontSize: compact ? 54 : 92,
         height: 0.98,
         fontWeight: FontWeight.w400,
         color: AgendaProTokens.textPrimary,

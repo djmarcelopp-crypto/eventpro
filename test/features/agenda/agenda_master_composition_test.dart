@@ -38,14 +38,21 @@ List<AgendaBlock> _fiveBlocks() => [
 ];
 
 /// Linhas de PRÓXIMOS EVENTOS realmente construídas, na ordem vertical.
+///
+/// A lista interna do painel embrulha cada card num `KeyedSubtree` que herda a
+/// MESMA chave, então o finder encontra o card duas vezes. Deduplicar pelo
+/// retângulo é o que mantém a contagem fiel ao que o usuário vê (antes a
+/// duplicação inflava a contagem e mascarava cards faltando).
 List<Rect> _upcomingRows(WidgetTester tester) {
   final finder = find.byWidgetPredicate(
     (widget) => widget.key.toString().contains('agenda_upcoming_item'),
   );
-  final rects = <Rect>[
-    for (var index = 0; index < finder.evaluate().length; index++)
-      tester.getRect(finder.at(index)),
-  ];
+  final unique = <String, Rect>{};
+  for (var index = 0; index < finder.evaluate().length; index++) {
+    final rect = tester.getRect(finder.at(index));
+    unique['${rect.top}/${rect.left}/${rect.height}'] = rect;
+  }
+  final rects = unique.values.toList(growable: false);
   rects.sort((a, b) => a.top.compareTo(b.top));
   return rects;
 }
@@ -157,25 +164,48 @@ void main() {
         find.byKey(const Key('agenda_weather_card')),
       );
 
-      // CLIMA compacto: o refinamento aprovado reduziu o cartão em ~30–40%
-      // (a faixa antiga chegava a ~218px nesta janela).
-      expect(
-        weather.height,
-        closeTo(AgendaWeatherCard.compactHeight, 0.5),
-        reason: 'o cartão de clima usa a altura compacta aprovada',
-      );
-      expect(
-        weather.height,
-        lessThan(AgendaWeatherCard.bandHeight(833) * 0.75),
-        reason: 'redução de pelo menos ~25% sobre a faixa anterior',
+      final day = tester.getRect(find.byKey(const Key('agenda_day_details')));
+      final calendar = tester.getRect(
+        find.byKey(const Key('agenda_smart_module')),
       );
 
-      // PRÓXIMOS EVENTOS absorve o espaço liberado: mais cards INTEIROS do que
-      // os três da referência anterior (onde o terceiro ficava cortado).
+      // ── CLIMA — FAIXA PROPORCIONAL DA REFERÊNCIA ──────────────────────
+      // Na MASTER VIGENTE (`Mockup da Agenda OPPER PRO.png`, 1586×992) a
+      // coluna de contexto vai de y137 a y970 (833px) e o clima ocupa
+      // y466→754 (288px) = 34,6%. A faixa é PROPORCIONAL: a asserção antiga
+      // exigia 288px absolutos em qualquer janela, o que contradizia a própria
+      // regra de composição (a 1512×982 a coluna tem 823px → 284,8px).
+      final columnHeight = day.height - 18; // a coluna nasce 18px abaixo da folha
+      expect(
+        weather.height / columnHeight,
+        closeTo(0.346, 0.012),
+        reason: 'o clima ocupa a faixa de 34,6% da coluna (referência)',
+      );
+      expect(
+        weather.height,
+        lessThanOrEqualTo(AgendaWeatherCard.bandHeight(columnHeight) + 0.5),
+        reason: 'a faixa do clima nunca cresce acima da proporção da referência',
+      );
+      expect(
+        weather.bottom,
+        lessThanOrEqualTo(upcoming.top),
+        reason: 'PRÓXIMOS EVENTOS fica ABAIXO do clima, sem sobreposição',
+      );
+      expect(
+        upcoming.top - weather.bottom,
+        closeTo(8.0, 0.5),
+        reason: 'o vão clima→próximos eventos é o da referência (8px)',
+      );
+
+      // ── PRÓXIMOS EVENTOS — OS TRÊS CARDS DA REFERÊNCIA ────────────────
+      // A MASTER mostra TRÊS cards compactos, com as bordas superiores em
+      // y802, y856 e y910 — passo de 54px (card 48 + vão 6). Com o card de
+      // 58px da composição anterior só dois cabiam no painel de ~207px: este
+      // é o defeito de composição que o teste passa a travar.
       final rows = _upcomingRows(tester)
           .where((rect) => rect.top < upcoming.bottom - 1)
           .toList(growable: false);
-      expect(rows.length, greaterThanOrEqualTo(4));
+      expect(rows.length, 3, reason: 'a referência mostra três cards inteiros');
 
       for (final row in rows) {
         expect(row.height, closeTo(AgendaUpcomingEventsCard.rowHeight, 0.5));
@@ -188,13 +218,40 @@ void main() {
           reason: 'card inteiro dentro do painel (sem corte no rodapé)',
         );
       }
+      // Passo medido na referência: 54px entre bordas superiores.
+      for (var index = 1; index < rows.length; index++) {
+        expect(
+          rows[index].top - rows[index - 1].top,
+          closeTo(
+            AgendaUpcomingEventsCard.rowHeight +
+                AgendaUpcomingEventsCard.rowGap,
+            0.5,
+          ),
+          reason: 'o passo entre cards é o da referência (48 + 6 = 54px)',
+        );
+      }
 
-      // O bloco cresceu para caber os cards, mas continua subordinado à coluna
-      // de contexto: a folha do dia mantém a maior altura.
+      // O painel entrega o piso dos três cards, sem sobra morta e sem crescer
+      // sobre a folha do dia (que continua sendo a protagonista da altura).
       expect(
         upcoming.height,
-        greaterThan(AgendaUpcomingEventsCard.threeCardsHeight),
-        reason: 'o painel aproveita a sobra deixada pelo clima',
+        greaterThanOrEqualTo(AgendaUpcomingEventsCard.threeCardsHeight),
+        reason: 'o painel garante os três cards da referência',
+      );
+      expect(
+        upcoming.height,
+        lessThanOrEqualTo(AgendaUpcomingEventsCard.threeCardsHeight + 4),
+        reason: 'o painel não desperdiça altura além dos três cards',
+      );
+      expect(
+        upcoming.bottom,
+        closeTo(day.bottom, 1.0),
+        reason: 'as duas colunas fecham na mesma linha de base',
+      );
+      expect(
+        calendar.top - day.top,
+        closeTo(18.0, 1.0),
+        reason: 'o calendário mantém o recuo de 18px da referência',
       );
 
       expect(tester.takeException(), isNull);
@@ -287,8 +344,18 @@ void main() {
     ]) {
       expect(find.byKey(Key(key)), findsOneWidget, reason: key);
     }
-    for (final label in const ['Dia', 'Semana', 'Mês', 'Lista']) {
-      expect(find.text(label), findsOneWidget, reason: label);
+    // A referência rotula o modo diário como "Hoje" — o rótulo também existe
+    // no atalho "Hoje" da folha, por isso a aba é verificada pela chave.
+    for (final key in const [
+      'agenda_view_day',
+      'agenda_view_week',
+      'agenda_view_month',
+      'agenda_view_list',
+    ]) {
+      expect(find.byKey(Key(key)), findsOneWidget, reason: key);
+    }
+    for (final label in const ['Hoje', 'Semana', 'Mês', 'Lista']) {
+      expect(find.text(label), findsWidgets, reason: label);
     }
 
     // A barra comanda a tela acima do corpo.

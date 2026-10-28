@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,28 +13,33 @@ final appVersionProvider = FutureProvider<String>((ref) async {
   return info.version;
 });
 
-/// TELA DE INICIALIZAÇÃO — identidade visual aprovada.
+/// TELA DE INICIALIZAÇÃO — composição da prancha `Tela de Abertura OPPERPRO
+/// Minimalista.png`.
 ///
-/// A composição (símbolo + nome + assinatura "INTELIGÊNCIA PARA EVENTOS") é a
-/// ARTE APROVADA, exibida sem recorte e sem reescala não proporcional. Aqui só
-/// se ajusta o ENCAIXE: a arte mantém o tamanho aprovado, o botão Entrar fica
-/// logo abaixo dela e a versão continua discreta no rodapé.
+/// Usa **somente** o arquivo oficial da marca (`opper_pro_wordmark.png`), na
+/// proporção original, sem recorte, sem recolorir e sem tipografia recriada:
+/// o lettering já traz o emblema encaixado no "O".
+///
+/// O trabalho aqui é só de ENCAIXE: escala, respiro e alinhamento — é isso que
+/// dá presença à logo sem tocar na identidade.
+///
+/// Ordem da prancha: marca no centro óptico (~41% da altura), "Entrar" a ~75%
+/// e a versão no rodapé. Nenhum emblema solto acima do nome: a prancha abre com
+/// a assinatura completa.
 class SplashScreen extends ConsumerWidget {
   const SplashScreen({super.key});
 
-  /// Arte aprovada (1586×992, mesma proporção do mockup de referência).
-  static const String _artAsset =
-      'assets/branding/opper_pro/opper_pro_splash.png';
+  /// Lettering oficial "OPPER PRO" + emblema. Arquivo original.
+  static const String wordmarkAsset =
+      'assets/branding/opper_pro/opper_pro_wordmark.png';
 
-  /// Proporção do arquivo (largura / altura), usada para limitar o encaixe.
-  static const double _artAspect = 1586 / 992;
+  /// Proporção real do arquivo (largura / altura). Nunca distorcida.
+  static const double wordmarkAspect = 1918 / 289;
 
-  /// Largura máxima da arte — mantém o tamanho aprovado da logo (~358 px
-  /// visíveis em 1584 px de janela).
-  static const double _maxArtWidth = 620;
-
-  /// Respiro entre a assinatura da logo e o botão Entrar.
-  static const double _artToButtonGap = 48;
+  /// Largura do lettering: 72% da tela, como na prancha. Teto de altura evita
+  /// estouro em janelas baixas (desktop, paisagem, split view).
+  static const double _wordmarkWidthFactor = 0.72;
+  static const double _wordmarkHeightBudget = 0.16;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -44,92 +47,165 @@ class SplashScreen extends ConsumerWidget {
     final version = ref.watch(appVersionProvider).value;
 
     return Scaffold(
-      // O master é preto puro: com o fundo igual, a arte encosta na janela sem
-      // emenda visível (o #121212 do tema abriria um retângulo em volta).
+      // Preto puro: mesmo fundo dos PNGs oficiais, sem emenda e sem efeito.
       backgroundColor: Colors.black,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 26),
-          child: Column(
-            children: [
-              // MARCA + ENTRADA — grupo único, centrado: é isso que aproxima o
-              // botão da logo sem mexer no tamanho da arte.
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    const groupPadding = 20.0;
-                    final availableForArt = math.max(
-                      120.0,
-                      constraints.maxHeight -
-                          _artToButtonGap -
-                          _SplashEnterButton.height -
-                          groupPadding * 2,
-                    );
-                    final byWidth = math.min(
-                      _maxArtWidth,
-                      constraints.maxWidth * 0.42,
-                    );
-                    final width = math.min(byWidth, availableForArt * _artAspect);
-                    return Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Image.asset(
-                            _artAsset,
-                            key: const Key('eventpro_brand_logo_splash'),
-                            width: width,
-                            fit: BoxFit.contain,
-                            alignment: Alignment.center,
-                            filterQuality: FilterQuality.high,
-                            semanticLabel:
-                                'OPPER PRO — Inteligência para Eventos',
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final wordmarkW = _wordmarkWidth(
+              width: width,
+              height: constraints.maxHeight,
+            );
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+              child: Column(
+                children: [
+                  // A marca ocupa o centro óptico da tela — um pouco acima do
+                  // meio, como na prancha.
+                  const Spacer(flex: 41),
+                  _SplashBrand(
+                    wordmarkWidth: wordmarkW,
+                    wordmarkHeight: wordmarkW / wordmarkAspect,
+                  ),
+                  const Spacer(flex: 25),
+                  // ENTRADA — leva à tela de login (rota que já existe).
+                  bootstrap.when(
+                    data: (_) => _SplashEnterButton(
+                      label: 'Entrar',
+                      onPressed: () => context.go(AppRoutes.login),
+                    ),
+                    loading: () => const _SplashEnterButton(
+                      label: 'Entrar',
+                      isLoading: true,
+                    ),
+                    error: (error, stackTrace) => Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Não foi possível carregar os dados salvos.',
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.bodyLarge.copyWith(
+                            color: AppColors.white,
                           ),
-                          const SizedBox(height: _artToButtonGap),
-                          // ENTRADA — mesmo fluxo de navegação de antes.
-                          bootstrap.when(
-                            data: (_) => _SplashEnterButton(
-                              label: 'Entrar',
-                              onPressed: () =>
-                                  context.go(AppRoutes.dashboard),
-                            ),
-                            loading: () => const _SplashEnterButton(
-                              label: 'Entrar',
-                              isLoading: true,
-                            ),
-                            error: (error, stackTrace) => Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'Não foi possível carregar os dados salvos.',
-                                  textAlign: TextAlign.center,
-                                  style: AppTextStyles.bodyLarge.copyWith(
-                                    color: AppColors.white,
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                _SplashEnterButton(
-                                  label: 'Tentar novamente',
-                                  onPressed: () =>
-                                      ref.invalidate(appBootstrapProvider),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
+                        ),
+                        const SizedBox(height: 16),
+                        _SplashEnterButton(
+                          label: 'Tentar novamente',
+                          onPressed: () => ref.invalidate(appBootstrapProvider),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Spacer(flex: 18),
+                  Text(
+                    'Versão ${version ?? '—'}',
+                    style: AppTextStyles.caption.copyWith(
+                      fontSize: 9.5,
+                      letterSpacing: 1.4,
+                      color: AppColors.white.withValues(alpha: 0.32),
+                    ),
+                  ),
+                  const Spacer(flex: 7),
+                ],
               ),
-              Text(
-                'Versão ${version ?? '—'}',
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.white.withValues(alpha: 0.75),
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         ),
+      ),
+    );
+  }
+
+  /// Largura do lettering: prioriza a fração da tela, mas cede quando a altura
+  /// é curta — sempre mantendo a proporção do arquivo.
+  double _wordmarkWidth({required double width, required double height}) {
+    final byWidth = width * _wordmarkWidthFactor;
+    final byHeight = height * _wordmarkHeightBudget * wordmarkAspect;
+    return byWidth < byHeight ? byWidth : byHeight;
+  }
+}
+
+/// Marca: lettering oficial + assinatura "INTELIGÊNCIA PARA EVENTOS".
+///
+/// A entrada em cena é um fade curto e sem transformação geométrica — neste
+/// ativo o "anel de engrenagem" é o próprio contorno do coração (dentes
+/// fundidos à silhueta), então não existe uma camada separada que possa girar
+/// sem alterar a marca. Ver `docs/evidence/f4/splash-2610/RELATORIO.md`.
+class _SplashBrand extends StatefulWidget {
+  const _SplashBrand({
+    required this.wordmarkWidth,
+    required this.wordmarkHeight,
+  });
+
+  final double wordmarkWidth;
+  final double wordmarkHeight;
+
+  @override
+  State<_SplashBrand> createState() => _SplashBrandState();
+}
+
+class _SplashBrandState extends State<_SplashBrand>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  );
+
+  late final Animation<double> _fade = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOut,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1;
+    } else if (_controller.status == AnimationStatus.dismissed) {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _fade,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.asset(
+            SplashScreen.wordmarkAsset,
+            // Chave preservada da abertura anterior (teste de homologação).
+            key: const Key('eventpro_brand_logo_splash'),
+            width: widget.wordmarkWidth,
+            height: widget.wordmarkHeight,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.high,
+            semanticLabel: 'OPPER PRO',
+          ),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.only(left: 3.2),
+            child: Text(
+              'INTELIGÊNCIA PARA EVENTOS',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 3.2,
+                height: 1.0,
+                color: AppColors.primary.withValues(alpha: 0.78),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -146,7 +222,7 @@ class _SplashEnterButton extends StatelessWidget {
     this.isLoading = false,
   });
 
-  static const double width = 236;
+  static const double width = 226;
   static const double height = 46;
 
   final String label;
@@ -165,15 +241,13 @@ class _SplashEnterButton extends StatelessWidget {
           foregroundColor: gold,
           disabledForegroundColor: gold.withValues(alpha: 0.45),
           backgroundColor: Colors.black,
-          side: BorderSide(color: gold.withValues(alpha: 0.6), width: 1),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(6),
-          ),
+          side: BorderSide(color: gold.withValues(alpha: 0.55), width: 1),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
           padding: EdgeInsets.zero,
           textStyle: const TextStyle(
-            fontSize: 14,
+            fontSize: 13.5,
             fontWeight: FontWeight.w500,
-            letterSpacing: 2.6,
+            letterSpacing: 2.8,
           ),
         ),
         child: isLoading

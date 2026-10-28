@@ -130,7 +130,11 @@ void main() {
     });
 
     testWidgets('em tela estreita a célula NÃO vira torre', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(700, 1400));
+      // Abaixo de 700px a Agenda usa a composição própria do celular (grade
+      // 08:00–22:00), que não tem a célula do calendário mensal. Esta
+      // verificação é da grade MENSAL, então usa a menor janela em que ela
+      // existe: 900px — estreita o bastante para o grid encolher.
+      await tester.binding.setSurfaceSize(const Size(900, 1400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await pumpAgendaApp(tester, today: _today);
 

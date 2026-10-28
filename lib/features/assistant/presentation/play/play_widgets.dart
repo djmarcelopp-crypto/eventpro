@@ -1914,7 +1914,6 @@ class PlayComposer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reducedMotion = MediaQuery.disableAnimationsOf(context);
     final status = speechStatus;
     final capturing =
         status == PlayLocalSpeechUiStatus.requestingPermission ||
@@ -1941,180 +1940,127 @@ class PlayComposer extends StatelessWidget {
         listenable: controller,
         builder: (context, _) {
           final typing = controller.text.trim().isNotEmpty;
-          return TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
-            duration: const Duration(milliseconds: 1400),
-            curve: Curves.easeOut,
-            builder: (context, t, child) {
-              final glowAlpha = reducedMotion ? 0.0 : 0.55 * t;
-              // C5.5 — subtle "typing" state: the border brightens while the
-              // composer has content. C5.7 — capturing keeps a calm green
-              // border so the mic-active state reads at a glance.
-              final borderBoost = capturing ? 0.45 : (typing ? 0.30 : 0.0);
-              return Container(
-                padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceVariant,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: capturing
-                        ? AppColors.success.withValues(alpha: 0.65)
-                        : AppColors.primary.withValues(
-                            alpha: 0.28 + 0.35 * glowAlpha + borderBoost,
-                          ),
-                  ),
-                  boxShadow: [
-                    if (glowAlpha > 0)
-                      BoxShadow(
-                        color: AppColors.primary.withValues(
-                          alpha: 0.16 * glowAlpha,
-                        ),
-                        blurRadius: 18,
-                        spreadRadius: 0.5,
-                      ),
-                  ],
+          // Sem animação de brilho: a moldura é sutil em repouso e ganha um
+          // fio de ouro apenas quando há texto (ou verde durante a captura).
+          final borderColor = capturing
+              ? AppColors.success.withValues(alpha: 0.55)
+              : typing
+              ? AppColors.primary.withValues(alpha: 0.40)
+              : AppColors.white.withValues(alpha: 0.09);
+          return Container(
+            padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+            decoration: BoxDecoration(
+              // Grafite da superfície, um degrau acima do fundo da tela.
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: borderColor),
+              // Sombra curta só para separar o campo da barra inferior
+              // (mesma cor de superfície). Nada de brilho.
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.35),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // C5.7 — feedback elegante integrado ao composer.
-                    // Nenhum painel, modal ou área auxiliar é aberto.
-                    if (showMessage)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(0, 2, 10, 4),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                message,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.caption.copyWith(
-                                  color: AppColors.secondaryText,
-                                  fontStyle: FontStyle.italic,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // C5.7 — feedback elegante integrado ao composer.
+                // Nenhum painel, modal ou área auxiliar é aberto.
+                if (showMessage)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 4, 10, 2),
+                    child: Text(
+                      message,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.secondaryText,
+                        fontStyle: FontStyle.italic,
                       ),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        if (onAttachPhoto != null) ...[
-                          Tooltip(
-                            message: attachPhotoLabel,
-                            child: IconButton(
-                              onPressed: enabled && !capturing
-                                  ? onAttachPhoto
-                                  : null,
-                              icon: const Icon(
-                                Icons.add_photo_alternate_outlined,
-                                size: 20,
-                              ),
-                              color: AppColors.secondaryText,
-                            ),
-                          ),
-                          const SizedBox(width: 2),
-                        ],
-                        if (onMicTap != null) ...[
-                          MouseRegion(
-                            cursor: micTappable
-                                ? SystemMouseCursors.click
-                                : SystemMouseCursors.basic,
-                            child: Tooltip(
-                              message: capturing
-                                  ? 'Encerrar gravação'
-                                  : (enabled && micEnabled
-                                        ? 'Falar com o DJ PRO AI'
-                                        : 'Fala indisponível'),
-                              child: IconButton(
-                                key: const Key('play_local_speech_start'),
-                                onPressed: micTappable ? onMicTap : null,
-                                icon: Icon(
-                                  capturing ? Icons.mic : Icons.mic_none,
-                                  size: 20,
-                                  color: capturing
-                                      ? AppColors.success
-                                      : AppColors.secondaryText,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 2),
-                        ],
-                        // C5.7 — durante a captura o campo é substituído pelo
-                        // waveform/VU discreto: uma única peça, sem textos ou
-                        // controles de gravação.
-                        Expanded(
-                          child: capturing
-                              ? const _PlayComposerWaveform()
-                              : TextField(
-                                  controller: controller,
-                                  focusNode: focusNode,
-                                  enabled: enabled,
-                                  minLines: 1,
-                                  maxLines: 4,
-                                  // C5.6 — bigger, legible input (16px)
-                                  // matching the premium ChatGPT-like composer.
-                                  style: AppTextStyles.bodyLarge.copyWith(
-                                    color: AppColors.white,
-                                  ),
-                                  cursorColor: AppColors.primary,
-                                  decoration: InputDecoration(
-                                    hintText: 'Pergunte qualquer coisa',
-                                    hintStyle: AppTextStyles.bodyLarge.copyWith(
-                                      color: AppColors.secondaryText,
-                                    ),
-                                    border: InputBorder.none,
-                                    enabledBorder: InputBorder.none,
-                                    focusedBorder: InputBorder.none,
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      vertical: 14,
-                                    ),
-                                  ),
-                                ),
-                        ),
-                        const SizedBox(width: 6),
-                        MouseRegion(
-                          cursor: sendHandler != null
-                              ? SystemMouseCursors.click
-                              : SystemMouseCursors.basic,
-                          child: Tooltip(
-                            message: capturing
-                                ? 'Concluir e enviar'
-                                : (enabled ? 'Enviar' : 'Envio desabilitado'),
-                            child: IconButton(
-                              onPressed: sendHandler,
-                              style: IconButton.styleFrom(
-                                backgroundColor: sendHandler != null
-                                    ? AppColors.primary
-                                    : AppColors.surfaceVariant,
-                                disabledBackgroundColor:
-                                    AppColors.surfaceVariant,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                minimumSize: const Size(44, 40),
-                              ),
-                              icon: Icon(
-                                Icons.send,
-                                size: 18,
-                                color: sendHandler != null
-                                    ? AppColors.background
-                                    : AppColors.secondaryText,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
+                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (onAttachPhoto != null)
+                      _ComposerAction(
+                        tooltip: attachPhotoLabel,
+                        icon: Icons.add_photo_alternate_outlined,
+                        onTap: enabled && !capturing ? onAttachPhoto : null,
+                      ),
+                    if (onMicTap != null)
+                      _ComposerAction(
+                        key: const Key('play_local_speech_start'),
+                        tooltip: capturing
+                            ? 'Encerrar gravação'
+                            : (enabled && micEnabled
+                                  ? 'Falar com o DJ PRO AI'
+                                  : 'Fala indisponível'),
+                        icon: capturing ? Icons.mic : Icons.mic_none_rounded,
+                        color: capturing ? AppColors.success : null,
+                        onTap: micTappable ? onMicTap : null,
+                      ),
+                    // C5.7 — durante a captura o campo é substituído pelo
+                    // waveform/VU discreto: uma única peça, sem textos ou
+                    // controles de gravação.
+                    Expanded(
+                      child: capturing
+                          ? const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 12),
+                              child: _PlayComposerWaveform(),
+                            )
+                          : TextField(
+                              controller: controller,
+                              focusNode: focusNode,
+                              enabled: enabled,
+                              minLines: 1,
+                              maxLines: 5,
+                              textInputAction: TextInputAction.newline,
+                              keyboardType: TextInputType.multiline,
+                              // Campo confortável e legível, sem cara de
+                              // formulário: sem moldura própria, sem rótulo.
+                              style: AppTextStyles.bodyLarge.copyWith(
+                                fontFamily: 'Inter',
+                                fontSize: 15.5,
+                                height: 1.35,
+                                color: AppColors.white,
+                              ),
+                              cursorColor: AppColors.primary,
+                              decoration: InputDecoration(
+                                hintText: 'Pergunte ao DJ PRO AI...',
+                                hintStyle: AppTextStyles.bodyLarge.copyWith(
+                                  fontFamily: 'Inter',
+                                  fontSize: 15.5,
+                                  color: AppColors.secondaryText.withValues(
+                                    alpha: 0.62,
+                                  ),
+                                ),
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                isDense: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 13,
+                                ),
+                              ),
+                            ),
+                    ),
+                    const SizedBox(width: 4),
+                    _ComposerSend(
+                      onTap: sendHandler,
+                      capturing: capturing,
+                    ),
+                    const SizedBox(width: 2),
                   ],
                 ),
-              );
-            },
+              ],
+            ),
           );
         },
       ),
@@ -2130,6 +2076,94 @@ class PlayComposer extends StatelessWidget {
     controller.value = TextEditingValue(
       text: text.replaceRange(start, end, '\n'),
       selection: TextSelection.collapsed(offset: start + 1),
+    );
+  }
+}
+
+/// Ação secundária do composer (anexar, microfone): alvo de toque confortável,
+/// glifo discreto e nada de moldura própria.
+class _ComposerAction extends StatelessWidget {
+  const _ComposerAction({
+    super.key,
+    required this.tooltip,
+    required this.icon,
+    this.color,
+    this.onTap,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final Color? color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: SizedBox(
+        width: 40,
+        height: 44,
+        child: IconButton(
+          onPressed: onTap,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(),
+          iconSize: 20,
+          icon: Icon(
+            icon,
+            color: onTap == null
+                ? AppColors.secondaryText.withValues(alpha: 0.42)
+                : (color ?? AppColors.secondaryText),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Envio: disco dourado com seta escura. Desabilitado vira disco grafite sem
+/// preenchimento — visível, mas claramente inativo.
+class _ComposerSend extends StatelessWidget {
+  const _ComposerSend({required this.onTap, required this.capturing});
+
+  final VoidCallback? onTap;
+  final bool capturing;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = onTap != null;
+    return Tooltip(
+      message: capturing
+          ? 'Concluir e enviar'
+          : (active ? 'Enviar' : 'Envio desabilitado'),
+      child: MouseRegion(
+        cursor: active ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        child: InkResponse(
+          onTap: onTap,
+          radius: 24,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOut,
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: active
+                  ? AppColors.primary
+                  : AppColors.white.withValues(alpha: 0.05),
+              border: Border.all(
+                color: active
+                    ? AppColors.primary
+                    : AppColors.white.withValues(alpha: 0.07),
+              ),
+            ),
+            child: Icon(
+              capturing ? Icons.check_rounded : Icons.arrow_upward_rounded,
+              size: 19,
+              color: active ? AppColors.background : AppColors.secondaryText,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -2221,10 +2255,17 @@ class _PlayComposerWaveformState extends State<_PlayComposerWaveform>
 }
 
 class PlayEmptyState extends StatefulWidget {
-  const PlayEmptyState({super.key, this.speechStatus});
+  const PlayEmptyState({super.key, this.speechStatus, this.userName, this.onSuggestion});
 
   /// Estado real da captura de voz — o avatar e as ondas reagem a ele.
   final PlayLocalSpeechUiStatus? speechStatus;
+
+  /// Nome já cadastrado da empresa/representante. Null mantém a saudação sem
+  /// nome — nunca um nome inventado.
+  final String? userName;
+
+  /// Envia uma sugestão de conversa pelo MESMO caminho do composer.
+  final ValueChanged<String>? onSuggestion;
 
   _DjProAvatarInteraction get _interaction {
     final s = speechStatus;
@@ -2276,6 +2317,20 @@ class _PlayEmptyStateState extends State<PlayEmptyState>
     router.go(route);
   }
 
+  /// Primeiro nome para a saudação de abertura.
+  ///
+  /// A referência abre com "Boa tarde, Marcelo." — nome curto, em uma linha. A
+  /// razão social inteira ("MARCELO PP FESTAS & EVENTOS") quebrava em duas
+  /// linhas e empurrava o campo de perguntas para fora do centro da tela.
+  String? _shortName(String? raw) {
+    final value = raw?.trim() ?? '';
+    if (value.isEmpty) return null;
+    final first = value.split(RegExp(r'\s+')).first;
+    if (first.toLowerCase().startsWith('personalize')) return null;
+    final lower = first.toLowerCase();
+    return '${lower[0].toUpperCase()}${lower.substring(1)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
@@ -2285,7 +2340,7 @@ class _PlayEmptyStateState extends State<PlayEmptyState>
     // avatar menor, respiros curtos e conteúdo ancorado no topo. A
     // centralização vertical, boa no desktop, deixava faixas mortas grandes
     // acima e abaixo no iPhone.
-    final avatarSize = compact ? 116.0 : 248.0;
+    final avatarSize = compact ? 176.0 : 248.0;
     final vPad = compact ? 12.0 : 28.0;
 
     return LayoutBuilder(
@@ -2295,18 +2350,26 @@ class _PlayEmptyStateState extends State<PlayEmptyState>
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Align(
-              // No celular o conteúdo começa logo abaixo do cabeçalho; no
-              // desktop segue centralizado como na composição aprovada.
-              alignment: compact ? Alignment.topCenter : Alignment.center,
+              // Composição centrada: o herói ocupa o miolo da tela e o campo
+              // de perguntas fecha o bloco. O espaço negativo fica dividido
+              // entre o topo e o campo — nem colado no cabeçalho, nem
+              // empilhado contra o rodapé.
+              alignment: Alignment.center,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const _DjProTitle(),
-                    SizedBox(height: compact ? 8 : 12),
-                    const _DjProOnlineStatus(),
-                    SizedBox(height: compact ? 12 : 18),
+                    // Marca oficial no herói: o lettering é o arquivo da marca
+                    // (`opper_pro_wordmark.png`), não uma composição
+                    // tipográfica — a referência usa o desenho.
+                    Image.asset(
+                      'assets/branding/opper_pro/opper_pro_wordmark.png',
+                      height: compact ? 24 : 30,
+                      filterQuality: FilterQuality.high,
+                      semanticLabel: 'OPPER PRO',
+                    ),
+                    SizedBox(height: compact ? 10 : 16),
                     MouseRegion(
                       onEnter: (_) => _reBreath(),
                       child: _DjProHeroAvatar(
@@ -2316,22 +2379,40 @@ class _PlayEmptyStateState extends State<PlayEmptyState>
                         interaction: widget._interaction,
                       ),
                     ),
-                    SizedBox(height: compact ? 12 : 18),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: compact ? 420 : 560,
+                    SizedBox(height: compact ? 14 : 22),
+                    // Abertura curta: saudação do relógio + primeiro nome, em
+                    // uma linha só — como na referência. Nada de parágrafo de
+                    // apresentação: quem é o DJ já está no cabeçalho.
+                    Text(
+                      PlayConversationController.welcomeGreetingAt(
+                        DateTime.now(),
+                        name: _shortName(widget.userName),
                       ),
-                      child: Text(
-                        PlayConversationController.emptyGreetingAt(
-                          DateTime.now(),
-                        ),
-                        style: (compact
-                                ? AppTextStyles.bodyMedium
-                                : AppTextStyles.bodyLarge)
-                            .copyWith(
-                          color: AppColors.secondaryText,
-                        ),
-                        textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: compact ? 21 : 27,
+                        fontWeight: FontWeight.w600,
+                        height: 1.24,
+                        letterSpacing: -0.4,
+                        color: AppColors.white,
+                      ),
+                    ),
+                    SizedBox(height: compact ? 6 : 10),
+                    Text(
+                      PlayConversationController.welcomePrompt,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: compact ? 13.5 : 15.5,
+                        fontWeight: FontWeight.w500,
+                        height: 1.3,
+                        letterSpacing: 0.1,
+                        color: AppColors.primary.withValues(alpha: 0.72),
                       ),
                     ),
                     SizedBox(height: compact ? 18 : 28),
@@ -2549,89 +2630,46 @@ class _DjProAmbientPainter extends CustomPainter {
       oldDelegate.listening != listening;
 }
 
-class _DjProOnlineStatus extends StatelessWidget {
-  const _DjProOnlineStatus();
+/// Estado de presença do DJ PRO AI, ao lado do título no cabeçalho.
+///
+/// No Painel a presença não é um selo com moldura: é um ponto verde com a
+/// palavra "Online", discreto, à direita do cabeçalho.
+class DjProOnlineIndicator extends StatelessWidget {
+  const DjProOnlineIndicator({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      decoration: BoxDecoration(
-        color: AppColors.success.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.success.withValues(alpha: 0.45)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.success,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.success,
-                  blurRadius: 6,
-                  spreadRadius: 1,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 7),
-          Text(
-            'Online',
-            style: AppTextStyles.labelLarge.copyWith(
-              fontSize: 13,
-              color: AppColors.white,
-              letterSpacing: 0.4,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-class _DjProTitle extends StatelessWidget {
-  const _DjProTitle();
-
-  @override
-  Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 620;
-    return Column(
+    return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          'DJ PRO AI',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: compact ? 30 : 40,
-            fontWeight: FontWeight.w700,
-            color: AppColors.white,
-            letterSpacing: 4.5,
-            shadows: [
-              Shadow(
-                color: AppColors.primary.withValues(alpha: 0.85),
-                blurRadius: 26,
+        Container(
+          width: 7,
+          height: 7,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.success,
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.success,
+                blurRadius: 6,
+                spreadRadius: 1,
               ),
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(width: 6),
         Text(
-          'Inteligência integrada à OPPER PRO',
-          textAlign: TextAlign.center,
-          style: AppTextStyles.bodyMedium.copyWith(
-            color: AppColors.mutedWhite,
-            letterSpacing: 0.4,
+          'Online',
+          style: AppTextStyles.labelLarge.copyWith(
+            fontSize: 12.5,
+            color: AppColors.white.withValues(alpha: 0.86),
+            letterSpacing: 0.2,
           ),
         ),
       ],
     );
   }
 }
-
 class _DjProQuickCards extends StatelessWidget {
   const _DjProQuickCards({required this.compact, required this.onOpen});
 
@@ -2650,9 +2688,9 @@ class _DjProQuickCards extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final available = constraints.maxWidth;
-        final tileWidth = compact
-            ? (available / 2) - 6
-            : ((available / 4) - 6).clamp(120.0, 172.0).toDouble();
+        // Quatro atalhos em UMA linha, como na prancha (REF-19) — inclusive no
+        // celular. Cada célula encolhe com o texto via FittedBox.
+        final tileWidth = ((available - 30) / 4).clamp(68.0, 172.0).toDouble();
         return Wrap(
           spacing: 10,
           runSpacing: 10,
@@ -2709,10 +2747,10 @@ class _DjProQuickCardState extends State<_DjProQuickCard> {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               width: widget.width,
-              padding: const EdgeInsets.symmetric(vertical: 18),
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
               decoration: BoxDecoration(
                 color: _hovered ? AppColors.surfaceVariant : AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: _hovered
                       ? AppColors.primary.withValues(alpha: 0.55)
@@ -2727,23 +2765,27 @@ class _DjProQuickCardState extends State<_DjProQuickCard> {
                     ),
                 ],
               ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      _cardGlyph(widget.index),
-                      style: const TextStyle(
-                        fontSize: 18,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
+              // Glifo sobre o rótulo, como na prancha: quatro atalhos em UMA
+              // linha, sem virar grade de aplicativo.
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    _cardGlyph(widget.index),
+                    size: 18,
+                    color: _hovered
+                        ? AppColors.primary
+                        : AppColors.primary.withValues(alpha: 0.82),
+                  ),
+                  const SizedBox(height: 7),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
                       widget.label,
-                      style: AppTextStyles.titleSmall.copyWith(
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 8,
                         fontWeight: FontWeight.w600,
                         color: _hovered
                             ? AppColors.white
@@ -2751,8 +2793,8 @@ class _DjProQuickCardState extends State<_DjProQuickCard> {
                         letterSpacing: 1.1,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -2761,12 +2803,12 @@ class _DjProQuickCardState extends State<_DjProQuickCard> {
     );
   }
 
-  String _cardGlyph(int index) {
+  IconData _cardGlyph(int index) {
     return switch (index) {
-      0 => '▤',
-      1 => '₣',
-      2 => '◉',
-      _ => '◈',
+      0 => Icons.calendar_today_rounded,
+      1 => Icons.description_outlined,
+      2 => Icons.layers_outlined,
+      _ => Icons.insights_rounded,
     };
   }
 }
@@ -3746,6 +3788,7 @@ class PlayWorkspacePanel extends StatefulWidget {
     this.photoIdGenerator,
     this.speechPort,
     this.onActiveConversationChanged,
+    this.userName,
   });
 
   final AssistantCapabilities capabilities;
@@ -3782,6 +3825,10 @@ class PlayWorkspacePanel extends StatefulWidget {
   /// C5.6 — reports the empty ↔ active conversation transition so the host
   /// (PlayPage) can switch to a minimal header once the chat starts.
   final ValueChanged<bool>? onActiveConversationChanged;
+
+  /// Nome já cadastrado usado na saudação curta da abertura. Null mantém a
+  /// saudação sem nome.
+  final String? userName;
 
   @override
   State<PlayWorkspacePanel> createState() => _PlayWorkspacePanelState();
@@ -4048,6 +4095,15 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
     await _controller.send(text);
   }
 
+  /// Sugestão rápida do estado vazio: entra pelo MESMO caminho do composer
+  /// (`_send`), sem atalho paralelo nem regra nova.
+  Future<void> _sendSuggestion(String text) async {
+    if (_controller.isSending) return;
+    _composer.text = text;
+    _composer.selection = TextSelection.collapsed(offset: text.length);
+    await _send();
+  }
+
   Future<void> _startSpeech() async {
     if (!_controller.canStartLocalSpeech) return;
     final sel = _composer.selection;
@@ -4175,7 +4231,11 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
         const SizedBox(height: 4),
         Expanded(
           child: msgs.isEmpty && !sending
-              ? PlayEmptyState(speechStatus: _controller.speechStatus)
+              ? PlayEmptyState(
+                  speechStatus: _controller.speechStatus,
+                  userName: widget.userName,
+                  onSuggestion: (text) => unawaited(_sendSuggestion(text)),
+                )
               : Center(
                   child: ConstrainedBox(
                     // C5.6 — centered conversation column (~860px) so the chat
@@ -4318,8 +4378,7 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
           Center(
             child: ConstrainedBox(
               // C5.6 — premium, centered composer (~760px) while the
-              // conversation is active; the initial screen keeps the
-              // homologated full-width field untouched.
+              // conversation is active.
               constraints: const BoxConstraints(maxWidth: 760),
               child: SafeArea(
                 top: false,
@@ -4332,13 +4391,21 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
             ),
           )
         else
-          // Área segura: sem isto o campo encostava no home indicator do
-          // iPhone. Usa viewPadding (não viewInsets), então não há
-          // compensação dupla quando o teclado está aberto.
-          SafeArea(
-            top: false,
-            minimum: const EdgeInsets.only(bottom: 8),
-            child: _buildComposer(sending),
+          // Abertura: o MESMO enquadramento da conversa (margem, largura e
+          // área segura), para o campo não encostar nas bordas nem no home
+          // indicator. `viewPadding` evita compensação dupla com o teclado.
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: SafeArea(
+                top: false,
+                minimum: const EdgeInsets.only(bottom: 8),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+                  child: _buildComposer(sending),
+                ),
+              ),
+            ),
           ),
       ],
     );

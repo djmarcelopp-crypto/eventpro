@@ -18,6 +18,9 @@ class AppShellDestination {
 
 const List<AppShellDestination> appShellDestinations = [
   AppShellDestination(
+    // O nome canônico da tela em todo o produto (docs, gaveta, editor de
+    // atalhos) é "Visão Geral" — a barra inferior da prancha é ilustrativa e
+    // usar "Início" só aqui criaria inconsistência de nomenclatura.
     label: 'Visão Geral',
     glyph: AppIconGlyph.operations,
     route: AppRoutes.dashboard,

@@ -124,13 +124,13 @@ void main() {
         }
 
         // Abaixo do breakpoint a Agenda usa a composição própria do celular
-        // (referência 05): cabeçalho com voltar/configurações, CTA dourado,
-        // seletor Dia/Semana/Mês/Lista e a grade. A folha do dia é a
-        // composição da tela larga — não existe no celular.
+        // (referência 05): cabeçalho com o voltar à esquerda e o CTA dourado
+        // “+ Novo evento” à direita, seletor Dia/Semana/Mês/Lista e a grade.
+        // O título grande “Agenda” saiu do topo — a tela já é a Agenda. A folha
+        // do dia é a composição da tela larga — não existe no celular.
         if (viewport.value.width < 700) {
           for (final key in const [
             'agenda_mobile_back',
-            'agenda_mobile_settings',
             'agenda_mobile_new_event',
             'agenda_view_mode_toggle',
             'agenda_mobile_scroll',
@@ -141,6 +141,22 @@ void main() {
               reason: '$key deve existir na composição mobile',
             );
           }
+          // Voltar à esquerda, CTA à direita, ambos na MESMA linha de topo.
+          final backRect = tester.getRect(
+            find.byKey(const Key('agenda_mobile_back')).first,
+          );
+          final newRect = tester.getRect(
+            find.byKey(const Key('agenda_mobile_new_event')).first,
+          );
+          final width = viewport.value.width;
+          expect(backRect.left, lessThan(width / 3));
+          expect(newRect.left, greaterThan(width / 2));
+          expect(newRect.right, lessThanOrEqualTo(width + 0.5));
+          expect(
+            (newRect.center.dy - backRect.center.dy).abs(),
+            lessThan(8),
+            reason: 'voltar e “+ Novo evento” dividem a linha do topo',
+          );
           return;
         }
 

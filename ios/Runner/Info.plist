@@ -49,6 +49,10 @@
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>O OPPER PRO usa sua localização para mostrar a previsão do tempo do seu evento.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>O OPPER PRO usa o microfone para você falar com o DJ PRO AI em vez de digitar.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>O OPPER PRO converte sua fala em texto para preencher a mensagem do DJ PRO AI.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>O OPPER PRO usa suas fotos para exibir a imagem principal dos itens do catálogo.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

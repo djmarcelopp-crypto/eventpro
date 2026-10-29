@@ -11,18 +11,23 @@ import 'router/app_router.dart';
 /// painel. Os campos são reais (digitáveis) para que a tela possa ser avaliada
 /// no iPhone, mas nenhum dado sai do dispositivo.
 ///
-/// Marca: o lettering é o arquivo oficial (`opper_pro_wordmark.png`), sem
-/// redesenho, recorte ou recolor. A assinatura "INTELIGÊNCIA PARA EVENTOS" é
-/// texto, como nas demais telas.
+/// Marca: o arquivo oficial com a engrenagem dourada
+/// (`opper_pro_lockup_metal.png`), sem redesenho, recorte ou recolor. A
+/// assinatura "INTELIGÊNCIA PARA EVENTOS" já faz parte do arquivo, por isso não
+/// é repetida como texto.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
-  /// Lettering oficial — mesmo arquivo usado na Visão Geral.
-  static const String wordmarkAsset =
-      'assets/branding/opper_pro/opper_pro_wordmark.png';
+  /// Logo oficial OPPER PRO com a engrenagem dourada — mesmo arquivo da
+  /// abertura e da Visão Geral.
+  static const String logoAsset =
+      'assets/branding/opper_pro/opper_pro_lockup_metal.png';
 
   /// Proporção real do arquivo (largura / altura). Nunca distorcida.
-  static const double wordmarkAspect = 1918 / 289;
+  static const double logoAspect = 2172 / 724;
+
+  /// Fração do arquivo que a ARTE ocupa em largura (1837 de 2172).
+  static const double artWidthShare = 1837 / 2172;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -61,7 +66,10 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final wordmarkWidth = (size.width * 0.60).clamp(150.0, 260.0);
+    // A ARTE ocupa 60% da largura (mesma escala do lettering anterior); a caixa
+    // do PNG é maior porque ele traz margem preta. Nada é recortado.
+    final logoWidth = (size.width * 0.60) / LoginScreen.artWidthShare;
+    final logoHeight = logoWidth / LoginScreen.logoAspect;
 
     return Scaffold(
       // Preto puro com o brilho dourado da prancha — nada de imagem de fundo.
@@ -70,193 +78,191 @@ class _LoginScreenState extends State<LoginScreen> {
         children: [
           const Positioned.fill(child: _GoldGlow()),
           SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: size.height - MediaQuery.viewPaddingOf(context).top - 32,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(height: size.height * 0.045),
-
-                    // 1 — MARCA -------------------------------------------------
-                    Center(
-                      child: Image.asset(
-                        LoginScreen.wordmarkAsset,
-                        key: const Key('login_brand_wordmark'),
-                        width: wordmarkWidth,
-                        height: wordmarkWidth / LoginScreen.wordmarkAspect,
-                        fit: BoxFit.contain,
-                        filterQuality: FilterQuality.high,
-                        semanticLabel: 'OPPER PRO',
-                      ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(22, 8, 22, 16),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight - 24,
                     ),
-                    const SizedBox(height: 6),
-                    Center(
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 2.4),
-                        child: Text(
-                          'INTELIGÊNCIA PARA EVENTOS',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w500,
-                            letterSpacing: 2.4,
-                            height: 1.0,
-                            color: AppColors.primary.withValues(alpha: 0.78),
+                    // `IntrinsicHeight` mede só o conteúdo fixo; o que sobra da
+                    // altura da tela vai para os espaçadores flexíveis. Assim a
+                    // tela preenche o iPhone sem buraco no rodapé — e, quando o
+                    // conteúdo não cabe (fonte grande, tela baixa, teclado), o
+                    // `SingleChildScrollView` rola em vez de cortar.
+                    child: IntrinsicHeight(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 12),
+
+                          // 1 — MARCA -----------------------------------------
+                          Center(
+                            child: Image.asset(
+                              LoginScreen.logoAsset,
+                              key: const Key('login_brand_wordmark'),
+                              width: logoWidth,
+                              height: logoHeight,
+                              fit: BoxFit.contain,
+                              filterQuality: FilterQuality.high,
+                              semanticLabel: 'OPPER PRO — Inteligência para eventos',
+                            ),
                           ),
-                        ),
-                      ),
-                    ),
 
-                    SizedBox(height: size.height * 0.045),
+                          const Spacer(flex: 24),
 
-                    // 2 — BOAS-VINDAS -------------------------------------------
-                    const Text(
-                      'Bem-vindo',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 26,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.5,
-                        height: 1.2,
-                        color: AppColors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Acesse sua conta para continuar',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 13,
-                        fontWeight: FontWeight.w400,
-                        height: 1.3,
-                        color: AppColors.white.withValues(alpha: 0.55),
-                      ),
-                    ),
-
-                    SizedBox(height: size.height * 0.040),
-
-                    // 3 — CAMPOS ------------------------------------------------
-                    _LoginField(
-                      fieldKey: const Key('login_email_field'),
-                      controller: _email,
-                      icon: Icons.mail_outline_rounded,
-                      label: 'E-mail',
-                      hint: 'seu@email.com',
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                    ),
-                    const SizedBox(height: 12),
-                    _LoginField(
-                      fieldKey: const Key('login_password_field'),
-                      controller: _password,
-                      icon: Icons.lock_outline_rounded,
-                      label: 'Senha',
-                      hint: '••••••••',
-                      obscure: _obscure,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _enter(),
-                      trailing: IconButton(
-                        key: const Key('login_password_toggle'),
-                        onPressed: () => setState(() => _obscure = !_obscure),
-                        splashRadius: 18,
-                        icon: Icon(
-                          _obscure
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                          size: 18,
-                          color: AppColors.white.withValues(alpha: 0.45),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 4),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        key: const Key('login_forgot_password'),
-                        onPressed: () => _notAvailable('Recuperação de senha'),
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 6,
+                          // 2 — BOAS-VINDAS -----------------------------------
+                          const Text(
+                            'Bem-vindo',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 26,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.5,
+                              height: 1.2,
+                              color: AppColors.white,
+                            ),
                           ),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: Text(
-                          'Esqueceu a senha?',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.primary.withValues(alpha: 0.92),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Acesse sua conta para continuar',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w400,
+                              height: 1.3,
+                              color: AppColors.white.withValues(alpha: 0.55),
+                            ),
                           ),
-                        ),
+
+                          const Spacer(flex: 18),
+
+                          // 3 — CAMPOS ---------------------------------------
+                          _LoginField(
+                            fieldKey: const Key('login_email_field'),
+                            controller: _email,
+                            icon: Icons.mail_outline_rounded,
+                            label: 'E-mail',
+                            hint: 'seu@email.com',
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
+                          ),
+                          const SizedBox(height: 12),
+                          _LoginField(
+                            fieldKey: const Key('login_password_field'),
+                            controller: _password,
+                            icon: Icons.lock_outline_rounded,
+                            label: 'Senha',
+                            hint: '••••••••',
+                            obscure: _obscure,
+                            textInputAction: TextInputAction.done,
+                            onSubmitted: (_) => _enter(),
+                            trailing: IconButton(
+                              key: const Key('login_password_toggle'),
+                              onPressed: () =>
+                                  setState(() => _obscure = !_obscure),
+                              splashRadius: 18,
+                              icon: Icon(
+                                _obscure
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                size: 18,
+                                color: AppColors.white.withValues(alpha: 0.45),
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 4),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              key: const Key('login_forgot_password'),
+                              onPressed: () =>
+                                  _notAvailable('Recuperação de senha'),
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 6,
+                                ),
+                                minimumSize: Size.zero,
+                                tapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: Text(
+                                'Esqueceu a senha?',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.92,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 14),
+
+                          // 4 — ENTRAR ---------------------------------------
+                          SizedBox(
+                            height: 50,
+                            child: ElevatedButton(
+                              key: const Key('login_entrar'),
+                              onPressed: _enter,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: AppColors.background,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                textStyle: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.6,
+                                ),
+                              ),
+                              child: const Text('Entrar'),
+                            ),
+                          ),
+
+                          // Respiro entre o formulário e o acesso social: agora
+                          // proporcional à tela, não um vão fixo de 10%.
+                          const Spacer(flex: 34),
+
+                          // 5 — ACESSO SOCIAL --------------------------------
+                          _SocialButton(
+                            buttonKey: const Key('login_apple'),
+                            leading: const Icon(
+                              Icons.apple,
+                              size: 20,
+                              color: AppColors.white,
+                            ),
+                            label: 'Continuar com Apple',
+                            background: const Color(0xFF333333),
+                            onPressed: () => _notAvailable('Acesso com Apple'),
+                          ),
+                          const SizedBox(height: 14),
+                          _SocialButton(
+                            buttonKey: const Key('login_google'),
+                            leading: const _GoogleGlyph(),
+                            label: 'Continuar com Google',
+                            background: const Color(0xFF1E1B1C),
+                            onPressed: () => _notAvailable('Acesso com Google'),
+                          ),
+
+                          const Spacer(flex: 10),
+                        ],
                       ),
                     ),
-
-                    const SizedBox(height: 14),
-
-                    // 4 — ENTRAR -----------------------------------------------
-                    SizedBox(
-                      height: 50,
-                      child: ElevatedButton(
-                        key: const Key('login_entrar'),
-                        onPressed: _enter,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: AppColors.background,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          textStyle: const TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.6,
-                          ),
-                        ),
-                        child: const Text('Entrar'),
-                      ),
-                    ),
-
-                    // Respiro da prancha entre a entrada e o acesso social: o
-                    // bloco de baixo fica visivelmente separado do formulário.
-                    SizedBox(height: size.height * 0.100),
-
-                    // 5 — ACESSO SOCIAL ----------------------------------------
-                    _SocialButton(
-                      buttonKey: const Key('login_apple'),
-                      leading: const Icon(
-                        Icons.apple,
-                        size: 20,
-                        color: AppColors.white,
-                      ),
-                      label: 'Continuar com Apple',
-                      background: const Color(0xFF333333),
-                      onPressed: () => _notAvailable('Acesso com Apple'),
-                    ),
-                    const SizedBox(height: 30),
-                    _SocialButton(
-                      buttonKey: const Key('login_google'),
-                      leading: const _GoogleGlyph(),
-                      label: 'Continuar com Google',
-                      background: const Color(0xFF1E1B1C),
-                      onPressed: () => _notAvailable('Acesso com Google'),
-                    ),
-
-                    const SizedBox(height: 24),
-                  ],
-                ),
-              ),
+                  ),
+                );
+              },
             ),
           ),
         ],

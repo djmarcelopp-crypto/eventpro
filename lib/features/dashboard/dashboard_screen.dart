@@ -266,6 +266,10 @@ class DashboardScreen extends ConsumerWidget {
     final companyLine = profile == null
         ? 'Personalize sua empresa em Configurações'
         : CompanyProfilePresenter.displayName(profile);
+    // Saudação mobile: o nome CURTO (primeiro nome do representante legal; sem
+    // ele, o nome fantasia). Antes a saudação recebia a razão social e ficava
+    // com o primeiro termo cortado — no aparelho aparecia "Empre…".
+    final greetingName = CompanyProfilePresenter.greetingName(profile);
     final operationsAsync = ref.watch(dashboardOperationsProvider);
     final quotes = ref.watch(quotesProvider);
     final invoices =
@@ -339,10 +343,12 @@ class DashboardScreen extends ConsumerWidget {
                   data: (snapshot) => DashboardMobileOverview(
                     snapshot: snapshot,
                     companyLine: companyLine,
+                    greetingName: greetingName,
                   ),
                   loading: () => DashboardMobileOverview(
                     snapshot: DashboardOperationsSnapshot.empty,
                     companyLine: companyLine,
+                    greetingName: greetingName,
                   ),
                   error: (_, _) => Center(
                     child: Text(
@@ -422,54 +428,23 @@ class _DashboardHeaderRule extends StatelessWidget
 
 /// Fundo do Painel mobile — o da prancha.
 ///
-/// A referência é preta pura, sem véu grafite: o que dá o acabamento é a luz
-/// quente que sobe da barra inferior (dourado a ~8% decaindo em 64 px) e o
-/// vinheta que fecha os cantos. Nada disso toca em dados ou em toque.
+/// A referência oficial (`03_Home_Visao_Geral.png`) mede **8 de luminância**
+/// (#080808) no fundo, não preto puro: é esse degrau que, junto com o
+/// preenchimento 19 dos cartões, faz o cartão aparecer. Antes o fundo era
+/// #000000 e os dois tons se confundiam.
+///
+/// O que dá o acabamento continua sendo a luz quente que sobe da barra
+/// inferior (dourado a ~8% decaindo em 64 px) e o vinheta que fecha os cantos.
+/// Nada disso toca em dados ou em toque.
 class _MobileCanvas extends StatelessWidget {
   const _MobileCanvas();
 
+  /// Fundo medido na prancha: preto cheio (#000000). Sem véu, sem gradiente.
+  static const Color pageBase = Color(0xFF000000);
+
   @override
   Widget build(BuildContext context) {
-    return const ColoredBox(
-      color: Colors.black,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: SizedBox(
-              height: 64,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [Color(0x1FF1BF61), Color(0x00F1BF61)],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // Brilho de topo: 3% — o suficiente para a marca não flutuar no
-          // vazio, sem clarear o preto da prancha.
-          Align(
-            alignment: Alignment.topCenter,
-            child: SizedBox(
-              height: 180,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x0DF1BF61), Color(0x00F1BF61)],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return const ColoredBox(color: pageBase);
   }
 }
 

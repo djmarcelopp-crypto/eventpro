@@ -42,7 +42,6 @@ class AgendaMobileDayView extends StatelessWidget {
     required this.viewMode,
     required this.onViewModeChanged,
     required this.onBack,
-    required this.onSettings,
     this.scopeControls,
     this.otherModeBody,
   });
@@ -66,7 +65,6 @@ class AgendaMobileDayView extends StatelessWidget {
   final ValueChanged<AgendaViewMode> onViewModeChanged;
 
   final VoidCallback onBack;
-  final VoidCallback onSettings;
 
   /// Console OPERAÇÃO/LIFE + REAL/MASTER — recurso real que a prancha não
   /// desenha, mas que não pode desaparecer da tela estreita.
@@ -87,8 +85,9 @@ class AgendaMobileDayView extends StatelessWidget {
   static const double hourHeight = 48.0;
 
   /// Altura mínima de um compromisso muito curto — abaixo disto o bloco deixa
-  /// de ser legível e deixa de ser tocável.
-  static const double minEventHeight = 26.0;
+  /// de ser legível e deixa de ser tocável. Fica abaixo de meia hora na régua
+  /// (24px) para que um compromisso de 30 min ocupe EXATAMENTE o seu intervalo.
+  static const double minEventHeight = 22.0;
 
   static const _weekdaysLong = [
     'Segunda-feira',
@@ -167,20 +166,16 @@ class AgendaMobileDayView extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(
                 _hPad,
                 topInset + 4,
-                _hPad - 4,
+                _hPad,
                 0,
               ),
               child: _Header(
                 onBack: onBack,
-                onSettings: onSettings,
+                onAdd: onAdd,
               ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(_hPad, 8, _hPad, 0),
-              child: _NewEventButton(onTap: onAdd),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(_hPad, 10, _hPad, 0),
               child: _ViewModeSelector(
                 value: viewMode,
                 onChanged: onViewModeChanged,
@@ -239,48 +234,30 @@ class AgendaMobileDayView extends StatelessWidget {
   }
 }
 
-/// Cabeçalho: voltar (chevron discreto) · título · configurações.
+/// Cabeçalho da referência: voltar (chevron em círculo) à esquerda e o CTA
+/// dourado “+ Novo evento” à direita. O título grande “Agenda” saiu daqui —
+/// a tela já é a Agenda, e o espaço que ele ocupava agora pertence ao CTA.
 class _Header extends StatelessWidget {
-  const _Header({required this.onBack, required this.onSettings});
+  const _Header({required this.onBack, required this.onAdd});
 
   final VoidCallback onBack;
-  final VoidCallback onSettings;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 46,
+      height: 44,
       child: Row(
         children: [
           _HeaderIcon(
             key: const Key('agenda_mobile_back'),
             tooltip: 'Voltar',
             icon: Icons.chevron_left_rounded,
-            size: 26,
+            size: 22,
             onTap: onBack,
           ),
-          const SizedBox(width: 2),
-          Expanded(
-            child: Text(
-              'Agenda',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AgendaProTokens.typoDataSerif.copyWith(
-                fontFamily: 'Playfair Display',
-                fontSize: 27,
-                fontWeight: FontWeight.w400,
-                letterSpacing: -0.2,
-                color: AgendaProTokens.textPrimary,
-              ),
-            ),
-          ),
-          _HeaderIcon(
-            key: const Key('agenda_mobile_settings'),
-            tooltip: 'Configurações',
-            icon: Icons.settings_outlined,
-            size: 20,
-            onTap: onSettings,
-          ),
+          const Spacer(),
+          _NewEventButton(onTap: onAdd),
         ],
       ),
     );
@@ -311,9 +288,13 @@ class _HeaderIcon extends StatelessWidget {
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,
-          child: SizedBox(
-            width: 40,
-            height: 40,
+          child: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: AgendaProTokens.border),
+            ),
             child: Icon(icon, size: size, color: AgendaProTokens.textSecondary),
           ),
         ),
@@ -330,39 +311,36 @@ class _NewEventButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: SizedBox(
-        height: 44,
-        child: Material(
-          color: AgendaProTokens.primaryAction,
+    return SizedBox(
+      height: 38,
+      child: Material(
+        color: AgendaProTokens.primaryAction,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          key: const Key('agenda_mobile_new_event'),
           borderRadius: BorderRadius.circular(10),
-          child: InkWell(
-            key: const Key('agenda_mobile_new_event'),
-            borderRadius: BorderRadius.circular(10),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.add,
-                    size: 17,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.add,
+                  size: 16,
+                  color: AgendaProTokens.onPrimaryAction,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  'Novo evento',
+                  style: AgendaProTokens.typoStatusBar.copyWith(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4,
                     color: AgendaProTokens.onPrimaryAction,
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Novo evento',
-                    style: AgendaProTokens.typoStatusBar.copyWith(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.4,
-                      color: AgendaProTokens.onPrimaryAction,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -629,7 +607,12 @@ class _DayGrid extends StatelessWidget {
     final dayStart = DateTime(day.year, day.month, day.day, 8);
     final dayEnd = DateTime(day.year, day.month, day.day, 22);
     final hourCount = 22 - 8;
-    final gridHeight = hourCount * 56.0;
+    // A régua, os rótulos de hora, a linha do "agora" e os compromissos usam a
+    // MESMA altura de hora. Havia aqui um 56 fixo que só valia para os blocos:
+    // a régua era desenhada a 48 e os eventos a 56, então cada hora empurrava
+    // o compromisso ~8px para baixo do horário real (10:30 caía perto de 11:00).
+    const hourHeight = AgendaMobileDayView.hourHeight;
+    final gridHeight = hourCount * hourHeight;
 
     final placed = <_PlacedEvent>[];
     final outside = <AgendaOccupancy>[];
@@ -644,14 +627,11 @@ class _DayGrid extends StatelessWidget {
       }
       final start = rawStart.isBefore(dayStart) ? dayStart : rawStart;
       final end = rawEnd.isAfter(dayEnd) ? dayEnd : rawEnd;
-      final top = end.difference(dayStart).inMinutes == 0
-          ? 0.0
-          : start.difference(dayStart).inMinutes / 60.0 * 56.0;
-      final rawHeight =
-          end.difference(start).inMinutes / 60.0 * 56.0;
+      final top = start.difference(dayStart).inMinutes / 60.0 * hourHeight;
+      final rawHeight = end.difference(start).inMinutes / 60.0 * hourHeight;
       final height = math.min(
-        math.max(rawHeight, 26.0),
-        math.max(gridHeight - top, 26.0),
+        math.max(rawHeight, AgendaMobileDayView.minEventHeight),
+        math.max(gridHeight - top, AgendaMobileDayView.minEventHeight),
       );
       placed.add(
         _PlacedEvent(

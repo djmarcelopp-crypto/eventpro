@@ -327,7 +327,7 @@ void main() {
 
   group('C5.5 — uma única tela', () {
     testWidgets(
-      'estado inicial preservado (título, avatar, atalhos, composer)',
+      'estado inicial preservado (saudação, robô, composer)',
       (tester) async {
         await tester.pumpWidget(
           MaterialApp(
@@ -336,11 +336,19 @@ void main() {
             ),
           ),
         );
-        expect(find.text('DJ PRO AI'), findsWidgets);
+        // O painel sozinho não tem cabeçalho (ele vive na PlayPage): a
+        // abertura começa na saudação, como na referência.
+        expect(
+          find.text(
+            PlayConversationController.welcomeGreetingAt(DateTime.now()),
+          ),
+          findsOneWidget,
+        );
         expect(find.text(PlayConversationController.welcomePrompt), findsOneWidget);
         expect(find.byType(TextField), findsOneWidget);
-        expect(find.text('AGENDA'), findsOneWidget);
-        expect(find.text('ORÇAMENTOS'), findsOneWidget);
+        // A abertura da prancha oficial é o robô: sem cartões de atalho.
+        expect(find.text('AGENDA'), findsNothing);
+        expect(find.text('ORÇAMENTOS'), findsNothing);
         expect(
           find.byWidgetPredicate(
             (w) =>
@@ -586,7 +594,10 @@ void main() {
       // O campo dá lugar ao waveform dentro do próprio composer (uma peça).
       expect(find.byType(TextField), findsNothing);
       expect(find.byIcon(Icons.mic), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_upward_rounded), findsOneWidget);
+      // Durante a captura o disco de envio é o "concluir" (check): a seta
+      // pertence apenas ao estado de repouso do composer.
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_upward_rounded), findsNothing);
       // Sem overflow mesmo em janela pequena durante a captura.
       expect(tester.takeException(), isNull);
       // Sem mensagens explicativas de gravação.
@@ -630,8 +641,10 @@ void main() {
       await tester.pump();
       final session = port.started.single;
 
-      // Seta de envio é o controle principal de conclusão.
-      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+      // O disco de envio é o controle principal de conclusão. Durante a
+      // captura ele se apresenta como "Concluir e enviar" (glifo de check),
+      // então o alvo é o tooltip — a seta só existe em repouso.
+      await tester.tap(find.byTooltip('Concluir e enviar'));
       await tester.pump();
       expect(
         controller.speechStatus,
@@ -757,7 +770,8 @@ void main() {
       await tester.pump();
       final session = port.started.single;
 
-      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+      // Conclusão pela mesma peça de envio (em captura: "Concluir e enviar").
+      await tester.tap(find.byTooltip('Concluir e enviar'));
       await tester.pump();
       port.emit(
         PlayLocalSpeechEvent(
@@ -967,10 +981,13 @@ void main() {
         MaterialApp(home: PlayPage(capabilities: _normalCaps())),
       );
       expect(find.text('DJ PRO AI'), findsWidgets);
-      expect(find.text('Inteligência integrada à OPPER PRO'), findsWidgets);
+      // Cabeçalho da referência: lockup no centro e presença empilhada.
+      expect(find.byKey(const Key('dj_pro_header_logo')), findsOneWidget);
+      expect(find.text('Online'), findsOneWidget);
       expect(find.text(PlayConversationController.welcomePrompt), findsOneWidget);
-      expect(find.text('AGENDA'), findsOneWidget);
-      expect(find.text('ORÇAMENTOS'), findsOneWidget);
+      // A abertura da prancha oficial não tem cartões de atalho.
+      expect(find.text('AGENDA'), findsNothing);
+      expect(find.text('ORÇAMENTOS'), findsNothing);
       expect(find.byType(TextField), findsOneWidget);
     });
 
@@ -993,7 +1010,7 @@ void main() {
           ),
         );
         expect(find.text(PlayConversationController.welcomePrompt), findsOneWidget);
-        expect(find.text('AGENDA'), findsOneWidget);
+        expect(find.text('AGENDA'), findsNothing);
 
         await tester.enterText(find.byType(TextField), 'Olá');
         await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
@@ -1001,7 +1018,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
         await tester.pumpAndSettle();
 
-        // Saudação e quick cards da tela inicial desaparecem.
+        // Saudação e herói da tela inicial desaparecem.
         expect(find.text(PlayConversationController.welcomePrompt), findsNothing);
         expect(find.text('AGENDA'), findsNothing);
         expect(find.text('ORÇAMENTOS'), findsNothing);
@@ -1246,7 +1263,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(home: PlayPage(capabilities: _normalCaps())),
       );
-      expect(find.text('Inteligência integrada à OPPER PRO'), findsWidgets);
+      expect(find.byKey(const Key('dj_pro_header_logo')), findsOneWidget);
       expect(find.text(PlayConversationController.welcomePrompt), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'Olá');
@@ -1255,9 +1272,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
 
-      // Durante a conversa: hero e subtítulo somem.
+      // Durante a conversa: hero e subtítulo somem (o lockup do cabeçalho
+      // continua, ele é a identificação fixa da tela).
       expect(find.text(PlayConversationController.welcomePrompt), findsNothing);
-      expect(find.text('Inteligência integrada à OPPER PRO'), findsNothing);
+      expect(find.text('Online'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Limpar conversa'));
       await tester.pump();
@@ -1265,8 +1283,8 @@ void main() {
 
       // Tela inicial aprovada volta integralmente.
       expect(find.text(PlayConversationController.welcomePrompt), findsOneWidget);
-      expect(find.text('AGENDA'), findsOneWidget);
-      expect(find.text('Inteligência integrada à OPPER PRO'), findsWidgets);
+      expect(find.text('AGENDA'), findsNothing);
+      expect(find.byKey(const Key('dj_pro_header_logo')), findsOneWidget);
     });
 
     testWidgets('14 nenhum card diagnóstico na conversa normal', (

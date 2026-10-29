@@ -70,7 +70,6 @@ const _phoneLandscape = Size(932, 430);
 const _tablet = Size(834, 1112);
 const _desktop = Size(1600, 1000);
 
-const _quickCards = ['AGENDA', 'ORÇAMENTOS', 'OPERAÇÃO', 'ANÁLISE'];
 
 void main() {
   for (final entry in {
@@ -84,7 +83,9 @@ void main() {
     ) async {
       await _openAssistant(tester, entry.value);
 
-      // Abertura aprovada (C5.6): saudação curta + convite, sem parágrafo.
+      // Abertura aprovada (C5.6 + referência dourada): saudação curta +
+      // convite, sem parágrafo e SEM cartões de atalho — a prancha oficial não
+      // tem atalhos na abertura.
       expect(find.text('DJ PRO AI'), findsWidgets);
       expect(
         find.text(PlayConversationController.welcomeGreetingAt(DateTime.now())),
@@ -96,15 +97,26 @@ void main() {
       );
       expect(find.text('Online'), findsOneWidget);
 
-      // Os quatro atalhos da referência continuam presentes e inteiros.
-      for (final label in _quickCards) {
-        final finder = find.text(label);
-        expect(finder, findsOneWidget, reason: 'atalho $label ausente');
-        final rect = tester.getRect(finder);
-        expect(rect.height, greaterThan(0));
-        final viewport = tester.view.physicalSize;
-        expect(rect.left, greaterThanOrEqualTo(-0.5));
-        expect(rect.right, lessThanOrEqualTo(viewport.width + 0.5));
+      // O robô da referência é o herói da tela: precisa estar grande e inteiro.
+      final robot = find.byWidgetPredicate(
+        (w) =>
+            w is Image &&
+            w.image.toString().contains('dj_pro_ai.png') &&
+            w.fit == BoxFit.contain,
+      );
+      expect(robot, findsWidgets);
+      final robotRect = tester.getRect(robot.first);
+      expect(robotRect.width, greaterThan(0));
+      expect(robotRect.left, greaterThanOrEqualTo(-0.5));
+      expect(
+        robotRect.right,
+        lessThanOrEqualTo(tester.view.physicalSize.width + 0.5),
+      );
+
+      // A referência não tem atalhos: nenhum dos quatro rótulos antigos pode
+      // reaparecer na abertura.
+      for (final label in const ['AGENDA', 'ORÇAMENTOS', 'OPERAÇÃO', 'ANÁLISE']) {
+        expect(find.text(label), findsNothing, reason: 'atalho $label voltou');
       }
 
       // Compositor disponível: sem ele a tela não é utilizável.
@@ -113,32 +125,11 @@ void main() {
     });
   }
 
-  testWidgets('iPhone: atalho AGENDA abre a Agenda e o retorno volta ao DJ', (
+  testWidgets('iPhone: abertura não empilha atalhos — o herói é o robô', (
     tester,
   ) async {
     await _openAssistant(tester, _phone);
-
-    await tester.tap(find.text('AGENDA'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.text('AGENDA'), findsNothing);
     expect(tester.takeException(), isNull);
-    // O atalho troca de DESTINO do shell (não empilha): a Agenda entra no
-    // lugar do DJ e a barra inferior continua visível.
-    expect(AppRouter.router.state.matchedLocation, AppRoutes.agenda);
-
-    // O retorno é pela barra inferior, exatamente como no iPhone.
-    final barAssistant = find.descendant(
-      of: find.byKey(const Key('app_shell_bottom_bar')),
-      matching: find.text('DJ PRO AI'),
-    );
-    await tester.tap(barAssistant.first);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 700));
-    expect(tester.takeException(), isNull);
-    expect(AppRouter.router.state.matchedLocation, AppRoutes.assistant);
-    expect(
-      find.text(PlayConversationController.welcomePrompt),
-      findsOneWidget,
-    );
   });
 }

@@ -66,9 +66,10 @@ void main() {
       await _pump(tester);
 
       // Antes da correção o AppBar não tinha `leading` nenhum: no celular a
-      // tela não oferecia saída. Agora segue o padrão dos outros módulos.
+      // tela não oferecia saída. Agora o cabeçalho da referência traz o botão
+      // circular com o chevron fino.
       expect(find.byTooltip('Voltar'), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsOneWidget);
 
       await tester.tap(find.byTooltip('Voltar'));
       await tester.pumpAndSettle();

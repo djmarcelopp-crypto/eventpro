@@ -4,13 +4,16 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/module_reader/module_reader.dart';
 import 'catalog_list_feedback.dart';
 import 'catalog_item_type.dart';
+import 'models/catalog_item.dart';
 import 'providers/catalog_list_controller.dart';
 import 'providers/catalog_provider.dart';
 import 'utils/catalog_list_labels.dart';
 import 'widgets/catalog_empty_state.dart';
 import 'widgets/catalog_list_item_row.dart';
+import 'widgets/catalog_item_reader_panel.dart';
 import 'widgets/catalog_no_results.dart';
 import 'widgets/catalog_page_header.dart';
 import 'widgets/catalog_pagination_bar.dart';
@@ -29,6 +32,9 @@ class CatalogScreen extends ConsumerStatefulWidget {
 class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   final _searchController = TextEditingController();
 
+  /// PADRÃO DE NAVEGAÇÃO DOS MÓDULOS — item em leitura ampliada (paisagem).
+  String? _readerItemId;
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -36,6 +42,10 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   }
 
   void _openItemDetail(String itemId) {
+    if (ModuleReaderLayout.isWide(context)) {
+      setState(() => _readerItemId = itemId);
+      return;
+    }
     context.push(AppRoutes.catalogDetail(itemId));
   }
 
@@ -72,6 +82,14 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final state = ref.watch(catalogListControllerProvider);
     final view = computeCatalogListView(items: items, state: state);
 
+    CatalogItem? selectedItem;
+    for (final item in items) {
+      if (item.id == _readerItemId) {
+        selectedItem = item;
+        break;
+      }
+    }
+
     return Scaffold(
       appBar: CatalogPageHeader(
         title: 'Catálogo',
@@ -81,7 +99,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       ),
       body: items.isEmpty
           ? CatalogEmptyState(onNewItem: _openNewItem)
-          : ListView(
+          : ModuleReaderLayout(
+              list: ListView(
               key: const Key('catalog_scroll'),
               padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
               children: [
@@ -141,6 +160,18 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       .goToPage(page),
                 ),
               ],
+            ),
+              detail: selectedItem == null
+                  ? null
+                  : CatalogItemReaderPanel(
+                      item: selectedItem,
+                      onOpenDetail: () => context.push(
+                        AppRoutes.catalogDetail(selectedItem!.id),
+                      ),
+                    ),
+              placeholder: const ModuleReaderPlaceholder(
+                message: 'Ficha ampliada do item',
+              ),
             ),
     );
   }

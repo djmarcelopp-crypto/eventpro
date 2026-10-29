@@ -93,23 +93,59 @@ Future<void> _pump(
 }
 
 void main() {
+  /// Rola a prancha até o alvo. A Home da referência tem quatro zonas
+  /// (§2 do manual), então o bloco de compromissos só existe na árvore depois
+  /// da rolagem — como no aparelho.
+  Future<void> scrollTo(WidgetTester tester, Finder target) async {
+    if (tester.any(target)) {
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      return;
+    }
+    await tester.scrollUntilVisible(
+      target,
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+  }
+
   group('mobile', () {
-    testWidgets('ordem da prancha: Hoje → Resumo do dia → Atenção', (
-      tester,
-    ) async {
+    testWidgets('as quatro zonas da prancha, nesta ordem', (tester) async {
       await _pump(tester);
 
-      final hoje = tester.getTopLeft(find.text('Hoje')).dy;
-      final resumo = tester.getTopLeft(find.text('Resumo do dia')).dy;
-      final atencao = tester.getTopLeft(find.text('Atenção')).dy;
-
-      expect(hoje, lessThan(resumo));
-      expect(resumo, lessThan(atencao));
-      // A linha do tempo de hoje abre no primeiro ecrã, como na prancha.
+      // A grade 3×2 de módulos abre o corpo da tela.
+      final modulos = tester.getTopLeft(find.text('MÓDULOS')).dy;
       expect(
-        hoje,
-        lessThan(400),
-        reason: 'Hoje precisa aparecer no primeiro ecrã',
+        find.byKey(const Key('dashboard_mobile_modules')),
+        findsOneWidget,
+      );
+      expect(
+        modulos,
+        lessThan(430),
+        reason: 'Módulos precisa aparecer no primeiro ecrã',
+      );
+
+      // Depois dela, os próximos compromissos.
+      await scrollTo(tester, find.text('Próximos compromissos'));
+      final proximos = tester.getTopLeft(find.text('Próximos compromissos')).dy;
+      expect(modulos, lessThan(proximos));
+    });
+
+    testWidgets('a Home não tem zonas fora da referência', (tester) async {
+      await _pump(tester);
+
+      // §2 e §14: quatro zonas, nada de "Hoje", "Resumo do dia" ou "Atenção".
+      expect(find.text('Hoje'), findsNothing);
+      expect(find.text('Resumo do dia'), findsNothing);
+      expect(find.text('Atenção'), findsNothing);
+      expect(find.text('Ver detalhes'), findsNothing);
+      expect(find.byKey(const Key('dashboard_mobile_kpi_grid')), findsNothing);
+      expect(find.byKey(const Key('dashboard_alerts_card')), findsNothing);
+      // Nem a frase de apoio ("texto explicativo", §5).
+      expect(
+        find.textContaining('Sua agenda está organizada'),
+        findsNothing,
       );
     });
 
@@ -125,141 +161,46 @@ void main() {
       expect(find.byKey(const Key('dashboard_mobile_menu')), findsOneWidget);
     });
 
-    testWidgets('compromisso de hoje aparece na linha do tempo', (
-      tester,
-    ) async {
+    testWidgets('compromisso aparece em Próximos compromissos', (tester) async {
       await _pump(tester);
+      await scrollTo(tester, find.text('Próximos compromissos'));
 
       expect(find.text('CASAMENTO ANA & JOÃO'), findsOneWidget);
-      expect(find.text('Espaço Vista'), findsOneWidget);
-      // Horário em coluna própria: início forte e fim discreto.
-      expect(find.text('19:00'), findsOneWidget);
-      expect(find.text('22:00'), findsOneWidget);
-
-      final y = tester.getTopLeft(find.text('CASAMENTO ANA & JOÃO')).dy;
-      expect(y, lessThan(873), reason: 'visível sem rolar');
+      // Horário e local na mesma linha secundária da prancha.
+      expect(find.textContaining('19:00'), findsOneWidget);
+      expect(find.textContaining('Espaço Vista'), findsOneWidget);
     });
 
     testWidgets('dia sem compromissos mostra o estado honesto', (tester) async {
       await _pump(tester, snapshot: _snapshot(withToday: false));
+      await scrollTo(tester, find.text('Próximos compromissos'));
 
       expect(find.text('Nenhum compromisso hoje'), findsOneWidget);
       expect(
-        find.byKey(const Key('dashboard_mobile_today_empty')),
+        find.byKey(const Key('dashboard_mobile_upcoming_empty')),
         findsOneWidget,
       );
-      expect(find.byKey(const Key('dashboard_mobile_today')), findsNothing);
     });
 
-    testWidgets('resumo: três indicadores e os dez na expansão', (
-      tester,
-    ) async {
+    testWidgets('grade: seis módulos, na ordem da prancha', (tester) async {
       await _pump(tester);
 
-      // Resumo recolhido: os TRÊS indicadores da prancha.
-      expect(find.byKey(const Key('dashboard_mobile_kpi_grid')), findsOne);
-      expect(find.byKey(const Key('dashboard_mobile_kpi_events')), findsOne);
-      expect(find.byKey(const Key('dashboard_mobile_kpi_quotes')), findsOne);
-      expect(find.byKey(const Key('dashboard_mobile_kpi_revenue')), findsOne);
+      // §11: linha 1 Clientes | Catálogo | Orçamentos,
+      //      linha 2 Contratos | Agenda | Financeiro.
+      for (final modulo in const [
+        'Clientes',
+        'Catálogo',
+        'Orçamentos',
+        'Contratos',
+        'Agenda',
+        'Financeiro',
+      ]) {
+        expect(find.text(modulo), findsOneWidget, reason: 'módulo $modulo');
+      }
 
-      // Secundários: fora da árvore enquanto recolhidos.
-      expect(
-        find.byKey(const Key('dashboard_kpi_contracts_waiting')),
-        findsNothing,
-      );
-      expect(
-        find.byKey(const Key('dashboard_kpi_vehicles_unavailable')),
-        findsNothing,
-      );
-
-      await tester.tap(find.text('Ver detalhes'));
-      await tester.pumpAndSettle();
-
-      // Os dez voltam — nenhum indicador foi perdido.
-      expect(
-        find.byKey(const Key('dashboard_kpi_contracts_waiting')),
-        findsOne,
-      );
-      expect(
-        find.byKey(const Key('dashboard_kpi_received_revenue')),
-        findsOne,
-      );
-      expect(
-        find.byKey(const Key('dashboard_kpi_issued_invoices')),
-        findsOne,
-      );
-      expect(find.byKey(const Key('dashboard_kpi_team_unavailable')), findsOne);
-      expect(find.byKey(const Key('dashboard_kpi_events_week')), findsOne);
-      expect(
-        find.byKey(const Key('dashboard_kpi_equipment_unavailable')),
-        findsOne,
-      );
-      expect(
-        find.byKey(const Key('dashboard_kpi_vehicles_unavailable')),
-        findsOne,
-      );
-      expect(find.text('Ocultar'), findsOneWidget);
-
-      // E o recolhimento devolve a prancha como estava.
-      await tester.tap(find.text('Ocultar'));
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const Key('dashboard_kpi_contracts_waiting')),
-        findsNothing,
-      );
-      expect(find.text('Ver detalhes'), findsOneWidget);
-    });
-
-    testWidgets('atenção lista a pendência real e mostra "Ver todas"', (
-      tester,
-    ) async {
-      await _pump(tester);
-
-      expect(find.text('Atenção'), findsOneWidget);
-      expect(
-        find.textContaining('Contrato do CASAMENTO ANA & JOÃO'),
-        findsOneWidget,
-      );
-      // A ação vem da rota declarada pela própria pendência.
-      expect(find.text('Ver todas'), findsOneWidget);
-    });
-
-    testWidgets('sem pendências, a seção Atenção não aparece', (tester) async {
-      await _pump(tester, snapshot: _snapshot(withAlerts: false));
-
-      expect(find.text('Atenção'), findsNothing);
-      expect(find.text('Ver todas'), findsNothing);
-      // O resto da prancha continua inteiro.
-      expect(find.text('Hoje'), findsOneWidget);
-      expect(find.text('Resumo do dia'), findsOneWidget);
-    });
-
-    testWidgets('pendência sem rota não inventa "Ver todas"', (tester) async {
-      await _pump(
-        tester,
-        snapshot: DashboardOperationsSnapshot(
-          eventsToday: _snapshot().eventsToday,
-          eventsThisWeek: const [],
-          agendaNextDays: const [],
-          pendingQuotes: const [],
-          contractsAwaitingSignature: const [],
-          issuedInvoices: const [],
-          plannedRevenueCents: 0,
-          receivedRevenueCents: 0,
-          unavailableEquipmentCount: 0,
-          unavailableTeamCount: 0,
-          unavailableVehicleCount: 0,
-          upcomingEvents: const [],
-          latestContracts: const [],
-          latestInvoices: const [],
-          alerts: const [_alertWithoutRoute],
-          recentActivities: const [],
-        ),
-      );
-
-      expect(find.text('Atenção'), findsOneWidget);
-      expect(find.textContaining('3 equipamentos'), findsOneWidget);
-      expect(find.text('Ver todas'), findsNothing);
+      // Fora do shell não há gaveta para abrir, então a ação do título some em
+      // vez de virar botão morto — dentro do app ela abre o índice completo.
+      expect(find.byKey(const Key('dashboard_mobile_modules')), findsOne);
     });
 
     testWidgets('não tem bloco de Acesso rápido — atalhos vivem na barra', (

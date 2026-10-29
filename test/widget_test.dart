@@ -543,7 +543,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Orçamentos'), findsOneWidget);
-    expect(find.text('Crie e envie orçamentos'), findsOneWidget);
+    expect(find.text('Crie e envie propostas'), findsOneWidget);
   });
 
   testWidgets('Navega para Orçamentos e volta ao Dashboard', (

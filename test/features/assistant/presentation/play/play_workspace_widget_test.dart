@@ -407,12 +407,16 @@ void main() {
       expect(find.byType(TextField), findsOneWidget);
     });
 
-    testWidgets('PlayPage renders DJ PRO AI title and subtitle', (
+    testWidgets('PlayPage renders the reference header (lockup + presença)', (
       tester,
     ) async {
       await tester.pumpWidget(const MaterialApp(home: PlayPage()));
+      // Cabeçalho da referência: lockup metálico no centro, identificação
+      // "DJ PRO AI / Online" à direita e o voltar circular à esquerda.
+      expect(find.byKey(const Key('dj_pro_header_logo')), findsOneWidget);
       expect(find.text('DJ PRO AI'), findsWidgets);
-      expect(find.text('Inteligência integrada à OPPER PRO'), findsWidgets);
+      expect(find.text('Online'), findsOneWidget);
+      expect(find.byKey(const Key('dj_pro_header_back')), findsOneWidget);
       expect(find.byType(PlayWorkspacePanel), findsOneWidget);
     });
 
@@ -488,15 +492,9 @@ void main() {
       expect(find.byType(PlayWorkspacePanel), findsOneWidget);
     });
 
-    testWidgets('quick access cards navigate to the four modules', (
+    testWidgets('abertura da referência: robô + saudação, sem atalhos', (
       tester,
     ) async {
-      final destinations = <String, String>{
-        'AGENDA': AppRoutes.agenda,
-        'ORÇAMENTOS': AppRoutes.quotes,
-        'OPERAÇÃO': AppRoutes.operationsLots,
-        'ANÁLISE': AppRoutes.dashboard,
-      };
       final router = GoRouter(
         initialLocation: AppRoutes.assistant,
         routes: [
@@ -504,32 +502,27 @@ void main() {
             path: AppRoutes.assistant,
             builder: (context, state) => const PlayPage(),
           ),
-          for (final entry in destinations.entries)
-            GoRoute(
-              path: entry.value,
-              builder: (context, state) =>
-                  Scaffold(body: Center(child: Text('DESTINO:${entry.key}'))),
-            ),
+          GoRoute(
+            path: AppRoutes.agenda,
+            builder: (context, state) =>
+                const Scaffold(body: Center(child: Text('DESTINO:AGENDA'))),
+          ),
         ],
       );
       await tester.pumpWidget(MaterialApp.router(routerConfig: router));
       await tester.pumpAndSettle();
-      for (final entry in destinations.entries) {
-        final label = entry.key;
-        final route = entry.value;
-        await tester.tap(
-          find.descendant(
-            of: find.byType(PlayWorkspacePanel),
-            matching: find.text(label),
-          ),
-        );
-        await tester.pumpAndSettle();
-        final current = router.routerDelegate.currentConfiguration.uri.path;
-        expect(current, route, reason: 'card $label deve navegar');
-        expect(find.text('DESTINO:$label'), findsOneWidget);
-        router.go(AppRoutes.assistant);
-        await tester.pumpAndSettle();
+
+      // A prancha oficial não tem cartões de atalho na abertura: o herói é o
+      // robô, e o rodapé é o campo de perguntas. A navegação para os módulos
+      // continua viva na barra inferior do shell.
+      for (final label in const ['AGENDA', 'ORÇAMENTOS', 'OPERAÇÃO', 'ANÁLISE']) {
+        expect(find.text(label), findsNothing, reason: 'atalho $label voltou');
       }
+      expect(
+        find.text(PlayConversationController.welcomePrompt),
+        findsOneWidget,
+      );
+      expect(find.text('Pergunte ao DJ PRO AI...'), findsOneWidget);
     });
   });
 }

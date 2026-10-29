@@ -589,7 +589,6 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                 context.go(AppRoutes.dashboard);
               }
             },
-            onSettings: () => context.push(AppRoutes.settings),
             scopeControls: _scopeControls(
               commercialCount: commercialCount,
               lifeCount: lifeCount,

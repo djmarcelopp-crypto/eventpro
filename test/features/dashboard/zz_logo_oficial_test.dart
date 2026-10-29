@@ -124,15 +124,15 @@ void main() {
     print('LOGO desktop w=${size.width.toStringAsFixed(1)} '
         'h=${size.height.toStringAsFixed(1)} ratio=${ratio.toStringAsFixed(3)}');
 
-    // O recorte oficial é 1660x335 => 4.955. Tolerância para arredondamento.
+    // Desktop mantém o recorte aprovado (1660x335 => 4.955).
     expect(ratio, closeTo(1660 / 335, 0.05));
 
     Directory('test/features/dashboard/zz_logo_evidence').createSync(recursive: true);
     File('test/features/dashboard/zz_logo_evidence/medidas.txt').writeAsStringSync(
       'logo_w=${size.width.toStringAsFixed(1)}\n'
       'logo_h=${size.height.toStringAsFixed(1)}\n'
-      'ratio=${ratio.toStringAsFixed(3)}\n'
-      'esperado=${(1660 / 335).toStringAsFixed(3)}\n',
+    'ratio=${ratio.toStringAsFixed(3)}\n'
+    'esperado=${(1660 / 335).toStringAsFixed(3)}\n',
     );
   });
 
@@ -142,11 +142,14 @@ void main() {
       find.byType(MaterialApp),
       matchesGoldenFile('zz_logo_evidence/mobile_430.png'),
     );
+    // Mobile usa o arquivo oficial INTEIRO (2172x724, arte 1837x335 no
+    // centro): a caixa nunca deforma a proporção do arquivo.
     final size = tester.getSize(
       find.byKey(const Key('eventpro_brand_logo_dashboard')),
     );
     // ignore: avoid_print
     print('LOGO mobile w=${size.width.toStringAsFixed(1)} '
         'h=${size.height.toStringAsFixed(1)}');
+    expect(size.width / size.height, closeTo(2172 / 724, 0.05));
   });
 }

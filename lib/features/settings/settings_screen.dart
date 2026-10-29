@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_router.dart';
-import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/app_page_header.dart';
 import 'providers/company_profile_provider.dart';
 import 'utils/company_profile_completeness.dart';
@@ -38,17 +37,18 @@ class SettingsScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('Empresa', style: AppTextStyles.titleMedium),
-                    const SizedBox(height: 16),
+                    // Sem cabeçalho "Empresa"/"Demonstração" acima dos cartões:
+                    // cada cartão já se apresenta pelo próprio título ("Dados
+                    // da empresa", "Ambiente demonstrativo"). O nome do módulo
+                    // fica só no cabeçalho, uma vez.
                     CompanyProfileSummaryCard(
                       profile: profile,
                       status: status,
                       onTap: () => context.push(AppRoutes.settingsCompany),
                     ),
-                    const SizedBox(height: 32),
-                    Text('Demonstração', style: AppTextStyles.titleMedium),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
                     const DemoEnvironmentCard(),
+                    const SizedBox(height: 8),
                   ],
                 ),
               ),

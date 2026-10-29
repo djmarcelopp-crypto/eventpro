@@ -106,6 +106,18 @@ flutter:
     - family: Great Vibes
       fonts:
         - asset: assets/fonts/GreatVibes-Regular.ttf
+    # ASSINATURA do nome na saudação da Home — e SÓ dele.
+    # A prancha oficial (prancha da Visão Geral) escreve o nome em geométrica
+    # SEM serifa, com "a" de um andar, "o"/"e" circulares, "R" de perna reta e
+    # peso regular. Questrial é a geométrica livre (SIL Open Font License) que
+    # reproduz essa construção — licença em `assets/fonts/Questrial-OFL.txt`.
+    #
+    # Escopo travado por pedido do PO: esta família NÃO pode ser usada nos
+    # módulos, no clima, nos compromissos, na navegação nem no resto da Home.
+    # O único consumidor é o primeiro nome da saudação.
+    - family: Questrial
+      fonts:
+        - asset: assets/fonts/Questrial-Regular.ttf
 
 
   assets:
@@ -121,6 +133,11 @@ flutter:
     - assets/branding/opper_pro/opper_pro_logo_visao_geral.png
     - assets/branding/opper_pro/opper_pro_wordmark.png
     - assets/branding/opper_pro/opper_pro_lockup.png
+    # Lockup METÁLICO oficial da Home mobile: cópia byte a byte do arquivo da
+    # Mesa `Logo metálico OPPERPRO com engrenagem dourada.png` (2172x724).
+    # É o logo usado na referência `Dashboard OPPER PRO em modo escuro` — sem
+    # recorte, sem redesenho e sem outra versão.
+    - assets/branding/opper_pro/opper_pro_lockup_metal.png
     # Marca oficial aprovada por Marcelo (símbolo + lettering + assinatura),
     # cópia byte a byte do master `Logo corporativo OPPER PRO em metal e ouro.png`
     # (2172x724), sem a caixa de fundo do asset anterior.

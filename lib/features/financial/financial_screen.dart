@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_router.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/app_date_field.dart';
+import '../../core/widgets/module_reader/module_reader.dart';
 import '../quotes/providers/quotes_provider.dart';
 import 'financial_feedback.dart';
 import 'models/financial_activity_item.dart';
@@ -26,6 +27,7 @@ import 'widgets/financial_activity_panel.dart';
 import 'widgets/financial_empty_state.dart';
 import 'widgets/financial_entries_table.dart';
 import 'widgets/financial_entry_list_item.dart';
+import 'widgets/financial_entry_reader_panel.dart';
 import 'widgets/financial_filters_bar.dart';
 import 'widgets/financial_mobile_view.dart';
 import 'widgets/financial_page_header.dart';
@@ -39,7 +41,7 @@ import 'widgets/financial_summary_cards.dart';
 /// faixa final com os últimos lançamentos em tabela e as últimas atividades.
 /// Todo número exibido vem dos providers de dados existentes; esta tela apenas
 /// apresenta.
-class FinancialScreen extends ConsumerWidget {
+class FinancialScreen extends ConsumerStatefulWidget {
   const FinancialScreen({super.key});
 
   static const double _horizontalPadding = 24;
@@ -48,6 +50,27 @@ class FinancialScreen extends ConsumerWidget {
   /// Below this width the table becomes the card list, which reads better on
   /// narrow windows and keeps every action reachable.
   static const double _tableBreakpoint = 1000;
+
+  @override
+  ConsumerState<FinancialScreen> createState() => _FinancialScreenState();
+}
+
+class _FinancialScreenState extends ConsumerState<FinancialScreen> {
+  // Aliases para manter as referências existentes no build.
+  static const double _horizontalPadding = FinancialScreen._horizontalPadding;
+  static const double _sectionGap = FinancialScreen._sectionGap;
+  static const double _tableBreakpoint = FinancialScreen._tableBreakpoint;
+
+  /// PADRÃO DE NAVEGAÇÃO DOS MÓDULOS — lançamento em leitura ampliada.
+  String? _readerEntryId;
+
+  void _openEntry(FinancialEntry entry) {
+    if (ModuleReaderLayout.isWide(context)) {
+      setState(() => _readerEntryId = entry.id);
+      return;
+    }
+    context.push(AppRoutes.financialDetail(entry.id));
+  }
 
   Future<void> _openNewEntry(BuildContext context) async {
     final created = await context.push<bool>(AppRoutes.financialNew);
@@ -170,7 +193,7 @@ class FinancialScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final entriesAsync = ref.watch(financialFilteredEntriesProvider);
     // Cards describe the whole period; the table follows the full filter.
     final summaryAsync = ref.watch(financialPeriodSummaryProvider);
@@ -230,8 +253,16 @@ class FinancialScreen extends ConsumerWidget {
       body: entriesAsync.when(
         data: (entries) {
           final summary = summaryAsync.value ?? FinancialGlobalSummary.empty;
+          FinancialEntry? selectedEntry;
+          for (final entry in entries) {
+            if (entry.id == _readerEntryId) {
+              selectedEntry = entry;
+              break;
+            }
+          }
           if (isMobile) {
-            return FinancialMobileView(
+            return ModuleReaderLayout(
+              list: FinancialMobileView(
               onNewEntry: () => _openNewEntry(context),
               onOpenCategories: () =>
                   context.push(AppRoutes.financialCategories),
@@ -250,12 +281,27 @@ class FinancialScreen extends ConsumerWidget {
                   _pickDate(context: context, ref: ref, isStart: false),
               onClearFilters: () =>
                   ref.read(financialEntryFiltersProvider.notifier).clear(),
-              onEntryTap: (entry) =>
-                  context.push(AppRoutes.financialDetail(entry.id)),
+              onEntryTap: (entry) => _openEntry(entry),
               onActivityTap: (item) =>
                   context.push(AppRoutes.financialDetail(item.entryId)),
               categoryNameFor: (entry) => _categoryName(ref, entry.categoryId),
               quoteLabelFor: (entry) => _quoteLabel(ref, entry.quoteId),
+            ),
+              detail: selectedEntry == null
+                  ? null
+                  : FinancialEntryReaderPanel(
+                      entry: selectedEntry,
+                      categoryName:
+                          _categoryName(ref, selectedEntry.categoryId) ?? '—',
+                      quoteLabel:
+                          _quoteLabel(ref, selectedEntry.quoteId) ?? '',
+                      onOpenDetail: () => context.push(
+                        AppRoutes.financialDetail(selectedEntry!.id),
+                      ),
+                    ),
+              placeholder: const ModuleReaderPlaceholder(
+                message: 'Ficha ampliada do lançamento',
+              ),
             );
           }
           return DecoratedBox(
@@ -317,9 +363,7 @@ class FinancialScreen extends ConsumerWidget {
                               _quoteLabel(ref, entry.quoteId),
                           activityItems: activityAsync.value ?? const [],
                           breakpoint: _tableBreakpoint,
-                          onEntryTap: (entry) => context.push(
-                            AppRoutes.financialDetail(entry.id),
-                          ),
+                          onEntryTap: (entry) => _openEntry(entry),
                           onActivityTap: (item) => context.push(
                             AppRoutes.financialDetail(item.entryId),
                           ),

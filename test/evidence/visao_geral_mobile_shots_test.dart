@@ -114,7 +114,7 @@ Quote _quote({
   );
 }
 
-Widget _app({bool seedEvents = true}) {
+Widget _app({bool seedEvents = true, bool longName = false}) {
   final today = DateTime.now();
   final quotes = [
     _quote(
@@ -142,7 +142,9 @@ Widget _app({bool seedEvents = true}) {
   ];
 
   final profile = CompanyProfile(
-    tradeName: 'Marcelo PP Festas & Eventos',
+    tradeName: longName
+        ? 'Empreendimentos Marcelo PP Festas & Eventos'
+        : 'Marcelo PP Festas & Eventos',
     createdAt: today,
     updatedAt: today,
   );
@@ -192,13 +194,14 @@ Future<void> _boot(
   Size size, {
   double textScale = 1,
   bool seedEvents = true,
+  bool longName = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-  await tester.pumpWidget(_app(seedEvents: seedEvents));
+  await tester.pumpWidget(_app(seedEvents: seedEvents, longName: longName));
   await tester.pumpAndSettle();
   // Imagens são decodificadas fora do "pump": sem esperar o `ImageStream`, o
   // golden registra o placeholder (o quadrado) no lugar da marca. Aqui os
@@ -208,6 +211,8 @@ Future<void> _boot(
     for (final asset in const [
       'assets/branding/opper_pro/opper_pro_wordmark.png',
       'assets/branding/opper_pro/opper_pro_lockup.png',
+      // Lockup metálico oficial da Home mobile (o que a prancha usa).
+      'assets/branding/opper_pro/opper_pro_lockup_metal.png',
     ]) {
       await precacheImage(AssetImage(asset), context);
     }
@@ -224,6 +229,30 @@ Future<void> _boot(
 /// Boot pronto para diagnóstico externo (mesma composição da captura).
 Future<void> debugBoot430(WidgetTester tester) async {
   await _boot(tester, const Size(430, 932));
+  await _settle(tester);
+}
+
+/// Boot em qualquer largura — usado pelos harness de conferência
+/// (375 / 390 / 430) e pela medição de textos.
+Future<void> debugBoot(
+  WidgetTester tester,
+  Size size, {
+  double textScale = 1,
+  bool seedEvents = true,
+}) async {
+  await _boot(
+    tester,
+    size,
+    textScale: textScale,
+    seedEvents: seedEvents,
+  );
+  await _settle(tester);
+}
+
+/// Boot com o nome fantasia real longo (o caso do aparelho: a saudação
+/// dourada era cortada em "Empre…").
+Future<void> debugBootLongName(WidgetTester tester, {Size? size}) async {
+  await _boot(tester, size ?? const Size(430, 932), longName: true);
   await _settle(tester);
 }
 
@@ -275,20 +304,24 @@ void main() {
     await _settle(tester);
     await _shot(tester, '01_visao_geral_topo_430x932');
 
-    // Compromissos reais do dia, com local — nada substituído.
+    // Compromissos reais, com local — nada substituído. A linha apresenta o
+    // título na grafia do dado (como na prancha) e o horário com o local.
     expect(find.text('Evento Corporativo'), findsOneWidget);
     expect(find.text('Casamento Mariana e Rafael'), findsOneWidget);
-    expect(find.text('Espaço Villa'), findsOneWidget);
-    expect(find.text('Villa Garden'), findsOneWidget);
+    expect(find.textContaining('Espaço Villa'), findsOneWidget);
+    expect(find.textContaining('Villa Garden'), findsOneWidget);
 
     // Clima funcional restaurado no painel.
     expect(find.byKey(const Key('dashboard_mobile_weather')), findsOneWidget);
     expect(find.text('28°'), findsOneWidget);
     expect(find.text('São Paulo - SP'), findsOneWidget);
 
-    await tester.tap(find.text('Ver detalhes'));
+    await tester.drag(
+      find.byKey(const Key('dashboard_mobile_scroll')),
+      const Offset(0, -220),
+    );
     await _settle(tester);
-    await _shot(tester, '02_visao_geral_resumo_expandido_430x932');
+    await _shot(tester, '02_visao_geral_rolado_430x932');
   });
 
   testWidgets('430x932 — estado vazio (sem compromissos)', (tester) async {
@@ -303,14 +336,21 @@ void main() {
     await _settle(tester);
     await _shot(tester, '03_visao_geral_fonte_130_430x932');
 
-    // Garantia da correção: cada horário ocupa UMA linha, mesmo com a fonte do
-    // sistema ampliada.
-    for (final horario in ['14:00', '18:00', '20:00', '23:30']) {
-      final size = tester.getSize(find.text(horario));
+    // Garantia da correção: cada linha de horário/local ocupa UMA linha, mesmo
+    // com a fonte do sistema ampliada.
+    final lines = tester
+        .widgetList<Text>(find.byType(Text))
+        .map((t) => t.data)
+        .whereType<String>()
+        .where((d) => RegExp(r'^\d{2}:\d{2}').hasMatch(d))
+        .toList();
+    expect(lines, isNotEmpty, reason: 'o painel deve exibir horários');
+    for (final line in lines) {
+      final size = tester.getSize(find.text(line).first);
       expect(
         size.height,
         lessThan(40),
-        reason: 'horário $horario não pode quebrar linha',
+        reason: 'horário "$line" não pode quebrar linha',
       );
     }
   });

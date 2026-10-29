@@ -6,6 +6,7 @@ import '../../app/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/module_reader/module_reader.dart';
 import 'client_list_feedback.dart';
 import 'client_type.dart';
 import 'models/client.dart';
@@ -15,6 +16,7 @@ import 'utils/client_city_state_formatter.dart';
 import 'utils/client_count_formatter.dart';
 import 'widgets/client_avatar.dart';
 import 'widgets/client_list_item.dart';
+import 'widgets/client_reader_panel.dart';
 import 'widgets/client_search_field.dart';
 import 'widgets/client_section_header.dart';
 import 'widgets/client_sort_selector.dart';
@@ -33,6 +35,10 @@ class ClientsScreen extends ConsumerStatefulWidget {
 class _ClientsScreenState extends ConsumerState<ClientsScreen> {
   final _searchController = TextEditingController();
   final _allClientsSectionKey = GlobalKey();
+
+  /// PADRÃO DE NAVEGAÇÃO DOS MÓDULOS — item em leitura ampliada (paisagem).
+  /// Em retrato continua nulo: o toque abre a ficha completa.
+  String? _readerClientId;
 
   @override
   void dispose() {
@@ -53,6 +59,12 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
   }
 
   void _openClientDetail(String clientId) {
+    // Paisagem: o toque revela o painel ampliado ao lado da lista. Retrato:
+    // segue para a ficha completa, como sempre.
+    if (ModuleReaderLayout.isWide(context)) {
+      setState(() => _readerClientId = clientId);
+      return;
+    }
     context.push(AppRoutes.clientsDetail(clientId));
   }
 
@@ -87,6 +99,21 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
     final showHighlights = view.showHighlights;
     final now = DateTime.now();
 
+    String? selectedClientId;
+    for (final client in clients) {
+      if (client.id == _readerClientId) {
+        selectedClientId = client.id;
+        break;
+      }
+    }
+    Client? selectedClient;
+    for (final client in clients) {
+      if (client.id == selectedClientId) {
+        selectedClient = client;
+        break;
+      }
+    }
+
     return Scaffold(
       appBar: ClientsPageHeader(
         title: 'Clientes',
@@ -96,7 +123,8 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
       ),
       body: clients.isEmpty
           ? ClientsEmptyState(onNewClient: _openNewClient)
-          : ListView(
+          : ModuleReaderLayout(
+              list: ListView(
               key: const Key('clients_scroll'),
               padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
               children: [
@@ -214,6 +242,18 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                   ],
                 ),
               ],
+            ),
+              detail: selectedClient == null
+                  ? null
+                  : ClientReaderPanel(
+                      client: selectedClient,
+                      onOpenDetail: () => context.push(
+                        AppRoutes.clientsDetail(selectedClient!.id),
+                      ),
+                    ),
+              placeholder: const ModuleReaderPlaceholder(
+                message: 'Ficha ampliada do cliente',
+              ),
             ),
     );
   }

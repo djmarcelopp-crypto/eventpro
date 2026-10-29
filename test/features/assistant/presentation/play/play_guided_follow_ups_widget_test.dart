@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:eventpro/features/assistant/domain/play_conversation/play_conversation.dart';
 import 'package:eventpro/features/assistant/domain/play_follow_up_continuity/play_follow_up_continuity.dart';
 import 'package:eventpro/features/assistant/domain/play_guided_follow_ups/play_guided_follow_ups.dart';
 import 'package:eventpro/features/assistant/models/assistant_intent_type.dart';
@@ -469,8 +468,14 @@ void main() {
           PlayWorkspacePanel(capabilities: AssistantCapabilities.localPlayUi()),
         ),
       );
+      // O estado vazio atual é o herói da referência — robô + saudação +
+      // convite —, e não mais o texto de auto-apresentação do assistente.
       expect(
-        find.textContaining(PlaySocialReplyComposer.selfIntroduction),
+        find.image(const AssetImage('assets/agenda/dj_pro_ai.png')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(PlayConversationController.welcomePrompt),
         findsOneWidget,
       );
     });

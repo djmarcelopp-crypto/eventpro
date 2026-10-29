@@ -38,17 +38,46 @@ abstract class CompanyProfilePresenter {
 
   /// Nome curto para saudações ("Boa noite, Marcelo.").
   ///
-  /// Usa o **primeiro nome do representante legal** quando cadastrado; sem ele,
-  /// o nome fantasia da empresa. Sem nenhum dos dois, devolve `null` — a
-  /// saudação então aparece sem nome, em vez de inventar um.
+  /// Ordem: **representante legal** → **nome fantasia** → **razão social**.
+  /// Rótulos de exemplo ("Representante", "Empresa Demonstração") são pulados:
+  /// a Home nunca saúda o placeholder. Sem nenhum nome real, devolve `null` —
+  /// a saudação então aparece sem nome, em vez de inventar um.
   static String? greetingName(CompanyProfile? profile) {
-    final representative = profile?.legalRepresentative?.fullName?.trim();
-    if (representative != null && representative.isNotEmpty) {
-      return _firstNameOf(representative);
+    if (profile == null) return null;
+    final candidates = <String?>[
+      profile.legalRepresentative?.fullName,
+      profile.tradeName,
+      profile.legalName,
+    ];
+    for (final candidate in candidates) {
+      final raw = candidate?.trim() ?? '';
+      if (raw.isEmpty) continue;
+      final first = _firstNameOf(raw);
+      if (_isPlaceholder(first)) continue;
+      return first;
     }
-    final tradeName = profile?.tradeName.trim();
-    if (tradeName != null && tradeName.isNotEmpty) return tradeName;
     return null;
+  }
+
+  /// Rótulos de exemplo do cadastro/demonstração — nunca são nome de gente.
+  static const List<String> _placeholderWords = [
+    'representante',
+    'personalize',
+    'dados',
+    'demonstracao',
+    'demonstração',
+    'demo',
+    'exemplo',
+    'usuario',
+    'usuário',
+    'cliente',
+    'empresa',
+    'teste',
+  ];
+
+  static bool _isPlaceholder(String word) {
+    final low = word.toLowerCase();
+    return _placeholderWords.any(low.startsWith);
   }
 
   static String _firstNameOf(String fullName) {

@@ -832,14 +832,23 @@ void main() {
     expect(c.isPhotoBusy, isTrue);
 
     final attachBtn = tester.widget<IconButton>(
-      find.widgetWithIcon(IconButton, Icons.add_photo_alternate_outlined),
+      find.widgetWithIcon(IconButton, Icons.attach_file_rounded),
     );
     expect(attachBtn.onPressed, isNull);
 
-    final sendBtn = tester.widget<IconButton>(
-      find.widgetWithIcon(IconButton, Icons.arrow_upward_rounded),
-    );
-    expect(sendBtn.onPressed, isNull);
+    // O envio é o disco da referência (InkResponse com a seta), não um
+    // IconButton: desabilitado significa `onTap` nulo.
+    final sendTap = tester
+        .widget<InkResponse>(
+          find
+              .ancestor(
+                of: find.byIcon(Icons.arrow_upward_rounded),
+                matching: find.byType(InkResponse),
+              )
+              .first,
+        )
+        .onTap;
+    expect(sendTap, isNull);
 
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.enabled, isFalse);

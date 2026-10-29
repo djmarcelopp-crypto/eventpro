@@ -11,10 +11,12 @@ import '../../core/widgets/app_header_action.dart';
 import '../../core/widgets/feedback/app_empty_state.dart';
 import '../../core/widgets/feedback/app_error_state.dart';
 import '../../core/widgets/feedback/app_loading_state.dart';
+import '../../core/widgets/module_reader/module_reader.dart';
 import '../quotes/providers/quotes_provider.dart';
 import '../quotes/models/quote_status.dart';
 import '../quotes/providers/quote_repository_provider.dart';
 import '../quotes/utils/quote_date_formatter.dart';
+import 'models/contract.dart';
 import 'models/contract_list_summary.dart';
 import 'models/contract_status.dart';
 import 'providers/contract_filters_provider.dart';
@@ -24,12 +26,21 @@ import 'providers/filtered_contracts_provider.dart';
 import 'utils/contract_quote_presenter.dart';
 import 'widgets/approved_quotes_picker_sheet.dart';
 import 'widgets/contract_filters_bar.dart';
+import 'widgets/contract_reader_panel.dart';
 import 'widgets/contract_status_badge.dart';
 import 'widgets/contract_summary_cards.dart';
 import 'widgets/contracts_page_header.dart';
 
-class ContractsScreen extends ConsumerWidget {
+class ContractsScreen extends ConsumerStatefulWidget {
   const ContractsScreen({super.key});
+
+  @override
+  ConsumerState<ContractsScreen> createState() => _ContractsScreenState();
+}
+
+class _ContractsScreenState extends ConsumerState<ContractsScreen> {
+  /// PADRÃO DE NAVEGAÇÃO DOS MÓDULOS — contrato em leitura ampliada.
+  String? _readerContractId;
 
   Future<void> _openGenerateContract(
     BuildContext context,
@@ -71,7 +82,7 @@ class ContractsScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final itemsAsync = ref.watch(filteredContractsProvider);
     final summaryAsync = ref.watch(contractListSummaryProvider);
     final filters = ref.watch(contractFiltersProvider);
@@ -112,7 +123,22 @@ class ContractsScreen extends ConsumerWidget {
       body: itemsAsync.when(
         data: (items) {
           final summary = summaryAsync.value ?? ContractListSummary.empty;
-          return CustomScrollView(
+
+          Contract? selectedContract;
+          for (final contract in items) {
+            if (contract.id == _readerContractId) {
+              selectedContract = contract;
+              break;
+            }
+          }
+          final selectedQuote = selectedContract == null
+              ? null
+              : ref
+                    .read(quotesProvider.notifier)
+                    .findById(selectedContract.quoteId);
+
+          return ModuleReaderLayout(
+            list: CustomScrollView(
             key: const Key('contracts_scroll'),
             slivers: [
               SliverPadding(
@@ -184,13 +210,31 @@ class ContractsScreen extends ConsumerWidget {
                         value: ContractQuotePresenter.value(quote),
                         generatedAt: contract.generatedAt,
                         signedAt: contract.signedAt,
-                        onTap: () =>
-                            context.push(AppRoutes.contractDetail(contract.id)),
+                        onTap: () {
+                          if (ModuleReaderLayout.isWide(context)) {
+                            setState(() => _readerContractId = contract.id);
+                            return;
+                          }
+                          context.push(AppRoutes.contractDetail(contract.id));
+                        },
                       );
                     },
                   ),
                 ),
             ],
+          ),
+            detail: selectedContract == null
+                ? null
+                : ContractReaderPanel(
+                    contract: selectedContract,
+                    quote: selectedQuote,
+                    onOpenDetail: () => context.push(
+                      AppRoutes.contractDetail(selectedContract!.id),
+                    ),
+                  ),
+            placeholder: const ModuleReaderPlaceholder(
+              message: 'Ficha ampliada do contrato',
+            ),
           );
         },
         loading: () => const AppLoadingState(),

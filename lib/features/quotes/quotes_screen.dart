@@ -8,6 +8,7 @@ import '../../core/feedback/models/user_feedback.dart';
 import '../../core/feedback/providers/user_feedbacks_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/widgets/module_reader/module_reader.dart';
 import '../../core/widgets/app_section_header.dart';
 import 'models/quote.dart';
 import 'models/quote_status.dart';
@@ -15,6 +16,7 @@ import 'quote_list_feedback.dart';
 import 'providers/quotes_provider.dart';
 import 'utils/quotes_navigation.dart';
 import 'widgets/quote_list_item.dart';
+import 'widgets/quote_reader_panel.dart';
 import 'widgets/quotes_empty_state.dart';
 import 'widgets/quotes_mobile_view.dart';
 import 'widgets/quotes_page_header.dart';
@@ -32,6 +34,17 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
   final TextEditingController _searchController = TextEditingController();
   QuoteStatus? _statusFilter;
   String _query = '';
+
+  /// PADRÃO DE NAVEGAÇÃO DOS MÓDULOS — orçamento em leitura ampliada.
+  String? _readerQuoteId;
+
+  void _openQuote(Quote quote) {
+    if (ModuleReaderLayout.isWide(context)) {
+      setState(() => _readerQuoteId = quote.id);
+      return;
+    }
+    context.push(AppRoutes.quotesDetail(quote.id));
+  }
 
   @override
   void dispose() {
@@ -109,6 +122,14 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
 
     final hasActiveFilters = _query.trim().isNotEmpty || _statusFilter != null;
 
+    Quote? selectedQuote;
+    for (final quote in sortedQuotes) {
+      if (quote.id == _readerQuoteId) {
+        selectedQuote = quote;
+        break;
+      }
+    }
+
     // Abaixo do breakpoint a tela usa a composição própria do celular. O
     // cabeçalho de 108px do desktop (sobrancelha + marca + botão + ícones) não
     // cabe em 430px sem espremer rótulos: no mobile o título vira serifada e as
@@ -137,7 +158,8 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
             ),
       body: quotes.isEmpty
           ? QuotesEmptyState(onNewQuote: _openNewQuote)
-          : isMobile
+          : ModuleReaderLayout(
+              list: isMobile
           ? QuotesMobileView(
               quotes: quotes,
               visibleQuotes: visibleQuotes,
@@ -147,8 +169,7 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
               onStatusChanged: (value) =>
                   setState(() => _statusFilter = value),
               onNewQuote: _openNewQuote,
-              onOpenQuote: (quote) =>
-                  context.push(AppRoutes.quotesDetail(quote.id)),
+              onOpenQuote: (quote) => _openQuote(quote),
               onFeedbackList: _openFeedbackList,
               onFeedbackDialog: _openFeedbackDialog,
               onClearFilters: _clearFilters,
@@ -223,9 +244,7 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
                           children: [
                             QuoteListItem(
                               quote: quote,
-                              onTap: () => context.push(
-                                AppRoutes.quotesDetail(quote.id),
-                              ),
+                              onTap: () => _openQuote(quote),
                             ),
                             const Divider(
                               height: 1,
@@ -238,6 +257,18 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
                   ],
                 ),
               ],
+            ),
+              detail: selectedQuote == null
+                  ? null
+                  : QuoteReaderPanel(
+                      quote: selectedQuote,
+                      onOpenDetail: () => context.push(
+                        AppRoutes.quotesDetail(selectedQuote!.id),
+                      ),
+                    ),
+              placeholder: const ModuleReaderPlaceholder(
+                message: 'Ficha ampliada do orçamento',
+              ),
             ),
     );
   }

@@ -1,6 +1,6 @@
 [android_412x915] viewport=915 maxScroll=0 total=915 ecras=1.00
   AgendaHoje     AUSENTE
-  eventoDeHoje   y=  280 (0.31 ecrãs)
+  eventoDeHoje   y=  521 (0.57 ecrãs)
   Proximo        AUSENTE
   Resumo         AUSENTE
   Atencao        AUSENTE

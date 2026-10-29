@@ -89,11 +89,15 @@ class AppShellBottomBar extends ConsumerWidget {
 
   /// Altura do conteúdo, sem a área segura inferior.
   ///
-  /// Medida na prancha (Painel premium de eventos OPPERPRO): 8 px de folga
-  /// acima do ícone, ícone de 22, ~7 até o rótulo e o rótulo de 11 — o par
-  /// centralizado em 66 px. A folga mantém o rótulo "Orçamentos" (o mais largo)
-  /// em uma linha só.
-  static const double contentHeight = 66;
+  /// Medida na prancha `Dashboard OPPER PRO em modo escuro`: a barra vai de
+  /// y = 1457 a 1602 (146 px) → **70 lógicos** na escala 897 → 430.
+  static const double contentHeight = 70;
+
+  /// Raio externo da barra: o canto fecha em 48 px → **23 lógicos**.
+  static const double barRadius = 24;
+
+  /// Margem lateral e inferior: 42 − 22 = 20 px → **10 lógicos**.
+  static const double barMargin = 10;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -107,31 +111,26 @@ class AppShellBottomBar extends ConsumerWidget {
       shortcuts: shortcuts,
     );
 
-    return Column(
+    return Padding(
       key: const Key('app_shell_bottom_bar'),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // Prancha: a barra é preta pura, fechada por um fio dourado de 1 px
-        // que acende no centro e apaga nas pontas — o traço não atravessa a
-        // tela com a mesma luz de ponta a ponta.
-        Container(
-          height: 1,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                AppColors.primary.withValues(alpha: 0.0),
-                AppColors.primary.withValues(alpha: 0.62),
-                AppColors.primary.withValues(alpha: 0.62),
-                AppColors.primary.withValues(alpha: 0.0),
-              ],
-              stops: const [0.0, 0.06, 0.94, 1.0],
-            ),
-          ),
-        ),
-        ColoredBox(
+      padding: EdgeInsets.only(
+        left: barMargin,
+        right: barMargin,
+        bottom: barMargin,
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
           color: Colors.black,
+          borderRadius: BorderRadius.circular(barRadius),
+          // Filete dourado da prancha: o traço não acende igual de ponta a
+          // ponta — sobe no centro e apaga nas pontas.
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.34)),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(barRadius),
           child: SafeArea(
             top: false,
+            bottom: false,
             child: SizedBox(
               height: contentHeight,
               child: Row(
@@ -149,7 +148,7 @@ class AppShellBottomBar extends ConsumerWidget {
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -185,22 +184,21 @@ class _AppShellBottomBarItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            AppIcon(destination.glyph, color: color, size: 22),
-            const SizedBox(height: 6),
-            // O rótulo nunca quebra: cinco itens dividem a largura do aparelho,
-            // e um nome de duas linhas desalinharia a barra inteira. `scaleDown`
-            // mantém o texto completo legível em vez de truncar.
+            AppIcon(destination.glyph, color: color, size: 20),
+            const SizedBox(height: 4),
+            // O rótulo nunca quebra: os itens dividem a largura do aparelho e
+            // um nome de duas linhas desalinharia a barra inteira.
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2),
               child: SizedBox(
-                height: 14,
+                height: 15,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
                     destination.label,
                     maxLines: 1,
                     style: AppTextStyles.caption.copyWith(
-                      fontSize: 11,
+                      fontSize: 12.5,
                       height: 1.15,
                       color: color,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w400,

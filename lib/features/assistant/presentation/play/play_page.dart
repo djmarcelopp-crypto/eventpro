@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_page_header.dart';
+import '../../../../app/router/app_router.dart';
 import '../../domain/play_ai_disclosure_consent/play_ai_disclosure_consent.dart';
 import '../../domain/play_agenda_tools/play_agenda_tools.dart';
 import '../../domain/play_agenda_actions/play_agenda_actions.dart';
@@ -51,6 +51,7 @@ class PlayPage extends StatefulWidget {
     this.generatedImageInbox,
     this.generatedImageSaver,
     this.userName,
+    this.now,
   });
 
   /// Override for tests; production uses [AssistantCapabilities.localPlayUi].
@@ -98,6 +99,10 @@ class PlayPage extends StatefulWidget {
   /// saudação curta da abertura. Null mantém a saudação sem nome.
   final String? userName;
 
+  /// Relógio da saudação de abertura. Null segue o aparelho; um instante fixo
+  /// serve às capturas de evidência, que precisam ser determinísticas.
+  final DateTime? now;
+
   @override
   State<PlayPage> createState() => _PlayPageState();
 }
@@ -109,22 +114,22 @@ class _PlayPageState extends State<PlayPage> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      // Cabeçalho único do Painel: identificação à esquerda e presença à
-      // direita. Sem subtítulo — a referência oficial não tem segunda linha, e
-      // o cabeçalho ganha altura para a conversa.
+      // CABEÇALHO DA REFERÊNCIA OFICIAL
+      // (`DJ PRO AI_ Assistente Dourado Futurista-2`): voltar circular à
+      // esquerda, lockup metálico OPPER PRO no centro e a identificação
+      // "DJ PRO AI · Online" empilhada à direita. Nada é inventado: a navegação
+      // é a mesma de antes e a marca é o arquivo oficial.
       appBar: AppBar(
         backgroundColor: AppColors.surface,
-        // Sem este controle o DJ PRO AI ficava sem saída no celular: é uma
-        // rota de topo (sem pilha para voltar) e o AppBar não tinha `leading`,
-        // então o usuário precisava fechar o app para sair da tela.
-        leading: const AppPageLeading(),
-        title: Text('DJ PRO AI', style: AppTextStyles.titleMedium),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DjProOnlineIndicator(),
-          ),
-        ],
+        toolbarHeight: _DjProHeader.height,
+        // O `Stack` do título desenha o voltar, a marca e a identificação nas
+        // posições da referência; por isso o AppBar não reserva `leading` nem
+        // `actions` (eles deslocariam o centro da marca).
+        leadingWidth: 0,
+        leading: null,
+        titleSpacing: 0,
+        title: const _DjProHeader(),
+        automaticallyImplyLeading: false,
       ),
       body: PlayWorkspacePanel(
         capabilities: caps,
@@ -144,6 +149,150 @@ class _PlayPageState extends State<PlayPage> {
         generatedImageInbox: widget.generatedImageInbox,
         generatedImageSaver: widget.generatedImageSaver,
         userName: widget.userName,
+        now: widget.now,
+      ),
+    );
+  }
+}
+
+/// Faixa de topo do DJ PRO AI — reprodução da referência oficial
+/// `DJ PRO AI_ Assistente Dourado Futurista-2`.
+///
+/// Três âncoras, medidas na referência (tela de 576 de largura):
+///   • VOLTAR — círculo de aro dourado à esquerda, chevron fino;
+///   • MARCA — o lockup metálico oficial no centro geométrico da faixa;
+///   • IDENTIFICAÇÃO — "DJ PRO AI / Online" empilhado à direita, com o ponto
+///     verde de presença.
+///
+/// Nada aqui é desenho novo: a marca é o arquivo original e as duas palavras da
+/// direita já existiam na tela (`DjProOnlineIndicator`).
+class _DjProHeader extends StatelessWidget {
+  const _DjProHeader();
+
+  /// Altura da faixa. Na referência o círculo do voltar (44 numa tela de 576)
+  /// fica centrado numa faixa de ~62 — proporção mantida no iPhone.
+  static const double height = 64;
+
+  /// Largura da ARTE da marca: 232 de 576 na referência (40,3%).
+  static const double _artWidthFactor = 0.403;
+
+  /// Fração do arquivo ocupada pela arte (o PNG traz margem preta).
+  static const double _artShare = 1837 / 2172;
+
+  /// Proporção real do arquivo — nunca distorcida.
+  static const double _boxAspect = 2172 / 724;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    // A arte em 40,3% da tela; a caixa cresce porque o PNG tem margem preta.
+    final artWidth = width * _artWidthFactor;
+    final boxWidth = artWidth / _artShare;
+    final boxHeight = boxWidth / _boxAspect;
+
+    return SizedBox(
+      height: height,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final rowWidth = constraints.maxWidth;
+          // Na referência o grupo todo senta um pouco abaixo do centro da
+          // faixa; este deslocamento reproduz essa altura sem mexer na barra.
+          const contentOffset = 8.0;
+          return Stack(
+            // A caixa do PNG é mais alta que a faixa (ela carrega margem
+            // preta). O transbordo é PINTADO, nunca cortado.
+            clipBehavior: Clip.none,
+            children: [
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: EdgeInsets.only(left: 16, top: contentOffset),
+                  child: _DjProBackButton(),
+                ),
+              ),
+              Positioned(
+                left: (rowWidth - boxWidth) / 2,
+                top: (height - boxHeight) / 2 + contentOffset,
+                width: boxWidth,
+                height: boxHeight,
+                child: Semantics(
+                  header: true,
+                  label: 'OPPER PRO — INTELIGÊNCIA PARA EVENTOS',
+                  child: Image.asset(
+                    'assets/branding/opper_pro/opper_pro_lockup_metal.png',
+                    key: const Key('dj_pro_header_logo'),
+                    width: boxWidth,
+                    height: boxHeight,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
+                    excludeFromSemantics: true,
+                  ),
+                ),
+              ),
+              const Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: EdgeInsets.only(right: 12, top: contentOffset),
+                  child: DjProOnlineIndicator(),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Voltar: círculo de aro dourado com chevron fino, como na referência.
+///
+/// A navegação é a MESMA que já existia (`AppPageLeading`): volta na pilha
+/// quando há pilha e, sem pilha, leva ao Painel — o DJ PRO AI é rota de topo.
+class _DjProBackButton extends StatelessWidget {
+  const _DjProBackButton();
+
+  static const double _size = 38;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Voltar',
+      child: Tooltip(
+        message: 'Voltar',
+        child: InkResponse(
+          key: const Key('dj_pro_header_back'),
+          onTap: () {
+            final router = GoRouter.maybeOf(context);
+            if (router != null && context.canPop()) {
+              context.pop();
+              return;
+            }
+            if (router != null) {
+              context.go(AppRoutes.dashboard);
+            }
+          },
+          radius: _size / 2 + 3,
+          child: Padding(
+            padding: const EdgeInsets.all(3),
+            child: Container(
+              width: _size,
+              height: _size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.black.withValues(alpha: 0.35),
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.62),
+                ),
+              ),
+              child: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                size: 15,
+                color: AppColors.white.withValues(alpha: 0.92),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

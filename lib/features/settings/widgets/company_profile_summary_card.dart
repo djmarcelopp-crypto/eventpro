@@ -55,13 +55,19 @@ class CompanyProfileSummaryCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    // Título em linha própria: o selo de status tem largura
+                    // própria ("Configuração incompleta") e, dividindo a mesma
+                    // Row, zerava a largura do título e quebrava a palavra letra
+                    // por letra. Aqui o título sempre recebe a largura cheia e o
+                    // selo quebra linha quando não couber ao lado.
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Expanded(
-                          child: Text(
-                            'Dados da empresa',
-                            style: AppTextStyles.titleMedium,
-                          ),
+                        Text(
+                          'Dados da empresa',
+                          style: AppTextStyles.titleMedium,
                         ),
                         CompanyProfileStatusBadge(status: status),
                       ],

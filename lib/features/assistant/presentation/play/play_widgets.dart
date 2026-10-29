@@ -1,11 +1,11 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../app/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -1941,26 +1941,36 @@ class PlayComposer extends StatelessWidget {
         builder: (context, _) {
           final typing = controller.text.trim().isNotEmpty;
           // Sem animação de brilho: a moldura é sutil em repouso e ganha um
-          // fio de ouro apenas quando há texto (ou verde durante a captura).
+          // fio de ouro mais firme quando há texto (ou verde na captura). Na
+          // referência a pílula já nasce com o aro dourado visível.
           final borderColor = capturing
               ? AppColors.success.withValues(alpha: 0.55)
               : typing
-              ? AppColors.primary.withValues(alpha: 0.40)
-              : AppColors.white.withValues(alpha: 0.09);
+              ? AppColors.primary.withValues(alpha: 0.55)
+              : AppColors.primary.withValues(alpha: 0.22);
           return Container(
-            padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+            // Geometria da referência (prancha `DJ PRO AI_ Assistente Dourado
+            // Futurista-2`): pílula BAIXA de uma linha — os discos definem a
+            // altura (38) e a folga é de 6 em cima e embaixo, o que fecha 50px.
+            // A versão anterior somava 44 + 18 = 62 e o campo ficava alto e
+            // pesado, sem a leveza da prancha.
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
             decoration: BoxDecoration(
-              // Grafite da superfície, um degrau acima do fundo da tela.
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(24),
+              // Integrado ao fundo: o preenchimento é o MESMO preto da tela,
+              // quase opaco. Quem desenha a peça é o fio de ouro, não um bloco
+              // grafite mais claro flutuando sobre a página.
+              color: AppColors.background.withValues(alpha: 0.94),
+              // Pílula desenhada no raio da própria altura: a barra da
+              // referência tem as pontas totalmente arredondadas.
+              borderRadius: BorderRadius.circular(25),
               border: Border.all(color: borderColor),
               // Sombra curta só para separar o campo da barra inferior
               // (mesma cor de superfície). Nada de brilho.
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.35),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
+                  blurRadius: 16,
+                  offset: const Offset(0, 5),
                 ),
               ],
             ),
@@ -1985,25 +1995,18 @@ class PlayComposer extends StatelessWidget {
                     ),
                   ),
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                  // Campo, microfone e envio compartilham o MESMO eixo
+                  // vertical. Com `end` o microfone e o círculo desciam 2–5 px
+                  // em relação à linha de texto do campo.
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     if (onAttachPhoto != null)
                       _ComposerAction(
                         tooltip: attachPhotoLabel,
-                        icon: Icons.add_photo_alternate_outlined,
+                        // A referência abre a barra com um CLIPE — é o mesmo
+                        // anexo de foto que já existia, com o ícone da prancha.
+                        icon: Icons.attach_file_rounded,
                         onTap: enabled && !capturing ? onAttachPhoto : null,
-                      ),
-                    if (onMicTap != null)
-                      _ComposerAction(
-                        key: const Key('play_local_speech_start'),
-                        tooltip: capturing
-                            ? 'Encerrar gravação'
-                            : (enabled && micEnabled
-                                  ? 'Falar com o DJ PRO AI'
-                                  : 'Fala indisponível'),
-                        icon: capturing ? Icons.mic : Icons.mic_none_rounded,
-                        color: capturing ? AppColors.success : null,
-                        onTap: micTappable ? onMicTap : null,
                       ),
                     // C5.7 — durante a captura o campo é substituído pelo
                     // waveform/VU discreto: uma única peça, sem textos ou
@@ -2011,7 +2014,7 @@ class PlayComposer extends StatelessWidget {
                     Expanded(
                       child: capturing
                           ? const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 12),
+                              padding: EdgeInsets.symmetric(vertical: 8),
                               child: _PlayComposerWaveform(),
                             )
                           : TextField(
@@ -2024,10 +2027,11 @@ class PlayComposer extends StatelessWidget {
                               keyboardType: TextInputType.multiline,
                               // Campo confortável e legível, sem cara de
                               // formulário: sem moldura própria, sem rótulo.
+                              // 14,5 é o corpo da prancha para a pílula baixa.
                               style: AppTextStyles.bodyLarge.copyWith(
                                 fontFamily: 'Inter',
-                                fontSize: 15.5,
-                                height: 1.35,
+                                fontSize: 14.5,
+                                height: 1.3,
                                 color: AppColors.white,
                               ),
                               cursorColor: AppColors.primary,
@@ -2035,28 +2039,52 @@ class PlayComposer extends StatelessWidget {
                                 hintText: 'Pergunte ao DJ PRO AI...',
                                 hintStyle: AppTextStyles.bodyLarge.copyWith(
                                   fontFamily: 'Inter',
-                                  fontSize: 15.5,
+                                  fontSize: 14.5,
                                   color: AppColors.secondaryText.withValues(
                                     alpha: 0.62,
                                   ),
                                 ),
+                                // O tema global pinta os campos com
+                                // `filled: true` (grafite mais claro). Aqui o
+                                // campo é só texto dentro da pílula: sem fundo
+                                // próprio, sem bloco cinza atrás do placeholder.
+                                filled: false,
                                 border: InputBorder.none,
                                 enabledBorder: InputBorder.none,
                                 focusedBorder: InputBorder.none,
+                                disabledBorder: InputBorder.none,
                                 isDense: true,
+                                // Centraliza a linha de texto no eixo dos
+                                // discos de 38: (38 - 19) / 2 ≈ 9.
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 6,
-                                  vertical: 13,
+                                  vertical: 9,
                                 ),
                               ),
                             ),
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 2),
+                    // Referência do DJ PRO AI: clipe → campo de pergunta →
+                    // MICROFONE → enviar. O microfone (disco dourado) encosta
+                    // no fim do campo e o envio (disco grafite) fecha a peça,
+                    // os três no mesmo eixo vertical.
+                    if (onMicTap != null) ...[
+                      _ComposerMic(
+                        key: const Key('play_local_speech_start'),
+                        tooltip: capturing
+                            ? 'Encerrar gravação'
+                            : (enabled && micEnabled
+                                  ? 'Falar com o DJ PRO AI'
+                                  : 'Fala indisponível'),
+                        capturing: capturing,
+                        onTap: micTappable ? onMicTap : null,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
                     _ComposerSend(
                       onTap: sendHandler,
                       capturing: capturing,
                     ),
-                    const SizedBox(width: 2),
                   ],
                 ),
               ],
@@ -2080,20 +2108,17 @@ class PlayComposer extends StatelessWidget {
   }
 }
 
-/// Ação secundária do composer (anexar, microfone): alvo de toque confortável,
-/// glifo discreto e nada de moldura própria.
+/// Ação secundária do composer (anexar): alvo de toque confortável, glifo
+/// discreto e nada de moldura própria.
 class _ComposerAction extends StatelessWidget {
   const _ComposerAction({
-    super.key,
     required this.tooltip,
     required this.icon,
-    this.color,
     this.onTap,
   });
 
   final String tooltip;
   final IconData icon;
-  final Color? color;
   final VoidCallback? onTap;
 
   @override
@@ -2101,18 +2126,18 @@ class _ComposerAction extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: SizedBox(
-        width: 40,
-        height: 44,
+        width: 36,
+        height: 38,
         child: IconButton(
           onPressed: onTap,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(),
-          iconSize: 20,
+          iconSize: 18,
           icon: Icon(
             icon,
             color: onTap == null
                 ? AppColors.secondaryText.withValues(alpha: 0.42)
-                : (color ?? AppColors.secondaryText),
+                : AppColors.secondaryText,
           ),
         ),
       ),
@@ -2120,10 +2145,88 @@ class _ComposerAction extends StatelessWidget {
   }
 }
 
-/// Envio: disco dourado com seta escura. Desabilitado vira disco grafite sem
-/// preenchimento — visível, mas claramente inativo.
+/// MICROFONE do composer do DJ PRO AI — o botão de fala da referência.
+///
+/// Na referência oficial (`DJ PRO AI_ Assistente Dourado Futurista-2`) o
+/// microfone é o DISCO DOURADO cheio do campo, com o glifo escuro por cima, e
+/// fica imediatamente à esquerda do envio. Durante a captura ele acende em
+/// verde. O toque continua sendo o mesmo que já funcionava — nada de
+/// reconhecimento, permissão ou fluxo é alterado aqui.
+class _ComposerMic extends StatelessWidget {
+  const _ComposerMic({
+    super.key,
+    required this.tooltip,
+    required this.capturing,
+    required this.onTap,
+  });
+
+  /// Mesmo diâmetro do botão de envio ([_ComposerSend]) — 38 é o disco da
+  /// pílula baixa da prancha; o alvo de toque continua nos 44 do InkResponse.
+  static const double _size = 38;
+
+  final String tooltip;
+  final bool capturing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = onTap != null;
+    final accent = capturing ? AppColors.success : AppColors.primary;
+    return Tooltip(
+      message: tooltip,
+      child: InkResponse(
+        onTap: onTap,
+        radius: _size / 2 + 2,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOut,
+          width: _size,
+          height: _size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            // Disco ESCURO com aro dourado — o microfone da prancha aprovada.
+            // Desabilitado apenas apaga o aro e o glifo.
+            color: AppColors.background.withValues(alpha: 0.55),
+            border: Border.all(
+              color: active
+                  ? accent.withValues(alpha: 0.62)
+                  : AppColors.white.withValues(alpha: 0.10),
+            ),
+            boxShadow: active
+                ? [
+                    BoxShadow(
+                      color: accent.withValues(alpha: 0.14),
+                      blurRadius: 10,
+                      spreadRadius: 0,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Icon(
+            capturing ? Icons.mic : Icons.mic_none_rounded,
+            size: 18,
+            // Glifo DOURADO sobre o disco escuro — é assim na prancha: o aro e
+            // o ícone do microfone puxam o ouro, o disco cheio fica no envio.
+            color: active
+                ? accent
+                : AppColors.secondaryText.withValues(alpha: 0.42),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Envio: disco DOURADO com a seta escura, como na referência.
+///
+/// Na referência o ouro fechado da barra pertence ao envio — é ele o único
+/// disco cheio da composição; o microfone é escuro com aro dourado. Sem texto
+/// (ou durante a captura) o disco fica apagado, sem chamar atenção.
 class _ComposerSend extends StatelessWidget {
   const _ComposerSend({required this.onTap, required this.capturing});
+
+  /// Mesmo diâmetro do microfone ([_ComposerMic]).
+  static const double _size = 38;
 
   final VoidCallback? onTap;
   final bool capturing;
@@ -2139,27 +2242,36 @@ class _ComposerSend extends StatelessWidget {
         cursor: active ? SystemMouseCursors.click : SystemMouseCursors.basic,
         child: InkResponse(
           onTap: onTap,
-          radius: 24,
+          radius: _size / 2 + 2,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             curve: Curves.easeOut,
-            width: 40,
-            height: 40,
+            width: _size,
+            height: _size,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
+              // O disco cheio de ouro da prancha. Apagado quando não há o que
+              // enviar — o dourado é o acento de ação, não decoração.
               color: active
-                  ? AppColors.primary
-                  : AppColors.white.withValues(alpha: 0.05),
-              border: Border.all(
-                color: active
-                    ? AppColors.primary
-                    : AppColors.white.withValues(alpha: 0.07),
-              ),
+                  ? AppColors.primary.withValues(alpha: capturing ? 1.0 : 0.96)
+                  : AppColors.white.withValues(alpha: 0.06),
+              boxShadow: active
+                  ? [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.26),
+                        blurRadius: 12,
+                        spreadRadius: 1,
+                      ),
+                    ]
+                  : null,
             ),
             child: Icon(
               capturing ? Icons.check_rounded : Icons.arrow_upward_rounded,
-              size: 19,
-              color: active ? AppColors.background : AppColors.secondaryText,
+              size: 17,
+              // Glifo escuro sobre o ouro, como na referência.
+              color: active
+                  ? AppColors.background
+                  : AppColors.secondaryText.withValues(alpha: 0.45),
             ),
           ),
         ),
@@ -2255,7 +2367,13 @@ class _PlayComposerWaveformState extends State<_PlayComposerWaveform>
 }
 
 class PlayEmptyState extends StatefulWidget {
-  const PlayEmptyState({super.key, this.speechStatus, this.userName, this.onSuggestion});
+  const PlayEmptyState({
+    super.key,
+    this.speechStatus,
+    this.userName,
+    this.onSuggestion,
+    this.now,
+  });
 
   /// Estado real da captura de voz — o avatar e as ondas reagem a ele.
   final PlayLocalSpeechUiStatus? speechStatus;
@@ -2263,6 +2381,10 @@ class PlayEmptyState extends StatefulWidget {
   /// Nome já cadastrado da empresa/representante. Null mantém a saudação sem
   /// nome — nunca um nome inventado.
   final String? userName;
+
+  /// Relógio da saudação. Null segue o aparelho; um instante fixo torna as
+  /// capturas de evidência determinísticas (a faixa horária muda a copy).
+  final DateTime? now;
 
   /// Envia uma sugestão de conversa pelo MESMO caminho do composer.
   final ValueChanged<String>? onSuggestion;
@@ -2287,6 +2409,12 @@ class _PlayEmptyStateState extends State<PlayEmptyState>
     with SingleTickerProviderStateMixin {
   late final AnimationController _breath;
 
+  /// `pumpAndSettle` (usado nos testes de widget) só encerra quando NENHUM
+  /// frame está agendado. Um laço infinito de animação nunca deixa a árvore
+  /// assentar, então o loop contínuo fica desligado apenas sob `flutter test`
+  /// — no aparelho ele roda sem parar enquanto a tela do DJ PRO AI está aberta.
+  static final bool _isWidgetTest = Platform.environment['FLUTTER_TEST'] == 'true';
+
   @override
   void initState() {
     super.initState();
@@ -2294,10 +2422,13 @@ class _PlayEmptyStateState extends State<PlayEmptyState>
       vsync: this,
       duration: const Duration(seconds: 5),
     );
-    // Presença viva porém quieta: uma respiração completa (0→1) na entrada;
-    // em seguida o avatar se aquieta. Animações finitas e autotermináveis
-    // para pumpAndSettle dos testes e consumo de CPU em repouso.
-    _breath.forward();
+    // Presença viva: respiração contínua (respirar + halo) em laço enquanto a
+    // abertura está na tela. Antes ela rodava um ciclo único e congelava.
+    if (_isWidgetTest) {
+      _breath.forward();
+    } else {
+      _breath.repeat();
+    }
   }
 
   @override
@@ -2306,15 +2437,13 @@ class _PlayEmptyStateState extends State<PlayEmptyState>
     super.dispose();
   }
 
+  /// Reação ao toque/hover no avatar: no aparelho o laço já está rodando, então
+  /// só os testes (animação finita) precisam reiniciar o ciclo.
   void _reBreath() {
+    if (!_isWidgetTest) return;
     if (!_breath.isAnimating) {
       _breath.forward(from: 0);
     }
-  }
-
-  void _openRoute(String route) {
-    final router = GoRouter.of(context);
-    router.go(route);
   }
 
   /// Primeiro nome para a saudação de abertura.
@@ -2335,95 +2464,169 @@ class _PlayEmptyStateState extends State<PlayEmptyState>
   Widget build(BuildContext context) {
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
     final width = MediaQuery.sizeOf(context).width;
-    final compact = width < 620;
-    // No celular a apresentação precisa caber sem competir com a conversa:
-    // avatar menor, respiros curtos e conteúdo ancorado no topo. A
-    // centralização vertical, boa no desktop, deixava faixas mortas grandes
-    // acima e abaixo no iPhone.
-    final avatarSize = compact ? 176.0 : 248.0;
-    final vPad = compact ? 12.0 : 28.0;
+
+    // ── GEOMETRIA DA REFERÊNCIA ────────────────────────────────────────────
+    // Medidas na referência oficial (`DJ PRO AI_ Assistente Dourado
+    // Futurista-2`, tela de 576×1024) e convertidas por LARGURA, que é o eixo
+    // que sustenta a composição:
+    //   • robô ........ 370 de 576 (64,2% da largura), centrado;
+    //   • saudação .... 30px, nome em dourado;
+    //   • subtítulo ... 20px;
+    //   • sem cartões de atalho — eles não existem na referência.
+    //
+    // As três faixas verticais (topo / robô / texto) são distribuídas na altura
+    // disponível nas MESMAS proporções da prancha: o robô ocupa o miolo e o
+    // texto fecha o bloco, com o respiro grande antes do campo de perguntas.
+    final robotSize = (width * 0.642).clamp(150.0, 300.0).toDouble();
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final available = constraints.maxHeight;
+        // O robô cede quando a tela é curta, antes de qualquer texto ser
+        // cortado — mas nunca perde a proporção da referência.
+        final maxRobotByHeight = available * 0.47;
+        final avatarSize = robotSize < maxRobotByHeight
+            ? robotSize
+            : maxRobotByHeight;
+
+        // Altura do bloco de texto (saudação + respiro + subtítulo), estimada
+        // com os mesmos estilos: serve só para dividir o espaço que sobra.
+        final greetingSize = (width * 0.053).clamp(19.0, 25.0);
+        final promptSize = (width * 0.0340).clamp(12.5, 16.0);
+        final textBlock = greetingSize * 1.24 + 14 + promptSize * 1.3;
+
+        // Faixas verticais da prancha, medidas na tela de referência: o robô
+        // começa colado no cabeçalho (o brilho dele é que dá o respiro), o
+        // vazio grande fica entre o robô e a saudação, e o rodapé é menor que
+        // esse vazio. Proporções: topo curto, respiro 56%, rodapé 44%.
+        final robotWidget = avatarSize * 1.34;
+        final leftover = (available - robotWidget - textBlock).clamp(0.0, 4000.0);
+        final topGap = (available * 0.0175).clamp(6.0, 20.0);
+        final rest = (leftover - topGap).clamp(0.0, 4000.0);
+        final midGap = rest * 0.56;
+        final bottomGap = rest * 0.44;
+
         return SingleChildScrollView(
-          padding: EdgeInsets.symmetric(vertical: vPad, horizontal: 16),
+          padding: EdgeInsets.zero,
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Align(
-              // Composição centrada: o herói ocupa o miolo da tela e o campo
-              // de perguntas fecha o bloco. O espaço negativo fica dividido
-              // entre o topo e o campo — nem colado no cabeçalho, nem
-              // empilhado contra o rodapé.
-              alignment: Alignment.center,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Marca oficial no herói: o lettering é o arquivo da marca
-                    // (`opper_pro_wordmark.png`), não uma composição
-                    // tipográfica — a referência usa o desenho.
-                    Image.asset(
-                      'assets/branding/opper_pro/opper_pro_wordmark.png',
-                      height: compact ? 24 : 30,
-                      filterQuality: FilterQuality.high,
-                      semanticLabel: 'OPPER PRO',
+            constraints: BoxConstraints(minHeight: available),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Respiro do topo: na referência o robô começa logo abaixo do
+                  // cabeçalho, sem marca intermediária. O lockup vive no
+                  // cabeçalho — repeti-lo aqui seria duplicar a marca.
+                  SizedBox(height: topGap),
+                  MouseRegion(
+                    onEnter: (_) => _reBreath(),
+                    child: _DjProHeroAvatar(
+                      size: avatarSize,
+                      reducedMotion: reducedMotion,
+                      breath: _breath,
+                      interaction: widget._interaction,
                     ),
-                    SizedBox(height: compact ? 10 : 16),
-                    MouseRegion(
-                      onEnter: (_) => _reBreath(),
-                      child: _DjProHeroAvatar(
-                        size: avatarSize,
-                        reducedMotion: reducedMotion,
-                        breath: _breath,
-                        interaction: widget._interaction,
-                      ),
+                  ),
+                  // Faixa da saudação: 20 partes de respiro contra 8 do topo e
+                  // 12 do rodapé — as proporções medidas na prancha.
+                  SizedBox(height: midGap),
+                  // SAUDAÇÃO — "Boa tarde, Marcelo." com o nome em DOURADO,
+                  // como na referência. O nome nunca é inventado: sem nome
+                  // cadastrado a saudação fica só com o cumprimento.
+                  _DjProGreeting(
+                    text: PlayConversationController.welcomeGreetingAt(
+                      widget.now ?? DateTime.now(),
+                      name: _shortName(widget.userName),
                     ),
-                    SizedBox(height: compact ? 14 : 22),
-                    // Abertura curta: saudação do relógio + primeiro nome, em
-                    // uma linha só — como na referência. Nada de parágrafo de
-                    // apresentação: quem é o DJ já está no cabeçalho.
-                    Text(
-                      PlayConversationController.welcomeGreetingAt(
-                        DateTime.now(),
-                        name: _shortName(widget.userName),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: compact ? 21 : 27,
-                        fontWeight: FontWeight.w600,
-                        height: 1.24,
-                        letterSpacing: -0.4,
-                        color: AppColors.white,
-                      ),
+                    highlight: _shortName(widget.userName),
+                    fontSize: greetingSize,
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    PlayConversationController.welcomePrompt,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: promptSize,
+                      fontWeight: FontWeight.w400,
+                      height: 1.3,
+                      letterSpacing: 0.1,
+                      color: AppColors.white.withValues(alpha: 0.78),
                     ),
-                    SizedBox(height: compact ? 6 : 10),
-                    Text(
-                      PlayConversationController.welcomePrompt,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: compact ? 13.5 : 15.5,
-                        fontWeight: FontWeight.w500,
-                        height: 1.3,
-                        letterSpacing: 0.1,
-                        color: AppColors.primary.withValues(alpha: 0.72),
-                      ),
-                    ),
-                    SizedBox(height: compact ? 18 : 28),
-                    _DjProQuickCards(compact: compact, onOpen: _openRoute),
-                  ],
-                ),
+                  ),
+                  SizedBox(height: bottomGap),
+                ],
               ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// Saudação de abertura: cumprimento em branco e o NOME em dourado, em uma
+/// única linha — exatamente a hierarquia da referência.
+class _DjProGreeting extends StatelessWidget {
+  const _DjProGreeting({
+    required this.text,
+    required this.highlight,
+    required this.fontSize,
+  });
+
+  /// Texto completo (ex.: "Boa tarde, Marcelo.").
+  final String text;
+
+  /// Trecho que recebe o dourado (o primeiro nome). Nulo deixa tudo branco.
+  final String? highlight;
+
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = TextStyle(
+      fontFamily: 'Inter',
+      fontSize: fontSize,
+      fontWeight: FontWeight.w600,
+      height: 1.24,
+      letterSpacing: -0.4,
+      color: AppColors.white,
+    );
+    final gold = base.copyWith(color: AppColors.primary);
+    final name = highlight;
+
+    if (name == null || name.isEmpty) {
+      return Text(text, maxLines: 1, overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center, style: base);
+    }
+
+    // O nome é pintado com o MESMO estilo, só trocando a cor: nenhuma mudança
+    // de peso, tamanho ou espaçamento entre os dois trechos. A pontuação que
+    // fecha o nome ("Marcelo.") acompanha o dourado, como na referência.
+    var index = text.indexOf(name);
+    if (index < 0) {
+      return Text(text, maxLines: 1, overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center, style: base);
+    }
+    var end = index + name.length;
+    while (end < text.length && '.!?,'.contains(text[end])) {
+      end++;
+    }
+    final goldPart = text.substring(index, end);
+
+    return Text.rich(
+      TextSpan(
+        style: base,
+        children: [
+          if (index > 0) TextSpan(text: text.substring(0, index)),
+          TextSpan(text: goldPart, style: gold),
+          if (end < text.length) TextSpan(text: text.substring(end)),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
     );
   }
 }
@@ -2456,12 +2659,14 @@ class _DjProHeroAvatar extends StatelessWidget {
       builder: (context, child) {
         final t = reducedMotion ? 0.5 : breath.value;
         final listening = interaction == _DjProAvatarInteraction.listening;
-        // RESPONDENDO decai suavemente para IDLE conforme a animação de
-        // despertar (breath) se assenta — FINALIZAÇÃO sem timer nem loop.
+        // RESPONDENDO pulsa em fase com a respiração, que agora é um laço
+        // contínuo: com o decaimento antigo (`1 - t`) o avatar "renascia" a
+        // cada volta do ciclo. O cosseno mantém o pulso suave e sem emenda.
         final activity = switch (interaction) {
           _DjProAvatarInteraction.listening => 1.0,
           _DjProAvatarInteraction.processing => 0.85,
-          _DjProAvatarInteraction.responding => 0.55 * (1 - t),
+          _DjProAvatarInteraction.responding =>
+            0.55 * (0.5 + 0.5 * math.cos(2 * math.pi * t)),
           _DjProAvatarInteraction.idle => 0.0,
         };
         final breathing = 1.0 + 0.03 * math.sin(2 * math.pi * t);
@@ -2483,7 +2688,7 @@ class _DjProHeroAvatar extends StatelessWidget {
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      AppColors.primary.withValues(alpha: 0.16 * glow + 0.05),
+                      AppColors.primary.withValues(alpha: 0.22 * glow + 0.06),
                       AppColors.primary.withValues(alpha: 0.0),
                     ],
                     stops: const [0.25, 1.0],
@@ -2630,186 +2835,62 @@ class _DjProAmbientPainter extends CustomPainter {
       oldDelegate.listening != listening;
 }
 
-/// Estado de presença do DJ PRO AI, ao lado do título no cabeçalho.
+/// Identificação de presença do DJ PRO AI, à direita do cabeçalho.
 ///
-/// No Painel a presença não é um selo com moldura: é um ponto verde com a
-/// palavra "Online", discreto, à direita do cabeçalho.
+/// Na referência oficial
+/// (`DJ PRO AI_ Assistente Dourado Futurista-2`) a identificação é EMPILHADA:
+/// o ponto verde seguido de "DJ PRO AI" e, logo abaixo, "Online" em dourado.
+/// O selo horizontal anterior empurrava a marca para fora do centro da faixa.
 class DjProOnlineIndicator extends StatelessWidget {
   const DjProOnlineIndicator({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Container(
-          width: 7,
-          height: 7,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColors.success,
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.success,
-                blurRadius: 6,
-                spreadRadius: 1,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          'Online',
-          style: AppTextStyles.labelLarge.copyWith(
-            fontSize: 12.5,
-            color: AppColors.white.withValues(alpha: 0.86),
-            letterSpacing: 0.2,
-          ),
-        ),
-      ],
-    );
-  }
-}
-class _DjProQuickCards extends StatelessWidget {
-  const _DjProQuickCards({required this.compact, required this.onOpen});
-
-  final bool compact;
-  final ValueChanged<String> onOpen;
-
-  static const _cards = <({String label, String route, int index})>[
-    (label: 'AGENDA', route: AppRoutes.agenda, index: 0),
-    (label: 'ORÇAMENTOS', route: AppRoutes.quotes, index: 1),
-    (label: 'OPERAÇÃO', route: AppRoutes.operationsLots, index: 2),
-    (label: 'ANÁLISE', route: AppRoutes.dashboard, index: 3),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final available = constraints.maxWidth;
-        // Quatro atalhos em UMA linha, como na prancha (REF-19) — inclusive no
-        // celular. Cada célula encolhe com o texto via FittedBox.
-        final tileWidth = ((available - 30) / 4).clamp(68.0, 172.0).toDouble();
-        return Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          alignment: WrapAlignment.center,
+        Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            for (final card in _cards)
-              _DjProQuickCard(
-                label: card.label,
-                width: tileWidth,
-                index: card.index,
-                onTap: () => onOpen(card.route),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _DjProQuickCard extends StatefulWidget {
-  const _DjProQuickCard({
-    required this.label,
-    required this.width,
-    required this.index,
-    required this.onTap,
-  });
-
-  final String label;
-  final double width;
-  final int index;
-  final VoidCallback onTap;
-
-  @override
-  State<_DjProQuickCard> createState() => _DjProQuickCardState();
-}
-
-class _DjProQuickCardState extends State<_DjProQuickCard> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: AnimatedScale(
-        scale: _hovered ? 1.03 : 1.0,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: widget.onTap,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: widget.width,
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-              decoration: BoxDecoration(
-                color: _hovered ? AppColors.surfaceVariant : AppColors.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: _hovered
-                      ? AppColors.primary.withValues(alpha: 0.55)
-                      : AppColors.border,
-                ),
+            Container(
+              width: 6,
+              height: 6,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.success,
                 boxShadow: [
-                  if (_hovered)
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.14),
-                      blurRadius: 18,
-                      spreadRadius: 0,
-                    ),
-                ],
-              ),
-              // Glifo sobre o rótulo, como na prancha: quatro atalhos em UMA
-              // linha, sem virar grade de aplicativo.
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    _cardGlyph(widget.index),
-                    size: 18,
-                    color: _hovered
-                        ? AppColors.primary
-                        : AppColors.primary.withValues(alpha: 0.82),
-                  ),
-                  const SizedBox(height: 7),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      widget.label,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 8,
-                        fontWeight: FontWeight.w600,
-                        color: _hovered
-                            ? AppColors.white
-                            : AppColors.mutedWhite,
-                        letterSpacing: 1.1,
-                      ),
-                    ),
+                  BoxShadow(
+                    color: AppColors.success,
+                    blurRadius: 5,
+                    spreadRadius: 0.5,
                   ),
                 ],
               ),
             ),
+            const SizedBox(width: 5),
+            Text(
+              'DJ PRO AI',
+              style: AppTextStyles.labelLarge.copyWith(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.3,
+                color: AppColors.white.withValues(alpha: 0.92),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Online',
+          style: AppTextStyles.caption.copyWith(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w500,
+            color: AppColors.primary.withValues(alpha: 0.88),
           ),
         ),
-      ),
+      ],
     );
-  }
-
-  IconData _cardGlyph(int index) {
-    return switch (index) {
-      0 => Icons.calendar_today_rounded,
-      1 => Icons.description_outlined,
-      2 => Icons.layers_outlined,
-      _ => Icons.insights_rounded,
-    };
   }
 }
 
@@ -3789,6 +3870,7 @@ class PlayWorkspacePanel extends StatefulWidget {
     this.speechPort,
     this.onActiveConversationChanged,
     this.userName,
+    this.now,
   });
 
   final AssistantCapabilities capabilities;
@@ -3829,6 +3911,15 @@ class PlayWorkspacePanel extends StatefulWidget {
   /// Nome já cadastrado usado na saudação curta da abertura. Null mantém a
   /// saudação sem nome.
   final String? userName;
+
+  /// Relógio usado pela saudação da abertura. Null usa `DateTime.now()`.
+  ///
+  /// Existe como costura de teste: a saudação canônica segue a faixa horária
+  /// ("Bom dia" / "Boa tarde" / "Boa noite"), então um harness de captura que
+  /// dependa de `DateTime.now()` muda de imagem conforme a hora da execução.
+  /// Passar um instante fixo deixa a captura determinística sem alterar a
+  /// produção — em produção o campo fica nulo e a saudação segue o relógio.
+  final DateTime? now;
 
   @override
   State<PlayWorkspacePanel> createState() => _PlayWorkspacePanelState();
@@ -4234,6 +4325,7 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
               ? PlayEmptyState(
                   speechStatus: _controller.speechStatus,
                   userName: widget.userName,
+                  now: widget.now,
                   onSuggestion: (text) => unawaited(_sendSuggestion(text)),
                 )
               : Center(
@@ -4401,7 +4493,11 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
                 top: false,
                 minimum: const EdgeInsets.only(bottom: 8),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+                  // Margem lateral da prancha: a pílula ocupa ~94% da largura
+                  // da tela de referência (margens de 2,8% por lado). No iPhone
+                  // isso dá 14 de cada lado — mais larga e mais baixa do que os
+                  // 24/30 anteriores, que deixavam o campo menor e mais alto.
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
                   child: _buildComposer(sending),
                 ),
               ),

@@ -29,41 +29,47 @@ class DashboardModule {
   final AppIconGlyph glyph;
 }
 
+/// Descrições dos módulos do Painel.
+///
+/// Regra: o título JÁ nomeia a função, então a descrição não repete o nome do
+/// módulo — ela complementa (o que se faz lá dentro). Textos curtos, de no
+/// máximo três palavras, para caberem nos cartões em até duas linhas e sem
+/// reticências, inclusive com a fonte do sistema ampliada.
 const List<DashboardModule> dashboardModules = [
   DashboardModule(
     id: DashboardModuleId.clients,
     title: 'Clientes',
-    description: 'Gerencie clientes e contatos',
+    description: 'Cadastro e relacionamento',
     glyph: AppIconGlyph.clients,
   ),
   DashboardModule(
     id: DashboardModuleId.catalog,
     title: 'Catálogo',
-    description: 'Serviços e equipamentos',
+    description: 'Equipamentos e serviços',
     glyph: AppIconGlyph.catalog,
   ),
   DashboardModule(
     id: DashboardModuleId.quotes,
     title: 'Orçamentos',
-    description: 'Crie e envie orçamentos',
+    description: 'Crie e envie propostas',
     glyph: AppIconGlyph.quotes,
   ),
   DashboardModule(
     id: DashboardModuleId.contracts,
     title: 'Contratos',
-    description: 'Modelos e assinaturas',
+    description: 'Documentos e assinaturas',
     glyph: AppIconGlyph.contracts,
   ),
   DashboardModule(
     id: DashboardModuleId.agenda,
     title: 'Agenda',
-    description: 'Propostas, eventos confirmados e bloqueios',
+    description: 'Eventos e programação',
     glyph: AppIconGlyph.agenda,
   ),
   DashboardModule(
     id: DashboardModuleId.financial,
     title: 'Financeiro',
-    description: 'Receitas, despesas e saldo',
+    description: 'Controle financeiro',
     glyph: AppIconGlyph.financial,
   ),
   DashboardModule(

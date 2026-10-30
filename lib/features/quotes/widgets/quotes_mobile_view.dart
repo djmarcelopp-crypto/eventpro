@@ -29,7 +29,6 @@ class QuotesMobileView extends StatelessWidget {
     required this.onQueryChanged,
     required this.statusFilter,
     required this.onStatusChanged,
-    required this.onNewQuote,
     required this.onOpenQuote,
     required this.onFeedbackList,
     required this.onFeedbackDialog,
@@ -48,7 +47,6 @@ class QuotesMobileView extends StatelessWidget {
   final ValueChanged<String> onQueryChanged;
   final QuoteStatus? statusFilter;
   final ValueChanged<QuoteStatus?> onStatusChanged;
-  final VoidCallback onNewQuote;
   final ValueChanged<Quote> onOpenQuote;
   final VoidCallback onFeedbackList;
   final VoidCallback onFeedbackDialog;
@@ -80,12 +78,18 @@ class QuotesMobileView extends StatelessWidget {
       key: const Key('quotes_list'),
       padding: EdgeInsets.fromLTRB(_hPad, 14, _hPad, 26 + bottomInset),
       children: [
-        _MobileHeader(
-          countLabel: _countLabel,
-          totalLabel: QuoteMoneyDisplay.format(_totalCents),
-          onNewQuote: onNewQuote,
+        // O título e o CTA agora vivem no cabeçalho único do módulo. Aqui fica
+        // só o resumo da carteira, que é informação — não decoração.
+        Text(
+          '$_countLabel · ${QuoteMoneyDisplay.format(_totalCents)}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTextStyles.caption.copyWith(
+            fontSize: 11.5,
+            color: AppColors.white.withValues(alpha: 0.48),
+          ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         _IndicatorStrip(
           pending: _pendingCount,
           approved: _approvedCount,
@@ -158,98 +162,6 @@ class QuotesMobileView extends StatelessWidget {
               onTap: () => onOpenQuote(visibleQuotes[i]),
             ),
           ],
-      ],
-    );
-  }
-}
-
-/// Marca + título em serifada e a ação principal em círculo dourado — o mesmo
-/// gesto de cabeçalho da Agenda mobile.
-class _MobileHeader extends StatelessWidget {
-  const _MobileHeader({
-    required this.countLabel,
-    required this.totalLabel,
-    required this.onNewQuote,
-  });
-
-  final String countLabel;
-  final String totalLabel;
-  final VoidCallback onNewQuote;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'COMERCIAL',
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.primary,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 2.2,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                'Orçamentos',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.caption.copyWith(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.1,
-                  color: AppColors.white.withValues(alpha: 0.96),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '$countLabel · $totalLabel',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.caption.copyWith(
-                  fontSize: 10.5,
-                  color: AppColors.white.withValues(alpha: 0.42),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 12),
-        Semantics(
-          button: true,
-          label: 'Novo orçamento',
-          child: Material(
-            color: Colors.transparent,
-            shape: const CircleBorder(),
-            child: InkWell(
-              key: const Key('quotes_new_button'),
-              customBorder: const CircleBorder(),
-              onTap: onNewQuote,
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.primary.withValues(alpha: 0.10),
-                  border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.55),
-                  ),
-                ),
-                child: const Icon(
-                  Icons.add,
-                  size: 20,
-                  color: AppColors.primary,
-                ),
-              ),
-            ),
-          ),
-        ),
       ],
     );
   }
@@ -359,7 +271,7 @@ class _QuoteCard extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 13, 12, 12),
             decoration: BoxDecoration(
-              color: AppColors.surface.withValues(alpha: 0.55),
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.border),
             ),

@@ -16,8 +16,10 @@ void main() {
   testWidgets('shows empty state when there are no contracts', (tester) async {
     await pumpContractsApp(tester);
 
-    expect(find.text('Nenhum contrato encontrado'), findsOneWidget);
-    expect(find.byKey(const Key('contract_summary_draft')), findsOneWidget);
+    // Estado vazio LIMPO: sem resumo e sem filtros — ícone, mensagem curta e
+    // um CTA central, como nas demais telas de módulo.
+    expect(find.text('Nenhum contrato ainda'), findsOneWidget);
+    expect(find.byKey(const Key('contract_summary_draft')), findsNothing);
   });
 
   testWidgets('shows summary cards and contract list', (tester) async {
@@ -178,7 +180,7 @@ void main() {
   ) async {
     await pumpContractsApp(tester, quotes: [buildTestQuote(id: 'quote-1')]);
 
-    expect(find.text('Nenhum contrato encontrado'), findsOneWidget);
+    expect(find.text('Nenhum contrato ainda'), findsOneWidget);
     await tester.tap(find.byKey(const Key('contracts_empty_generate_button')));
     await tester.pumpAndSettle();
 
@@ -271,7 +273,7 @@ void main() {
     // Feedback de sucesso, fechamento do picker e atualização da lista.
     expect(find.text('Contrato gerado com sucesso'), findsOneWidget);
     expect(find.textContaining('CTR-2026-'), findsOneWidget);
-    expect(find.text('CONTRATOS • 1'), findsOneWidget);
+    expect(find.text('Contratos'), findsOneWidget);
   });
 
   testWidgets(

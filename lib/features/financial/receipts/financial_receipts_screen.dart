@@ -57,7 +57,6 @@ class _FinancialReceiptsScreenState
       key: const Key('financial_receipts_screen'),
       backgroundColor: FinancialPalette.background,
       appBar: FinancialPageHeader(
-        count: receipts.length,
         onBack: () {
           if (context.canPop()) {
             context.pop();

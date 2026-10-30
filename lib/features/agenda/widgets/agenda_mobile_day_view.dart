@@ -89,6 +89,13 @@ class AgendaMobileDayView extends StatelessWidget {
   /// (24px) para que um compromisso de 30 min ocupe EXATAMENTE o seu intervalo.
   static const double minEventHeight = 22.0;
 
+  /// Largura mínima para um bloco dividido em colunas continuar legível em
+  /// 430 pt. Abaixo disto (dois ou três simultâneos no iPhone) os blocos são
+  /// EMPILHADOS em cartões de largura cheia dentro da faixa do grupo: o título
+  /// e o horário voltam a ser lidos de relance, em vez de virarem reticências
+  /// de três letras.
+  static const double minReadableLaneWidth = 170.0;
+
   static const _weekdaysLong = [
     'Segunda-feira',
     'Terça-feira',
@@ -157,77 +164,67 @@ class AgendaMobileDayView extends StatelessWidget {
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     final isDayMode = viewMode == AgendaViewMode.day;
 
-    return Stack(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                _hPad,
-                topInset + 4,
-                _hPad,
-                0,
-              ),
-              child: _Header(
-                onBack: onBack,
-                onAdd: onAdd,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(_hPad, 8, _hPad, 0),
-              child: _ViewModeSelector(
-                value: viewMode,
-                onChanged: onViewModeChanged,
-              ),
-            ),
-            if (isDayMode)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(_hPad - 6, 2, _hPad - 6, 0),
-                child: _DateNavigation(
-                  label: _dayLabel,
-                  isToday: _isToday,
-                  onPrevious: onPreviousDay,
-                  onNext: onNextDay,
-                  onPick: () => _pickDay(context),
-                  onToday: onToday,
-                ),
-              ),
-            if (scopeControls != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(_hPad, 2, _hPad, 0),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: IntrinsicWidth(child: scopeControls!),
-                ),
-              ),
-            SizedBox(height: isDayMode ? 4 : 10),
-            Expanded(
-              child: isDayMode
-                  ? _DayGrid(
-                      key: const Key('agenda_mobile_scroll'),
-                      day: day,
-                      today: today,
-                      now: now,
-                      items: items,
-                      conflictIds: conflictIds,
-                      onTapEvent: onTapEvent,
-                      onAdd: onAdd,
-                      bottomInset: bottomInset,
-                    )
-                  : SingleChildScrollView(
-                      key: const Key('agenda_mobile_scroll'),
-                      padding: EdgeInsets.fromLTRB(0, 0, 0, 24 + bottomInset),
-                      child: otherModeBody ?? const SizedBox.shrink(),
-                    ),
-            ),
-          ],
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            _hPad,
+            topInset + 4,
+            _hPad,
+            0,
+          ),
+          child: _Header(
+            onBack: onBack,
+            onAdd: onAdd,
+          ),
         ),
-        // Botão flutuante da prancha: único ponto de ouro flutuante da tela.
-        Positioned(
-          right: _hPad,
-          bottom: 16 + bottomInset,
-          child: _AddFab(onTap: onAdd),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(_hPad, 8, _hPad, 0),
+          child: _ViewModeSelector(
+            value: viewMode,
+            onChanged: onViewModeChanged,
+          ),
+        ),
+        if (isDayMode)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(_hPad - 6, 2, _hPad - 6, 0),
+            child: _DateNavigation(
+              label: _dayLabel,
+              isToday: _isToday,
+              onPrevious: onPreviousDay,
+              onNext: onNextDay,
+              onPick: () => _pickDay(context),
+              onToday: onToday,
+            ),
+          ),
+        if (scopeControls != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(_hPad, 2, _hPad, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: IntrinsicWidth(child: scopeControls!),
+            ),
+          ),
+        SizedBox(height: isDayMode ? 4 : 10),
+        Expanded(
+          child: isDayMode
+              ? _DayGrid(
+                  key: const Key('agenda_mobile_scroll'),
+                  day: day,
+                  today: today,
+                  now: now,
+                  items: items,
+                  conflictIds: conflictIds,
+                  onTapEvent: onTapEvent,
+                  onAdd: onAdd,
+                  bottomInset: bottomInset,
+                )
+              : SingleChildScrollView(
+                  key: const Key('agenda_mobile_scroll'),
+                  padding: EdgeInsets.fromLTRB(0, 0, 0, 24 + bottomInset),
+                  child: otherModeBody ?? const SizedBox.shrink(),
+                ),
         ),
       ],
     );
@@ -246,14 +243,14 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 44,
+      height: 52,
       child: Row(
         children: [
           _HeaderIcon(
             key: const Key('agenda_mobile_back'),
             tooltip: 'Voltar',
-            icon: Icons.chevron_left_rounded,
-            size: 22,
+            icon: Icons.arrow_back_rounded,
+            size: 21,
             onTap: onBack,
           ),
           const Spacer(),
@@ -280,22 +277,33 @@ class _HeaderIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A seta de voltar é a MESMA caixa de filete dourado das outras cinco
+    // telas de módulo — antes era um círculo cinza que só existia aqui.
     return Tooltip(
       message: tooltip,
       child: Material(
         color: Colors.transparent,
-        shape: const CircleBorder(),
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-          customBorder: const CircleBorder(),
+          customBorder: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
           onTap: onTap,
           child: Container(
-            width: 38,
-            height: 38,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: AgendaProTokens.border),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: AgendaProTokens.primaryAction.withValues(alpha: 0.42),
+              ),
             ),
-            child: Icon(icon, size: size, color: AgendaProTokens.textSecondary),
+            child: Icon(
+              icon,
+              size: size,
+              color: AgendaProTokens.textPrimary,
+            ),
           ),
         ),
       ),
@@ -303,7 +311,8 @@ class _HeaderIcon extends StatelessWidget {
   }
 }
 
-/// CTA dourado da prancha — a única superfície de ouro sólida do topo.
+/// CTA do topo — a MESMA pílula de contorno dourado das outras telas de
+/// módulo. Era um bloco de ouro sólido, o elemento mais luminoso da tela.
 class _NewEventButton extends StatelessWidget {
   const _NewEventButton({required this.onTap});
 
@@ -311,33 +320,34 @@ class _NewEventButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final gold = AgendaProTokens.primaryAction;
     return SizedBox(
-      height: 38,
+      height: 40,
       child: Material(
-        color: AgendaProTokens.primaryAction,
-        borderRadius: BorderRadius.circular(10),
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
           key: const Key('agenda_mobile_new_event'),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           onTap: onTap,
-          child: Padding(
+          child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: gold.withValues(alpha: 0.55)),
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.add,
-                  size: 16,
-                  color: AgendaProTokens.onPrimaryAction,
-                ),
-                const SizedBox(width: 5),
+                Icon(Icons.add, size: 16, color: gold),
+                const SizedBox(width: 6),
                 Text(
                   'Novo evento',
                   style: AgendaProTokens.typoStatusBar.copyWith(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.4,
-                    color: AgendaProTokens.onPrimaryAction,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.2,
+                    color: gold,
                   ),
                 ),
               ],
@@ -642,7 +652,6 @@ class _DayGrid extends StatelessWidget {
         ),
       );
     }
-    _assignLanes(placed);
 
     return Stack(
       children: [
@@ -671,6 +680,11 @@ class _DayGrid extends StatelessWidget {
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, constraints) {
+                        // As colunas dependem da largura REAL da régua: no
+                        // iPhone três simultâneos dariam blocos de 110 pt, onde
+                        // o título vira "Casa…". A distribuição é decidida aqui,
+                        // com a largura em mãos.
+                        _assignLanes(placed, constraints.maxWidth);
                         return Stack(
                           clipBehavior: Clip.none,
                           children: [
@@ -687,19 +701,30 @@ class _DayGrid extends StatelessWidget {
                             else
                               for (final event in placed)
                                 Positioned(
-                                  top: event.top,
-                                  left:
-                                      event.lane *
-                                          (constraints.maxWidth /
-                                              event.laneCount) +
-                                      event.lane * 3,
-                                  width:
-                                      (constraints.maxWidth /
+                                  top: event.stacked
+                                      ? event.stackTop
+                                      : event.top,
+                                  left: event.stacked
+                                      ? 0
+                                      : event.lane *
+                                              (constraints.maxWidth /
+                                                  event.laneCount) +
+                                          event.lane * 3,
+                                  width: event.stacked
+                                      ? constraints.maxWidth
+                                      : (constraints.maxWidth /
                                               event.laneCount) -
-                                      4,
-                                  height: event.height,
+                                          4,
+                                  height: event.stacked
+                                      ? event.stackHeight
+                                      : event.height,
                                   child: _EventBlock(
                                     event: event,
+                                    // Coluna dividida entre eventos
+                                    // simultâneos: o bloco perde o local e
+                                    // fica no essencial (título + horário).
+                                    narrow:
+                                        !event.stacked && event.laneCount > 1,
                                     hasConflict: conflictIds.contains(
                                       event.item.id,
                                     ),
@@ -734,7 +759,12 @@ class _DayGrid extends StatelessWidget {
   /// Agrupa primeiro os blocos que se sobrepõem (um “cluster”) e só então
   /// distribui as colunas dentro dele: assim a largura é sempre a do grupo, e
   /// não a do dia inteiro.
-  void _assignLanes(List<_PlacedEvent> placed) {
+  ///
+  /// Quando a coluna fica estreita demais para ler (iPhone com dois ou três
+  /// simultâneos), as colunas dão lugar a cartões EMPILHADOS de largura cheia
+  /// dentro da faixa do próprio grupo. A grade continua sendo a referência de
+  /// horário; o que muda é que o título e o intervalo voltam a caber.
+  void _assignLanes(List<_PlacedEvent> placed, double availableWidth) {
     placed.sort((a, b) {
       final byTop = a.top.compareTo(b.top);
       return byTop != 0 ? byTop : b.height.compareTo(a.height);
@@ -742,6 +772,7 @@ class _DayGrid extends StatelessWidget {
 
     var index = 0;
     while (index < placed.length) {
+      final clusterTop = placed[index].top;
       var clusterEnd = placed[index].top + placed[index].height;
       final cluster = <_PlacedEvent>[placed[index]];
       var cursor = index + 1;
@@ -764,8 +795,24 @@ class _DayGrid extends StatelessWidget {
         }
         event.lane = lane;
       }
+      final laneCount = math.max(laneBottoms.length, 1);
+      final laneWidth = availableWidth / laneCount;
       for (final event in cluster) {
-        event.laneCount = math.max(laneBottoms.length, 1);
+        event.laneCount = laneCount;
+      }
+
+      if (laneCount > 1 && laneWidth < AgendaMobileDayView.minReadableLaneWidth) {
+        // Um cartão por compromisso, empilhados a partir do início do grupo.
+        // A altura é a fatia justa da faixa do grupo, com piso de leitura e
+        // teto para não transformar dois eventos de 8h em dois paredões.
+        final span = math.max(clusterEnd - clusterTop, 1.0);
+        final cardHeight = (span / cluster.length).clamp(46.0, 72.0);
+        for (var i = 0; i < cluster.length; i++) {
+          cluster[i]
+            ..stacked = true
+            ..stackTop = clusterTop + i * cardHeight
+            ..stackHeight = cardHeight;
+        }
       }
       index = cursor;
     }
@@ -791,6 +838,11 @@ class _PlacedEvent {
 
   int lane = 0;
   int laneCount = 1;
+
+  /// Verdadeiro quando o grupo foi empilhado em cartões de largura cheia.
+  bool stacked = false;
+  double stackTop = 0;
+  double stackHeight = 0;
 }
 
 /// Horários à esquerda, alinhados AO fio da hora (não ao centro da faixa).
@@ -866,19 +918,31 @@ class _EventBlock extends StatelessWidget {
     required this.event,
     required this.hasConflict,
     required this.onTap,
+    this.narrow = false,
   });
 
   final _PlacedEvent event;
   final bool hasConflict;
   final VoidCallback onTap;
 
+  /// Bloco em coluna dividida (dois ou mais compromissos simultâneos).
+  final bool narrow;
+
   @override
   Widget build(BuildContext context) {
     final item = event.item;
     final color = item.kind.color;
     final venue = item.venue?.trim();
-    final dense = event.height < 40;
-    final medium = event.height < 66;
+    // A altura que o cartão REALMENTE ocupa na tela (no grupo empilhado ela é
+    // a fatia do grupo, não a duração do compromisso).
+    final cardHeight = event.stacked ? event.stackHeight : event.height;
+    // Cartão empilhado (grupo de simultâneos no iPhone) também usa a faixa de
+    // uma linha: largura cheia comporta o título inteiro ao lado do horário.
+    final dense = cardHeight < 40 || (event.stacked && cardHeight < 60);
+    // Em coluna estreita o local nunca caberia: some o dado secundário, ficam
+    // o título e o horário — o que o usuário precisa para reconhecer o
+    // compromisso no meio de dois simultâneos.
+    final medium = cardHeight < 66 || narrow;
     final start = AgendaMobileDayView.time(item.start);
     final end = AgendaMobileDayView.time(item.end);
 
@@ -916,7 +980,10 @@ class _EventBlock extends StatelessWidget {
                         ? Row(
                             children: [
                               Text(
-                                start,
+                                // O cartão empilhado representa um intervalo
+                                // inteiro espremido na faixa do grupo: o
+                                // horário completo é o que situa o compromisso.
+                                event.stacked ? '$start – $end' : start,
                                 style: _timeStyle,
                               ),
                               const SizedBox(width: 5),
@@ -1142,56 +1209,54 @@ class _FreeDay extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          TextButton(
-            key: const Key('agenda_mobile_free_day_add'),
-            onPressed: onAdd,
-            style: TextButton.styleFrom(
-              foregroundColor: AgendaProTokens.primaryAction,
-              minimumSize: const Size(0, 30),
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: Text(
-              'Novo evento',
-              style: AgendaProTokens.typoStatusBar.copyWith(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: AgendaProTokens.primaryAction,
-              ),
-            ),
-          ),
+          _FreeDayAddButton(onTap: onAdd),
         ],
       ),
     );
   }
 }
 
-/// Botão flutuante dourado da prancha.
-class _AddFab extends StatelessWidget {
-  const _AddFab({required this.onTap});
+/// Botão "Novo evento" do estado de dia livre.
+///
+/// O FAB dourado flutuante saiu: ele repetia o CTA do topo (mesma ação, dois
+/// botões) e era a segunda superfície de ouro sólida da tela.
+class _FreeDayAddButton extends StatelessWidget {
+  const _FreeDayAddButton({required this.onTap});
 
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: 'Novo evento',
+    final gold = AgendaProTokens.primaryAction;
+    return SizedBox(
+      height: 38,
       child: Material(
-        key: const Key('agenda_mobile_fab'),
-        color: AgendaProTokens.primaryAction,
-        shape: const CircleBorder(),
-        elevation: 6,
-        shadowColor: Colors.black.withValues(alpha: 0.6),
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
-          customBorder: const CircleBorder(),
+          key: const Key('agenda_mobile_fab'),
+          borderRadius: BorderRadius.circular(12),
           onTap: onTap,
-          child: const SizedBox(
-            width: 52,
-            height: 52,
-            child: Icon(
-              Icons.add,
-              size: 26,
-              color: AgendaProTokens.onPrimaryAction,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: gold.withValues(alpha: 0.55)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.add, size: 16, color: gold),
+                const SizedBox(width: 6),
+                Text(
+                  'Novo evento',
+                  style: AgendaProTokens.typoStatusBar.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: gold,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

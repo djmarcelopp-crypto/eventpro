@@ -56,16 +56,19 @@ Future<void> _openClientsScreen(
   await tester.tap(find.text('Entrar'));
   await tester.pumpAndSettle();
 
-  final clientsCard = find.text('Clientes');
-  await tester.ensureVisible(clientsCard);
-  await tester.pumpAndSettle();
-  await tester.tap(clientsCard);
-  await tester.pumpAndSettle();
-
-  tester.view.physicalSize = const Size(1400, 2600);
+  // A tela de Clientes é o alvo deste teste — não a navegação do chassi. Ir
+  // pela rota mantém o teste válido em qualquer layout do shell (a barra
+  // inferior é exclusiva de retrato e o harness abre em 800 × 600).
+  //
+  // A janela já entra no tamanho que as asserções usam: renderizar a lista em
+  // 800 × 600 no caminho era um estado intermediário do teste, não um cenário
+  // do produto. Retrato e abaixo do breakpoint da leitura ampliada (820), para
+  // o teste medir a LISTA — não o painel lateral de paisagem.
+  tester.view.physicalSize = const Size(800, 2600);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
+  AppRouter.router.go(AppRoutes.clients);
   await tester.pumpAndSettle();
 }
 
@@ -103,7 +106,13 @@ void main() {
 
     await _openClientsScreen(tester, clients: clients);
 
-    expect(find.text('CLIENTES • 5'), findsOneWidget);
+    // Cabeçalho premium: identificador COMERCIAL + título "Clientes". A
+    // contagem saiu do topo; o total continua na seção TODOS OS CLIENTES.
+    expect(find.text('COMERCIAL'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('Clientes')),
+      findsOneWidget,
+    );
     expect(find.text('ÚLTIMOS CADASTRADOS'), findsOneWidget);
     expect(find.text('ANIVERSARIANTES DO MÊS'), findsOneWidget);
     expect(find.text('TODOS OS CLIENTES'), findsOneWidget);
@@ -328,7 +337,11 @@ void main() {
 
     await _openClientsScreen(tester, clients: clients);
 
-    expect(find.text('CLIENTES • 13'), findsOneWidget);
+    expect(find.text('COMERCIAL'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('Clientes')),
+      findsOneWidget,
+    );
     // O pool de TODOS OS CLIENTES contém todos os 13 clientes → 2 páginas de 8.
     expect(find.text('Mostrando 1–8 de 13 clientes'), findsOneWidget);
 

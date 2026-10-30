@@ -34,8 +34,23 @@ class _ClientSearchFieldState extends State<ClientSearchField> {
     _focusNode.requestFocus();
   }
 
+  /// O selo "⌘K" é um atalho de TECLADO. Em iPhone/Android ele só roubava
+  /// largura do campo — o texto do placeholder encostava nele.
+  static bool _showsShortcutBadge(BuildContext context) {
+    return switch (Theme.of(context).platform) {
+      TargetPlatform.macOS ||
+      TargetPlatform.windows ||
+      TargetPlatform.linux => true,
+      TargetPlatform.android ||
+      TargetPlatform.iOS ||
+      TargetPlatform.fuchsia => false,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
+    final showShortcut = widget.controller.text.isEmpty &&
+        _showsShortcutBadge(context);
     return Shortcuts(
       shortcuts: {
         const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
@@ -57,16 +72,22 @@ class _ClientSearchFieldState extends State<ClientSearchField> {
           onChanged: widget.onChanged,
           style: AppTextStyles.bodyLarge,
           decoration: InputDecoration(
-            hintText: 'Buscar por nome, CPF/CNPJ, e-mail ou telefone...',
+            hintText: 'Buscar por nome, CPF/CNPJ, e-mail ou telefone',
             hintStyle: AppTextStyles.bodyMedium.copyWith(
+              // 13,5 sem entreletra: a dica completa cabe em UMA linha na
+              // largura útil do iPhone, sem reticências.
+              fontSize: 13.5,
+              letterSpacing: 0,
               color: AppColors.secondaryText,
             ),
             prefixIcon: const Icon(Icons.search, color: AppColors.primary),
-            suffixIcon: widget.controller.text.isEmpty
+            suffixIcon: showShortcut
                 ? const Padding(
                     padding: EdgeInsets.only(right: 12),
                     child: _ShortcutBadge(),
                   )
+                : widget.controller.text.isEmpty
+                ? null
                 : IconButton(
                     key: const Key('client_search_clear'),
                     icon: const Icon(

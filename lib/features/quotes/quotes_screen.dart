@@ -130,32 +130,33 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
       }
     }
 
-    // Abaixo do breakpoint a tela usa a composição própria do celular. O
-    // cabeçalho de 108px do desktop (sobrancelha + marca + botão + ícones) não
-    // cabe em 430px sem espremer rótulos: no mobile o título vira serifada e as
-    // ações passam para a própria composição, com as MESMAS chaves.
+    // Abaixo do breakpoint a lista usa a composição própria do celular. O
+    // cabeçalho, porém, é o MESMO das outras telas de módulo — só o corpo muda.
     final isMobile =
         MediaQuery.sizeOf(context).width < QuotesMobileView.breakpoint;
 
+    // O cabeçalho é ÚNICO nas seis telas de módulo, inclusive no celular: seta
+    // em caixa dourada, "COMERCIAL", título completo e a ação do topo. Antes o
+    // celular tinha um cabeçalho próprio (título de 22 sem seta de voltar), e a
+    // tela ficava diferente das demais justamente no aparelho do dia a dia.
     return Scaffold(
-      appBar: isMobile
-          ? null
-          : QuotesPageHeader(
-              title: 'Orçamentos',
-              count: quotes.length,
-              onBack: () => QuotesNavigation.leaveQuotes(context),
-              onNewQuote: _openNewQuote,
-              showNewQuoteButton: quotes.isNotEmpty,
-              actions: [
-                if (quotes.isNotEmpty)
-                  IconButton(
-                    key: const Key('quotes_feedback_list_button'),
-                    icon: const Icon(Icons.rate_review_outlined),
-                    tooltip: 'Feedback dos usuários',
-                    onPressed: _openFeedbackList,
-                  ),
-              ],
+      backgroundColor: Colors.black,
+      appBar: QuotesPageHeader(
+        title: 'Orçamentos',
+        onBack: () => QuotesNavigation.leaveQuotes(context),
+        onNewQuote: _openNewQuote,
+        // Lista vazia: o CTA vive no estado vazio, não duplicado no topo.
+        showNewQuoteButton: quotes.isNotEmpty,
+        actions: [
+          if (!isMobile && quotes.isNotEmpty)
+            IconButton(
+              key: const Key('quotes_feedback_list_button'),
+              icon: const Icon(Icons.rate_review_outlined),
+              tooltip: 'Feedback dos usuários',
+              onPressed: _openFeedbackList,
             ),
+        ],
+      ),
       body: quotes.isEmpty
           ? QuotesEmptyState(onNewQuote: _openNewQuote)
           : ModuleReaderLayout(
@@ -168,7 +169,6 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
               statusFilter: _statusFilter,
               onStatusChanged: (value) =>
                   setState(() => _statusFilter = value),
-              onNewQuote: _openNewQuote,
               onOpenQuote: (quote) => _openQuote(quote),
               onFeedbackList: _openFeedbackList,
               onFeedbackDialog: _openFeedbackDialog,

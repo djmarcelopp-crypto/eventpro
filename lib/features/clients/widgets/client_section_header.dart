@@ -24,12 +24,21 @@ class ClientSectionHeader extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(
-            title.toUpperCase(),
-            style: AppTextStyles.titleSmall.copyWith(
-              color: AppColors.primary,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.4,
+          child: FittedBox(
+            // Uma linha sempre. Se a largura útil encolher (iPhone com o
+            // atalho "Ver todos" ao lado), a fonte reduz o mínimo necessário
+            // em vez de quebrar letra por letra ou cortar o título.
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              title.toUpperCase(),
+              maxLines: 1,
+              softWrap: false,
+              style: AppTextStyles.titleSmall.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.4,
+              ),
             ),
           ),
         ),

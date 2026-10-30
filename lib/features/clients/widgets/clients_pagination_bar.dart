@@ -36,35 +36,63 @@ class ClientsPaginationBar extends StatelessWidget {
     final counter =
         'Mostrando $start–$end de ${ClientCountFormatter.format(totalItems)} clientes';
 
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            counter,
-            style: AppTextStyles.bodyMedium.copyWith(fontSize: 13),
-          ),
-        ),
-        IconButton(
-          key: const Key('client_pagination_previous'),
-          onPressed: page > 0 ? onPrevious : null,
-          icon: const Icon(Icons.chevron_left),
-          color: AppColors.primary,
-          disabledColor: AppColors.border,
-          tooltip: 'Página anterior',
-        ),
-        Text(
-          '${page + 1} de $totalPages',
+    // Em telas de iPhone a linha única (contador + anterior + "1 de N" +
+    // próxima) fica apertada demais: o contador encosta nos controles. O
+    // contador desce para a própria linha e os controles ficam à direita.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final counterText = Text(
+          counter,
           style: AppTextStyles.bodyMedium.copyWith(fontSize: 13),
-        ),
-        IconButton(
-          key: const Key('client_pagination_next'),
-          onPressed: page + 1 < totalPages ? onNext : null,
-          icon: const Icon(Icons.chevron_right),
-          color: AppColors.primary,
-          disabledColor: AppColors.border,
-          tooltip: 'Próxima página',
-        ),
-      ],
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        );
+        final controls = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              key: const Key('client_pagination_previous'),
+              onPressed: page > 0 ? onPrevious : null,
+              icon: const Icon(Icons.chevron_left),
+              color: AppColors.primary,
+              disabledColor: AppColors.border,
+              tooltip: 'Página anterior',
+            ),
+            Text(
+              '${page + 1} de $totalPages',
+              style: AppTextStyles.bodyMedium.copyWith(fontSize: 13),
+            ),
+            IconButton(
+              key: const Key('client_pagination_next'),
+              onPressed: page + 1 < totalPages ? onNext : null,
+              icon: const Icon(Icons.chevron_right),
+              color: AppColors.primary,
+              disabledColor: AppColors.border,
+              tooltip: 'Próxima página',
+            ),
+          ],
+        );
+
+        if (constraints.maxWidth < 460) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: counterText,
+              ),
+              Align(alignment: Alignment.centerRight, child: controls),
+            ],
+          );
+        }
+
+        return Row(
+          children: [
+            Expanded(child: counterText),
+            ...controls.children,
+          ],
+        );
+      },
     );
   }
 }

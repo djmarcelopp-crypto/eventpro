@@ -10,22 +10,26 @@ import '../../../core/theme/app_colors.dart';
 /// do Financeiro especifica — fundo mais profundo, cartões quase pretos e
 /// bordas de baixíssimo contraste.
 abstract class FinancialPalette {
-  /// Fundo da tela. A referência usa um grafite quase preto.
-  static const Color background = Color(0xFF0B0D0F);
+  /// Fundo da tela — PRETO, o mesmo das outras cinco telas de módulo e da Home
+  /// mobile. Antes era um grafite quase preto (#0B0D0F) só deste módulo: na
+  /// mesma sessão, trocar de aba mudava o tom do fundo.
+  static const Color background = Color(0xFF000000);
 
-  /// Fundo dos cartões — um degrau acima do fundo, sem virar cinza.
-  static const Color card = Color(0xFF101315);
+  /// Fundo dos cartões — o MESMO do `AppCard` de Clientes (#1E1E1E). A
+  /// superfície quase preta que existia aqui deixava os cartões invisíveis no
+  /// preto do fundo.
+  static const Color card = AppColors.surface;
 
   /// Fundo levemente mais claro para linhas de tabela/cabeçalho.
-  static const Color cardRaised = Color(0xFF14181B);
+  static const Color cardRaised = AppColors.surfaceVariant;
 
-  /// Borda de cartão: branco a 6% dá o traço fino da referência.
-  static Color border = const Color(0xFFFFFFFF).withValues(alpha: 0.06);
+  /// Filete do cartão — o mesmo do `AppCard` de Clientes.
+  static const Color border = AppColors.border;
 
-  /// Borda um pouco mais visível para divisórias internas.
-  static Color divider = const Color(0xFFFFFFFF).withValues(alpha: 0.05);
+  /// Borda um pouco mais discreta para divisórias internas.
+  static const Color divider = AppColors.border;
 
-  /// Dourado da marca — mesma fonte de verdade do resto do app.
+  /// Dourado da marca — a mesma fonte de verdade do resto do app.
   static const Color gold = AppColors.primary;
 
   /// Verde de receita, mais luminoso que o global para ler no fundo escuro.
@@ -43,11 +47,12 @@ abstract class FinancialPalette {
   /// Texto principal.
   static const Color textPrimary = Color(0xFFF2F2F2);
 
-  /// Texto secundário (rótulos, eixos, legendas).
-  static const Color textSecondary = Color(0xFF8A8F94);
+  /// Texto secundário (rótulos, eixos, legendas). #8A8F94 media ~4,6:1 sobre o
+  /// cartão; para o público 45+ um passo acima resolve sem virar branco.
+  static const Color textSecondary = Color(0xFFA8ADB3);
 
   /// Texto terciário (micro-rótulos "vs. período anterior").
-  static const Color textTertiary = Color(0xFF5F656B);
+  static const Color textTertiary = Color(0xFF7C8288);
 
   /// Degradê sutil de atmosfera: um halo dourado discreto atrás dos
   /// indicadores, retornando ao fundo profundo — como na referência.

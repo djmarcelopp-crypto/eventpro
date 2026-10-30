@@ -90,8 +90,8 @@ class _ContractsScreenState extends ConsumerState<ContractsScreen> {
     ref.watch(quotesProvider);
 
     return Scaffold(
+      backgroundColor: Colors.black,
       appBar: ContractsPageHeader(
-        count: summaryAsync.value?.total ?? 0,
         onBack: () {
           if (context.canPop()) {
             context.pop();
@@ -141,48 +141,78 @@ class _ContractsScreenState extends ConsumerState<ContractsScreen> {
             list: CustomScrollView(
             key: const Key('contracts_scroll'),
             slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ContractSummaryCards(summary: summary),
-                      const SizedBox(height: 28),
-                      ContractFiltersBar(
-                        filters: filters,
-                        onStatusChanged: (status) => ref
-                            .read(contractFiltersProvider.notifier)
-                            .setStatus(status),
-                        onNumberQueryChanged: (query) => ref
-                            .read(contractFiltersProvider.notifier)
-                            .setNumberQuery(query),
-                        onClear: () =>
-                            ref.read(contractFiltersProvider.notifier).clear(),
+              // Lista realmente vazia (sem contrato nenhum e sem filtro ativo):
+              // a tela fica limpa — ícone, mensagem curta e UM CTA central.
+              // Resumo e filtros só aparecem quando existe conteúdo para
+              // resumir ou filtrar.
+              if (items.isEmpty && !filters.hasActiveFilters)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+                    child: Center(
+                      child: AppEmptyState(
+                        title: 'Nenhum contrato ainda',
+                        message:
+                            'Gere um contrato a partir de um orçamento aprovado.',
+                        iconWidget: AppIcon(
+                          AppIconGlyph.documents,
+                          size: 48,
+                          color: AppColors.primary,
+                        ),
+                        primaryActionLabel: 'Gerar contrato',
+                        primaryActionKey: const Key(
+                          'contracts_empty_generate_button',
+                        ),
+                        onPrimaryAction: () =>
+                            _openGenerateContract(context, ref),
                       ),
-                    ],
+                    ),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ContractSummaryCards(summary: summary),
+                        const SizedBox(height: 28),
+                        ContractFiltersBar(
+                          filters: filters,
+                          onStatusChanged: (status) => ref
+                              .read(contractFiltersProvider.notifier)
+                              .setStatus(status),
+                          onNumberQueryChanged: (query) => ref
+                              .read(contractFiltersProvider.notifier)
+                              .setNumberQuery(query),
+                          onClear: () =>
+                              ref.read(contractFiltersProvider.notifier).clear(),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              if (items.isEmpty)
+              if (items.isEmpty && filters.hasActiveFilters)
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(24, 32, 24, 32),
+                    padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
                     child: AppEmptyState(
                       title: 'Nenhum contrato encontrado',
                       message:
-                          'Gere contratos a partir de orçamentos aprovados para acompanhar o fluxo de assinatura.',
+                          'Nenhum contrato corresponde ao filtro atual. Limpe os filtros para ver todos.',
                       iconWidget: AppIcon(
                         AppIconGlyph.documents,
                         size: 48,
                         color: AppColors.primary,
                       ),
-                      primaryActionLabel: 'Gerar contrato',
+                      primaryActionLabel: 'Limpar filtros',
                       primaryActionKey: const Key(
-                        'contracts_empty_generate_button',
+                        'contracts_empty_clear_button',
                       ),
                       onPrimaryAction: () =>
-                          _openGenerateContract(context, ref),
+                          ref.read(contractFiltersProvider.notifier).clear(),
                     ),
                   ),
                 )
@@ -278,11 +308,13 @@ class _ContractListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final origin = originNumber;
+    // Rodapé enxuto para 430 pt: data do evento, origem e assinatura. "Gerado"
+    // saía junto e a linha passava de 1000 pt — cortada em toda a lista.
     final metaParts = <String>['Evento: $eventDate'];
     if (origin != null && origin.isNotEmpty) {
+      // "Origem:" nomeia o vínculo — só o número solto não diz de onde veio.
       metaParts.add('Origem: $origin');
     }
-    metaParts.add('Gerado: ${_formatDate(generatedAt)}');
     if (signedAt != null) {
       metaParts.add('Assinado: ${_formatDate(signedAt)}');
     }
@@ -293,86 +325,106 @@ class _ContractListItem extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
         child: AppCard(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-          child: Row(
+          padding: const EdgeInsets.fromLTRB(16, 16, 14, 15),
+          // Duas faixas, como no Financeiro e no Catálogo: na linha única o
+          // valor + seta tomavam ~110 pt e o nome do cliente aparecia cortado
+          // em 430. Agora o cabeçalho carrega número e estado, o corpo o
+          // cliente e o evento, e o rodapé o valor com a origem.
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 4,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: _statusColor(status),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            contractNumber,
-                            style: AppTextStyles.titleMedium.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        ContractStatusBadge(status: status),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      clientName,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.mutedWhite,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      eventName,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.secondaryText,
-                        fontSize: 13,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      metaParts.join(' · '),
-                      style: AppTextStyles.caption.copyWith(
-                        color: AppColors.secondaryText,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 16),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              Row(
                 children: [
+                  Container(
+                    width: 3,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: _statusColor(status),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      contractNumber,
+                      style: AppTextStyles.titleMedium.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.1,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: ContractStatusBadge(status: status),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 9),
+              Text(
+                clientName,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.white.withValues(alpha: 0.92),
+                  fontWeight: FontWeight.w500,
+                  height: 1.3,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 3),
+              Text(
+                eventName,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.secondaryText,
+                  fontSize: 12.5,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 6),
+              // O rodapé de metadados fica no corpo, em até duas linhas: na
+              // faixa do valor ele era espremido para ~200 pt e saía com
+              // reticências em todos os cartões.
+              Text(
+                metaParts.join('  ·  '),
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.white.withValues(alpha: 0.46),
+                  fontSize: 11,
+                  height: 1.35,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 10),
+              Container(
+                height: 1,
+                color: AppColors.white.withValues(alpha: 0.05),
+              ),
+              const SizedBox(height: 9),
+              Row(
+                children: [
+                  const Spacer(),
                   Text(
                     value,
                     style: AppTextStyles.titleMedium.copyWith(
                       color: AppColors.primary,
-                      fontSize: 16,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
                     ),
+                    maxLines: 1,
                   ),
-                  const SizedBox(height: 4),
-                  const AppIcon(
-                    AppIconGlyph.chevronRight,
-                    color: AppColors.primary,
-                    size: 22,
+                  const SizedBox(width: 2),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.primary.withValues(alpha: 0.8),
+                    size: 20,
                   ),
                 ],
               ),

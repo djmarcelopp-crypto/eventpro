@@ -51,14 +51,15 @@ void main() {
 
     final scrollable = find.byKey(const Key('financial_scroll'));
     await tester.dragUntilVisible(
-      find.text('Nenhum lançamento financeiro'),
+      find.text('Nenhum lançamento no período'),
       scrollable,
       const Offset(0, -200),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Nenhum lançamento financeiro'), findsOneWidget);
-    expect(find.byKey(const Key('financial_empty_new_entry')), findsNothing);
+    // Base vazia e sem filtro: mensagem neutra e UM CTA (o de criar). O de
+    // limpar filtros só aparece quando há filtro ativo.
+    expect(find.text('Nenhum lançamento no período'), findsOneWidget);
     expect(
       find.byKey(const Key('financial_empty_clear_filters')),
       findsNothing,

@@ -133,7 +133,9 @@ void main() {
         container.read(catalogListControllerProvider).typeFilter,
         CatalogItemType.package,
       );
-      expect(find.text('CATÁLOGO • 2'), findsOneWidget);
+      // Título completo, sem contagem: a contagem vive no cabeçalho da seção e
+      // no rodapé de paginação.
+      expect(find.text('Catálogo'), findsOneWidget);
       expect(find.byKey(const Key('catalog_search_field')), findsOneWidget);
       expect(find.byKey(const Key('catalog_filter_all')), findsOneWidget);
       expect(find.byKey(const Key('catalog_filter_equipment')), findsOneWidget);
@@ -217,19 +219,39 @@ void main() {
       ];
       final container = await pumpCatalog(
         tester,
-        viewport: const Size(1280, 1700),
+        // Alta o bastante para a lista de 13 cartões (agora com duas faixas de
+        // texto) e a barra de paginação caberem de uma vez.
+        viewport: const Size(1280, 2200),
         items: items,
       );
 
       await tester.tap(find.byKey(const Key('catalog_filter_all')));
       await tester.pumpAndSettle();
 
+      // Os cartões agora têm duas faixas de texto e a lista passa da primeira
+      // dobra: a barra de paginação é alcançada rolando, como na tela real.
+      final scrollable = find
+          .descendant(
+            of: find.byKey(const Key('catalog_scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('Mostrando 12 de 13 itens'),
+        300,
+        scrollable: scrollable,
+      );
       expect(find.text('Mostrando 12 de 13 itens'), findsOneWidget);
 
       await tester.tap(find.text('2'));
       await tester.pumpAndSettle();
 
       expect(container.read(catalogListControllerProvider).page, 1);
+      await tester.scrollUntilVisible(
+        find.text('Item 13'),
+        300,
+        scrollable: scrollable,
+      );
       expect(find.text('Item 13'), findsOneWidget);
     });
 
@@ -246,8 +268,8 @@ void main() {
       await tester.tap(find.byKey(const Key('catalog_filter_all')));
       await tester.pumpAndSettle();
 
-      expect(find.text('• Ativo'), findsOneWidget);
-      expect(find.text('• Inativo'), findsOneWidget);
+      expect(find.text('Ativo'), findsOneWidget);
+      expect(find.text('Inativo'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

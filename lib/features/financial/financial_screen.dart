@@ -197,7 +197,10 @@ class _FinancialScreenState extends ConsumerState<FinancialScreen> {
     final entriesAsync = ref.watch(financialFilteredEntriesProvider);
     // Cards describe the whole period; the table follows the full filter.
     final summaryAsync = ref.watch(financialPeriodSummaryProvider);
-    final totalEntries = ref.watch(financialEntriesProvider).value?.length ?? 0;
+    // Só a existência de lançamentos decide se a ação do topo aparece: com a
+    // lista vazia o CTA vive no estado vazio, como nas outras telas.
+    final hasEntries =
+        (ref.watch(financialEntriesProvider).value?.isNotEmpty) ?? false;
     final comparisonAsync = ref.watch(financialPeriodComparisonProvider);
     final activityAsync = ref.watch(financialActivityProvider);
     final filters = ref.watch(financialEntryFiltersProvider);
@@ -217,19 +220,25 @@ class _FinancialScreenState extends ConsumerState<FinancialScreen> {
 
     return Scaffold(
       backgroundColor: FinancialPalette.background,
-      appBar: isMobile
-          ? null
-          : FinancialPageHeader(
-              count: totalEntries,
-              onBack: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go(AppRoutes.dashboard);
-                }
-              },
-              onNewEntry: () => _openNewEntry(context),
-              actions: [
+      // Cabeçalho ÚNICO dos módulos também no celular. No aparelho ele mostra
+      // só seta, identificador, título e a ação principal; as três entradas
+      // secundárias (categorias/faturamento/recibos) continuam no corpo como
+      // pílulas rotuladas, que é onde o dedo alcança e o rótulo cabe.
+      appBar: FinancialPageHeader(
+        onBack: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go(AppRoutes.dashboard);
+          }
+        },
+        onNewEntry: () => _openNewEntry(context),
+        // No celular, base vazia: o CTA vive no estado vazio (um só CTA
+        // central). Na tela larga o botão do topo permanece, como sempre foi.
+        showNewEntryButton: !isMobile || hasEntries,
+        actions: isMobile
+            ? const []
+            : [
                 FinancialHeaderIconAction(
                   actionKey: const Key('financial_categories_button'),
                   icon: Icons.category_outlined,
@@ -249,7 +258,7 @@ class _FinancialScreenState extends ConsumerState<FinancialScreen> {
                   onPressed: () => context.push(AppRoutes.financialReceipts),
                 ),
               ],
-            ),
+      ),
       body: entriesAsync.when(
         data: (entries) {
           final summary = summaryAsync.value ?? FinancialGlobalSummary.empty;
@@ -263,7 +272,7 @@ class _FinancialScreenState extends ConsumerState<FinancialScreen> {
           if (isMobile) {
             return ModuleReaderLayout(
               list: FinancialMobileView(
-              onNewEntry: () => _openNewEntry(context),
+              onOpenNewEntry: () => _openNewEntry(context),
               onOpenCategories: () =>
                   context.push(AppRoutes.financialCategories),
               onOpenInvoices: () => context.push(AppRoutes.invoices),

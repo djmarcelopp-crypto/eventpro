@@ -38,48 +38,111 @@ class ClientListItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         child: AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-          child: Row(
-            children: [
-              ClientAvatar(client: client),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  primaryName,
-                  style: AppTextStyles.titleSmall.copyWith(
-                    fontWeight: FontWeight.w600,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // Layout de iPhone: nome, tipo/cidade e contato empilhados. A
+              // linha única (nome + meta + telefone + seta) é a composição de
+              // desktop e, em 430, espremia o nome a ~99 px — o nome do
+              // cliente aparecia cortado.
+              if (constraints.maxWidth < 420) {
+                return Row(
+                  children: [
+                    ClientAvatar(client: client),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            primaryName,
+                            style: AppTextStyles.titleSmall.copyWith(
+                              fontWeight: FontWeight.w600,
+                              height: 1.25,
+                            ),
+                            // Nome completo em até duas linhas: cortar
+                            // "Mariana Albuquerque de Vasconcelos" em 99 px
+                            // era o defeito do iPhone.
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            meta,
+                            style: AppTextStyles.caption.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (primaryContact != null) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              primaryContact,
+                              style: AppTextStyles.caption.copyWith(
+                                color: AppColors.secondaryText,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.chevron_right,
+                      color: AppColors.primary,
+                      size: 22,
+                    ),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  ClientAvatar(client: client),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      primaryName,
+                      style: AppTextStyles.titleSmall.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Text(
-                meta,
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (primaryContact != null) ...[
-                const SizedBox(width: 24),
-                Text(
-                  primaryContact,
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.secondaryText,
+                  const SizedBox(width: 16),
+                  Text(
+                    meta,
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.chevron_right,
-                color: AppColors.primary,
-                size: 22,
-              ),
-            ],
+                  if (primaryContact != null) ...[
+                    const SizedBox(width: 24),
+                    Text(
+                      primaryContact,
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.secondaryText,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.chevron_right,
+                    color: AppColors.primary,
+                    size: 22,
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),

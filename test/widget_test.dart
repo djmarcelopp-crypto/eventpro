@@ -89,6 +89,16 @@ Future<void> _openClientsScreen(
   await _tapDashboardModule(tester, 'Clientes');
 }
 
+/// Cabeçalho premium da tela de Clientes: o título "Clientes" vive na AppBar
+/// (a contagem saiu do topo, e o lockup OPPER PRO deixou a tela).
+void _expectClientsHeaderTitle() {
+  expect(find.text('COMERCIAL'), findsOneWidget);
+  expect(
+    find.descendant(of: find.byType(AppBar), matching: find.text('Clientes')),
+    findsOneWidget,
+  );
+}
+
 Future<void> _openNewClientForm(
   WidgetTester tester, {
   List<Override> overrides = const [],
@@ -212,7 +222,7 @@ Future<void> _seedClientAndCatalogItem(WidgetTester tester) async {
   await _tapSave(tester);
   await tester.pumpAndSettle();
 
-  await tester.tap(find.byKey(const Key('client_brand_logo')));
+  await tester.tap(find.byKey(const Key('client_back_button')));
   await tester.pumpAndSettle();
 
   await _tapDashboardModule(tester, 'Catálogo');
@@ -372,7 +382,7 @@ void main() {
     expect(find.text('Nenhum cliente cadastrado'), findsOneWidget);
     expect(find.text('Novo cliente'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('client_brand_logo')));
+    await tester.tap(find.byKey(const Key('client_back_button')));
     await tester.pumpAndSettle();
 
     expect(
@@ -908,7 +918,7 @@ void main() {
     );
     await _tapSave(tester);
 
-    expect(find.textContaining('CLIENTES •'), findsOneWidget);
+    _expectClientsHeaderTitle();
     expect(find.text('Maria Silva'), findsWidgets);
     expect(
       find.text('Informe pelo menos um contato: telefone, WhatsApp ou e-mail.'),
@@ -931,7 +941,7 @@ void main() {
     );
     await _tapSave(tester);
 
-    expect(find.textContaining('CLIENTES •'), findsOneWidget);
+    _expectClientsHeaderTitle();
     expect(find.text('Maria Silva'), findsWidgets);
   });
 
@@ -1650,7 +1660,7 @@ void main() {
     );
     await _tapSave(tester);
 
-    expect(find.textContaining('CLIENTES •'), findsOneWidget);
+    _expectClientsHeaderTitle();
     expect(find.text('Maria Atualizada'), findsWidgets);
   });
 

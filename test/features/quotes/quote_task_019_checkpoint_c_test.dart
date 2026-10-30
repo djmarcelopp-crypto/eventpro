@@ -154,7 +154,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Descartar alterações?'), findsNothing);
-      expect(find.textContaining('ORÇAMENTOS'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.textContaining('Orçamentos'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('edição ignora defaults atuais do perfil', (tester) async {

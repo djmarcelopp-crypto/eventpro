@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_router.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/widgets/module_reader/module_reader.dart';
 import 'catalog_list_feedback.dart';
 import 'catalog_item_type.dart';
@@ -91,11 +90,13 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     }
 
     return Scaffold(
+      // Preto cheio, o mesmo fundo da Home mobile e de Clientes.
+      backgroundColor: Colors.black,
       appBar: CatalogPageHeader(
         title: 'Catálogo',
-        count: items.length,
         typeFilter: state.typeFilter,
         onNewItem: _openNewItem,
+        showNewItemButton: items.isNotEmpty,
       ),
       body: items.isEmpty
           ? CatalogEmptyState(onNewItem: _openNewItem)
@@ -133,21 +134,16 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 if (view.pageItems.isEmpty)
                   const CatalogNoResults()
                 else
-                  for (final item in view.pageItems)
-                    Column(
-                      children: [
-                        CatalogListItemRow(
-                          key: Key('catalog_list_item_${item.id}'),
-                          item: item,
-                          onTap: () => _openItemDetail(item.id),
-                        ),
-                        const Divider(
-                          height: 1,
-                          thickness: 1,
-                          color: AppColors.border,
-                        ),
-                      ],
+                  // Cartões: 12 de respiro entre eles no lugar do filete, que
+                  // fazia cada item parecer uma linha de tabela apertada.
+                  for (var i = 0; i < view.pageItems.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 12),
+                    CatalogListItemRow(
+                      key: Key('catalog_list_item_${view.pageItems[i].id}'),
+                      item: view.pageItems[i],
+                      onTap: () => _openItemDetail(view.pageItems[i].id),
                     ),
+                  ],
                 const SizedBox(height: 12),
                 CatalogPaginationBar(
                   page: state.page,

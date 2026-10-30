@@ -115,9 +115,10 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
     }
 
     return Scaffold(
+      // Preto cheio, como o fundo aprovado da Home mobile.
+      backgroundColor: Colors.black,
       appBar: ClientsPageHeader(
         title: 'Clientes',
-        count: clients.length,
         showNewClientButton: clients.isNotEmpty,
         onNewClient: _openNewClient,
       ),
@@ -126,42 +127,62 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
           : ModuleReaderLayout(
               list: ListView(
               key: const Key('clients_scroll'),
-              padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+              // 40 no fim: respiro para o último bloco não encostar no rodapé
+              // do shell (a barra inferior já é desenhada por fora da lista).
+              padding: const EdgeInsets.fromLTRB(24, 32, 24, 40),
               children: [
                 ClientSearchField(
                   controller: _searchController,
                   onChanged: _setQuery,
                 ),
                 const SizedBox(height: 14),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: ClientTypeFilterBar(
-                        selected: state.typeFilter,
-                        onChanged: (value) => ref
-                            .read(clientListControllerProvider.notifier)
-                            .setTypeFilter(value),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    ClientSortSelector(
+                // Filtros e ordenação: em telas de iPhone o seletor de ordem
+                // desce para a própria linha. Dividir a linha entre chips e
+                // seletor apertava os rótulos ("Pessoa Fí…").
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final filters = ClientTypeFilterBar(
+                      selected: state.typeFilter,
+                      onChanged: (value) => ref
+                          .read(clientListControllerProvider.notifier)
+                          .setTypeFilter(value),
+                    );
+                    final sort = ClientSortSelector(
                       selected: state.sort,
                       onChanged: (value) => ref
                           .read(clientListControllerProvider.notifier)
                           .setSort(value),
-                    ),
-                  ],
+                    );
+                    if (constraints.maxWidth < 520) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          filters,
+                          const SizedBox(height: 12),
+                          sort,
+                        ],
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(child: filters),
+                        const SizedBox(width: 12),
+                        sort,
+                      ],
+                    );
+                  },
                 ),
-                // The approved reference always shows both highlight panels
-                // side by side, even when there is no data for one of them.
+                // Os dois painéis de destaque ficam lado a lado apenas quando
+                // há largura para o título de cada um caber em uma linha. No
+                // iPhone eles se empilham: antes, em ~140 de conteúdo, o
+                // título quebrava letra por letra.
                 if (showHighlights) ...[
                   const SizedBox(height: 28),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: _HighlightPanel(
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final panels = <Widget>[
+                        _HighlightPanel(
                           title: 'Últimos cadastrados',
                           emptyMessage: 'Nenhum cadastro recente',
                           onSeeAll: _scrollToAllClients,
@@ -175,10 +196,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                               ),
                           ],
                         ),
-                      ),
-                      const SizedBox(width: 24),
-                      Expanded(
-                        child: _HighlightPanel(
+                        _HighlightPanel(
                           title: 'Aniversariantes do mês',
                           emptyMessage: 'Nenhum aniversariante neste mês',
                           horizontal: true,
@@ -193,8 +211,26 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                               ),
                           ],
                         ),
-                      ),
-                    ],
+                      ];
+                      if (constraints.maxWidth < 640) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            panels.first,
+                            const SizedBox(height: 16),
+                            panels.last,
+                          ],
+                        );
+                      }
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: panels.first),
+                          const SizedBox(width: 24),
+                          Expanded(child: panels.last),
+                        ],
+                      );
+                    },
                   ),
                 ],
                 const SizedBox(height: 32),
@@ -379,10 +415,15 @@ class _RecentClientTile extends StatelessWidget {
                   children: [
                     Text(
                       client.name,
-                      maxLines: 1,
+                      // Duas linhas: "Mariana Albuquerque de Vasconcelos" e
+                      // "Buffet Estrela do Sul Eventos e Cerimônias Ltda" não
+                      // podem sair como "Mariana Albuquerque de Vascon…". O
+                      // público 45+ precisa ler o nome inteiro.
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.titleSmall.copyWith(
                         fontWeight: FontWeight.w600,
+                        height: 1.25,
                       ),
                     ),
                     const SizedBox(height: 2),

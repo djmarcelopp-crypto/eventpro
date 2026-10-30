@@ -58,7 +58,13 @@ void main() {
       await tester.tap(find.byKey(const Key('quote_not_found_back_button')));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('ORÇAMENTOS'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.textContaining('Orçamentos'),
+        ),
+        findsOneWidget,
+      );
     });
   });
 
@@ -686,7 +692,7 @@ void main() {
         expect(
           find.descendant(
             of: find.byType(AppBar),
-            matching: find.textContaining('ORÇAMENTOS'),
+            matching: find.textContaining('Orçamentos'),
           ),
           findsOneWidget,
         );

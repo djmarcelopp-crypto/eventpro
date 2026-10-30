@@ -56,7 +56,7 @@ class _ContractFiltersBarState extends State<ContractFiltersBar> {
       children: [
         AppTextField(
           key: const Key('contract_filter_number'),
-          label: 'Buscar contrato (número ou orçamento vinculado)',
+          label: 'Buscar contrato, orçamento ou cliente',
           controller: _queryController,
           onChanged: widget.onNumberQueryChanged,
         ),

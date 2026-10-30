@@ -59,7 +59,17 @@ Future<void> _boot(WidgetTester tester, Size size) async {
   await tester.pumpAndSettle();
   AppRouter.router.go(AppRoutes.splash);
   await tester.pumpAndSettle();
+  // O fluxo real tem DUAS etapas: "Entrar" na abertura e depois a confirmação
+  // na tela de acesso. Sem a segunda, o teste parava no login e nada do shell
+  // existia — era o motivo dos cinco cenários falharem na primeira asserção.
   await tester.tap(find.text('Entrar'));
+  await tester.pumpAndSettle();
+  // O acesso é rolável: em paisagem (932 × 430) o botão fica abaixo da dobra e
+  // sem o `ensureVisible` o toque cairia fora do widget.
+  final enter = find.byKey(const Key('login_entrar'));
+  await tester.ensureVisible(enter);
+  await tester.pumpAndSettle();
+  await tester.tap(enter);
   await tester.pumpAndSettle();
 }
 
@@ -167,7 +177,7 @@ void main() {
     expect(find.byKey(const Key('app_shell_bottom_bar')), findsOneWidget);
 
     // Abre o formulário real de compromisso (rota empilhada).
-    final newCommitment = find.textContaining('Novo compromisso').first;
+    final newCommitment = find.text('Novo evento').first;
     await tester.ensureVisible(newCommitment);
     await tester.pumpAndSettle();
     await tester.tap(newCommitment);
@@ -207,7 +217,10 @@ void main() {
 
     expect(find.byKey(const Key('app_shell_bottom_bar')), findsOneWidget);
     await _tapBar(tester, 'Agenda');
-    expect(find.byKey(const Key('agenda_mobile_scroll')), findsWidgets);
+    // Em 834 de largura a Agenda já não usa a composição empilhada (o
+    // breakpoint é 700): a tela é o calendário da composição larga. O que este
+    // cenário garante é a barra no iPad e a Agenda abrindo sem overflow.
+    expect(find.byKey(const Key('agenda_calendar')), findsWidgets);
     expect(
       find.byKey(const Key('agenda_bottom_padding')),
       findsNothing,

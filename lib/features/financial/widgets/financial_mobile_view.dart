@@ -42,10 +42,10 @@ import 'financial_summary_cards.dart';
 class FinancialMobileView extends ConsumerWidget {
   const FinancialMobileView({
     super.key,
-    required this.onNewEntry,
     required this.onOpenCategories,
     required this.onOpenInvoices,
     required this.onOpenReceipts,
+    required this.onOpenNewEntry,
     required this.onIndicatorTap,
     required this.onKindChanged,
     required this.onStatusChanged,
@@ -62,10 +62,10 @@ class FinancialMobileView extends ConsumerWidget {
 
   static const double _hPad = 18.0;
 
-  final VoidCallback onNewEntry;
   final VoidCallback onOpenCategories;
   final VoidCallback onOpenInvoices;
   final VoidCallback onOpenReceipts;
+  final VoidCallback onOpenNewEntry;
   final ValueChanged<FinancialSummaryIndicator> onIndicatorTap;
   final ValueChanged<FinancialFlowKind?> onKindChanged;
   final ValueChanged<FinancialEntryStatus?> onStatusChanged;
@@ -102,7 +102,6 @@ class FinancialMobileView extends ConsumerWidget {
       children: [
         _MobileHeader(
           totalEntries: totalEntries,
-          onNewEntry: onNewEntry,
           onOpenCategories: onOpenCategories,
           onOpenInvoices: onOpenInvoices,
           onOpenReceipts: onOpenReceipts,
@@ -132,8 +131,14 @@ class FinancialMobileView extends ConsumerWidget {
         const SizedBox(height: 10),
         if (entries.isEmpty)
           FinancialEmptyState(
-            hasActiveFilters: filters.hasActiveFilters,
+            // O período padrão (mês corrente) é o enquadramento da tela, não
+            // um filtro que o usuário ligou: só tipo/estado contam para a
+            // mensagem "com esses filtros". Sem isso, uma base vazia dizia
+            // "ajuste os filtros" para quem nunca filtrou nada.
+            hasActiveFilters:
+                filters.kind != null || filters.status != null,
             onClearFilters: onClearFilters,
+            onNewEntry: onOpenNewEntry,
           )
         else
           Column(
@@ -171,97 +176,34 @@ class FinancialMobileView extends ConsumerWidget {
 class _MobileHeader extends StatelessWidget {
   const _MobileHeader({
     required this.totalEntries,
-    required this.onNewEntry,
     required this.onOpenCategories,
     required this.onOpenInvoices,
     required this.onOpenReceipts,
   });
 
   final int totalEntries;
-  final VoidCallback onNewEntry;
   final VoidCallback onOpenCategories;
   final VoidCallback onOpenInvoices;
   final VoidCallback onOpenReceipts;
 
   @override
   Widget build(BuildContext context) {
+    // Título e CTA moraram aqui até o cabeçalho único dos módulos entrar nesta
+    // tela. Agora o bloco começa no resumo do período — informação, não título
+    // repetido — e nas três entradas secundárias.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'PAINEL',
-                    style: AppTextStyles.caption.copyWith(
-                      color: FinancialPalette.gold,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 2.2,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Financeiro',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.caption.copyWith(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.1,
-                      color: FinancialPalette.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    totalEntries == 1
-                        ? '1 lançamento'
-                        : '$totalEntries lançamentos',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.caption.copyWith(
-                      fontSize: 10.5,
-                      color: FinancialPalette.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Semantics(
-              button: true,
-              label: 'Nova movimentação',
-              child: Material(
-                color: Colors.transparent,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  key: const Key('financial_new_entry_button'),
-                  customBorder: const CircleBorder(),
-                  onTap: onNewEntry,
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: FinancialPalette.gold.withValues(alpha: 0.10),
-                      border: Border.all(
-                        color: FinancialPalette.gold.withValues(alpha: 0.55),
-                      ),
-                    ),
-                    child: const Icon(
-                      Icons.add,
-                      size: 20,
-                      color: FinancialPalette.gold,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+        Text(
+          totalEntries == 1
+              ? '1 lançamento no período'
+              : '$totalEntries lançamentos no período',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTextStyles.caption.copyWith(
+            fontSize: 11.5,
+            color: FinancialPalette.textSecondary,
+          ),
         ),
         const SizedBox(height: 12),
         Row(
@@ -543,13 +485,9 @@ class _KpiCard extends StatelessWidget {
                       ),
                     ),
                   ] else
-                    Text(
-                      '—',
-                      style: AppTextStyles.caption.copyWith(
-                        color: FinancialPalette.textTertiary,
-                        fontSize: 9.5,
-                      ),
-                    ),
+                    // Sem base de comparação a linha fica vazia: um traço
+                    // solitário sob o valor parecia dado faltando.
+                    const SizedBox(height: 12),
                 ],
               ),
             ],

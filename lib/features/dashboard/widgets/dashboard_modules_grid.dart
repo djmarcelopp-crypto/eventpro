@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_colors.dart';
+
 /// GRID DOS MÓDULOS — bloco central da referência oficial
 /// (`Dashboard OPPER PRO em modo escuro`).
 ///
 /// Medidas lidas na prancha (897 px → 430 lógicos, fator 2,086):
 /// * 3 colunas, margem 16, vão horizontal 12 e vertical 12;
 /// * cartão de **125 × 128,5** — todos iguais;
-/// * raio 18, filete dourado de 1 px, fundo #0A0A0A;
+/// * raio 18, filete neutro de 1 px, fundo #0A0A0A;
 /// * tile do ícone 48 × 48 (glifo 26) com a cor do módulo, seta circular 26
 ///   (glifo 13) no canto superior direito;
 /// * rótulo em CAIXA ALTA 13,5 com entreletra 0,8 e descrição 13 em até duas
@@ -226,15 +228,16 @@ class _ModuleCard extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Tile do ícone: 48 × 48, cor do módulo.
+                      // Tile do ícone: 48 × 48, cor do módulo em tom de
+                      // detalhe — preenchimento e anel baixos, sem halo.
                       Container(
                         width: _iconBox,
                         height: _iconBox,
                         decoration: BoxDecoration(
-                          color: data.color.withValues(alpha: 0.16),
+                          color: data.color.withValues(alpha: 0.11),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: data.color.withValues(alpha: 0.55),
+                            color: data.color.withValues(alpha: 0.30),
                           ),
                         ),
                         child: Center(
@@ -242,20 +245,21 @@ class _ModuleCard extends StatelessWidget {
                         ),
                       ),
                       const Spacer(),
-                      // Seta circular: 26 de diâmetro, glifo 13.
+                      // Seta circular: 26 de diâmetro, glifo 13. Contorno
+                      // discreto — orienta, não ilumina.
                       Container(
                         width: _arrowBox,
                         height: _arrowBox,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.18),
+                            color: Colors.white.withValues(alpha: 0.13),
                           ),
                         ),
                         child: Icon(
                           Icons.arrow_outward_rounded,
                           size: 13,
-                          color: Colors.white.withValues(alpha: 0.66),
+                          color: Colors.white.withValues(alpha: 0.46),
                         ),
                       ),
                     ],
@@ -288,8 +292,12 @@ class _ModuleCard extends StatelessWidget {
   }
 }
 
-/// Filete dourado de 1 px do cartão — brilha no meio dos lados e apaga nos
-/// cantos, como na prancha.
+/// Filete do cartão — **cinza grafite**, não dourado.
+///
+/// O acabamento aprovado usa o filete neutro (amostrado em ~#38383A) para
+/// desenhar o cartão; o dourado fica reservado à identidade (tile do ícone,
+/// nome do usuário, ações curtas). O traço continua variando de cima para
+/// baixo — é o que dá profundidade ao cartão —, mas sem acender a borda.
 class _CardEdgePainter extends CustomPainter {
   const _CardEdgePainter(this.radius);
 
@@ -304,8 +312,12 @@ class _CardEdgePainter extends CustomPainter {
       ..shader = const LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0xFF9C7A35), Color(0xFF5A4722), Color(0xFF9C7A35)],
-        stops: [0, 0.5, 1],
+        colors: [
+          AppColors.hairline,
+          AppColors.hairlineDim,
+          Color(0xFF333335),
+        ],
+        stops: [0, 0.55, 1],
       ).createShader(rect);
     canvas.drawRRect(
       RRect.fromRectAndRadius(rect.deflate(0.5), Radius.circular(radius)),

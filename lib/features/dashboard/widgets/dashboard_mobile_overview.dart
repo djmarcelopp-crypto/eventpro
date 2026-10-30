@@ -277,19 +277,23 @@ class _Ink {
   /// Dourado do nome, do clima e das ações: #F1BF61.
   static const Color gold = Color(0xFFF1BF61);
 
-  /// Dourado das ações curtas ("Ver agenda"): mais luminoso.
-  static const Color goldAction = Color(0xFFF4CE55);
+  /// Dourado das ações curtas ("Ver todos"): champanhe, um passo abaixo do
+  /// ouro da identidade — informa sem acender.
+  static const Color goldAction = AppColors.goldMuted;
 
   /// Preenchimento do cartão: #0A0A0A medido no interior dos blocos.
   static const Color cardFill = Color(0xFF0A0A0A);
 
-  /// Filete hairline dourado do cartão (160 → 60 de luminância nas bordas).
-  static const Color edgeGold = Color(0xFF9C7A35);
-  static const Color edgeGoldDim = Color(0xFF5A4722);
+  /// Filete NEUTRO do cartão (o dourado é detalhe de identidade, não moldura).
+  static const Color edgeNeutral = AppColors.hairline;
+  static const Color edgeNeutralDim = AppColors.hairlineDim;
+
+  /// Filete das caixas do cabeçalho (menu/sino): grafite quente, discreto.
+  static const Color edgeControl = AppColors.hairlineWarm;
 }
 
 /// Moldura dos cartões da prancha: preenchimento chapado quase preto e filete
-/// dourado de 1 px que apaga nas pontas.
+/// NEUTRO de 1 px que varia de tom — sem dourado na borda.
 class _CardFrame extends StatelessWidget {
   const _CardFrame({
     required this.child,
@@ -309,17 +313,17 @@ class _CardFrame extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
       ),
       child: CustomPaint(
-        painter: _GoldHairlinePainter(radius),
+        painter: _CardHairlinePainter(radius),
         child: Padding(padding: padding, child: child),
       ),
     );
   }
 }
 
-/// Filete dourado de 1 px, com brilho no meio dos lados e apagado nos cantos —
-/// é o que a prancha desenha em volta de todos os cartões.
-class _GoldHairlinePainter extends CustomPainter {
-  const _GoldHairlinePainter(this.radius);
+/// Filete neutro de 1 px: mais claro no topo e apagando na base — o relevo do
+/// cartão sem o brilho dourado que a primeira versão tinha.
+class _CardHairlinePainter extends CustomPainter {
+  const _CardHairlinePainter(this.radius);
 
   final double radius;
 
@@ -336,14 +340,18 @@ class _GoldHairlinePainter extends CustomPainter {
       ..shader = const LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [_Ink.edgeGold, _Ink.edgeGoldDim, _Ink.edgeGold],
-        stops: [0, 0.5, 1],
+        colors: [
+          _Ink.edgeNeutral,
+          _Ink.edgeNeutralDim,
+          Color(0xFF333335),
+        ],
+        stops: [0, 0.55, 1],
       ).createShader(rect);
     canvas.drawRRect(rrect, paint);
   }
 
   @override
-  bool shouldRepaint(_GoldHairlinePainter oldDelegate) =>
+  bool shouldRepaint(_CardHairlinePainter oldDelegate) =>
       oldDelegate.radius != radius;
 }
 
@@ -458,13 +466,13 @@ class _HeaderBell extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(_Plate.headerRadius),
               border: Border.all(
-                color: _Ink.edgeGold.withValues(alpha: 0.62),
+                color: _Ink.edgeControl.withValues(alpha: 0.85),
               ),
             ),
             child: const Icon(
               Icons.notifications_none_rounded,
               size: 21,
-              color: Color(0xFFF0E9DA),
+              color: Color(0xFFE8E4DA),
             ),
           ),
         ),
@@ -505,7 +513,7 @@ class _HeaderAction extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(_Plate.headerRadius),
                 border: Border.all(
-                  color: _Ink.edgeGold.withValues(alpha: 0.62),
+                  color: _Ink.edgeControl.withValues(alpha: 0.85),
                 ),
               ),
               child: Icon(

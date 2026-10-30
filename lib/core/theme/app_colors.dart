@@ -13,4 +13,20 @@ abstract class AppColors {
   static const Color warning = Color(0xFFFFC107);
   static const Color error = Color(0xFFCF6679);
   static const Color whatsapp = Color(0xFF25D366);
+
+  // ── Acabamento premium (Home mobile) ──────────────────────────────────────
+  //
+  // O filete dos cartões é NEUTRO, não dourado: o dourado é reservado para a
+  // identidade (marca, nome, ícones e ações). Amostrado na referência de
+  // acabamento: borda de cartão em ~#38383A, painel em ~#2A2A2C e caixas do
+  // cabeçalho um passo acima, num grafite levemente quente.
+  static const Color hairline = Color(0xFF3C3C3E);
+  static const Color hairlineDim = Color(0xFF2A2A2C);
+  static const Color hairlineWarm = Color(0xFF55524B);
+
+  /// Dourado suave das ações curtas ("Ver todos", "Ver agenda").
+  ///
+  /// O #F4CE55 anterior puxava para o amarelo e chamava mais atenção que a
+  /// própria informação; este champanhe mantém a família do ouro sem virar luz.
+  static const Color goldMuted = Color(0xFFE3C48F);
 }

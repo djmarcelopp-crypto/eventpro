@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../../agenda/models/agenda_occupancy.dart';
 
 /// PRÓXIMOS COMPROMISSOS — último bloco da Home de referência
 /// (`Dashboard OPPER PRO em modo escuro`).
 ///
 /// Medido na prancha (897 px → 430 lógicos, fator 2,086):
-/// * container de largura total, **398 × 136,7**, raio 20 e filete dourado;
+/// * container de largura total, **398 × 136,7**, raio 20 e filete neutro;
 /// * cabeçalho de **33** com ícone de calendário (20), título em caixa alta
 ///   10,5 com entreletra 1,9 e "Ver agenda" 11,5;
 /// * cada linha tem **50** de altura: caixa de data 44 × 36 (dia 16, mês 8,5),
@@ -112,14 +113,14 @@ class DashboardUpcomingEvents extends StatelessWidget {
                               fontFamily: 'Inter',
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFFF4CE55),
+                              color: AppColors.goldMuted,
                             ),
                           ),
                           SizedBox(width: 1),
                           Icon(
                             Icons.chevron_right_rounded,
                             size: 15,
-                            color: Color(0xFFF4CE55),
+                            color: AppColors.goldMuted,
                           ),
                         ],
                       ),
@@ -313,7 +314,10 @@ class _UpcomingRow extends StatelessWidget {
   }
 }
 
-/// Filete dourado de 1 px do bloco — mesma assinatura dos cartões da prancha.
+/// Filete NEUTRO de 1 px do bloco — o mesmo acabamento dos cartões da Home.
+///
+/// Antes o contorno era dourado aceso; no acabamento maduro o bloco se separa
+/// do fundo por um filete de grafite, e o dourado fica no ícone e na ação.
 class _BlockEdgePainter extends CustomPainter {
   const _BlockEdgePainter(this.radius);
 
@@ -328,8 +332,12 @@ class _BlockEdgePainter extends CustomPainter {
       ..shader = const LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0xFF9C7A35), Color(0xFF5A4722), Color(0xFF9C7A35)],
-        stops: [0, 0.5, 1],
+        colors: [
+          AppColors.hairline,
+          AppColors.hairlineDim,
+          Color(0xFF333335),
+        ],
+        stops: [0, 0.55, 1],
       ).createShader(rect);
     canvas.drawRRect(
       RRect.fromRectAndRadius(rect.deflate(0.5), Radius.circular(radius)),

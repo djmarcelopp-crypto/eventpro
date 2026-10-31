@@ -60,26 +60,55 @@ fi
 # ─── 2. assinatura ─────────────────────────────────────────────────────────
 say "2/4 · Verificando assinatura"
 
-if ! security find-identity -v -p codesigning | grep -q "Apple Development"; then
+if ! security find-identity -v -p codesigning > /tmp/eventpro_codesign_ids.txt 2>/dev/null ||
+  ! grep -q "Apple Development" /tmp/eventpro_codesign_ids.txt; then
   echo "  ✗ Certificado 'Apple Development' ausente."
   echo "    Abra o Xcode → Settings → Accounts e faça login com djmarcelopp@gmail.com."
+  rm -f /tmp/eventpro_codesign_ids.txt
   exit 1
 fi
+rm -f /tmp/eventpro_codesign_ids.txt
 echo "  ✓ Certificado Apple Development presente"
 echo "  ✓ Time: $TEAM · Bundle: $BUNDLE_ID"
 
 # ─── 3. build ──────────────────────────────────────────────────────────────
 say "3/4 · Compilando (release, assinado)"
 
+# GUARDA DE CREDENCIAIS — antes do build.
+#
+# O DJ PRO AI só fala com o modelo quando `DJPROAI_ENDPOINT`/`DJPROAI_SECRET`
+# entram no binário. Sem os arquivos, `flutter build` FALHA — e a versão
+# anterior deste script engolia a falha (`|| true`) e compilava mesmo assim:
+# o app abria com o reasoner determinístico, sem tool calling, e o DJ PRO AI
+# parecia ter "regredido". Um build sem cérebro não pode ser instalado em
+# silêncio.
+for f in "${DEFINES[@]}"; do
+  file="${f#--dart-define-from-file=}"
+  [[ -f "$file" ]] || {
+    echo "  ✗ $file não existe nesta árvore."
+    echo "    Copie de ~/eventpro/ (é gitignored, nunca versionado) e rode de novo."
+    exit 1
+  }
+done
+echo "  ✓ defines de IA presentes"
+
 # Gera o snapshot Dart com os defines de produção.
 # flutter build é usado apenas para compilar o bundle; a assinatura é feita
 # pelo xcodebuild abaixo — flutter NÃO passa -allowProvisioningUpdates, e sem
 # essa flag o Xcode nunca registra o device nem emite o profile.
-flutter build ios --release "${DEFINES[@]}" --build-number "$(date +%y%m%d%H%M)" --no-codesign \
-  >/dev/null 2>&1 || true
+flutter build ios --release "${DEFINES[@]}" --build-number "$(date +%y%m%d%H%M)" --no-codesign >/dev/null
 
 DEST="platform=iOS,id=$DEVICE_ID"
-DERIVED="$HOME/Library/Developer/Xcode/DerivedData/Runner-cyifmuwiqfofapeoybwgbbkfmvef/Build/Products/Release-iphoneos"
+
+# O DerivedData é indexado pelo caminho do workspace: cada worktree gera um
+# hash diferente. Fixar o hash (como antes) fazia o build passar e o script
+# falhar em "Build não gerou ... Runner.app". Resolve o diretório real.
+DERIVED="$(xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner \
+  -configuration Release -sdk iphoneos -showBuildSettings 2>/dev/null \
+  | awk -F' = ' '/^ *TARGET_BUILD_DIR = /{print $2; exit}')"
+if [[ -z "${DERIVED:-}" ]]; then
+  DERIVED="$HOME/Library/Developer/Xcode/DerivedData/Runner-cyifmuwiqfofapeoybwgbbkfmvef/Build/Products/Release-iphoneos"
+fi
 
 # O pipe com `tail` devolveria o status do tail e esconderia a falha do build.
 # Aqui o status real é capturado e o destino indisponível é reportado.
@@ -117,7 +146,31 @@ fi
 rm -f "$BUILD_LOG"
 
 APP="$DERIVED/Runner.app"
-[[ -d "$APP" ]] || { echo "  ✗ Build não gerou $APP"; exit 1; }
+[[ -d "$APP" ]] || {
+  echo "  ✗ Build não gerou $APP"
+  echo "    DerivedData resolvido: $DERIVED"
+  exit 1
+}
+
+# GUARDA DE CREDENCIAIS — depois do build: o host do endpoint tem de estar
+# DENTRO do binário. É a prova de que o Agent Core vai acordar com tool calling
+# (o `String.fromEnvironment` só existe se o define foi compilado).
+ENDPOINT_HOST="$(python3 -c "
+import json,urllib.parse
+print(urllib.parse.urlparse(json.load(open('env.beta.json'))['DJPROAI_ENDPOINT']).netloc)
+")"
+# `strings | grep -q` sob `pipefail` dá falso negativo: o grep sai no primeiro
+# casamento, o strings recebe SIGPIPE (141) e o pipe inteiro "falha" — foi o que
+# reprovou um build com a IA embutida. Lê o dump inteiro primeiro.
+BINARY_STRINGS="$(mktemp)"
+strings "$APP/Frameworks/App.framework/App" >"$BINARY_STRINGS"
+if ! grep -q "$ENDPOINT_HOST" "$BINARY_STRINGS"; then
+  rm -f "$BINARY_STRINGS"
+  echo "  ✗ O binário NÃO contém $ENDPOINT_HOST — este build ficaria sem IA."
+  exit 1
+fi
+rm -f "$BINARY_STRINGS"
+echo "  ✓ endpoint de IA presente no binário"
 
 echo "  ✓ $APP"
 /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist" 2>/dev/null | sed 's/^/    bundle: /'

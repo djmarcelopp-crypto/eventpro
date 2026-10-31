@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -24,6 +25,7 @@ import '../../domain/play_local_photo/play_local_photo.dart';
 import '../../domain/play_generated_image/play_generated_image_inbox.dart';
 import '../../domain/play_generated_image/play_generated_image_saver.dart';
 import '../../domain/play_local_speech/play_local_speech.dart';
+import '../../domain/play_voice_output/play_voice_output.dart';
 import '../../domain/play_quote_summary/play_quote_summary.dart';
 import '../../domain/play_revenue_forecast/play_revenue_forecast.dart';
 import '../../domain/play_module_query/play_module_query.dart';
@@ -2469,15 +2471,16 @@ class _PlayEmptyStateState extends State<PlayEmptyState>
     // Medidas na referência oficial (`DJ PRO AI_ Assistente Dourado
     // Futurista-2`, tela de 576×1024) e convertidas por LARGURA, que é o eixo
     // que sustenta a composição:
-    //   • robô ........ 370 de 576 (64,2% da largura), centrado;
-    //   • saudação .... 30px, nome em dourado;
-    //   • subtítulo ... 20px;
+    //   • robô ........ ~75% da largura, centrado, flutuando no preto;
+    //   • saudação .... nome em dourado, uma linha;
+    //   • subtítulo ... uma linha, sem cartões nem textos extras;
     //   • sem cartões de atalho — eles não existem na referência.
     //
     // As três faixas verticais (topo / robô / texto) são distribuídas na altura
-    // disponível nas MESMAS proporções da prancha: o robô ocupa o miolo e o
-    // texto fecha o bloco, com o respiro grande antes do campo de perguntas.
-    final robotSize = (width * 0.642).clamp(150.0, 300.0).toDouble();
+    // disponível nas MESMAS proporções da prancha: o robô ocupa o miolo alto e
+    // o bloco de texto fecha logo abaixo dele, com um respiro grande até o
+    // compositor — é esse vazio que dá a sensação de flutuar.
+    final robotSize = (width * 0.75).clamp(150.0, 340.0).toDouble();
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -2491,20 +2494,20 @@ class _PlayEmptyStateState extends State<PlayEmptyState>
 
         // Altura do bloco de texto (saudação + respiro + subtítulo), estimada
         // com os mesmos estilos: serve só para dividir o espaço que sobra.
-        final greetingSize = (width * 0.053).clamp(19.0, 25.0);
-        final promptSize = (width * 0.0340).clamp(12.5, 16.0);
+        final greetingSize = (width * 0.060).clamp(19.0, 27.0);
+        final promptSize = (width * 0.0400).clamp(13.5, 18.0);
         final textBlock = greetingSize * 1.24 + 14 + promptSize * 1.3;
 
-        // Faixas verticais da prancha, medidas na tela de referência: o robô
-        // começa colado no cabeçalho (o brilho dele é que dá o respiro), o
-        // vazio grande fica entre o robô e a saudação, e o rodapé é menor que
-        // esse vazio. Proporções: topo curto, respiro 56%, rodapé 44%.
+        // Faixas verticais da prancha: o robô começa colado no cabeçalho (o
+        // brilho dele é que dá o respiro), o texto fecha logo abaixo e o vazio
+        // grande fica ENTRE o texto e o compositor — é o que faz o assistente
+        // flutuar em vez de virar um formulário empilhado.
         final robotWidget = avatarSize * 1.34;
         final leftover = (available - robotWidget - textBlock).clamp(0.0, 4000.0);
         final topGap = (available * 0.0175).clamp(6.0, 20.0);
         final rest = (leftover - topGap).clamp(0.0, 4000.0);
-        final midGap = rest * 0.56;
-        final bottomGap = rest * 0.44;
+        final midGap = rest * 0.18;
+        final bottomGap = rest * 0.82;
 
         return SingleChildScrollView(
           padding: EdgeInsets.zero,
@@ -2779,6 +2782,15 @@ class _DjProAmbientPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..color = gold.withValues(alpha: 0.26 + activity * 0.30);
 
+    // Órbita: um círculo fino e completo, como o da prancha. É o que faz a
+    // cabeça parecer suspensa em um campo de energia em vez de recortada no
+    // vazio. Muito discreto em repouso, firme durante a interação.
+    final orbit = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9
+      ..color = gold.withValues(alpha: 0.14 + activity * 0.22);
+    canvas.drawCircle(center, this.size * 0.78, orbit);
+
     // Ondas laterais (VU sutil); concentram-se quando ouvindo/processando.
     final base = this.size * 0.64;
     for (var i = 0; i < 3; i++) {
@@ -2835,61 +2847,52 @@ class _DjProAmbientPainter extends CustomPainter {
       oldDelegate.listening != listening;
 }
 
-/// Identificação de presença do DJ PRO AI, à direita do cabeçalho.
+/// Presença do DJ PRO AI no cabeçalho: ponto verde + "Online", na mesma linha
+/// e encostados à direita, exatamente como na referência oficial
+/// (`DJ PRO AI_ Assistente Dourado Futurista-2`).
 ///
-/// Na referência oficial
-/// (`DJ PRO AI_ Assistente Dourado Futurista-2`) a identificação é EMPILHADA:
-/// o ponto verde seguido de "DJ PRO AI" e, logo abaixo, "Online" em dourado.
-/// O selo horizontal anterior empurrava a marca para fora do centro da faixa.
+/// A versão anterior empilhava "DJ PRO AI" e "Online", o que fazia o estado
+/// viver embaixo do nome em vez de fechar a faixa à direita.
 class DjProOnlineIndicator extends StatelessWidget {
   const DjProOnlineIndicator({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 6,
-              height: 6,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.success,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.success,
-                    blurRadius: 5,
-                    spreadRadius: 0.5,
-                  ),
-                ],
-              ),
+    return Semantics(
+      header: true,
+      label: 'Online',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.success,
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.success,
+                  blurRadius: 6,
+                  spreadRadius: 0.5,
+                ),
+              ],
             ),
-            const SizedBox(width: 5),
-            Text(
-              'DJ PRO AI',
-              style: AppTextStyles.labelLarge.copyWith(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.3,
-                color: AppColors.white.withValues(alpha: 0.92),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 2),
-        Text(
-          'Online',
-          style: AppTextStyles.caption.copyWith(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w500,
-            color: AppColors.primary.withValues(alpha: 0.88),
           ),
-        ),
-      ],
+          const SizedBox(width: 6),
+          Text(
+            'Online',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              height: 1.15,
+              letterSpacing: 0.1,
+              color: AppColors.white.withValues(alpha: 0.82),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -3868,6 +3871,8 @@ class PlayWorkspacePanel extends StatefulWidget {
     this.photoIngest,
     this.photoIdGenerator,
     this.speechPort,
+    this.voiceOutput,
+    this.voiceReplies,
     this.onActiveConversationChanged,
     this.userName,
     this.now,
@@ -3903,6 +3908,12 @@ class PlayWorkspacePanel extends StatefulWidget {
   final PlayLocalPhotoIngestService? photoIngest;
   final PlayLocalPhotoIdGenerator? photoIdGenerator;
   final PlayLocalSpeechPort? speechPort;
+
+  /// Voz de resposta (TTS). Null mantém o DJ PRO AI só no texto.
+  final PlayVoiceOutput? voiceOutput;
+
+  /// Preferência de fala controlada pelo cabeçalho. Null = falar (default).
+  final ValueListenable<bool>? voiceReplies;
 
   /// C5.6 — reports the empty ↔ active conversation transition so the host
   /// (PlayPage) can switch to a minimal header once the chat starts.
@@ -3954,8 +3965,7 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
     );
     _composer = TextEditingController();
     _composerFocus = FocusNode();
-    _controller =
-        widget.controller ??
+    _controller = widget.controller ??
         PlayConversationController(
           capabilities: widget.capabilities,
           quoteSummaryPort: widget.quoteSummaryPort,
@@ -3972,7 +3982,12 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
           photoIngest: widget.photoIngest,
           photoIdGenerator: widget.photoIdGenerator,
           speechPort: widget.speechPort,
+          voiceOutput: widget.voiceOutput,
+          voiceRepliesEnabled: widget.voiceReplies?.value ?? true,
         );
+    // O controle de voz vive no cabeçalho (PlayPage); o painel só aplica a
+    // preferência — assim a fala e a UI nunca divergem.
+    widget.voiceReplies?.addListener(_onVoiceRepliesChanged);
     _lastConversationActive =
         _controller.messages.isNotEmpty || _controller.isSending;
     _controller.addListener(_onChanged);
@@ -4078,9 +4093,14 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
     _composerFocus.requestFocus();
   }
 
+  void _onVoiceRepliesChanged() {
+    _controller.setVoiceRepliesEnabled(widget.voiceReplies?.value ?? true);
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.voiceReplies?.removeListener(_onVoiceRepliesChanged);
     _avatarWake.dispose();
     _controller.removeListener(_onChanged);
     if (widget.controller == null) {
@@ -4494,10 +4514,11 @@ class _PlayWorkspacePanelState extends State<PlayWorkspacePanel>
                 minimum: const EdgeInsets.only(bottom: 8),
                 child: Padding(
                   // Margem lateral da prancha: a pílula ocupa ~94% da largura
-                  // da tela de referência (margens de 2,8% por lado). No iPhone
-                  // isso dá 14 de cada lado — mais larga e mais baixa do que os
-                  // 24/30 anteriores, que deixavam o campo menor e mais alto.
-                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+                  // da tela de referência (margens de 2,8% por lado), com um
+                  // respiro maior embaixo para o campo não encostar no home
+                  // indicator — na prancha o vazio abaixo da pílula é ~7% da
+                  // altura.
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 40),
                   child: _buildComposer(sending),
                 ),
               ),

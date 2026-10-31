@@ -981,8 +981,9 @@ void main() {
         MaterialApp(home: PlayPage(capabilities: _normalCaps())),
       );
       expect(find.text('DJ PRO AI'), findsWidgets);
-      // Cabeçalho da referência: lockup no centro e presença empilhada.
-      expect(find.byKey(const Key('dj_pro_header_logo')), findsOneWidget);
+      // Cabeçalho aprovado: identidade + presença, sem marca solta no topo.
+      expect(find.byType(DjProOnlineIndicator), findsOneWidget);
+      expect(find.byKey(const Key('dj_pro_header_logo')), findsNothing);
       expect(find.text('Online'), findsOneWidget);
       expect(find.text(PlayConversationController.welcomePrompt), findsOneWidget);
       // A abertura da prancha oficial não tem cartões de atalho.
@@ -1263,7 +1264,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(home: PlayPage(capabilities: _normalCaps())),
       );
-      expect(find.byKey(const Key('dj_pro_header_logo')), findsOneWidget);
+      expect(find.byType(DjProOnlineIndicator), findsOneWidget);
       expect(find.text(PlayConversationController.welcomePrompt), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'Olá');
@@ -1272,8 +1273,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
 
-      // Durante a conversa: hero e subtítulo somem (o lockup do cabeçalho
-      // continua, ele é a identificação fixa da tela).
+      // Durante a conversa: hero e subtítulo somem (a identificação do
+      // cabeçalho continua, ela é fixa na tela).
       expect(find.text(PlayConversationController.welcomePrompt), findsNothing);
       expect(find.text('Online'), findsOneWidget);
 
@@ -1284,7 +1285,7 @@ void main() {
       // Tela inicial aprovada volta integralmente.
       expect(find.text(PlayConversationController.welcomePrompt), findsOneWidget);
       expect(find.text('AGENDA'), findsNothing);
-      expect(find.byKey(const Key('dj_pro_header_logo')), findsOneWidget);
+      expect(find.byType(DjProOnlineIndicator), findsOneWidget);
     });
 
     testWidgets('14 nenhum card diagnóstico na conversa normal', (

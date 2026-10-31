@@ -407,16 +407,17 @@ void main() {
       expect(find.byType(TextField), findsOneWidget);
     });
 
-    testWidgets('PlayPage renders the reference header (lockup + presença)', (
+    testWidgets('PlayPage renders the approved header (identity + presença)', (
       tester,
     ) async {
       await tester.pumpWidget(const MaterialApp(home: PlayPage()));
-      // Cabeçalho da referência: lockup metálico no centro, identificação
-      // "DJ PRO AI / Online" à direita e o voltar circular à esquerda.
-      expect(find.byKey(const Key('dj_pro_header_logo')), findsOneWidget);
+      // Referência aprovada: voltar à esquerda, identidade "DJ PRO AI" com o
+      // estado "Online". O lockup OPPER PRO não vive mais no topo da tela.
+      expect(find.byType(DjProOnlineIndicator), findsOneWidget);
       expect(find.text('DJ PRO AI'), findsWidgets);
       expect(find.text('Online'), findsOneWidget);
       expect(find.byKey(const Key('dj_pro_header_back')), findsOneWidget);
+      expect(find.byKey(const Key('dj_pro_header_logo')), findsNothing);
       expect(find.byType(PlayWorkspacePanel), findsOneWidget);
     });
 

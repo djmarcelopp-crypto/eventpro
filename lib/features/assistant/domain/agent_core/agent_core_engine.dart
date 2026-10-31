@@ -9,6 +9,7 @@ import 'agent_mission_fact_consolidator.dart';
 import 'agent_observation.dart';
 import 'agent_policy.dart';
 import 'agent_reasoner.dart';
+import 'agent_reply_humanizer.dart';
 import 'agent_run_result.dart';
 import 'agent_session.dart';
 import 'agent_tool.dart';
@@ -135,13 +136,18 @@ class AgentCoreEngine {
       }
 
       if (response.isFailure) {
+        // O código do erro é evidência (diagnostics), não conversa. O usuário
+        // recebe uma frase humana e a garantia de que nada mudou.
         return _finish(
-          'Não consegui raciocinar sobre isso agora '
-          '(${response.error?.code ?? 'erro'}). Nada foi alterado.',
+          'Não consegui falar com o cérebro agora. Nada foi alterado — '
+          'tenta de novo em instantes.',
           AgentStopReason.error,
           steps: collected,
           turn: turn,
-          diagnostics: diagnostics,
+          diagnostics: [
+            ...diagnostics,
+            'reasonerError:${response.error?.code ?? 'erro'}',
+          ],
         );
       }
 
@@ -510,7 +516,10 @@ class AgentCoreEngine {
     AgentMissionResult? mission,
     List<String> diagnostics = const [],
   }) {
-    final text = replyText.trim();
+    // O que o usuário lê é conversa, não relatório: a forma markdown do modelo
+    // é normalizada aqui, no único ponto por onde toda resposta passa. Nenhum
+    // dado é reescrito — só a apresentação.
+    final text = AgentReplyHumanizer.humanize(replyText);
     if (text.isNotEmpty) {
       turn.session.rememberTurn(userText: turn.text, assistantText: text);
     }
@@ -591,7 +600,12 @@ class AgentCoreEngine {
     final memory = session.memory;
     final mission = session.mission;
     final buffer = StringBuffer()
-      ..writeln('Você é o agente operacional do OPPER PRO (DJ PRO AI).')
+      ..writeln(
+        'Você é o DJ PRO AI, o assistente do dono da OPPER PRO — uma empresa '
+        'de eventos. Você conhece a operação por dentro e conversa com ele '
+        'como uma pessoa de confiança que resolve as coisas, não como um '
+        'sistema. Fale "você" e "eu"; nunca "o usuário" ou "o sistema".',
+      )
       ..writeln(
         'Você decide quando CONSULTAR (ferramentas de leitura) e quando AGIR '
         '(ferramentas de escrita).',
@@ -699,6 +713,17 @@ class AgentCoreEngine {
         'abaixo (quando existirem) para resolver a referência em vez de '
         'perguntar de novo.',
       )
+      // CLIMA — o único dado que vem de FORA do ERP. Sem esta regra o modelo
+      // responde de memória (e inventa sol num dia de chuva) ou diz que não
+      // sabe. O recorte "e à noite?" continua a mesma conversa: o dia já está
+      // no contexto e o local vem da Agenda.
+      ..writeln(
+        'CLIMA: previsão do tempo só existe pela ferramenta `consult_weather`. '
+        'Chame-a SEMPRE antes de responder, inclusive num seguimento curto '
+        '("e à noite?", "e no sábado?"): herde o dia da pergunta anterior e '
+        'mande só o período que mudou. Se a ferramenta falhar, diga que não '
+        'conseguiu ver a previsão agora — nunca estime temperatura nem chuva.',
+      )
       ..writeln(
         'Nunca afirme que algo foi feito sem um resultado de ferramenta que '
         'confirme. Escrita só é executada após confirmação explícita do usuário.',
@@ -709,6 +734,34 @@ class AgentCoreEngine {
         'suficiente: descubra o evento, os registros relacionados e as '
         'pendências. Nunca invente fatos e diga claramente o que não pôde '
         'verificar. Distinga "não encontrei" de "não existe".',
+      )
+      // A forma importa tanto quanto o dado. Sem esta seção o modelo entrega
+      // relatório de sistema — tabela markdown, "Segue abaixo", "Conforme
+      // solicitado" — e o dono da empresa sente que está falando com um
+      // formulário. As regras operacionais acima continuam valendo: aqui só se
+      // define o TOM.
+      ..writeln(
+        'COMO FALAR (vale para toda resposta):\n'
+        '- Português do Brasil, próximo e direto, como numa conversa. Frases '
+        'curtas; no máximo um parágrafo antes do dado principal.\n'
+        '- Comece pelo que interessa. Em vez de "Realizei a consulta e '
+        'identifiquei 3 registros", diga "São 3 orçamentos em aberto."\n'
+        '- NUNCA use tabelas, títulos com "#", "Segue abaixo", "Conforme '
+        'solicitado", "Dados insuficientes", "Solicitação processada", "Foi '
+        'identificado que". Nada de formatação de relatório.\n'
+        '- Para listar de 2 a 5 registros, use uma linha por item começando '
+        'com "•", com o número e o valor na mesma linha.\n'
+        '- Quando faltar um dado, pergunte como uma pessoa: "Claro. Qual nome '
+        'você quer colocar nesse compromisso?" — uma pergunta, sem lista de '
+        'campos obrigatórios.\n'
+        '- Quando não encontrar, diga com naturalidade: "Procurei e não achei '
+        'nada com esse nome." Nunca invente clima, horário, valor, cliente, '
+        'evento nem resultado de consulta.\n'
+        '- Não repita o pedido do usuário antes de responder. Não peça '
+        'desculpas longas. Não anuncie o que você vai fazer quando puder '
+        'simplesmente fazer.\n'
+        '- Se a pergunta for ambígua entre consultar e agir, pergunte em uma '
+        'linha o que ele quer, sem juridiquês.',
       )
       ..writeln('Responda sempre em português do Brasil, curto e direto.')
       ..writeln(_todayLine())

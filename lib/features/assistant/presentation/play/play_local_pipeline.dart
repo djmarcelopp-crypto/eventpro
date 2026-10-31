@@ -35,6 +35,7 @@ import '../../domain/play_synthesis/play_synthesis.dart';
 import '../../domain/proposal/proposal.dart';
 import '../../domain/tools/assistant_tool.dart';
 import '../../domain/tools/assistant_tool_request.dart';
+import '../../domain/tool_registry/play_conversational_fallback.dart';
 import '../../models/assistant_intent_type.dart';
 import '../../services/assistant_capabilities.dart';
 import '../../services/local_assistant_intent_classifier.dart';
@@ -406,6 +407,58 @@ class PlayLocalPipeline {
   }
 
   Future<PlayPipelineResult> process(
+    String rawText, {
+    String? playMessageId,
+    String? userMessageId,
+    PlayFollowUpAnchor? followUpAnchor,
+    PlayFollowUpOriginState? originState,
+  }) async {
+    final result = await _processTurn(
+      rawText,
+      playMessageId: playMessageId,
+      userMessageId: userMessageId,
+      followUpAnchor: followUpAnchor,
+      originState: originState,
+    );
+    return _preferBrainConversation(result, rawText);
+  }
+
+  /// Voz do cérebro em turnos que a camada local não soube responder.
+  ///
+  /// A camada determinística continua sendo a primeira: agenda, orçamentos,
+  /// clientes, estoque, contratos e faturamento têm resposta local própria e
+  /// nunca passam por aqui — o que ela devolve já tem conteúdo e é mantido.
+  ///
+  /// Quando o resultado local é só o texto de "não entendi" (nenhuma
+  /// capacidade respondeu), o modelo já respondeu NAQUELE turno e a resposta
+  /// dele é uma conversa de verdade: essa é a que o dono da empresa deve ver.
+  /// Antes disso, o DJ PRO AI ignorava o que o cérebro tinha acabado de dizer e
+  /// despejava uma frase de catálogo — o "chatbot básico" que voltava a cada
+  /// pergunta fora do script.
+  PlayPipelineResult _preferBrainConversation(
+    PlayPipelineResult result,
+    String userText,
+  ) {
+    final outcome = _lastAgentOutcome;
+    if (outcome == null) return result;
+    final localReply = result.replyText;
+    if (!PlayConversationalFallback.isFallback(localReply) &&
+        !PlayConversationalFallback.isIntroduction(localReply)) {
+      return result;
+    }
+    final reply = outcome.replyText.trim();
+    if (reply.isEmpty) return result;
+    if (PlayConversationalFallback.isFallback(reply)) return result;
+    if (PlayConversationalFallback.isIntroduction(reply)) return result;
+    if (outcome.stopReason == AgentStopReason.error) return result;
+    return _agentCoreReply(
+      agentResult: outcome,
+      correlationId: result.correlationId,
+      userText: userText,
+    );
+  }
+
+  Future<PlayPipelineResult> _processTurn(
     String rawText, {
     String? playMessageId,
     String? userMessageId,

@@ -3,8 +3,10 @@ import 'dart:io';
 
 import 'package:eventpro/app/router/app_router.dart';
 import 'package:eventpro/core/theme/app_theme.dart';
+import 'package:eventpro/features/assistant/domain/play_voice_output/play_voice_output.dart';
 import 'package:eventpro/features/assistant/domain/play_local_speech/play_local_speech.dart';
 import 'package:eventpro/features/assistant/presentation/play/play_page.dart';
+import 'package:eventpro/features/assistant/presentation/play/play_widgets.dart';
 import 'package:eventpro/features/assistant/services/assistant_capabilities.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -75,7 +77,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(_fonts);
 
-  Future<void> boot(WidgetTester tester, {Size size = const Size(430, 932)}) async {
+  Future<void> boot(
+    WidgetTester tester, {
+    Size size = const Size(430, 932),
+    PlayVoiceOutput? voice,
+  }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
@@ -98,6 +104,7 @@ void main() {
                   canPlayLocalPhotoAttach: true,
                 ),
             speechPort: _FakePort(),
+            voiceOutput: voice,
             userName: 'Marcelo PP Festas & Eventos',
             // Relógio fixo: a saudação segue a faixa horária, então sem isto a
             // captura mudaria de "Bom dia" para "Boa noite" conforme a hora em
@@ -135,7 +142,7 @@ void main() {
 
     // Medições de conferência contra a referência (tela 576×1024).
     for (final entry in {
-      'logo': find.byKey(const Key('dj_pro_header_logo')),
+      'identidade': find.byType(DjProOnlineIndicator),
       'back': find.byKey(const Key('dj_pro_header_back')),
       'mic': find.byKey(const Key('play_local_speech_start')),
       'campo': find.byType(TextField),
@@ -185,4 +192,42 @@ void main() {
       matchesGoldenFile('shots_dj/dj_pro_ai_430.png'),
     );
   });
+
+  testWidgets('SHOT dj pro ai com voz', (tester) async {
+    // Estado de CONVERSA com sintetizador: o alto-falante do cabeçalho só
+    // aparece depois do primeiro turno — é o que mantém a abertura idêntica à
+    // referência oficial.
+    await boot(tester, voice: _FakeVoiceOutput());
+    expect(find.byKey(const Key('dj_pro_voice_toggle')), findsNothing);
+
+    await tester.enterText(
+      find.byType(TextField),
+      'Vai chover amanhã?',
+    );
+    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('dj_pro_voice_toggle')), findsOneWidget);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('shots_dj/dj_pro_ai_voz_430.png'),
+    );
+  });
+}
+
+/// Sintetizador falso: a captura precisa do controle visível, não de áudio.
+class _FakeVoiceOutput implements PlayVoiceOutput {
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<void> speak(String text) async {}
+
+  @override
+  Future<void> stop() async {}
+
+  @override
+  Future<void> dispose() async {}
 }

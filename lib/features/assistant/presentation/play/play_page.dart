@@ -11,6 +11,7 @@ import '../../domain/play_generated_image/play_generated_image_inbox.dart';
 import '../../domain/play_generated_image/play_generated_image_saver.dart';
 import '../../domain/play_local_photo/play_local_photo.dart';
 import '../../domain/play_local_speech/play_local_speech.dart';
+import '../../domain/play_voice_output/play_voice_output.dart';
 import '../../domain/play_quote_summary/play_quote_summary.dart';
 import '../../domain/play_revenue_forecast/play_revenue_forecast.dart';
 import '../../services/assistant_capabilities.dart';
@@ -48,6 +49,7 @@ class PlayPage extends StatefulWidget {
     this.photoIngest,
     this.photoIdGenerator,
     this.speechPort,
+    this.voiceOutput,
     this.generatedImageInbox,
     this.generatedImageSaver,
     this.userName,
@@ -86,6 +88,9 @@ class PlayPage extends StatefulWidget {
   final PlayLocalPhotoIdGenerator? photoIdGenerator;
   final PlayLocalSpeechPort? speechPort;
 
+  /// Voz de resposta (TTS). Null = DJ PRO AI só responde por escrito.
+  final PlayVoiceOutput? voiceOutput;
+
   /// IMG-1 — canal de turno por onde a imagem gerada pelo `generate_image`
   /// chega à mensagem certa do chat. Deve ser a **mesma instância** entregue ao
   /// handler no composition root; null apenas desliga a exibição.
@@ -108,27 +113,52 @@ class PlayPage extends StatefulWidget {
 }
 
 class _PlayPageState extends State<PlayPage> {
+  /// Fundo do DJ PRO AI: PRETO contínuo, do topo ao compositor.
+  ///
+  /// O `AppColors.background` do app é grafite (`#121212`) e o `surface` é um
+  /// cinza mais claro — juntos eles desenhavam a faixa cinza de cabeçalho que
+  /// a referência aprovada não tem. Aqui a tela é preta de ponta a ponta e o
+  /// cabeçalho é a própria tela (sem barra), para o robô e a conversa
+  /// flutuarem no mesmo plano.
+  static const Color _djProBlack = Color(0xFF000000);
+
+  /// Preferência de fala do DJ PRO AI nesta sessão. O cabeçalho liga/desliga e
+  /// o painel da conversa aplica no controller — uma única fonte de verdade.
+  final ValueNotifier<bool> _voiceReplies = ValueNotifier<bool>(true);
+
+  /// `true` quando a conversa saiu da abertura. O controle de voz só aparece
+  /// aí: a abertura fica idêntica à referência oficial.
+  bool _conversationActive = false;
+
+  @override
+  void dispose() {
+    _voiceReplies.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final caps = widget.capabilities ?? AssistantCapabilities.localPlayUi();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      // CABEÇALHO DA REFERÊNCIA OFICIAL
-      // (`DJ PRO AI_ Assistente Dourado Futurista-2`): voltar circular à
-      // esquerda, lockup metálico OPPER PRO no centro e a identificação
-      // "DJ PRO AI · Online" empilhada à direita. Nada é inventado: a navegação
-      // é a mesma de antes e a marca é o arquivo oficial.
+      backgroundColor: _djProBlack,
+      // CABEÇALHO DA REFERÊNCIA APROVADA: voltar, identidade "DJ PRO AI" e o
+      // estado "Online". Sem faixa de cor (a barra é transparente) e SEM o
+      // lockup OPPER PRO — a marca não é um elemento solto no topo da tela.
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        elevation: 0,
         toolbarHeight: _DjProHeader.height,
-        // O `Stack` do título desenha o voltar, a marca e a identificação nas
-        // posições da referência; por isso o AppBar não reserva `leading` nem
-        // `actions` (eles deslocariam o centro da marca).
         leadingWidth: 0,
         leading: null,
         titleSpacing: 0,
-        title: const _DjProHeader(),
+        title: _DjProHeader(
+          voiceReplies: _voiceReplies,
+          showVoiceToggle:
+              _conversationActive && (widget.voiceOutput?.isSupported ?? false),
+        ),
         automaticallyImplyLeading: false,
       ),
       body: PlayWorkspacePanel(
@@ -146,100 +176,138 @@ class _PlayPageState extends State<PlayPage> {
         photoIngest: widget.photoIngest,
         photoIdGenerator: widget.photoIdGenerator,
         speechPort: widget.speechPort,
+        voiceOutput: widget.voiceOutput,
+        voiceReplies: _voiceReplies,
         generatedImageInbox: widget.generatedImageInbox,
         generatedImageSaver: widget.generatedImageSaver,
         userName: widget.userName,
         now: widget.now,
+        onActiveConversationChanged: (active) {
+          if (_conversationActive == active) return;
+          setState(() => _conversationActive = active);
+        },
       ),
     );
   }
 }
 
-/// Faixa de topo do DJ PRO AI — reprodução da referência oficial
-/// `DJ PRO AI_ Assistente Dourado Futurista-2`.
+/// Faixa de topo do DJ PRO AI — a referência oficial, sem marca solta.
 ///
-/// Três âncoras, medidas na referência (tela de 576 de largura):
-///   • VOLTAR — círculo de aro dourado à esquerda, chevron fino;
-///   • MARCA — o lockup metálico oficial no centro geométrico da faixa;
-///   • IDENTIFICAÇÃO — "DJ PRO AI / Online" empilhado à direita, com o ponto
-///     verde de presença.
+/// Três elementos, um só plano preto:
+///   • VOLTAR — círculo de aro dourado à esquerda;
+///   • "DJ PRO AI" — nome do assistente logo ao lado, em branco;
+///   • ONLINE — ponto verde + "Online" alinhados à direita, na MESMA linha.
 ///
-/// Nada aqui é desenho novo: a marca é o arquivo original e as duas palavras da
-/// direita já existiam na tela (`DjProOnlineIndicator`).
+/// O lockup OPPER PRO que existia no centro saiu: a marca da empresa já está
+/// na abertura do app e na Home, e aqui ela só empurrava o robô para baixo.
 class _DjProHeader extends StatelessWidget {
-  const _DjProHeader();
+  const _DjProHeader({
+    required this.voiceReplies,
+    required this.showVoiceToggle,
+  });
 
-  /// Altura da faixa. Na referência o círculo do voltar (44 numa tela de 576)
-  /// fica centrado numa faixa de ~62 — proporção mantida no iPhone.
+  /// Preferência de voz compartilhada com o painel da conversa.
+  final ValueNotifier<bool> voiceReplies;
+
+  /// `false` em plataforma sem sintetizador: o controle não aparece.
+  ///
+  /// Na abertura o controle fica oculto de propósito — a referência oficial
+  /// mostra só "DJ PRO AI" e "Online". Ele entra quando a conversa começa,
+  /// que é quando silenciar faz sentido.
+  final bool showVoiceToggle;
+
+  /// Altura da faixa, a mesma da referência anterior — o que muda é o
+  /// conteúdo, não o espaço reservado.
   static const double height = 64;
-
-  /// Largura da ARTE da marca: 232 de 576 na referência (40,3%).
-  static const double _artWidthFactor = 0.403;
-
-  /// Fração do arquivo ocupada pela arte (o PNG traz margem preta).
-  static const double _artShare = 1837 / 2172;
-
-  /// Proporção real do arquivo — nunca distorcida.
-  static const double _boxAspect = 2172 / 724;
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    // A arte em 40,3% da tela; a caixa cresce porque o PNG tem margem preta.
-    final artWidth = width * _artWidthFactor;
-    final boxWidth = artWidth / _artShare;
-    final boxHeight = boxWidth / _boxAspect;
-
     return SizedBox(
       height: height,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final rowWidth = constraints.maxWidth;
-          // Na referência o grupo todo senta um pouco abaixo do centro da
-          // faixa; este deslocamento reproduz essa altura sem mexer na barra.
-          const contentOffset = 8.0;
-          return Stack(
-            // A caixa do PNG é mais alta que a faixa (ela carrega margem
-            // preta). O transbordo é PINTADO, nunca cortado.
-            clipBehavior: Clip.none,
-            children: [
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: Padding(
-                  padding: EdgeInsets.only(left: 16, top: contentOffset),
-                  child: _DjProBackButton(),
-                ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 26),
+        child: Row(
+          children: [
+            const _DjProBackButton(),
+            const SizedBox(width: 14),
+            Text(
+              'DJ PRO AI',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.2,
+                height: 1.1,
+                color: AppColors.white,
               ),
-              Positioned(
-                left: (rowWidth - boxWidth) / 2,
-                top: (height - boxHeight) / 2 + contentOffset,
-                width: boxWidth,
-                height: boxHeight,
-                child: Semantics(
-                  header: true,
-                  label: 'OPPER PRO — INTELIGÊNCIA PARA EVENTOS',
-                  child: Image.asset(
-                    'assets/branding/opper_pro/opper_pro_lockup_metal.png',
-                    key: const Key('dj_pro_header_logo'),
-                    width: boxWidth,
-                    height: boxHeight,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.high,
-                    excludeFromSemantics: true,
+            ),
+            const Spacer(),
+            if (showVoiceToggle) ...[
+              _DjProVoiceToggle(voiceReplies: voiceReplies),
+              const SizedBox(width: 10),
+            ],
+            const DjProOnlineIndicator(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Alto-falante do cabeçalho — o DJ PRO AI fala a resposta e o dono decide se
+/// quer ouvir.
+///
+/// Discreto de propósito: mesmo disco escuro com aro do botão de voltar, ouro
+/// só no glifo ativo. Silenciado fica cinza e sem aro, para não competir com a
+/// conversa. A preferência vale para a sessão — nada é gravado no aparelho.
+class _DjProVoiceToggle extends StatelessWidget {
+  const _DjProVoiceToggle({required this.voiceReplies});
+
+  final ValueNotifier<bool> voiceReplies;
+
+  static const double _size = 38;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: voiceReplies,
+      builder: (context, enabled, _) {
+        return Semantics(
+          button: true,
+          toggled: enabled,
+          label: enabled ? 'Silenciar respostas do DJ PRO AI' : 'Ouvir respostas do DJ PRO AI',
+          child: Tooltip(
+            message: enabled ? 'Silenciar voz' : 'Ouvir respostas',
+            child: InkResponse(
+              key: const Key('dj_pro_voice_toggle'),
+              onTap: () => voiceReplies.value = !enabled,
+              radius: _size / 2 + 3,
+              child: Container(
+                width: _size,
+                height: _size,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.04),
+                  border: Border.all(
+                    color: enabled
+                        ? AppColors.primary.withValues(alpha: 0.45)
+                        : Colors.white.withValues(alpha: 0.10),
+                    width: 1,
                   ),
                 ),
-              ),
-              const Align(
-                alignment: Alignment.centerRight,
-                child: Padding(
-                  padding: EdgeInsets.only(right: 12, top: contentOffset),
-                  child: DjProOnlineIndicator(),
+                child: Icon(
+                  enabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                  size: 18,
+                  color: enabled
+                      ? AppColors.primary
+                      : AppColors.secondaryText.withValues(alpha: 0.65),
                 ),
               ),
-            ],
-          );
-        },
-      ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

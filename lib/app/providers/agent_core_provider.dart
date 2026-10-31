@@ -16,8 +16,11 @@ import 'package:eventpro/features/assistant/services/agent_core/erp_module_agent
 import 'package:eventpro/features/assistant/services/agent_core/generate_image_agent_tool.dart';
 import 'package:eventpro/features/assistant/services/agent_core/module_read_agent_tool.dart';
 import 'package:eventpro/features/assistant/services/agent_core/module_write_agent_tool.dart';
+import 'package:eventpro/features/assistant/services/agent_core/weather_agent_tool.dart';
 import 'package:eventpro/features/assistant/services/assistant_capabilities.dart';
 import 'package:eventpro/features/assistant/services/local_assistant_secret_provider.dart';
+import 'package:eventpro/features/agenda/providers/agenda_weather_provider.dart';
+import 'package:eventpro/features/agenda/services/weather/open_meteo_daily_forecast.dart';
 import 'package:eventpro/features/catalog/providers/catalog_repository_provider.dart';
 import 'package:eventpro/features/clients/assistant/client_write_adapter.dart';
 import 'package:eventpro/features/clients/providers/client_repository_provider.dart';
@@ -291,6 +294,16 @@ final agentCoreExecutorProvider = Provider<AgentToolExecutor>((ref) {
       module: PlayModule.vehicle,
       port: modulePort,
       numberFilterField: 'plate',
+    ),
+    // CLIMA — informação externa com fonte real (Open-Meteo), no MESMO local que
+    // a Agenda já usa. Nenhum local é inventado: sem cidade/permissão, a
+    // ferramenta falha e o assistente admite que não conseguiu ver.
+    WeatherAgentTool(
+      service: OpenMeteoDailyForecastService(),
+      resolvePlace: () async {
+        final resolution = await ref.read(agendaWeatherLocationProvider.future);
+        return resolution.place;
+      },
     ),
     // FASE 2 — missão multi-tool: orçamento → estoque/contrato. Todos leem
     // serviços reais; nenhum altera o ERP.

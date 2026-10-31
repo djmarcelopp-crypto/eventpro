@@ -79,4 +79,19 @@ class PlayConversationalFallback {
     }
     return false;
   }
+
+  /// Whether [text] is the canned self-introduction / courtesy line instead of
+  /// an answer to what was asked.
+  ///
+  /// Existe para o caso em que o cérebro JÁ respondeu a pergunta do turno e a
+  /// camada local, por não reconhecer o assunto, cairia na apresentação
+  /// ("Sou o DJ PRO AI..."). Apresentar-se no lugar de responder é o mesmo
+  /// problema de um fallback: a pergunta fica sem resposta.
+  static bool isIntroduction(String text) {
+    final folded = text.trim().toLowerCase();
+    if (folded.isEmpty) return false;
+    return folded.contains('sou o dj pro ai') ||
+        folded.startsWith('por nada!') ||
+        folded.contains('quer que eu consulte algo no opper pro');
+  }
 }

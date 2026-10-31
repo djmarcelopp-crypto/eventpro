@@ -76,6 +76,7 @@ import '../providers/agent_core_provider.dart';
 import '../providers/play_agenda_action_provider.dart';
 import '../providers/play_local_photo_provider.dart';
 import '../providers/play_local_speech_provider.dart';
+import '../providers/play_voice_output_provider.dart';
 import '../providers/play_model_context_provider.dart';
 import '../providers/play_module_query_provider.dart';
 import '../providers/play_quote_summary_provider.dart';
@@ -285,6 +286,7 @@ abstract class AppRouter {
                     playLocalPhotoIdGeneratorProvider,
                   ),
                   speechPort: ref.watch(playLocalSpeechPortProvider),
+                  voiceOutput: ref.watch(playVoiceOutputProvider),
                   generatedImageInbox: ref.watch(
                     playGeneratedImageInboxProvider,
                   ),

@@ -379,57 +379,79 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
                   ),
                   const SizedBox(height: 20),
                   // Ações conforme o estado do contrato.
-                  if (editable) ...[
-                    Row(
-                      children: [
-                        Expanded(
-                          child: SecondaryButton(
-                            key: const Key('contract_detail_edit'),
-                            label: 'Editar contrato',
-                            iconWidget: const AppIcon(
-                              AppIconGlyph.edit,
-                              size: 18,
-                              color: AppColors.primary,
-                            ),
-                            onPressed: () => context.push(
-                              AppRoutes.contractEditor(contract.id),
-                            ),
+                  //
+                  // Largura: numa tela de iPhone três botões lado a lado dão
+                  // ~110 px cada, e "Pré-visualizar PDF" quebrava palavra por
+                  // palavra. A linha só é mantida em tela larga; no celular as
+                  // três ações ficam empilhadas, cada uma com a largura toda,
+                  // o que preserva os três rótulos inteiros. A ordem e as
+                  // funções não mudam, e "Gerar PDF" continua preenchido.
+                  if (editable)
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final edit = SecondaryButton(
+                          key: const Key('contract_detail_edit'),
+                          label: 'Editar contrato',
+                          iconWidget: const AppIcon(
+                            AppIconGlyph.edit,
+                            size: 18,
+                            color: AppColors.primary,
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: SecondaryButton(
-                            key: const Key('contract_detail_preview_pdf'),
-                            label: 'Pré-visualizar PDF',
-                            iconWidget: const AppIcon(
-                              AppIconGlyph.pdf,
-                              size: 18,
-                              color: AppColors.primary,
-                            ),
-                            onPressed: () => context.push(
-                              AppRoutes.contractPdf(contract.id),
-                            ),
+                          onPressed: () => context.push(
+                            AppRoutes.contractEditor(contract.id),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: PrimaryButton(
-                            key: const Key('contract_detail_generate_pdf'),
-                            label: _generatingPdf
-                                ? 'Gerando PDF…'
-                                : 'Gerar PDF',
-                            isLoading: _generatingPdf,
-                            onPressed: _generatingPdf
-                                ? null
-                                : () => _generatePdf(
-                                    contract.id,
-                                    contract.contractNumber,
-                                  ),
+                        );
+                        final preview = SecondaryButton(
+                          key: const Key('contract_detail_preview_pdf'),
+                          label: 'Pré-visualizar PDF',
+                          iconWidget: const AppIcon(
+                            AppIconGlyph.pdf,
+                            size: 18,
+                            color: AppColors.primary,
                           ),
-                        ),
-                      ],
+                          onPressed: () => context.push(
+                            AppRoutes.contractPdf(contract.id),
+                          ),
+                        );
+                        final generate = PrimaryButton(
+                          key: const Key('contract_detail_generate_pdf'),
+                          label: _generatingPdf
+                              ? 'Gerando PDF…'
+                              : 'Gerar PDF',
+                          isLoading: _generatingPdf,
+                          onPressed: _generatingPdf
+                              ? null
+                              : () => _generatePdf(
+                                  contract.id,
+                                  contract.contractNumber,
+                                ),
+                        );
+                        // 520 px é o mínimo em que os três rótulos cabem lado
+                        // a lado sem ceder largura (soma dos textos + ícones +
+                        // folga interna de cada botão).
+                        if (constraints.maxWidth >= 520) {
+                          return Row(
+                            children: [
+                              Expanded(child: edit),
+                              const SizedBox(width: 12),
+                              Expanded(child: preview),
+                              const SizedBox(width: 12),
+                              Expanded(child: generate),
+                            ],
+                          );
+                        }
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            edit,
+                            const SizedBox(height: 10),
+                            preview,
+                            const SizedBox(height: 10),
+                            generate,
+                          ],
+                        );
+                      },
                     ),
-                  ],
                   // VISUALIZAR / BAIXAR / REENVIAR — disponíveis em QUALQUER
                   // status. O PDF é sempre gerado a partir da fotografia
                   // congelada do contrato (`ContractEventSnapshot`) e aberto em

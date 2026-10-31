@@ -86,6 +86,55 @@ class PlayToolRegistry {
       },
       description: 'Livre/ocupado para um dia ou uma janela explícita.',
     ),
+    // CLIMA — a única ferramenta de informação EXTERNA do catálogo. Lê a
+    // previsão real do local já configurado na Agenda (Open-Meteo, sem chave).
+    // Existe porque "vai chover amanhã?" é uma pergunta que o dono de uma
+    // empresa de eventos faz o tempo todo, e sem esta ferramenta o assistente
+    // só podia dizer que não sabia.
+    PlayToolDefinition(
+      id: 'agenda.weather',
+      wireName: 'consult_weather',
+      module: PlayModule.agenda,
+      kind: PlayToolKind.read,
+      capability: PlayToolCapability.structuredAgendaRead,
+      abilityPhrase: 'ver a previsão do tempo',
+      keywords: [
+        'clima',
+        'tempo',
+        'previsao',
+        'previsão',
+        'previsao do tempo',
+        'previsão do tempo',
+        'chuva',
+        'chover',
+        'chove',
+        'vai chover',
+        'temperatura',
+        'frio',
+        'calor',
+        'umidade',
+        'vento',
+      ],
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'day': {
+            'type': 'string',
+            'description':
+                'Dia da previsão: "hoje", "amanhã", "depois de amanhã", um '
+                'dia da semana ("sábado") ou uma data ISO (AAAA-MM-DD).',
+          },
+          'period': {
+            'type': 'string',
+            'enum': ['manhã', 'tarde', 'noite', 'dia'],
+            'description': 'Recorte do dia que o usuário quer saber.',
+          },
+        },
+      },
+      description:
+          'Previsão do tempo real por dia e por período, para o local '
+          'configurado na Agenda.',
+    ),
     PlayToolDefinition(
       id: 'agenda.createEvent',
       wireName: 'create_event',

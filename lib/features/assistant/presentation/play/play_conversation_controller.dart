@@ -18,6 +18,7 @@ import '../../domain/play_module_query/play_module_query.dart';
 import '../../domain/play_local_photo/play_local_photo.dart';
 import '../../domain/play_generated_image/play_generated_image_inbox.dart';
 import '../../domain/play_local_speech/play_local_speech.dart';
+import '../../domain/play_voice_output/play_voice_output.dart';
 import '../../services/assistant_capabilities.dart';
 import '../../services/agent_core/agent_core_gateway.dart';
 import '../../services/local_mock_play_authorized_execution_adapter.dart';
@@ -48,6 +49,8 @@ class PlayConversationController extends ChangeNotifier {
     this._photoIngest,
     PlayLocalPhotoIdGenerator? photoIdGenerator,
     this._speechPort,
+    PlayVoiceOutput? voiceOutput,
+    bool voiceRepliesEnabled = true,
     PlayUiObserver? observer,
     DateTime Function()? clock,
     LocalPlayConsentedRequestFacade? consentedRequestFacade,
@@ -64,6 +67,8 @@ class PlayConversationController extends ChangeNotifier {
     modelOutputIntegrityProjectionAdapter,
   }) : _capabilities = capabilities,
        _clock = clock ?? DateTime.now,
+       _voiceOutput = voiceOutput,
+       _voiceRepliesEnabled = voiceRepliesEnabled,
        _observer = observer ?? const NoopPlayUiObserver(),
        _photoIdGenerator =
            photoIdGenerator ?? SecurePlayLocalPhotoIdGenerator(),
@@ -139,6 +144,12 @@ class PlayConversationController extends ChangeNotifier {
   final PlayLocalPhotoIngestService? _photoIngest;
   final PlayLocalPhotoIdGenerator _photoIdGenerator;
   final PlayLocalSpeechPort? _speechPort;
+
+  /// Voz de resposta (TTS). Null = DJ PRO AI só escreve.
+  final PlayVoiceOutput? _voiceOutput;
+
+  /// Preferência de fala do turno corrente (default: fala).
+  bool _voiceRepliesEnabled;
   StreamSubscription<PlayLocalSpeechEvent>? _speechEventSub;
   late final PlayLocalPipeline _pipeline;
   late final LocalPlayConsentedRequestFacade _consentedRequestFacade;
@@ -545,6 +556,34 @@ class PlayConversationController extends ChangeNotifier {
     return const [];
   }
 
+  /// Voz de resposta habilitada (TTS). O controle do cabeçalho lê daqui.
+  bool get voiceRepliesEnabled => _voiceRepliesEnabled;
+
+  /// `true` quando existe sintetizador nesta plataforma.
+  bool get canSpeakReplies => (_voiceOutput?.isSupported ?? false);
+
+  /// Liga/desliga a fala. Desligar interrompe o que estiver sendo dito —
+  /// silenciar precisa ser imediato, não no fim da frase.
+  void setVoiceRepliesEnabled(bool enabled) {
+    if (_voiceRepliesEnabled == enabled) return;
+    _voiceRepliesEnabled = enabled;
+    if (!enabled) {
+      unawaited(_voiceOutput?.stop());
+    }
+    notifyListeners();
+  }
+
+  /// Fala a resposta recém-produzida, já limpa de marcação Markdown.
+  ///
+  /// Silenciosa por contrato: qualquer falha de áudio deixa a conversa intacta.
+  void _speakReply(String reply) {
+    final output = _voiceOutput;
+    if (output == null || !_voiceRepliesEnabled || !output.isSupported) return;
+    final speakable = playVoiceTextForSpeech(reply);
+    if (speakable.isEmpty) return;
+    unawaited(output.speak(speakable));
+  }
+
   Future<void> send(String raw) async {
     final displayText = raw.trim();
     final draftPhoto = _draftPhoto;
@@ -552,6 +591,9 @@ class PlayConversationController extends ChangeNotifier {
         _capabilities.canPlayLocalPhotoAttach && draftPhoto != null;
     if (displayText.isEmpty && !hasPhoto) return;
     if (_sending || _photoBusy || isSpeechBusy || _aiConsentDisposed) return;
+
+    // Turno novo do usuário interrompe a fala anterior — é intenção dele.
+    unawaited(_voiceOutput?.stop());
 
     final pipelineText = hasPhoto
         ? (displayText.isEmpty
@@ -665,6 +707,9 @@ class PlayConversationController extends ChangeNotifier {
           generatedImages: result.generatedImages,
         ),
       );
+      // Voz: só depois da mensagem existir na conversa — o texto falado é
+      // exatamente o que está na tela, nunca um resumo paralelo.
+      _speakReply(replyText);
       if (result.operational != null) operational = result.operational;
       if (result.commercial != null) commercial = result.commercial;
       if (result.multimodal != null) multimodal = result.multimodal;
@@ -2562,6 +2607,7 @@ class PlayConversationController extends ChangeNotifier {
     _sending = false;
     _activeFlightId = null;
     unawaited(_cancelLocalSpeechInternal(reason: 'dispose', notify: false));
+    unawaited(_voiceOutput?.stop());
     unawaited(_speechEventSub?.cancel());
     _speechEventSub = null;
     final speechPort = _speechPort;
@@ -2663,6 +2709,9 @@ class PlayConversationController extends ChangeNotifier {
     required int selectionExtent,
   }) async {
     if (!canStartLocalSpeech) return;
+    // Ouvir o usuário exige silêncio: o microfone não pode captar a própria
+    // resposta que o DJ PRO AI estava falando.
+    unawaited(_voiceOutput?.stop());
     final port = _speechPort!;
     final generation = ++_speechGeneration;
     final sessionId =
